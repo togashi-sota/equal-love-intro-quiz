@@ -719,6 +719,8 @@
                 <button class="home-music-item" type="button" data-home-action="works"><span class="home-music-item-icon" aria-hidden="true"><svg class="hi"><use href="#hi-disc"/></svg></span><span class="home-music-item-text"><b>シングル・アルバム</b><small id="home-music-works-sub">作品と収録曲</small></span></button>
                 <!-- 【2026-11-01 R8・本人の依頼 3】歴代センターの1枚表（js/centerSheetView.js）。＝LOVE の側の「歴代センター」と同じページを1枚表で開く -->
                 <button class="home-music-item home-music-item--center-sheet" type="button" data-home-action="center-sheet"><span class="home-music-item-icon" aria-hidden="true"><svg class="hi"><use href="#hi-grid"/></svg></span><span class="home-music-item-text"><b>センター1枚表</b><small id="home-music-center-sheet-sub">全シングルを1枚で</small></span></button>
+                <!-- 【v460 mv9】MV・公式動画図鑑（MV・ライブ映像・ダンス映像を曲ごとに。行き先は楽曲・歌詞の画面の #official-videos-hub-link と同じ） -->
+                <button class="home-music-item home-music-item--wide" type="button" data-home-action="official-videos"><span class="home-music-item-icon" aria-hidden="true"><svg class="hi" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3.5" stroke="currentColor" stroke-width="2"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="currentColor"/></svg></span><span class="home-music-item-text"><b>MV・公式動画</b><small>ライブ映像・ダンス映像も</small></span></button>
               </div>
             </div>
             <div class="home-music-col home-music-col--find" role="group" aria-labelledby="home-music-find">
@@ -1143,6 +1145,15 @@
           <span class="listen-wide-tile-text">
             <span class="listen-tile-label">センター1枚表</span>
             <span class="listen-tile-desc">表題曲・全員曲・ユニット曲のセンターを1枚で</span>
+          </span>
+          <span class="listen-wide-tile-arrow" aria-hidden="true">→</span>
+        </button>
+        <!-- 【v460 mv9】MV・公式動画図鑑（js/officialVideosEntry.js。中身は押したときに読み込む） -->
+        <button id="official-videos-hub-link" class="listen-wide-tile" type="button">
+          <span class="listen-tile-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3.5" stroke="currentColor" stroke-width="2"/><path d="M10 9.2v5.6l4.8-2.8Z" fill="currentColor"/></svg></span>
+          <span class="listen-wide-tile-text">
+            <span class="listen-tile-label">MV・公式動画図鑑</span>
+            <span class="listen-tile-desc">MV・ライブ映像・ダンス映像を曲ごとに</span>
           </span>
           <span class="listen-wide-tile-arrow" aria-hidden="true">→</span>
         </button>

@@ -1,0 +1,48 @@
+// 「MV・公式動画図鑑」の入口（2026-12-23 v460 mv9 新設）。main.js が起動時に読む小さなファイル。
+//
+// 【なぜ分けるか】図鑑のデータ（js/data/officialVideos.js・mvMilestones.js）と画面（js/officialVideosScreen.js・css/officialVideos.css）は、
+//   図鑑を開いたときに初めて読み込む（import()）。ホームやイントロクイズだけを使う人の起動を重くしないため。このファイルはデータを読まない。
+// 【入口】
+//   - 楽曲・歌詞の画面の［MV・公式動画図鑑］（#official-videos-hub-link）。ホームの楽曲のカードの［MV・公式動画］もこのボタンを押す（js/homeScreen.js）
+//   - 楽曲一覧の各曲の［この曲の公式動画］：window に "app-navigate"（screen: "officialVideos", songId）を送る（js/songlist.js）。
+//     main.js の "app-navigate" の受け口は効果音を鳴らすだけで、この画面を開くのはここ
+// 読み込みに失敗したとき（電波が無く、まだ端末に保存されていないなど）は、短い案内を出す。
+let deps = {};
+let loadPromise = null;
+
+export const OFFICIAL_VIDEOS_NAVIGATE_SCREEN = "officialVideos";
+
+function loadScreenModule() {
+  if (!loadPromise) {
+    loadPromise = (deps.loadModule ?? (() => import("./officialVideosScreen.js")))().catch((error) => {
+      loadPromise = null; // 次に押したとき、もう一度読む
+      throw error;
+    });
+  }
+  return loadPromise;
+}
+
+// options：{ songId, tab }
+export async function openOfficialVideos(options = {}) {
+  try {
+    const module = await loadScreenModule();
+    return module.openOfficialVideosPanel({ ...options, playClickSound: deps.playClickSound, playBackSound: deps.playBackSound });
+  } catch (error) {
+    (deps.alert ?? globalThis.alert)?.("MV・公式動画図鑑を読み込めませんでした。電波のよい所で、もう一度開いてください。");
+    return null;
+  }
+}
+
+// d：{ hubLink（楽曲・歌詞の画面のボタン）, playClickSound, playBackSound, テスト用：loadModule, alert, target（イベントを受ける window） }
+export function initOfficialVideosEntry(d = {}) {
+  deps = d;
+  loadPromise = null;
+  d.hubLink?.addEventListener("click", () => {
+    d.playClickSound?.();
+    openOfficialVideos();
+  });
+  (d.target ?? globalThis.window)?.addEventListener?.("app-navigate", (event) => {
+    if (event.detail?.screen !== OFFICIAL_VIDEOS_NAVIGATE_SCREEN) return;
+    openOfficialVideos({ songId: event.detail.songId ?? null, tab: event.detail.tab ?? null });
+  });
+}

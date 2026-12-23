@@ -600,7 +600,7 @@ async function runHomeEntryWiringTests() {
   assertEqual(cardIds("home-card-game", ".home-game"), ["random-playback", "lyrics-quiz", "outro-quiz", "instant-challenge", "time-attack", "weak-songs", "online-battle", "party-battle", "original-quiz", "learn-calls"], "E: ゲーム：10種類（ひとりで挑戦6・友達と対戦2・つくる・覚える2）");
   assertEqual(cardIds("home-card-game", ".home-games-more"), ["all-games"], "E: ゲーム：「ゲームの遊び方・記録」（2026-10-31 から新しいゲームのガイド）");
   assertEqual(cardIds("home-card-live", "button"), ["home-next-live", "learn-calls", "live-hub-link", "live-guide"], "E: ライブ：次のライブ・コールを覚える（入口は1つ）・ライブ履歴・はじめてのライブ");
-  assertEqual(cardIds("home-card-music", "button"), ["continuous-play", "pick-songs", "playlists", "favorites", "songlist", "works", "center-sheet", "lyrics-search"], "E: 楽曲：聴く（曲を聴く・曲を選んで再生〈r8-music〉・プレイリスト・お気に入り）・読む・調べる（楽曲一覧・シングル・アルバム・センター1枚表〈r8-center〉）・探す（歌詞検索）");
+  assertEqual(cardIds("home-card-music", "button"), ["continuous-play", "pick-songs", "playlists", "favorites", "songlist", "works", "center-sheet", "official-videos", "lyrics-search"], "E: 楽曲：聴く（曲を聴く・曲を選んで再生〈r8-music〉・プレイリスト・お気に入り）・読む・調べる（楽曲一覧・シングル・アルバム・センター1枚表〈r8-center〉・MV・公式動画〈v460 mv9〉）・探す（歌詞検索）");
   // 【2026-11-03 R10-3】＝LOVE は3つのまとまり（グループを知る・メディア・活動・作品・記録）。メンバー一覧は「メンバーを知る」の下の行へ
   assertEqual(cardIds("home-card-know", "button"), ["about-group", "anniversary-home-link", "centers", "youtube-appearances-home-link", "tv-variety-home-link", "tv-appearances-home-link", "commercials", "cd-bonus-home-link", "cd-sales-home-link", "goods-home-link", "celebration-archive-home-link"], "E: ＝LOVE：グループを知る（＝LOVEについて・周年ヒストリー・歴代センター）・メディア・活動（YouTube 出演・テレビ出演・音楽番組・CM・企業コラボ）・作品・記録（CD・特典映像図鑑・CD売上・チャート・歴代グッズ図鑑）・【2026-11-25】一番下に小さな「記念ポップアップ」（【2026-12-03 UX v2】聖地巡礼は独立したカードへ移した）");
   assertEqual([...home.querySelectorAll("#home-card-know .home-know-group-title")].map((element) => element.textContent.trim()), ["グループを知る", "メディア・活動", "作品・記録"], "E: ＝LOVE のまとまりの見出し（【2026-12-03 UX v2】「出かける」＝聖地巡礼は独立したカードへ）");
@@ -626,6 +626,7 @@ async function runHomeEntryWiringTests() {
     "songlist-favorites-link": "music-hub-screen",
     "song-pick-link": "music-hub-screen", // 【2026-11-01 r8-music】曲を選んで再生
     "history-link": "game-hub-screen",
+    "official-videos-hub-link": "music-hub-screen", // 【2026-12-23 v460 mv9】MV・公式動画図鑑
   };
   Object.values(HOME_ACTIONS)
     .filter((action) => action.type === "click")

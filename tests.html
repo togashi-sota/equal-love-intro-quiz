@@ -225,6 +225,8 @@
     import { runIosForwardHistoryTests } from "./tests/iosForwardHistory.test.js";
     // 【2026-11-03新設】YouTube 出演図鑑の自動更新（30日ルール）
     import { runYoutubeAutomationTests } from "./tests/youtubeAutomation.test.js";
+    // 【2026-12-23新設・v460 mv9】MV・公式動画図鑑（公式の動画・MV メモリアル・再生回数の扱い）
+    import { runOfficialVideosTests } from "./tests/officialVideos.test.js";
     // 【2026-11-03 R11-B】出演者の判定の直し
     import { runYoutubeR11JudgmentTests } from "./tests/youtubeR11Judgment.test.js";
     // 【2026-11-03 R12】サムネイルに登場・本人の確認の取り込み
@@ -787,6 +789,7 @@
     await runHomeMembersTests();
     await runIosForwardHistoryTests();
     await runYoutubeAutomationTests();
+    await runOfficialVideosTests();
     await runYoutubeR11JudgmentTests();
     await runYoutubeR12ThumbnailTests();
     await runOfficialNewsTests();

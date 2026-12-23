@@ -1,0 +1,367 @@
+// 「MV・公式動画図鑑」の中身を組み立てる部品（2026-12-23 v460 mv9 新設）。DOM に触れない（テストと質問AI から直接呼べるように）。
+//
+// 【データの持ち主】
+//   - 曲の公式 MV（本編）：js/data/songs.js の youtubeUrl（youtubeKind が無い曲）。MV でない動画（振り付け・ライブ・音源）もここから足す
+//   - そのほかの公式動画：js/data/officialVideos.js
+//   - 公式が発表した再生回数の節目：js/data/mvMilestones.js（公式の発表の記録）
+//   - 今の再生回数：data/official-video-stats.json（自動の取得。git に入れない。取得から30日で期限切れ）← loadOfficialVideoStats
+// 【決まり】
+//   - 並びは曲の発売順・作品の順（再生回数の順にはしない。人気の比べ・順位・点数を作らない）
+//   - 公演全体のダイジェスト（scope "digest"）は、どの曲の動画としても出さない
+//   - 再生回数は、取れた数字を取得の日時と一緒に出すだけ。取れないときは null（0 にしない・推測しない）
+//   - 利用者の端末から YouTube の API は呼ばない（キーを端末に置かない）。読むのは自分のサイトの JSON だけ
+import { SONGS } from "./data/songs.js";
+import { MEMBERS } from "./data/members.js";
+import { OFFICIAL_VIDEOS, OFFICIAL_VIDEO_CHANNELS, OFFICIAL_VIDEO_SHOWS } from "./data/officialVideos.js";
+import { MV_MILESTONES, MV_MILESTONE_STEPS } from "./data/mvMilestones.js";
+
+// 動画の種類。order は曲のページでの並び（MV → ダンス → ライブ → …）。図鑑の絞り込みもこの順
+export const OFFICIAL_VIDEO_KINDS = Object.freeze({
+  mv: Object.freeze({ label: "MV", order: 1 }),
+  "dance-practice": Object.freeze({ label: "Dance Practice", order: 2 }),
+  dance: Object.freeze({ label: "ダンス映像", order: 3 }),
+  live: Object.freeze({ label: "ライブ映像", order: 4 }),
+  concert: Object.freeze({ label: "公演の映像", order: 5 }),
+  singing: Object.freeze({ label: "歌唱映像", order: 6 }),
+  acoustic: Object.freeze({ label: "アコースティック", order: 7 }),
+  making: Object.freeze({ label: "メイキング", order: 8 }),
+  other: Object.freeze({ label: "そのほか", order: 9 }),
+});
+
+export const OFFICIAL_VIDEO_SCOPES = Object.freeze(["song", "multi", "medley", "digest"]);
+export const OFFICIAL_VIDEO_STATS_PATH = "data/official-video-stats.json";
+export const OFFICIAL_VIDEO_STATS_SCHEMA = 1;
+export const OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
+
+const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
+const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
+// 曲の並び：発売日 → songs.js の順（同じ日のシングルは表題曲・カップリングの順に書いてある）
+const SONG_ORDER = new Map(
+  SONGS.map((song, index) => ({ song, index }))
+    .sort((a, b) => String(a.song.releaseDate).localeCompare(String(b.song.releaseDate)) || a.index - b.index)
+    .map(({ song }, order) => [song.id, order])
+);
+
+// YouTube の URL から動画 ID（watch?v=・youtu.be/・shorts/）。読めなければ null
+export function youtubeVideoIdFromUrl(url) {
+  const text = String(url ?? "");
+  const match = text.match(/[?&]v=([A-Za-z0-9_-]{11})/) ?? text.match(/youtu\.be\/([A-Za-z0-9_-]{11})/) ?? text.match(/\/shorts\/([A-Za-z0-9_-]{11})/);
+  return match ? match[1] : null;
+}
+
+export function youtubeWatchUrl(videoId) {
+  return `https://www.youtube.com/watch?v=${videoId}`;
+}
+
+// 押したときだけ読み込む埋め込み（Cookie を使わない youtube-nocookie.com）。端末には何も保存しない
+export function youtubeEmbedUrl(videoId) {
+  return `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0&playsinline=1`;
+}
+
+// songs.js の youtubeUrl を図鑑の1本にする（youtubeKind：省略＝MV／choreography／live／audio）
+const SONG_LINK_KIND = { choreography: "dance", live: "live", audio: "other" };
+const SONG_LINK_LABEL = { mv: "公式 MV", choreography: "振り付け動画", live: "ライブ映像", audio: "公式の音源" };
+function videoFromSongLink(song) {
+  const id = youtubeVideoIdFromUrl(song.youtubeUrl);
+  if (!id) return null;
+  const linkKind = song.youtubeKind ?? "mv";
+  return Object.freeze({
+    id,
+    channel: linkKind === "audio" ? null : "equallove",
+    kind: SONG_LINK_KIND[linkKind] ?? "mv",
+    scope: "song",
+    songIds: Object.freeze([song.id]),
+    label: SONG_LINK_LABEL[linkKind] ?? "公式 MV",
+    isMainMv: linkKind === "mv",
+    fromSongsData: true,
+  });
+}
+
+// 全部の公式動画（songs.js の分＋図鑑のデータ）。同じ動画 ID は図鑑のデータの方を使う（例：866 のライブ映像）
+let allVideosCache = null;
+export function listAllOfficialVideos() {
+  if (allVideosCache) return allVideosCache;
+  const byId = new Map();
+  OFFICIAL_VIDEOS.forEach((video) => byId.set(video.id, Object.freeze({ ...video, isMainMv: false, fromSongsData: false })));
+  SONGS.forEach((song) => {
+    const video = videoFromSongLink(song);
+    if (!video) return;
+    if (byId.has(video.id)) {
+      // 図鑑にもある動画が、曲の公式 MV でもあるとき（今は無い）は MV の印だけ足す
+      if (video.isMainMv) byId.set(video.id, Object.freeze({ ...byId.get(video.id), isMainMv: true }));
+      return;
+    }
+    byId.set(video.id, video);
+  });
+  allVideosCache = Object.freeze([...byId.values()]);
+  return allVideosCache;
+}
+
+function compareVideosInSong(a, b) {
+  if (a.isMainMv !== b.isMainMv) return a.isMainMv ? -1 : 1;
+  const kindDiff = (OFFICIAL_VIDEO_KINDS[a.kind]?.order ?? 99) - (OFFICIAL_VIDEO_KINDS[b.kind]?.order ?? 99);
+  if (kindDiff) return kindDiff;
+  // 同じ種類の中では、全員の映像を先に、1人に寄った映像（Dance Focus・FAN CAM・ソロ Ver.）を後に
+  const focusDiff = Number(a.memberIds?.length === 1) - Number(b.memberIds?.length === 1);
+  if (focusDiff) return focusDiff;
+  const yearDiff = (OFFICIAL_VIDEO_SHOWS[a.show]?.year ?? 0) - (OFFICIAL_VIDEO_SHOWS[b.show]?.year ?? 0);
+  if (yearDiff) return yearDiff;
+  return 0; // 同じ種類・同じ年は、データに書いた順（公開の順に書いてある）
+}
+
+// 【質問AI・画面から呼ぶ】その曲の公式動画（ダイジェストは入れない）。曲が無ければ空の配列
+export function officialVideosForSong(songId) {
+  if (!SONG_BY_ID.has(songId)) return [];
+  return listAllOfficialVideos()
+    .filter((video) => video.scope !== "digest" && video.songIds.includes(songId))
+    .slice()
+    .sort(compareVideosInSong);
+}
+
+// 種類ごとにまとめる（曲のページの見出し用）。[{ kind, label, videos }]
+export function groupVideosByKind(videos) {
+  const groups = new Map();
+  videos.forEach((video) => {
+    if (!groups.has(video.kind)) groups.set(video.kind, []);
+    groups.get(video.kind).push(video);
+  });
+  return [...groups.entries()]
+    .sort((a, b) => (OFFICIAL_VIDEO_KINDS[a[0]]?.order ?? 99) - (OFFICIAL_VIDEO_KINDS[b[0]]?.order ?? 99))
+    .map(([kind, list]) => ({ kind, label: OFFICIAL_VIDEO_KINDS[kind]?.label ?? kind, videos: list }));
+}
+
+// 曲の公式 MV（本編）の動画 ID。MV が無い曲は null
+export function mainMvVideoId(songId) {
+  const song = SONG_BY_ID.get(songId);
+  if (!song || (song.youtubeKind ?? "mv") !== "mv") return null;
+  return youtubeVideoIdFromUrl(song.youtubeUrl);
+}
+
+// 動画の説明の1行（公演名・会場・ほかの曲・メンバー）。画面と質問AI で同じ言い方にする
+export function describeOfficialVideo(video, { forSongId = null } = {}) {
+  const parts = [];
+  const show = OFFICIAL_VIDEO_SHOWS[video.show];
+  if (show) parts.push(show.name);
+  if (video.venue) parts.push(video.venue);
+  if (video.scope === "multi" || video.scope === "medley") {
+    const others = video.songIds.filter((id) => id !== forSongId).map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean);
+    if (others.length) parts.push(`${video.scope === "medley" ? "メドレー" : "ほかの曲"}：${others.join("・")}`);
+  }
+  return parts.join("／");
+}
+
+export function officialVideoChannel(video) {
+  return OFFICIAL_VIDEO_CHANNELS[video.channel] ?? null;
+}
+
+export function officialVideoShow(video) {
+  return OFFICIAL_VIDEO_SHOWS[video.show] ?? null;
+}
+
+export function memberNames(memberIds) {
+  return (memberIds ?? []).map((id) => MEMBER_BY_ID.get(id)?.name).filter(Boolean);
+}
+
+// 図鑑のトップ：曲の一覧（発売順）。各曲の本数・種類。動画が1本も無い曲は入れない
+export function listSongsWithOfficialVideos({ kind = null } = {}) {
+  return SONGS.map((song) => {
+    const videos = officialVideosForSong(song.id).filter((video) => !kind || video.kind === kind);
+    return { song, videos, kinds: [...new Set(videos.map((video) => video.kind))] };
+  })
+    .filter((entry) => entry.videos.length > 0)
+    .sort((a, b) => SONG_ORDER.get(a.song.id) - SONG_ORDER.get(b.song.id));
+}
+
+// 図鑑の「公演の映像」：公演ごとのライブ映像・ダイジェスト（年の順）。[{ showKey, show, videos }]
+export function listShowsWithOfficialVideos() {
+  const byShow = new Map();
+  listAllOfficialVideos().forEach((video) => {
+    if (!video.show || !["live", "concert"].includes(video.kind)) return;
+    if (!byShow.has(video.show)) byShow.set(video.show, []);
+    byShow.get(video.show).push(video);
+  });
+  return [...byShow.entries()]
+    .map(([showKey, videos]) => ({
+      showKey,
+      show: OFFICIAL_VIDEO_SHOWS[showKey],
+      // ダイジェストを先に、曲の映像は曲の発売順
+      videos: videos.slice().sort((a, b) => (a.scope === "digest") !== (b.scope === "digest") ? (a.scope === "digest" ? -1 : 1) : (SONG_ORDER.get(a.songIds[0]) ?? 0) - (SONG_ORDER.get(b.songIds[0]) ?? 0)),
+    }))
+    .sort((a, b) => (a.show?.year ?? 0) - (b.show?.year ?? 0));
+}
+
+// ライブ履歴の公演（liveId）につながる公式映像（ライブ履歴・セトリから「この公演の公式映像」を出すとき用）
+export function officialVideosForLive(liveId) {
+  const showKeys = Object.entries(OFFICIAL_VIDEO_SHOWS).filter(([, show]) => show.liveId === liveId).map(([key]) => key);
+  return listAllOfficialVideos().filter((video) => showKeys.includes(video.show));
+}
+
+// メンバーに寄った映像（Dance Focus・FAN CAM・ソロ Ver.・歌唱映像など）
+export function officialVideosForMember(memberId) {
+  return listAllOfficialVideos().filter((video) => video.memberIds?.includes(memberId));
+}
+
+// ---- MV メモリアル（公式の発表の記録） ----
+
+// その曲の節目（発表の日の順）
+export function milestonesForSong(songId) {
+  return MV_MILESTONES.filter((entry) => entry.songId === songId).slice().sort((a, b) => a.announcedOn.localeCompare(b.announcedOn));
+}
+
+// メモリアルの一覧：曲の発売順に、曲ごとの節目（どの曲も同じ形。数の大きい順・回数の順には並べない）
+export function listMilestoneSongs() {
+  const songIds = [...new Set(MV_MILESTONES.map((entry) => entry.songId))].filter((id) => SONG_BY_ID.has(id));
+  return songIds
+    .sort((a, b) => SONG_ORDER.get(a) - SONG_ORDER.get(b))
+    .map((songId) => ({ song: SONG_BY_ID.get(songId), milestones: milestonesForSong(songId) }));
+}
+
+export function formatMilestoneViews(views) {
+  if (views >= 10_000 && views % 10_000 === 0) return `${(views / 10_000).toLocaleString("ja-JP")}万回`;
+  return `${Number(views).toLocaleString("ja-JP")}回`;
+}
+
+export { MV_MILESTONE_STEPS };
+
+// ---- 今の再生回数（自動の取得。data/official-video-stats.json） ----
+// 形：{ schema: 1, source: "youtube-data-api-v3", fetchedAt, expiresAt, videos: { <動画ID>: { viewCount: "123", fetchedAt } }, unavailable: [{ id, since }] }
+//   - 動画ごとの fetchedAt：取得に失敗した回は、前に取れた数字を前の日時のまま残す（scripts/youtube/refresh-video-stats.mjs）。
+//   - unavailable：取りに行ったが返ってこなかった（非公開・削除の可能性）動画。数字は持たない
+
+// 期限：ファイルの expiresAt と fetchedAt＋30日の早い方。動画ごとの fetchedAt も30日を過ぎたら出さない
+export function officialVideoStatsExpiry(data) {
+  const fetched = Date.parse(data?.fetchedAt ?? "");
+  if (!Number.isFinite(fetched)) return null;
+  const declared = Date.parse(data?.expiresAt ?? "");
+  const limit = fetched + OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS * DAY_MS;
+  return new Date(Number.isFinite(declared) ? Math.min(declared, limit) : limit);
+}
+
+export function validateOfficialVideoStats(data, { now = new Date() } = {}) {
+  const errors = [];
+  if (!data || typeof data !== "object" || Array.isArray(data)) return { ok: false, errors: ["JSON のオブジェクトではない"] };
+  if (data.schema !== OFFICIAL_VIDEO_STATS_SCHEMA) errors.push("schema が違う");
+  const fetched = Date.parse(data.fetchedAt ?? "");
+  if (!Number.isFinite(fetched)) errors.push("fetchedAt が無い");
+  else if (fetched > now.getTime() + DAY_MS) errors.push("fetchedAt が未来");
+  if (!data.videos || typeof data.videos !== "object" || Array.isArray(data.videos)) errors.push("videos がオブジェクトではない");
+  else {
+    Object.entries(data.videos).forEach(([id, entry]) => {
+      if (!VIDEO_ID_PATTERN.test(id)) errors.push(`動画 ID の形：${id}`);
+      if (!/^\d+$/.test(String(entry?.viewCount ?? ""))) errors.push(`${id} の viewCount が数字ではない`);
+      if (!Number.isFinite(Date.parse(entry?.fetchedAt ?? ""))) errors.push(`${id} の fetchedAt が無い`);
+      if (Object.keys(entry ?? {}).some((key) => /key|token/i.test(key))) errors.push(`${id} に鍵のような項目がある`);
+    });
+  }
+  return { ok: errors.length === 0, errors: errors.slice(0, 20) };
+}
+
+// 読み込んだ状態（画面・質問AI で共有する）。state：idle｜loading｜ready｜missing｜expired｜invalid｜error
+let statsState = { state: "idle", data: null };
+
+export function getOfficialVideoStatsState() {
+  return statsState;
+}
+
+// テスト用・画面用：読み込んだデータを入れる（検査と期限の確認をここで行う）
+export function setOfficialVideoStats(data, { now = new Date() } = {}) {
+  if (data == null) {
+    statsState = { state: "missing", data: null };
+    return statsState;
+  }
+  const check = validateOfficialVideoStats(data, { now });
+  if (!check.ok) statsState = { state: "invalid", data: null, errors: check.errors };
+  else if (now.getTime() >= officialVideoStatsExpiry(data).getTime()) statsState = { state: "expired", data: null, fetchedAt: data.fetchedAt };
+  else statsState = { state: "ready", data };
+  return statsState;
+}
+
+export function resetOfficialVideoStats() {
+  statsState = { state: "idle", data: null };
+}
+
+// 図鑑を開いたときに1回だけ読む（同じ画面の中で何度も読まない）。fetchImpl はテストで差し替える
+let loadingPromise = null;
+export function loadOfficialVideoStats({ fetchImpl = globalThis.fetch, baseUrl = "", now = () => new Date(), force = false } = {}) {
+  if (!force && (statsState.state !== "idle" || loadingPromise)) return loadingPromise ?? Promise.resolve(statsState);
+  statsState = { state: "loading", data: null };
+  loadingPromise = (async () => {
+    try {
+      const response = await fetchImpl(`${baseUrl}${OFFICIAL_VIDEO_STATS_PATH}`, { cache: "no-cache" });
+      if (response.status === 404) return (statsState = { state: "missing", data: null });
+      if (!response.ok) return (statsState = { state: "error", data: null });
+      return setOfficialVideoStats(await response.json(), { now: now() });
+    } catch (error) {
+      return (statsState = { state: "error", data: null });
+    } finally {
+      loadingPromise = null;
+    }
+  })();
+  return loadingPromise;
+}
+
+// 動画の今の再生回数。{ count（数）, fetchedAt（ISO） } か null（無い・期限切れ・読めていない）。0 や推測の数は返さない
+export function videoViewCount(videoId, { now = new Date() } = {}) {
+  if (statsState.state !== "ready") return null;
+  const entry = statsState.data.videos?.[videoId];
+  if (!entry || !/^\d+$/.test(String(entry.viewCount ?? ""))) return null;
+  const fetched = Date.parse(entry.fetchedAt);
+  if (!Number.isFinite(fetched) || now.getTime() - fetched >= OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS * DAY_MS) return null;
+  return { count: Number(entry.viewCount), fetchedAt: entry.fetchedAt };
+}
+
+// 動画の公開日（YouTube から自動で取った日。"YYYY-MM-DD"）。取れていなければ null（API のデータなので、期限は再生回数と同じ）
+export function videoPublishedOn(videoId, options = {}) {
+  if (!videoViewCount(videoId, options)) return null;
+  const value = statsState.data.videos[videoId]?.publishedOn;
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(value ?? "")) ? value : null;
+}
+
+// 【質問AI・画面から呼ぶ】曲の公式 MV（本編）の今の再生回数。{ count, fetchedAt } か null
+export function mvViewCount(songId, options = {}) {
+  const videoId = mainMvVideoId(songId);
+  return videoId ? videoViewCount(videoId, options) : null;
+}
+
+// 取りに行ったが返ってこなかった（非公開・削除の可能性がある）か
+export function isVideoReportedUnavailable(videoId) {
+  if (statsState.state !== "ready") return false;
+  return (statsState.data.unavailable ?? []).some((entry) => entry?.id === videoId);
+}
+
+// 「12,345,678回（2026年12月23日 時点・YouTube）」の形。日時は日本時間
+export function formatViewCount(result) {
+  if (!result) return null;
+  return `${result.count.toLocaleString("ja-JP")}回`;
+}
+
+export function formatFetchedAtJst(iso) {
+  const time = Date.parse(iso ?? "");
+  if (!Number.isFinite(time)) return null;
+  const jst = new Date(time + 9 * 60 * 60 * 1000);
+  return `${jst.getUTCFullYear()}年${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日 ${String(jst.getUTCHours()).padStart(2, "0")}:${String(jst.getUTCMinutes()).padStart(2, "0")}`;
+}
+
+// 今の状態の説明（画面の「再生回数」の欄に出す1行）
+export function describeStatsState(state = statsState) {
+  switch (state.state) {
+    case "ready":
+      return `再生回数は YouTube から自動で取得しています（最後の取得：${formatFetchedAtJst(state.data.fetchedAt)}）`;
+    case "expired":
+      return "再生回数の自動の取得が止まっているため、表示していません";
+    case "loading":
+      return "再生回数を読み込み中…";
+    default:
+      return "再生回数は準備中です（自動で取得する仕組みの準備ができたら表示します）";
+  }
+}
+
+// 曲の数・動画の数（図鑑の見出し用）
+export function countOfficialVideos() {
+  const all = listAllOfficialVideos();
+  const byKind = {};
+  all.forEach((video) => (byKind[video.kind] = (byKind[video.kind] ?? 0) + 1));
+  return { total: all.length, byKind, songs: listSongsWithOfficialVideos().length };
+}

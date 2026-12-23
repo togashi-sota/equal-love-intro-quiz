@@ -246,6 +246,8 @@ export const HOME_ACTIONS = {
   centers: { type: "callback", value: "openCenters" },
   // 【2026-11-01 R8・本人の依頼 3】センターの1枚表（楽曲の側の主な入口。＝LOVE の側の「歴代センター」は補助として残す）
   "center-sheet": { type: "callback", value: "openCenterSheet" },
+  // 【v460 mv9】MV・公式動画図鑑（楽曲・歌詞の画面の［MV・公式動画図鑑］と同じ処理。効果音もそちらで鳴る）
+  "official-videos": { type: "click", value: "official-videos-hub-link" },
   commercials: { type: "callback", value: "openGroupCommercials", ownSound: true },
   "about-group": { type: "callback", value: "openDiscographyAbout", ownSound: true },
   "data-update": { type: "callback", value: "openDataManagement" },
