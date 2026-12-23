@@ -3,10 +3,11 @@
    js/fanProfileCard.js・js/fanProfilesScreen.js が作る要素だけを対象にする。 */
 
 /* 「通信不明」：オンライン（緑）とオフライン（灰）の中間。色だけで区別せず、文言と❔でも伝える */
+/* 【2026-12-23 v460 friends9】カードの文言を短く（「⚫ 36分前」）したので、ほかの人と同じく1行のまま（white-space は既定の nowrap）。
+   以前は長い文言を折り返すため white-space: normal にしており、名前の横に入らず名前だけが1行目に残っていた */
 .fan-profile-card-presence[data-presence-state="unknown"] {
   color: var(--color-text);
   opacity: 0.75;
-  white-space: normal;
 }
 
 /* 同じ名前の別プレイヤー・旧IDカード（管理者のみ）の短い補足。既存の推し・称号の行と同じ控えめな文字 */
@@ -16,6 +17,40 @@
   font-size: 0.8125rem;
   line-height: 1.45;
   color: var(--color-text);
+  /* 【2026-12-23 v460 friends9】言葉の途中（「同じ名／前の」）で折り返さない。切れ目は js が <wbr> で入れる。
+     切れ目の1つが幅より長いときだけ、はみ出さないよう途中で折り返す */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 【2026-12-23 v460 friends9】同じ名前のカードがほかにもあるときの、名前の横の ID の末尾（#SGz1）。
+   補足の行を足さず、ほかの人と同じ3行の形にするための小さな印。オンライン表示と同じ大きさ・折り返さない */
+.fan-profile-card-id-tag {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(74, 46, 66, 0.35);
+  color: var(--color-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* 【2026-12-23 v460 friends9】詳しい画面の「オンライン状態・同じ名前・カードの更新日」の説明 */
+.fan-profile-detail-identity {
+  margin: 6px 0 0;
+  display: grid;
+  gap: 4px;
+}
+
+.fan-profile-detail-identity-line {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-text);
+  word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
@@ -210,4 +245,16 @@ summary.account-recovery-title {
 }
 .fan-profiles-load-notice .network-retry-notice {
   padding: 12px;
+}
+
+/* 【2026-12-23 v460 friends9】カードの「推し：…」「称号 N個・…」も、言葉の途中（「イントロマ／スター」）で折り返さない。
+   切れ目（「：」「・」の後ろ）は js が <wbr> で入れる。1語が幅より長いときだけ途中で折り返す（はみ出さない） */
+.fan-profile-card-oshi,
+.fan-profile-card-meta {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.fan-profile-card-meta-title {
+  white-space: nowrap;
 }

@@ -425,6 +425,8 @@
     import { runAccountPermanentFixTests } from "./tests/accountPermanentFix.test.js";
     // 【2026-10-31新設】フレンドの重複（今のID・以前のID・同じ名前の別の人の区別）と、以前のIDの整理を本人の承認制にした件
     import { runFriendsIdentity1031Tests } from "./tests/friendsIdentity1031.test.js";
+    // 【2026-12-23 v460 friends9】久しぶりに戻ってきた人のフレンドカード（同じ名前の2枚・止まったオンライン記録・古い形のカード）の形と文言
+    import { runFriendsReturningUser1223Tests } from "./tests/friendsReturningUser1223.test.js";
     // 【2026-10-28第3回】整理パネル・公開OFF時の在席の後片付け・在席とアカウント保護の検証・歌詞対戦の性能と版の組み合わせ
     import { runAccountMergePanelTests } from "./tests/accountMergePanel.test.js";
     import { runPresenceSharingOffCleanupTests } from "./tests/presenceSharingOffCleanup.test.js";
@@ -957,6 +959,7 @@
     await runLyricsQuizV453FingerprintGuardTests();
     await runAccountPermanentFixTests();
     await runFriendsIdentity1031Tests();
+    await runFriendsReturningUser1223Tests();
     runLyricsQuizBattleCompatibilityTests();
     await runLyricsQuizBattleCompatibilityRulesTests();
     runOnlineBattleQuizCatalogTests();

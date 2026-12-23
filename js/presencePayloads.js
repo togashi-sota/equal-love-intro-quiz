@@ -320,26 +320,53 @@ export function classifyPresenceEntry(presenceEntry, nowMs) {
 
 // フレンドカード用の表示（アイコン・文言・オンライン扱いか）を組み立てる（純粋関数）。
 // isOnline は「一緒に遊ぶ」ボタン・並び順に使う。unknown は安全側（オンライン扱いにしない）。
+// 【2026-12-23 v460 friends9・本人の実機報告（ぜんたのカードだけ「❔ 通信不明（最終確認 36分前）」で名前の横に入らず、
+//   カードの形がほかの人と違う）】戻り値に次の2つを足した（text は今までどおり残す＝互換）。
+//   shortText  … カードの名前の横に出す短い文言。ほかの人と同じ長さ・同じ形（「オンライン」「36分前」「記録なし」）。
+//   detailText … 詳しい画面と読み上げ（aria-label）に出す、正直で分かりやすい説明。
+// 「通信不明」は、接続の印は残っているが生存の記録が15分〜1時間止まっている状態。2分ごとの記録が届いていないので、
+// 実際には「最後に確かめられたのが ○分前」以上のことは分からない。オフラインの「○分前」と同じ意味（最後に確かめた時刻）
+// なので、カードでは同じ形で見せ、違い（切断がまだ届いていないだけかもしれない）は詳しい説明に書く。
 export function buildPresenceDisplay(presenceEntry, nowMs) {
   const result = classifyPresenceEntry(presenceEntry, nowMs);
   const lastSeenLabel = formatLastSeenLabel(result.lastSeen ?? undefined, nowMs);
   switch (result.state) {
     case "playing":
-      return { state: "playing", icon: "🎮", text: "プレイ中", isOnline: true, isPlaying: true };
+      return { state: "playing", icon: "🎮", text: "プレイ中", shortText: "プレイ中", detailText: "いま遊んでいます（オンライン）", isOnline: true, isPlaying: true };
     case "online":
-      return { state: "online", icon: "🟢", text: "オンライン", isOnline: true, isPlaying: false };
+      return { state: "online", icon: "🟢", text: "オンライン", shortText: "オンライン", detailText: "オンライン（アプリを開いています）", isOnline: true, isPlaying: false };
     case "unknown":
       return {
         state: "unknown",
-        icon: "❔",
+        icon: "⚫",
         text: lastSeenLabel ? `通信不明（最終確認 ${lastSeenLabel}）` : "通信不明",
+        shortText: lastSeenLabel ?? "確認できません",
+        detailText: lastSeenLabel
+          ? `最後に確かめられたのは${lastSeenLabel}。アプリを閉じたあとの切断が、まだ届いていないだけかもしれません（いまは招待できません）`
+          : "オンラインかどうか確かめられません（いまは招待できません）",
         isOnline: false,
         isPlaying: false,
       };
     case "offline":
-      return { state: "offline", icon: "⚫", text: lastSeenLabel ?? "記録なし", isOnline: false, isPlaying: false };
+      return {
+        state: "offline",
+        icon: "⚫",
+        text: lastSeenLabel ?? "記録なし",
+        shortText: lastSeenLabel ?? "記録なし",
+        detailText: lastSeenLabel ? `最後にアプリを開いていたのは${lastSeenLabel}` : "オンライン表示の記録がありません",
+        isOnline: false,
+        isPlaying: false,
+      };
     default:
-      return { state: "none", icon: "⚫", text: "記録なし", isOnline: false, isPlaying: false };
+      return {
+        state: "none",
+        icon: "⚫",
+        text: "記録なし",
+        shortText: "記録なし",
+        detailText: "このIDでは、オンライン表示の記録がまだありません（2026年9月4日より前のカード、または一度もつながっていないID）",
+        isOnline: false,
+        isPlaying: false,
+      };
   }
 }
 

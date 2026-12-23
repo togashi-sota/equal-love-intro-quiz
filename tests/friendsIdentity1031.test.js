@@ -108,8 +108,10 @@ function runRelationTests() {
     const view = buildView(list, { myUid: GR72 });
     assertEqual(view.profiles.length, 3, "R4: 名前が同じでも、本人キーが違う・無いカードは全部残す");
     assertEqual(view.profiles.map((p) => classifyProfileRelation(p, { myUid: GR72 })), ["me", "other", "other"], "R4: 名前だけ同じ人は「別の人」");
-    assertEqual(buildProfileIdentityNote(view.profiles[0], { myUid: GR72 }), "#Gr72（あなた）・同じ名前の別プレイヤーがいます", "R4: 本当に別の人がいるときは、今までどおり知らせる");
-    assertEqual(buildProfileIdentityNote(view.profiles[1], { myUid: GR72 }), "#1234・同じ名前の別プレイヤー", "R4: 別の人のカードには短い印");
+    // 【2026-12-23 v460 friends9】文言を「同じ名前のカードがほかにもあります」に変えた（別の人だと確かめたわけではないため）。確かめる中身（印・誰に付くか）は同じ
+    assertEqual(buildProfileIdentityNote(view.profiles[0], { myUid: GR72 }), "#Gr72（あなた）・同じ名前のカードがほかにもあります", "R4: 本当に別の人がいるときは、今までどおり知らせる");
+    // 【2026-12-23 v460 friends9】文言を「同じ名前のカードがほかにもあります」に変えた（別の人だと確かめたわけではないため）。確かめる中身（印・誰に付くか）は同じ
+    assertEqual(buildProfileIdentityNote(view.profiles[1], { myUid: GR72 }), "#1234・同じ名前のカードがほかにもあります", "R4: 別の人のカードには短い印");
     assertEqual(canInviteProfile(view.profiles[1], { myUid: GR72 }), true, "R4: 同じ名前の別の人は招待できる");
   }
   // R5. 以前のIDらしいカードと、本当に同じ名前の別の人が同時にいる
@@ -117,9 +119,11 @@ function runRelationTests() {
     const list = [profile(GR72, "がしお", { identityKey: KEY_GASHIO }), profile(PWW2, "がしお", { identityKey: KEY_GASHIO }), profile("OTHER-1234", "がしお", { identityKey: KEY_OTHER })];
     const view = buildView(list, { myUid: GR72 });
     const notes = Object.fromEntries(view.profiles.map((p) => [p.uid, buildProfileIdentityNote(p, { myUid: GR72 })]));
-    assertEqual(notes[GR72], "#Gr72（あなた）・同じ名前の別プレイヤーがいます", "R5: 別の人がいれば自分のカードに知らせる");
+    // 【2026-12-23 v460 friends9】文言を「同じ名前のカードがほかにもあります」に変えた（別の人だと確かめたわけではないため）。確かめる中身（印・誰に付くか）は同じ
+    assertEqual(notes[GR72], "#Gr72（あなた）・同じ名前のカードがほかにもあります", "R5: 別の人がいれば自分のカードに知らせる");
     assertEqual(notes[PWW2], "#PWW2・あなたの以前のIDかもしれません（未確認）", "R5: 以前のIDらしいカードは別の補足");
-    assertEqual(notes["OTHER-1234"], "#1234・同じ名前の別プレイヤー", "R5: 別の人には短い印");
+    // 【2026-12-23 v460 friends9】文言を「同じ名前のカードがほかにもあります」に変えた（別の人だと確かめたわけではないため）。確かめる中身（印・誰に付くか）は同じ
+    assertEqual(notes["OTHER-1234"], "#1234・同じ名前のカードがほかにもあります", "R5: 別の人には短い印");
   }
   // R6. 名前を変えた以前のID（本人キーだけ同じ）は、名前が違うので「未確認」とも言わない（何も足さない）
   {

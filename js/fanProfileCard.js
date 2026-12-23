@@ -9,7 +9,37 @@ import { buildAchievementIconMedal } from "./achievementIcons.js";
 import { applyOshiBadgeDecorationsFromState } from "./oshiBadge.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { buildPresenceDisplay } from "./presencePayloads.js";
-import { buildProfileIdentityNote, classifyProfileRelation, canInviteProfile, buildProfileIdentityBadgeText } from "./fanProfilesIdentity.js";
+import {
+  buildProfileIdentityNote,
+  classifyProfileRelation,
+  canInviteProfile,
+  buildProfileIdentityBadgeText,
+  buildProfileIdentityTag,
+  buildProfileIdentityTagLabel,
+  buildProfileIdentityDetail,
+} from "./fanProfilesIdentity.js";
+
+// 【2026-12-23 v460 friends9】短い説明文を、言葉の切れ目（「・」「、」「。」「）」「：」の後、「（」の前、
+// 助詞「の」「が」「と」「は」「を」の後）だけで折り返せるように入れる。css は word-break: keep-all（言葉の途中で折り返さない）。
+// それでも1つの切れ目が画面の幅より長いときだけ、css の overflow-wrap: anywhere で折り返す（はみ出さない）。
+// 後読みの正規表現は古い iPhone で読めないので使わない（js/firstRunGuide.js の appendWithBreaks と同じやり方）。
+export function splitTextAtPhraseBreaks(text) {
+  if (typeof text !== "string" || !text) return [];
+  return text
+    .replace(/([・、。：のがとはを])/g, "$1\u0000")
+    // 「）」の後ろも切れ目。ただし直後が「。」「、」なら切らない（行の頭に句読点が来ないように）。先読みは古い iPhone でも使える
+    .replace(/）(?![。、・])/g, "）\u0000")
+    .replace(/（/g, "\u0000（")
+    .split("\u0000")
+    .filter(Boolean);
+}
+
+export function appendWithPhraseBreaks(element, text) {
+  splitTextAtPhraseBreaks(text).forEach((part, index) => {
+    if (index > 0) element.appendChild(document.createElement("wbr"));
+    element.appendChild(document.createTextNode(part));
+  });
+}
 
 export function buildOshiSwatch(members, oshiMemberId, badgeState) {
   const swatch = document.createElement("span");
@@ -137,6 +167,21 @@ export function buildProfileCard(profile, members, onSelect, options = {}) {
     badge.textContent = identityBadgeText;
     nameRow.appendChild(badge);
   }
+  // 【2026-12-23 v460 friends9】同じ名前のカードがほかにもあるときは、名前の横に ID の末尾（#SGz1）だけを付ける。
+  // 以前は補足の行（「#SGz1・同じ名前の別プレイヤー」）を1行足していたため、そのカードだけ形が変わり、
+  // 狭い画面では言葉の途中で折り返していた。説明の文は詳しい画面に出す（js/fanProfilesScreen.js）。
+  const identityTag = buildProfileIdentityTag(profile, { myUid });
+  if (identityTag) {
+    const tag = document.createElement("span");
+    tag.className = "fan-profile-card-id-tag";
+    tag.textContent = identityTag;
+    const tagLabel = buildProfileIdentityTagLabel(profile, { myUid });
+    if (tagLabel) {
+      tag.title = tagLabel;
+      tag.setAttribute("aria-label", tagLabel);
+    }
+    nameRow.appendChild(tag);
+  }
 
   // 【2026-11-XX新設・本人指示：フレンドのオンライン状態】presenceEntryが渡された
   // ときだけ表示する（options自体が省略された既存の呼び出し元・既存テストの見た目は
@@ -144,39 +189,55 @@ export function buildProfileCard(profile, members, onSelect, options = {}) {
   if (options.presenceEntry !== undefined) {
     // 【2026-10-28変更】「オンライン／プレイ中／通信不明／最終接続／記録なし」の5状態で表示する
     // （js/presencePayloads.js の buildPresenceDisplay()）。オンライン・オフラインの文言は従来と同じ。
-    const { text, isOnline, icon, state } = buildPresenceDisplay(presenceEntry, nowMs);
+    const { shortText, detailText, isOnline, icon, state } = buildPresenceDisplay(presenceEntry, nowMs);
     const statusChip = document.createElement("span");
     statusChip.className = "fan-profile-card-presence";
     statusChip.classList.toggle("is-online", isOnline);
     statusChip.dataset.presenceState = state;
     // 【2026-11-XX新設・本人指示：「🎮 プレイ中」表示】オンライン中の特別な一状態として、
     // 絵文字だけを🎮に差し替える（isOnline自体の判定・並び順・色分けはオンラインのまま）。
-    statusChip.textContent = `${icon} ${text}`;
+    // 【2026-12-23 v460 friends9】カードには短い文言（ほかの人と同じ形）。説明は読み上げと詳しい画面へ。
+    statusChip.textContent = `${icon} ${shortText}`;
+    statusChip.title = detailText;
+    statusChip.setAttribute("aria-label", detailText);
     nameRow.appendChild(statusChip);
   }
   body.appendChild(nameRow);
 
   // 【2026-10-28追加】同じ名前の別プレイヤー・管理者向けの旧IDカードを見分ける短い補足
   // （js/fanProfilesIdentity.js。名前だけでカードをまとめることは絶対にしない）。
-  const identityNote = buildProfileIdentityNote(profile, { myUid });
+  // 【2026-12-23 v460 friends9】名前の横に印を付けたカードには、補足の行を足さない（3行の形をそろえる）。
+  // 残る補足（以前のIDのカード）は、言葉の切れ目でだけ折り返す（appendWithPhraseBreaks）。
+  const identityNote = identityTag ? null : buildProfileIdentityNote(profile, { myUid });
   if (identityNote) {
     const note = document.createElement("span");
     note.className = "fan-profile-card-identity-note";
-    note.textContent = identityNote;
+    appendWithPhraseBreaks(note, identityNote);
     body.appendChild(note);
   }
 
   const oshiMember = profile.oshiMemberId ? getMemberById(members, profile.oshiMemberId) : null;
   const oshiLine = document.createElement("span");
   oshiLine.className = "fan-profile-card-oshi";
-  oshiLine.textContent = oshiMember ? `推し：${oshiMember.name}` : "推し：未設定";
+  // 【2026-12-23 v460 friends9】「推し：」の後ろでだけ折り返す（名前の途中で折り返さない）
+  appendWithPhraseBreaks(oshiLine, oshiMember ? `推し：${oshiMember.name}` : "推し：未設定");
   body.appendChild(oshiLine);
 
   const metaLine = document.createElement("span");
   metaLine.className = "fan-profile-card-meta";
   const countText = `称号 ${profile.unlockedAchievementIds.length}個`;
   const representative = buildRepresentativeLabel(profile);
-  metaLine.textContent = representative ? `${countText}・${representative}` : countText;
+  // 【2026-12-23 v460 friends9】狭い画面で「イントロマ／スター」と称号名の途中で折り返していたので、「・」の後ろでだけ折り返す
+  metaLine.appendChild(document.createTextNode(countText));
+  if (representative) {
+    metaLine.appendChild(document.createTextNode("・"));
+    metaLine.appendChild(document.createElement("wbr"));
+    // 称号名はひとかたまり（「＝／LOVEマスター」のように記号と英字の間でも折り返さない。どの称号名も9文字以内）
+    const titleName = document.createElement("span");
+    titleName.className = "fan-profile-card-meta-title";
+    titleName.textContent = representative;
+    metaLine.appendChild(titleName);
+  }
   body.appendChild(metaLine);
 
   card.appendChild(body);
@@ -292,6 +353,40 @@ function buildPlayInviteButtonRow(profile, presenceEntry, onPlayInviteRequest, i
   row.appendChild(button);
 
   return row;
+}
+
+// 【2026-12-23 v460 friends9】カードの最終更新日（日本時間の年月日）。読めない値なら null。
+// 久しぶりに戻ってきた人・同じ名前のカードが2枚ある人で、「どちらが古いカードか」を本人が見分けられるようにする。
+export function formatProfileUpdatedDate(updatedAt) {
+  if (typeof updatedAt !== "number" || !Number.isFinite(updatedAt) || updatedAt <= 0) return null;
+  const jst = new Date(updatedAt + 9 * 60 * 60 * 1000);
+  return `${jst.getUTCFullYear()}年${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日`;
+}
+
+// 【2026-12-23 v460 friends9】詳しい画面に出す説明（オンライン状態のくわしい意味・同じ名前のカード・カードの更新日）。
+// 一覧のカードには短い形だけを出すので、意味はここで分かるようにする。Firebase には触れない（表示だけ）。
+export function buildProfileDetailIdentityBlock(profile, { presenceEntry = null, nowMs = Date.now(), myUid = null } = {}) {
+  const block = document.createElement("div");
+  block.className = "fan-profile-detail-identity";
+  const addLine = (kind, text) => {
+    if (!text) return;
+    const line = document.createElement("p");
+    line.className = "fan-profile-detail-identity-line";
+    line.dataset.kind = kind;
+    appendWithPhraseBreaks(line, text);
+    block.appendChild(line);
+  };
+  if (profile) {
+    const { icon, detailText } = buildPresenceDisplay(presenceEntry, nowMs);
+    addLine("presence", `${icon} ${detailText}`);
+    addLine("identity", buildProfileIdentityDetail(profile, { myUid }));
+    const updated = formatProfileUpdatedDate(profile.updatedAt);
+    addLine("updated", updated ? `このカードの最終更新：${updated}` : "このカードの最終更新：記録なし");
+    // 本人キー（2026-09-22 から必ず載る）が無いカードは、それより前の版のアプリで書かれたまま更新されていない
+    // （今の版は起動のたびに本人キーつきで書き直す）。同じ名前のカードのどちらが古いかを見分ける手がかりになる。
+    if (profile.identityKey === null) addLine("legacy", "このカードは2026年9月より前の版のアプリで書かれたまま、更新されていません");
+  }
+  return block;
 }
 
 // 表示名順（ロケールを考慮した並び替え）。本人指示：「取得称号数によるランキングにはしない」
