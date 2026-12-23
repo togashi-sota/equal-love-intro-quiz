@@ -3,11 +3,12 @@
 // 【置き場所（NOTES の4案の比較で決めた）】イントロクイズの箱のすぐ下の［プレイ履歴］［遊び方・機能ガイド］の行に、横いっぱいで足す（上の段「N年前の今日」、下の段に題）。
 //   イントロクイズの［この設定でスタート］より下なので、スタートの位置は変わらない（計測：SE 320・375、iPhone 13、文字 100%・120% で 0px）。
 //   ホームの上の「今日の予定」の1行（js/calendarHome.js）は今日・これからの予定。こちらは過去の同じ日の出来事（役目を分ける）。
-// 【出すとき・出さないとき】日本時間の今日の月日に、去年までの出来事（行われたもの）が1件以上あるときだけ出す。無い日は何も出さない（埋めない）。
+// 【出すとき・出さないとき】日本時間の今日の月日に、去年までの出来事（行われたもの）が1件以上あるか、
+//   今年の今日の公式の分（発売・公演・公開・放送。アプリのデータにあるもの）があるときだけ出す。どちらも無い日は何も出さない（埋めない）。
 // 【軽さ】出来事のデータ（js/onThisDayData.js）は、起動の表示のあとに import() で読む（ホームの最初の表示を待たせない）。
 //   データの元（曲・ライブなど）は、ほかの画面がもう読んでいるものなので、通信はほとんど増えない。
 // 【通知・ログインの報酬・毎日の挑戦は付けない】（本人の依頼 4）
-import { formatOtdDate, jstDateParts, OTD_STATUS } from "./onThisDay.js";
+import { formatOtdDate, jstDateParts, OTD_STATUS, pickTodayEvent, todayTitleOf } from "./onThisDay.js";
 
 let elements = null;
 let options = {};
@@ -50,12 +51,29 @@ function loadData() {
 }
 
 // ホームの1行の文（DOM に触れない。テストから呼ぶ）
+// 【v460 otd9 追加・本人の例】今年の今日の公式の分（発売・公演・公開・放送）があれば、それを先に「今日」として出す
+// （過去の出来事が0件の日でも出す）。「発売された」とは言わず「…の発売日」と書く。過去の出来事は「ほかN件」に数える
 export function describeHomeOnThisDay(result) {
+  const todayEvent = pickTodayEvent(result?.today);
   const representative = result?.representative ?? null;
+  const pastCount = result?.past?.length ?? 0;
+  if (todayEvent) {
+    const title = todayTitleOf(todayEvent);
+    const more = pastCount + (result.today.length - 1);
+    return {
+      visible: true,
+      mode: "today",
+      when: "今日",
+      title,
+      more: more > 0 ? `ほか${more}件` : "",
+      label: `今日はイコラブの何の日？ 今日、${title}${more > 0 ? `、ほか${more}件` : ""}。一覧を開く`,
+    };
+  }
   if (!representative) return { visible: false };
-  const more = result.past.length - 1;
+  const more = pastCount - 1;
   return {
     visible: true,
+    mode: "past",
     when: representative.yearsAgoLabel,
     title: representative.title,
     more: more > 0 ? `ほか${more}件` : "",
@@ -76,6 +94,7 @@ async function renderLine() {
   elements.when.textContent = view.when;
   elements.title.textContent = view.title;
   elements.more.textContent = view.more;
+  elements.line.dataset.mode = view.mode;
   elements.line.setAttribute("aria-label", view.label);
 }
 
@@ -177,7 +196,7 @@ async function renderSheet() {
   if (isToday) {
     const section = el("section", "otd-section otd-section--today");
     section.append(el("h3", "otd-section-title", "今日の予定"));
-    result.today.forEach((event) => section.append(buildEventRow({ ...event, yearsAgoLabel: "今日" }, { onOpen })));
+    result.today.forEach((event) => section.append(buildEventRow({ ...event, title: todayTitleOf(event), yearsAgoLabel: "今日" }, { onOpen })));
     const count = await todayCalendarCount();
     const calendar = el("button", "otd-calendar-link", count ? `カレンダーで今日の予定を見る（${count}件） ›` : "カレンダーで今日の予定を見る ›");
     calendar.type = "button";

@@ -245,6 +245,25 @@ export function eventsOnDayFromIndex(index, month, day, { year } = {}) {
   return { month: m, day: d, year: thisYear, today, past };
 }
 
+// 【v460 otd9 追加】今日の分（今年のその日の発売・公演・公開・放送）を、まだ行われたと言わない言い方にする。
+// 「21stシングル「…」発売」→「21stシングル「…」の発売日」、「…の映像作品が発売」→「…の映像作品の発売日」、
+// 題の終わりの「（開催予定）」などは外して「…の開催日」。放送は「…（放送日）」
+const TODAY_HOME_KINDS = [OTD_KIND.RELEASE, OTD_KIND.DIGITAL, OTD_KIND.HELD, OTD_KIND.PUBLISH, OTD_KIND.BROADCAST];
+export function todayTitleOf(event) {
+  const base = String(event?.title ?? "")
+    .replace(/（[^（）]*予定[^（）]*）$/, "")
+    .replace(/\s*(が|を)?(発売|配信開始|公開|開催)$/, "")
+    .trim();
+  if (event?.kind === OTD_KIND.BROADCAST) return `${base}（${event.kindLabel}）`;
+  const joiner = /[A-Za-z0-9]$/.test(base) ? " の" : "の"; // 「MV の公開日」（英字のあとは字を空ける）
+  return `${base}${joiner}${event?.kindLabel ?? "日"}`;
+}
+
+// ホームに出す「今日」の1件：今年の今日の発売・公演・公開・放送で、延期・中止でないもの（予定でもよい：その日が来たことだけを言う）
+export function pickTodayEvent(today) {
+  return (today ?? []).find((event) => TODAY_HOME_KINDS.includes(event.kind) && (event.status === OTD_STATUS.PLANNED || event.status === OTD_STATUS.DONE)) ?? null;
+}
+
 // ホームに出す代表の1件。周年ヒストリーで大きな出来事の印（highlight）→ 種類（発売・開催・受賞を先に、発表は後）→
 // 5年・10年などの区切りの年 → 古い出来事、の順で選ぶ（人気や数では選ばない）
 const KIND_ORDER_FOR_HOME = [OTD_KIND.RELEASE, OTD_KIND.HELD, OTD_KIND.GRADUATION, OTD_KIND.AWARD, OTD_KIND.DIGITAL, OTD_KIND.PUBLISH, OTD_KIND.RECORD, OTD_KIND.BROADCAST, OTD_KIND.OTHER, OTD_KIND.ANNOUNCE];

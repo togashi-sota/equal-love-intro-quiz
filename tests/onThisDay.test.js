@@ -14,6 +14,8 @@ import {
   otdCoverage,
   pickRepresentativeEvent,
   formatOtdDate,
+  pickTodayEvent,
+  todayTitleOf,
 } from "../js/onThisDay.js";
 import { collectOtdEvents, eventsOnDay, getOtdIndex, onThisDayCoverage, parseWorkName, classifyAnniversaryEvent } from "../js/onThisDayData.js";
 import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet } from "../js/onThisDayHome.js";
@@ -140,7 +142,31 @@ function runStatusTests() {
   assertEqual(rep.title, "大きな公演", "何の日：ホームの代表は、大きな出来事の印のある公演・発売を先に（発表より）");
   assertEqual(pickRepresentativeEvent([]), null, "何の日：出来事が無ければ代表も無い");
   assertEqual(describeHomeOnThisDay({ past: [], representative: null }).visible, false, "何の日：過去の出来事が無い日はホームに出さない（埋めない）");
-  assertEqual(describeHomeOnThisDay({ past: [{}, {}], representative: { yearsAgoLabel: "3年前の今日", title: "X" } }), { visible: true, when: "3年前の今日", title: "X", more: "ほか1件", label: "今日はイコラブの何の日？ 3年前の今日、X、ほか1件。一覧を開く" }, "何の日：ホームの1行の文");
+  assertEqual(describeHomeOnThisDay({ past: [{}, {}], representative: { yearsAgoLabel: "3年前の今日", title: "X" } }), { visible: true, mode: "past", when: "3年前の今日", title: "X", more: "ほか1件", label: "今日はイコラブの何の日？ 3年前の今日、X、ほか1件。一覧を開く" }, "何の日：ホームの1行の文");
+}
+
+// 【v460 otd9 追加】今年の今日の公式の分があれば、過去の出来事が0件の日でもホームに「今日」として出す（「発売された」とは言わない）
+function runTodayHomeTests() {
+  const planned = { title: "＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」の映像作品が発売", kind: OTD_KIND.RELEASE, kindLabel: "発売日", status: OTD_STATUS.PLANNED };
+  const onlyToday = describeHomeOnThisDay({ today: [planned], past: [], representative: null });
+  assertEqual([onlyToday.visible, onlyToday.mode, onlyToday.when, onlyToday.title, onlyToday.more], [true, "today", "今日", "＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」の映像作品の発売日", ""], "何の日：過去が0件でも、今日の発売日があれば「今日：…の発売日」を出す（発売されたとは言わない）");
+  const both = describeHomeOnThisDay({ today: [planned], past: [{}, {}], representative: { yearsAgoLabel: "3年前の今日", title: "X" } });
+  assertEqual([both.mode, both.when, both.more], ["today", "今日", "ほか2件"], "何の日：今日の分を先に出し、過去の出来事は「ほかN件」に数える");
+  const cancelled = describeHomeOnThisDay({ today: [{ ...planned, status: OTD_STATUS.CANCELLED }], past: [], representative: null });
+  assertEqual(cancelled.visible, false, "何の日：中止・延期の今日の分はホームの「今日」にしない（シートには札つきで出る）");
+  assertEqual(pickTodayEvent([{ ...planned, kind: OTD_KIND.ANNOUNCE }]), null, "何の日：ホームの「今日」は発売・公演・公開・放送だけ（発表などは出さない）");
+  assertEqual(
+    [
+      todayTitleOf({ title: "21stシングル「恋、はじめました。」発売", kind: OTD_KIND.RELEASE, kindLabel: "発売日" }),
+      todayTitleOf({ title: "「X」の MV 公開", kind: OTD_KIND.PUBLISH, kindLabel: "公開日" }),
+      todayTitleOf({ title: "初の東京ドーム公演「全ては＝LOVE」（開催予定）", kind: OTD_KIND.HELD, kindLabel: "開催日" }),
+    ],
+    ["21stシングル「恋、はじめました。」の発売日", "「X」の MV の公開日", "初の東京ドーム公演「全ては＝LOVE」の開催日"],
+    "何の日：今日の分の言い方（…の発売日・…の公開日・…の開催日。「予定」の添え書きは外す）"
+  );
+  const dec23 = eventsOnDay(12, 23, { now: new Date("2026-12-23T03:00:00Z") });
+  const home = describeHomeOnThisDay(dec23);
+  assertEqual([dec23.past.length, home.visible, home.when, home.title], [0, true, "今日", "＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」の映像作品の発売日"], "何の日：本物のデータの 2026-12-23 はホームに「今日：スタジアムの映像作品の発売日」");
 }
 
 function runRealDataTests() {
@@ -241,6 +267,7 @@ export async function runOnThisDayTests() {
   runLeapDayTests();
   runDedupeTests();
   runStatusTests();
+  runTodayHomeTests();
   runRealDataTests();
   await runHomeTests();
 }
