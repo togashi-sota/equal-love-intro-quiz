@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 769 件（tv 146・youtube 130・event 122・live 114・mv 100・collab 50・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・場所・登場の addedOn（アプリのデータに入った日）を git の履歴から入れる（v461 seichi10））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：コラボの題を短く）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：東京ドーム開催記念コラボ（三井 13 施設）・TOKYO DREAM PARK の GIFT・エディオンピースウイング広島・紅白・渋谷の直筆POP）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v451 seichi2：ゼロイチ（2021-05-15）の川越氷川神社（推定））。既存の spotId・appearanceId は変えていない。
@@ -82,7 +83,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "青白く光る三角すいの塔と鐘、手すり、夜空",
       "difficulty": 2
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hokkai-kitayell--8th-tour",
@@ -105,7 +108,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "old-temiya-line--ryuseigun",
@@ -144,7 +149,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "足元にさびた線路と草、右に青い壁の建物、奥に街の建物",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "otaru-canal--ryuseigun",
@@ -183,7 +190,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "左に青い電飾の手すりと運河・石造りの倉庫、奥に街の明かり",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "chitose-outlet-mall-rera--hokkaido-tabi-2022",
@@ -210,7 +219,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "アウトレットで買い物",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tomakomai-civic-hall--tour-2022-opening",
@@ -233,7 +244,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "es-con-field-hokkaido--first-pitch-mini-live-2025",
@@ -271,7 +284,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-09-22",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "sendai-sunplaza-hall--tour-2022",
@@ -294,7 +309,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "sendai-sunplaza-hall--trigger-tour-2023",
@@ -317,7 +334,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "rensa-sendai--866-tour",
@@ -340,7 +359,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "xebio-arena-sendai--8th-tour",
@@ -380,7 +401,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-10-11",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "latov-iwaki--morohashi-birthday-2026",
@@ -406,7 +429,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "生誕祭の特設会場",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hayate-cycle-yotsukura--hand-in-hand",
@@ -432,7 +457,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "レンタサイクル店を取材",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "asaka-history-museum--sagase-diamond-lily",
@@ -462,7 +489,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "古い校舎で踊る場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fun-eat-makers-okuma--hand-in-hand",
@@ -488,7 +517,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "食の複合施設を取材",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "shokujidokoro-ikedaya-okuma--hand-in-hand",
@@ -514,7 +545,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "食事処の店主を取材",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "baum-house-yonomori--hand-in-hand",
@@ -540,7 +573,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "バウムクーヘン店を取材",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tougei-no-mori-obori--hand-in-hand",
@@ -566,7 +601,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "陶芸の杜を訪ねる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "michi-no-eki-namie--hand-in-hand",
@@ -592,7 +629,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "道の駅の料理長を取材",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fukuso-shokuhin-odaka--hand-in-hand",
@@ -618,7 +657,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ハム工場を取材",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fukushima-prefectural-cultural-center--zenbu-naisho-tour",
@@ -641,7 +682,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hitachi-seaside-park--luckyfes-2025",
@@ -680,7 +723,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-08-09",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yuki-across--zenbu-naisho-tour",
@@ -703,7 +748,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "otajiri-coast--love",
@@ -737,7 +784,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "海岸でのダンス",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "utsunomiya-zoo--tochibura-2024-11",
@@ -770,7 +819,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "動物たちと触れ合う",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "wakatake-no-mori-wakayama-farm--tochibura-2025-3",
@@ -796,7 +847,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "竹林を散歩する",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "oya-history-museum--ano-ko-complex",
@@ -828,7 +881,9 @@ export const SEICHI_APPEARANCES = [
       "standHint": "公開されている見学の通路から、階段状に削られた高い石の壁が入るよう少し引いて撮る（MV の場所は普段は非公開のエリアの可能性。ロープの内側に入らない）",
       "frameHint": "階段状に削られた石の壁、横筋の入った壁、青い照明",
       "difficulty": 2
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tochigi-prefectural-cultural-center--zenbu-naisho-tour",
@@ -851,7 +906,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tempyo-no-oka-park--tochibura-2026-3",
@@ -877,7 +934,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "桜のお花見",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "imoya-kaneki--tochibura-2024-34",
@@ -903,7 +962,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "芋スイーツの食べ比べ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nasu-animal-kingdom--tochibura-2024-11",
@@ -936,7 +997,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "動物たちと触れ合う",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nasu-highland-park--nakanaori-shu-cream",
@@ -968,7 +1031,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "オレンジの壁と光る看板、赤いボックス席と白黒の床（2:58）",
       "difficulty": 2
     },
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nikko-okaki-kobo--tochibura-2025-45",
@@ -998,7 +1063,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "お煎餅の手焼き体験",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "ichikai-shibazakura-park--tochibura-2026-3",
@@ -1024,7 +1091,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "芝ざくらを楽しむ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "motegi-showakan--tochibura-2025-22",
@@ -1054,7 +1123,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "昭和レトロを満喫",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "showa-furusato-mura--tochibura-2025-22",
@@ -1084,7 +1155,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "昭和レトロの給食を体験",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "mentai-park-gunma--mirinya-yt-2026",
@@ -1114,7 +1187,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "めんたいパークに寄り道",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "lockhart-castle--shukusai",
@@ -1146,7 +1221,9 @@ export const SEICHI_APPEARANCES = [
       "standHint": "営業時間内に、城の前の芝生の側の園路から、左の石段と石垣ごしに城館を見上げて撮る",
       "frameHint": "切妻屋根と縦長の出窓の城館、石段、飾りのある石垣（MV は夜の照明の場面）",
       "difficulty": 2
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "royal-chester-maebashi--queens",
@@ -1175,7 +1252,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "大聖堂風の建物で歌う場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "gunma-safari-park--mirinya-yt-2026",
@@ -1205,7 +1284,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "サファリパークの休日",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "saitama-city-hall--oba-ambassador-2026",
@@ -1243,7 +1324,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-10-01",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "anniversaire-omiya--the-5th",
@@ -1273,7 +1356,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "イルミネーションの街でダンス",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "cafe-cervin-omiya--oba-tsunagu-2026",
@@ -1299,7 +1384,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "カフェで人気のランチ",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "saitama-city-museum--oba-tsunagu-2026",
@@ -1325,7 +1412,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "歴史と文化の展示を見る",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "marumaru-higashinihon--oba-tsunagu-2026",
@@ -1351,7 +1440,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東日本の特産品の買い物",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "omiya-sonic-city--winter-tour-2020",
@@ -1374,7 +1465,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3382"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "saitama-super-arena--6th-anniversary",
@@ -1397,7 +1490,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/feature/specialsite_6thconcert"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "saitama-super-arena--timeless-tales-opening",
@@ -1420,7 +1515,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/8924"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "saitama-city-cultural-center--satake-graduation",
@@ -1445,7 +1542,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/419121"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "saitama-city-cultural-center--zenbu-naisho-tour",
@@ -1468,7 +1567,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "saitama-city-cultural-center--morohashi-2nd-solo",
@@ -1493,7 +1594,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/12171"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "omiya-bonsai-art-museum--oba-tsunagu-2025",
@@ -1519,7 +1622,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "盆栽の基本を教わる",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "shimin-no-mori-risu-no-ie--oba-ambassador-2026",
@@ -1545,7 +1650,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "観光大使の取材で紹介した場所",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "seikouen-bonsai--oba-tsunagu-2025",
@@ -1571,7 +1678,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ミニ盆栽の鉢を選ぶ",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "bonsai-restaurant-omiya--oba-tsunagu-2025",
@@ -1597,7 +1706,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "盆栽にちなんだ料理",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "aeon-laketown--fukushima-event-2024",
@@ -1624,7 +1735,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "復興を伝えるイベント",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "koshigaya-golf-club--otoshima-golf-2021",
@@ -1650,7 +1763,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ゴルフコースデビュー",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-toda--boatrace-club-2023-1",
@@ -1677,7 +1792,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "場内グルメとVR体験",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-toda--boatrace-club-2023-2",
@@ -1704,7 +1821,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "舟券予想（後編）",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokorozawa-shinmeisha--natsumatsuri-koishitau",
@@ -1740,7 +1859,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "上に明かりのついた社殿、広い石段",
       "difficulty": 2
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "taito-beach--umi-to-lemon-tea",
@@ -1776,7 +1897,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "右にヤシの木、左奥に海、足元にれんが色の遊歩道",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "mori-no-hall-21--winter-tour-2020",
@@ -1799,7 +1922,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3382"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "festival-walk-soga--drive-date-tonai",
@@ -1829,7 +1954,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "商業施設に立ち寄る場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "soga-sports-park--rijf-2026",
@@ -1868,7 +1995,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-09-19",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "zozo-marine-stadium--noguchi-first-pitch",
@@ -1894,7 +2023,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "試合前の始球式",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "makuhari-event-hall--4th-anniversary",
@@ -1917,7 +2048,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4518"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "makuhari-event-hall--ikonoijoy-undokai-2022",
@@ -1941,7 +2074,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "3グループの運動会",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "lala-arena-tokyo-bay--timeless-tales",
@@ -1964,7 +2099,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/8924"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "lala-arena-tokyo-bay--8th-tour",
@@ -1999,7 +2136,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-11-02",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "sodegaura-seaside-park--natsunagori-summer-tune",
@@ -2029,7 +2168,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "海沿いの公園の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "haraoka-pier--mayonaka-mermaid",
@@ -2067,7 +2208,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "海へまっすぐ延びる低い桟橋と等間隔の街灯、暗い海",
       "difficulty": 3
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kazusaminato-beach--mayonaka-mermaid",
@@ -2105,7 +2248,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "両側に茂み、正面にコンクリートの階段とその先の海、夕焼けの空",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "mitsui-outlet-park-kisarazu--vlog-2021",
@@ -2134,7 +2279,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ペアで買い物",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-edogawa--boatrace-club-2023",
@@ -2161,7 +2308,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "舟券予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "toyota-arena-tokyo--9th-anniversary",
@@ -2196,7 +2345,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-10-16",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "zepp-divercity-tokyo--1st-anniversary-event",
@@ -2220,7 +2371,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "1周年の記念イベント",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "zepp-tokyo--first-tour-2019",
@@ -2243,7 +2396,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1358"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "zepp-tokyo--866-tour-final",
@@ -2266,7 +2421,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-teleport-station--drive-date-tonai",
@@ -2298,7 +2455,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "駅前の待ち合わせ",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "ariake-arena--arena-tour-2024-final",
@@ -2325,7 +2484,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000004153.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "ariake-arena--timeless-tales-extra",
@@ -2360,7 +2521,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-07-12",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "akasaka-sauna--noguchi-sauna-2024",
@@ -2386,7 +2549,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "初めての個室サウナ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fcg-building-odaiba--odaiba-dino-2024",
@@ -2415,7 +2580,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "期間限定の展示を見学",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-tower--drive-in-obakeyashiki-2021",
@@ -2444,7 +2611,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ドライブインお化け屋敷",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "shinagawa-stellar-ball--kanshasai-2023",
@@ -2468,7 +2637,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "合同の感謝祭",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "shinagawa-stellar-ball--morohashi-solo-2023",
@@ -2497,7 +2668,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.thefirsttimes.jp/report/0000326233/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "roppongi-hills--hamburger-club-2024",
@@ -2524,7 +2697,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "バーガーグランプリ巡り",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2017",
@@ -2547,7 +2722,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/241232"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2024",
@@ -2570,7 +2747,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.thefirsttimes.jp/report/0000464059/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "line-cube-shibuya--tour-2022",
@@ -2593,7 +2772,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "miyashita-park--zettai-idol-yamenaide-jacket",
@@ -2623,7 +2804,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ジャケット写真の撮影",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "shibuya-109--cinnamoroll-popup-2020",
@@ -2647,7 +2830,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "シナモロールのポップアップ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "balconiwa-sendagaya--bbq-2023",
@@ -2675,7 +2860,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "お疲れさまバーベキュー",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "adores-shibuya--crane-game-2023",
@@ -2704,7 +2891,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "クレーンゲーム対決",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "ishigamaya-goku-burger--hamburger-club-2024",
@@ -2731,7 +2920,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ハンバーガーを食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "laforet-harajuku--popup-shop-2023",
@@ -2755,7 +2946,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "公式ポップアップショップ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yoyogi-national-gymnasium--5th-anniversary",
@@ -2778,7 +2971,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/feature/specialsite_5thconcert"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yoyogi-national-gymnasium--timeless-tales-final",
@@ -2805,7 +3000,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000004526.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "harajuku-takeshita-dori--harajuku-loke-1-2020",
@@ -2834,7 +3031,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "コーデ対決",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "harajuku-takeshita-dori--harajuku-loke-2-2020",
@@ -2863,7 +3062,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "コーデ対決の結果発表",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "harajuku-takeshita-dori--harajuku-loke-3-2020",
@@ -2892,7 +3093,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "竹下通りで食べ歩き",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "neko-cafe-mocha-shibuya-koen-dori--hatsu-baito-2022",
@@ -2920,7 +3123,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "猫カフェの店員体験",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "rose-muse-lumine-est-shinjuku--otani-brand-shop-2026",
@@ -2953,7 +3158,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ブランドの常設店",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "sushiro-shinjuku-nishiguchi--menu-bingo-2025",
@@ -2982,7 +3189,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "人気メニューのビンゴ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "donki-shin-okubo-ekimae--ioan-2026",
@@ -3009,7 +3218,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "1人1万円の買い物",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kurukuru-wanko--ogui-taikai-2022",
@@ -3037,7 +3248,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "わんこそば大食い対決",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "japan-national-stadium--beyond-kyun",
@@ -3060,7 +3273,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000004904.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "japan-national-stadium--yume-no-tsuzuki",
@@ -3090,7 +3305,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "競技場でのダンス",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "shinjuku-copa-bowl--bowling-2026",
@@ -3119,7 +3336,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ボウリング対決",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "showa-womens-university-hitomi-memorial-hall--1st-concert",
@@ -3142,7 +3361,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/320299"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yakiniku-king-komazawa-koen--tabehoudai-2025",
@@ -3171,7 +3392,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "食べ放題に挑戦",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "active-akiba-batting-center--yamamoto-batting-2026",
@@ -3197,7 +3420,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "バッティングに挑戦",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "palace-side-building--dakaratote",
@@ -3227,7 +3452,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "屋上で歌い踊る場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hibiya-open-air-concert-hall--24girls-2019",
@@ -3250,7 +3477,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/344008"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nippon-budokan--winter-tour-2021",
@@ -3273,7 +3502,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3382"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nippon-budokan--trigger-tour-2023",
@@ -3300,7 +3531,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000003632.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "sanrio-puroland--mirinyatan-2022",
@@ -3327,7 +3560,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "買い物とアトラクション",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "asakusa-hoppy-dori--tsunhashigo-4",
@@ -3353,7 +3588,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ホッピー通りではしご酒",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tenkubashi-station--last-note",
@@ -3385,7 +3622,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "駅で見送る場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nakano-sunplaza--2nd-anniversary",
@@ -3408,7 +3647,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/347277"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nakano-sunplaza--zenbu-naisho-tour",
@@ -3431,7 +3672,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "musashino-forest-sport-plaza--arena-tour-2024",
@@ -3454,7 +3697,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/7413"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "theater-h--kanshasai-2025",
@@ -3478,7 +3723,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "感謝祭の＝LOVEの日",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tennozu-ginga-theater--youkoso-ikorabu-numa",
@@ -3508,7 +3755,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "劇場で歌い踊る場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tennozu-ginga-theater--ginga-2019",
@@ -3531,7 +3780,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/1318"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tennozu-ginga-theater--seishun-subliminal-live",
@@ -3559,7 +3810,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-tamagawa--boatrace-club-debut-2022",
@@ -3585,7 +3838,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "初陣の舟券予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fuchu-keiba-seimon-mae-station--zurui-yo-zurui-ne",
@@ -3617,7 +3872,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "駅のホームで泣く場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-dome-city-hall--winter-tour-2020",
@@ -3640,7 +3897,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3382"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-dome-city-hall--kanshasai-2024",
@@ -3664,7 +3923,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "感謝祭の＝LOVEの日",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-dome--egao-no-recipe",
@@ -3696,7 +3957,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "光る「TOKYO DOME」の文字の屋根、タイル敷きの広場",
       "difficulty": 3
     },
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-dome--uni-con-2025",
@@ -3719,7 +3982,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/9789"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-dome--yume-no-tsuzuki",
@@ -3749,7 +4014,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "旅の先の東京ドーム",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tokyo-dome--tokyo-dome-2027",
@@ -3772,7 +4039,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/11613"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "laqua-tokyo-dome-city--ioki-2026",
@@ -3799,7 +4068,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ラクーアで食べ歩き",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "ikebukuro-p-parco--cinnamoroll-popup-2021",
@@ -3823,7 +4094,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "シナモロールのポップアップ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "sunshine-aquarium--iomiri-2023",
@@ -3850,7 +4123,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "水族館を巡る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "seibu-ikebukuro--sanrio-valentine-popup-2020",
@@ -3874,7 +4149,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "バレンタインのポップアップ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yakiton-daio-akabane--hashigo-zake-akabane-2024",
@@ -3900,7 +4177,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "はしご酒の2軒目",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "akabane-motsuyaki-nonki--hashigo-zake-akabane-2024",
@@ -3926,7 +4205,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "はしご酒の1軒目",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "sumida-aquarium--kyujitsu-vlog-2021",
@@ -3954,7 +4235,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "水族館を巡る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "jingisukan-fujiya-nakameguro--mirinya-yt-2026",
@@ -3980,7 +4263,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ジンギスカンの食事",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-arena--zenbu-naisho-final",
@@ -4003,7 +4288,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "k-arena-yokohama--7th-anniversary",
@@ -4026,7 +4313,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://ototoy.jp/news/119585"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "k-arena-yokohama--lawson-50th-special-live",
@@ -4049,7 +4338,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/10308"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "pacifico-yokohama-national-convention-hall--3rd-anniversary",
@@ -4072,7 +4363,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/3249"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "pacifico-yokohama-national-convention-hall--nagisa-graduation",
@@ -4097,7 +4390,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/508688"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "pacifico-yokohama-national-convention-hall--yokohama-natsumatsuri-2023",
@@ -4120,7 +4415,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000003826.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "pia-arena-mm--24girls-2020",
@@ -4143,7 +4440,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://music.fanplus.co.jp/liveReport/2020101614181b955"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "pia-arena-mm--starfes-2026",
@@ -4166,7 +4465,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.idol-culture.jp/geinou/227913/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-stadium--kansen-vlog-2022",
@@ -4193,7 +4494,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "球場で野球観戦",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-stadium--hamburger-collab-2025",
@@ -4224,7 +4527,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "コラボバーガーの販売",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-stadium--oshioshi-idol-series-2025",
@@ -4266,7 +4571,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-06-18",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-stadium--hamasuta-micchaku-2025",
@@ -4290,7 +4597,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ハマスタ出演の密着",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-stadium--8th-tour-final",
@@ -4313,7 +4622,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-chinatown--kiamai-2023-1",
@@ -4340,7 +4651,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "中華街で食べ歩き",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yokohama-chinatown--kiamai-2023-2",
@@ -4367,7 +4680,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "中華街のカフェと占い",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "culttz-kawasaki--winter-tour-2020",
@@ -4390,7 +4705,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3382"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "culttz-kawasaki--tour-2022",
@@ -4413,7 +4730,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "niigata-terrsa--tour-2022",
@@ -4436,7 +4755,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kawaguchiko-music-forest--last-note",
@@ -4472,7 +4793,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "左右のシャンデリア、壁の燭台型の照明、正面のオルガン",
       "difficulty": 2
     },
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fuji-q-highland--oh-darling",
@@ -4498,7 +4821,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "遊園地で遊ぶ場面",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fujiq-highland-conifer-forest--ikonoi-fes-2021",
@@ -4521,7 +4846,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/484094"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fujiq-highland-conifer-forest--ikonoijoy-2022",
@@ -4544,7 +4871,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/484094"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fujiq-highland-conifer-forest--ikonoijoy-2023",
@@ -4571,7 +4900,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000003826.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fujiq-highland-conifer-forest--ikonoijoy-2024",
@@ -4594,7 +4925,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000004325.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fujiq-highland-conifer-forest--8th-tour",
@@ -4643,7 +4976,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "tiktok",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "izukogen-station--sakura-no-saku-oto-ga-shita",
@@ -4679,7 +5014,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "左に青い帯の電車、上に鉄骨の屋根、右にベンチ",
       "difficulty": 2
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2023-09",
@@ -4706,7 +5043,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "レディース戦の予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2023-10",
@@ -4733,7 +5072,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "レディース戦の予想（後編）",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2023-11",
@@ -4760,7 +5101,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "浜名湖とのコラボ企画",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--collab-kouhen-2023-12",
@@ -4787,7 +5130,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "指原監督参戦のコラボ（後編）",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2024-01",
@@ -4814,7 +5159,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "女子選手との対談",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--collab-kouhen-2024-01",
@@ -4841,7 +5188,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "女子選手との女子会（後編）",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--takamatsu-2024",
@@ -4867,7 +5216,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "オープニングセレモニー",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2024-08",
@@ -4895,7 +5246,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "レディース戦の予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2024-12",
@@ -4922,7 +5275,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "G1の舟券対決",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2025-02",
@@ -4948,7 +5303,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "選手と1日ロケ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2025-08",
@@ -4975,7 +5332,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "レディース戦の予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-hamanako--boatrace-club-2025-10",
@@ -5001,7 +5360,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "4点縛りの予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "gotemba-premium-outlets--puchi-ryoko-2024",
@@ -5029,7 +5390,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ご褒美の買い物",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "gotemba-premium-outlets--mirinya-yt-2026",
@@ -5055,7 +5418,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ご褒美の買い物",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "gotemba-premium-outlets--iorisa-2026",
@@ -5082,7 +5447,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "買い物と食事",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fujisan-messe--gekiyaku-chudoku",
@@ -5112,7 +5479,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "屋外の広場でダンス",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "aichi-sky-expo--arena-tour-2024",
@@ -5135,7 +5504,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/7413"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kanko-noen-hana-hiroba--weekend-citron",
@@ -5160,7 +5531,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.youtube.com/watch?v=skgh3juWdFU"
       }
     ],
-    "evidenceKind": "credit-only"
+    "evidenceKind": "credit-only",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "aichi-prefectural-gymnasium--timeless-tales",
@@ -5183,7 +5556,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/8924"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nagoya-civic-assembly-hall--zenbu-naisho-tour",
@@ -5206,7 +5581,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nagoya-civic-assembly-hall--trigger-tour-2023",
@@ -5229,7 +5606,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "zepp-nagoya--first-tour-2019",
@@ -5252,7 +5631,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1358"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "zepp-nagoya--866-tour",
@@ -5275,7 +5656,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "vantelin-dome-nagoya--dome-live-2027",
@@ -5298,7 +5681,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/12275"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "nagoya-congress-center--tour-2022",
@@ -5321,7 +5706,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "ig-arena--8th-tour",
@@ -5370,7 +5757,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "tiktok",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-biwako--boatrace-club-2024-02",
@@ -5397,7 +5786,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "オールスターの予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-biwako--vr-splash-battle-2024",
@@ -5424,7 +5815,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "VRスプラッシュバトル",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "omigyu-kanekichi--boatrace-club-sukiyaki-2024",
@@ -5451,7 +5844,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "近江牛のすき焼き",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "orix-theater--tour-2022",
@@ -5474,7 +5869,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "orix-theater--trigger-tour-2023",
@@ -5497,7 +5894,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "bigcat-osaka--first-tour-2019",
@@ -5520,7 +5919,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1358"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "osaka-jo-hall--8th-tour",
@@ -5569,7 +5970,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "tiktok",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "zepp-namba--866-tour",
@@ -5592,7 +5995,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kobe-world-memorial-hall--arena-tour-2024-opening",
@@ -5619,7 +6024,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000004153.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kure-renga-dori--tabiran-kure-2024",
@@ -5645,7 +6052,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "れんがどおりで合流",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kure-museum-tetsunokujira--tabiran-kure-2024",
@@ -5671,7 +6080,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "共演者の組のスタート地点",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hiroshima-sunplaza-hall--8th-tour-opening",
@@ -5706,7 +6117,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-09-07",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "alice-garden-hiroshima--okaeri-hanadayori",
@@ -5744,7 +6157,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "赤い鉄骨のオブジェ、まわりのビル",
       "difficulty": 1
     },
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "orizuru-tower--tabiran-hiroshima-2025",
@@ -5770,7 +6185,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "旅ランのゴール地点",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hiroshima-prefectural-cultural-arts-hall--zenbu-naisho-tour",
@@ -5793,7 +6210,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "mazda-stadium--okaeri-hanadayori",
@@ -5831,7 +6250,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "赤い外壁のスタジアム、右に木",
       "difficulty": 1
     },
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "mazda-stadium--vlog-2024",
@@ -5858,7 +6279,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "スタジアムへ行った日",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "mazda-stadium--yamamoto-first-pitch",
@@ -5884,7 +6307,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "地元の球場で始球式",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hiroshima-ujina-port--tabiran-ujina-2022",
@@ -5910,7 +6335,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "宇品の海沿いを走る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "hiroshima-station-minamoa--tabiran-hiroshima-2025",
@@ -5936,7 +6363,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "旅ランのスタート地点",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "miyajima-itsukushima--yamamoto-suumo-2019",
@@ -5962,7 +6391,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "宮島を訪れたときの写真",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "mirai-shin-no-oka--okaeri-hanadayori",
@@ -6000,7 +6431,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "後ろに白い大理石の階段",
       "difficulty": 2
     },
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "tsunoshima-ohashi--seishun-subliminal",
@@ -6037,7 +6470,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2020-10-28",
       "platform": "instagram",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "shunan-cultural-hall--tour-2022",
@@ -6060,7 +6495,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fukuoka-tower--fukuoka-tabi-2021",
@@ -6087,7 +6524,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "博多・福岡めぐり",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boss-e-zo-fukuoka--fukuoka-tabi-2021",
@@ -6114,7 +6553,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "博多・福岡めぐり",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "drum-logos-fukuoka--866-tour",
@@ -6137,7 +6578,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2322"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "boat-race-fukuoka--boatrace-club-2023",
@@ -6163,7 +6606,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "初遠征の舟券予想",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fukuoka-civic-hall--zenbu-naisho-tour",
@@ -6186,7 +6631,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3931"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "fukuoka-civic-hall--trigger-tour-2023-opening",
@@ -6209,7 +6656,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000003595.000013546.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "marine-messe-fukuoka--timeless-tales",
@@ -6244,7 +6693,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-04-12",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "kitakyushu-soleil-hall--tour-2022",
@@ -6267,7 +6718,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "amu-plaza-oita--datte-oita-love-2018",
@@ -6291,7 +6744,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ライブとトークショー",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "okinawa-convention-center--8th-tour",
@@ -6340,7 +6795,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "tiktok",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "daisekirinzan--my-voice-is-for-you",
@@ -6376,7 +6833,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "沖縄の自然を巡る場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "naha-cultural-arts-theater-nahart--tour-2022-final",
@@ -6399,7 +6858,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4971"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "appearanceId": "yamanashi-eiwa-university--bokura-no-seifuku-christmas",
@@ -6425,7 +6886,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "中庭で歌い踊る場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "cafe-meursault-asakusa--the-5th",
@@ -6461,7 +6924,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "窓辺の席の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "books-cafe-bousingot-sendagi--the-5th",
@@ -6497,7 +6962,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "本棚に囲まれた店内",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "konan-ryokusui-park--the-5th",
@@ -6539,7 +7006,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "赤いぶらんこの柱、右奥の木の遊具と赤い滑り台、背後の高層マンションの明かり",
       "difficulty": 2
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "otaru-sakaimachi-dori--ryuseigun",
@@ -6582,7 +7051,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "ガラス戸の店の入口、左に黒板の立て看板",
       "difficulty": 2
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "kotakizawa-campground--love",
@@ -6612,7 +7083,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "森の沢を渡る場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "restaurant-monnalisa-ebisu--teokure-caution",
@@ -6642,7 +7115,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "レストランの入口の前",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "koriyama-culture-park--sagase-diamond-lily",
@@ -6672,7 +7147,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "バス停の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "shibuya-station-east-exit-footbridge--niji-no-moto",
@@ -6705,7 +7182,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "夜の歩道橋で向き合う",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "keisei-arakawa-bridge-riverside--zurui-yo-zurui-ne",
@@ -6737,7 +7216,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "鉄橋の下で泣く場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "ikebukuro-ohashi--zurui-yo-zurui-ne",
@@ -6769,7 +7250,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "橋の上で泣く場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "doigahama-beach--seishun-subliminal",
@@ -6814,7 +7297,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2020-10-28",
       "platform": "instagram",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "yumesakinami-park--seishun-subliminal",
@@ -6861,7 +7346,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2020-10-28",
       "platform": "instagram",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tsunoshima-lighthouse-park--seishun-subliminal",
@@ -6910,7 +7397,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2020-10-28",
       "platform": "instagram",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "makizaki-kaze-no-koen--seishun-subliminal",
@@ -6955,7 +7444,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2020-10-28",
       "platform": "instagram",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "hotel-nishinagato-resort--seishun-subliminal",
@@ -6989,7 +7480,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "チャペルとプールの場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "former-tsunoshima-schools--seishun-subliminal",
@@ -7030,7 +7523,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2020-10-28",
       "platform": "instagram",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "harumibashi-park-toyosu-park--bpm170-no-kimi-e",
@@ -7066,7 +7561,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "水辺の公園を走る場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "iwaki-akaoni--hashigo-iwaki-2024",
@@ -7098,7 +7595,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "縦長の赤い字の看板の建物",
       "difficulty": 2
     },
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "koenji-yakiton-nagara--tsunhashigo-koenji-2024",
@@ -7124,7 +7623,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "はしご酒の2軒目",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "koenji-manma-jiima--tsunhashigo-koenji-2024",
@@ -7150,7 +7651,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "はしご酒の3軒目",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "numazuko-kaisho-zero-ueno--tsunhashigo-ueno-2025",
@@ -7176,7 +7679,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "はしご酒の1軒目",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "hareruya-shinbashi--tsunhashigo-shinbashi-2026",
@@ -7202,7 +7707,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "個室で乾杯する1軒目",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "fukuenya-shinbashi--tsunhashigo-shinbashi-2026",
@@ -7228,7 +7735,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "はしご酒の2軒目",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "asakusa-kaminarimon-nakamise--hatsumode-asakusa-2021",
@@ -7263,7 +7772,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "上に雷門の赤い大ちょうちん",
       "difficulty": 3
     },
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "yomiuriland--the-5th-special-movie",
@@ -7293,7 +7804,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "イルミネーションで踊る",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "ikazuchi-kitamatsudo-honten--mirinya-202306",
@@ -7319,7 +7832,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ラーメンを食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "edomondo-nakano--mirinya-202502",
@@ -7345,7 +7860,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "念願のラーメン",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "moko-tanmen-nakamoto-kamiitabashi--mirinya-202501",
@@ -7371,7 +7888,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "激辛ラーメンを食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tokyo-tower--mirinya-202508",
@@ -7397,7 +7916,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京タワーに登る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "hankyu-umeda-main-store--rose-muse-popup-2024",
@@ -7423,7 +7944,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ポップアップを訪れる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "showa-kinen-park--mirinya-picnic-2026",
@@ -7457,7 +7980,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "芝生でピクニック",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "omicho-market--mirinya-kanazawa-2023",
@@ -7483,7 +8008,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "市場で食べ歩き",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "umihotaru-pa--mirinya-kisarazu-2024",
@@ -7509,7 +8036,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "海ほたるに立ち寄る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "mitsui-outlet-park-kisarazu--mirinya-2024",
@@ -7535,7 +8064,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "アウトレットで買い物",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "karuizawa-prince-shopping-plaza--mirinya-2025",
@@ -7561,7 +8092,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "アウトレットで食事と買い物",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "universal-studios-japan--osaka-kyoto-trip-2023",
@@ -7585,7 +8118,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "パークの思い出（写真）",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "kiyomizu-dera--osaka-kyoto-trip-2023",
@@ -7615,7 +8150,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "朱色の仁王門と石段",
       "difficulty": 3
     },
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "yasaka-koshindo--osaka-kyoto-trip-2023",
@@ -7645,7 +8182,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "後ろ一面に色とりどりのくくり猿",
       "difficulty": 3
     },
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "nishiki-market--osaka-kyoto-trip-2023",
@@ -7669,7 +8208,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "錦市場で食べ歩き",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "gigo-shinjuku-kabukicho--crane-present-2022",
@@ -7697,7 +8238,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "クレーンゲームで景品取り",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "noborock-shibuya--anna-miyuki-bouldering-2022",
@@ -7723,7 +8266,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ボルダリングに挑戦",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tokyo-skytree-town--mugan-obakeyashiki-2021",
@@ -7751,7 +8296,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "期間限定のお化け屋敷",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "fuji-q-highland--senritsu-meikyu-2026",
@@ -7778,7 +8325,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "お化け屋敷に挑戦",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "hamarikyu-gardens--shokorisanpo-tsukiji-2026",
@@ -7805,7 +8354,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "雨の庭園を散歩",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tsukiji-uogashi--shokorisanpo-tsukiji-2026",
@@ -7832,7 +8383,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "市場と浜焼きテラス",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "ginowan-stadium--baystars-camp-2025",
@@ -7862,7 +8415,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "キャンプのトークショー",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "ginowan-stadium--takiwaki-camp-vlog-2025",
@@ -7892,7 +8447,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "春季キャンプの1日",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "universal-studios-japan--unihaaru-live-2024",
@@ -7916,7 +8473,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ライブの舞台裏",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "zozo-marine-stadium--ceremonial-pitch-vlog-2023",
@@ -7940,7 +8499,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "出演した日の密着",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "shibuya-modi--ikonoijoy-ishouten-2023",
@@ -7974,7 +8535,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "衣装展を見て回る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "shibuya-modi--ikonoijoy-museum-2023",
@@ -8004,7 +8567,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ミュージアムで落書き",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "fcg-building-odaiba--dokkiri-gp-museum-2024",
@@ -8030,7 +8595,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "自分の展示を見に行く",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "okonomimura-hiroshima--ioan-hiroshima-2024",
@@ -8061,7 +8628,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "お好み焼きを食べる",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "enoshima-aquarium--kurage-no-soudan-2019",
@@ -8087,7 +8656,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "コラボアニメの上映",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "myojinyu-minamiyukigaya--norotte-norotte",
@@ -8117,7 +8688,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "銭湯の浴室の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "konno-hachimangu--norotte-norotte",
@@ -8147,7 +8720,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "神楽殿の前の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "yoyogi-nohbutai--norotte-norotte",
@@ -8177,7 +8752,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "能舞台の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tokyo-budokan-ayase--norotte-norotte",
@@ -8207,7 +8784,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "弓道場で弓を引く場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "fujun-kissa-dope-ueno-okachimachi--norotte-norotte",
@@ -8241,7 +8820,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "夜の喫茶店の前",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "toyosu-gururi-park--kono-sora-ga-trigger",
@@ -8271,7 +8852,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "水辺の遊歩道を走る",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tamagawa-sengen-jinja--naisho-banashi",
@@ -8301,7 +8884,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "神社の夏祭りの場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "makuhari-messe-mall--egao-no-recipe",
@@ -8335,7 +8920,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "歩道橋でのダンス",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "makuhari-messe-mall--moratorium",
@@ -8365,7 +8952,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "広場の彫刻の前の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "motoyasu-bridge--okaeri-hanadayori",
@@ -8399,7 +8988,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "石の親柱と黒い鉄の欄干、奥にビル",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "shimanami-beach-innoshima--okaeri-hanadayori",
@@ -8437,7 +9028,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "右奥に吊り橋の塔、低い山並み、曇り空",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "hiroshima-hondori--okaeri-hanadayori",
@@ -8465,7 +9058,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "アーケードの商店街",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "shinko-chuo-hiroba--last-note",
@@ -8505,7 +9100,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "階段の付いた鉄骨の歩道橋、奥の赤れんが色の高い建物（JICA横浜）と白い低い建物",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tomigaya-hodokyo--last-note",
@@ -8535,7 +9132,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "歩道橋の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "saigo-bashi-shibuya--last-note",
@@ -8571,7 +9170,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "左の緑の格子の欄干、右の灯りの付いた石の親柱",
       "difficulty": 2
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "nakagawa-station-plaza--last-note",
@@ -8611,7 +9212,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "ドーム屋根の鉄骨、輪になった梁の小さなアーチ形の飾り、照明",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "ariake-kita-ryokudo-park--last-note-jacket",
@@ -8645,7 +9248,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ジャケット写真の撮影",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "toyosu-gururi-park--drive-date-tonai",
@@ -8675,7 +9280,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "水辺の公園の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "okonomimura-hiroshima--okaeri-hanadayori",
@@ -8709,7 +9316,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "「お好み村」の大きな看板とビルの外壁、空",
       "difficulty": 1
     },
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "tokyo-disneysea--best-artist-2026",
@@ -8753,7 +9362,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-11-28",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "appearanceId": "nihon-univ-cst-funabashi-campus--koibito-ijou-suki-miman",
@@ -8783,7 +9394,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "キャンパスでの場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "nihon-univ-cst-funabashi-campus--chotokkyu-tousouchu",
@@ -8813,7 +9426,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "キャンパスを逃げ回る場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "koei-veritas-school--kimi-no-dai-3-button",
@@ -8839,7 +9454,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "卒業式の日の学校",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "kait-hiroba--kono-sora-ga-trigger",
@@ -8865,7 +9482,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "大学の広場でのダンス",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "king-seimen-oji--ramen-walker-tv2-242",
@@ -8891,7 +9510,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "番組でラーメンを味わう",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "ramen-maikagura-chitosefunabashi--ramen-wo-taberu-5",
@@ -8921,7 +9542,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "密着の最後に一杯を味わう",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "aeon-laketown--hirunandesu-2026-10-27",
@@ -8966,7 +9589,9 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "sceneTitle": "ランキングを頼りに食べ歩き",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "universal-studios-japan--unihalo-webcm-2026",
@@ -9000,7 +9625,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ハロウィーンの Web CM",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "miyajima-itsukushima--tabiran-tv-10",
@@ -9030,7 +9657,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "宮島を走る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "kokyo-run-course--tabiran-tv-10",
@@ -9060,7 +9689,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "皇居の周りを走る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "shuzenji-onsen--izu-no-tabi-chuhen",
@@ -9092,7 +9723,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "浴衣で温泉街を散策",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "brave-point-odaiba--hatsutaiken-challenge",
@@ -9120,7 +9753,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "サバイバルゲームに挑戦",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "yomiuriland--hatsutaiken-challenge",
@@ -9152,7 +9787,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "夜のバンジージャンプ",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "hitachinaka-kaihin-railway-minato-line--hirunandesu-2026-02-10",
@@ -9187,7 +9824,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ローカル線で名物探し",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "hitachinaka-kaihin-railway-minato-line--hirunandesu-2026-02-17",
@@ -9217,7 +9856,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "阿字ヶ浦駅を目指す旅",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "maxell-aqua-park-shinagawa--moshitale-2025",
@@ -9254,7 +9895,9 @@ export const SEICHI_APPEARANCES = [
       "accessible": false
     },
     "sceneTitle": "飼育員の仕事に挑戦",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "universal-studios-japan--donani-2026-09-19",
@@ -9284,7 +9927,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ハロウィーンの特集",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "shinagawa-stellar-ball--takaramono-wa-green",
@@ -9320,7 +9965,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ソロコンサートの映像",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "pacific-drive-in-shichirigahama--shokorisa-kamakura-2",
@@ -9347,7 +9994,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "海沿いのカフェで食事",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "tokyo-garden-theater--cdtv-festival-2023",
@@ -9375,7 +10024,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "公開ライブに初出演",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "nhk-hall--venue101-extra-2026",
@@ -9401,7 +10052,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "公開収録で新曲を披露",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "nhk-hall--ragazze-2020",
@@ -9429,7 +10082,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "音楽番組のステージ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "hiroshima-international-conference-center--inochi-no-uta-fes-2025",
@@ -9453,7 +10108,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "音楽特番の公開収録",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "yokohama-arena--jam-expo-2019",
@@ -9477,7 +10134,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "アイドルフェスに出演",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "roppongi-hills--summer-station-2019",
@@ -9505,7 +10164,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "夏祭りのステージ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "edion-peace-wing-hiroshima--tabiran-tv-7",
@@ -9535,7 +10196,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "スタジアムの周りを走る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "mazda-stadium--tabiran-tv-7",
@@ -9565,7 +10228,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "スタジアムの周りを走る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "es-con-field-hokkaido--hokkaido-live-field-2024",
@@ -9593,7 +10258,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "球場のライブに出演",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "appearanceId": "gotemba-shimin-kaikan--heroines",
@@ -9623,7 +10290,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "撮影に使われた会館",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "kato-gakuen-gotemba-campus--heroines",
@@ -9653,7 +10322,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "学校での場面",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "pier2-art-center--megaport-2018",
@@ -9689,7 +10360,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "初めての海外のフェス",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "syntrend-creative-park--taipei-special-live-2018",
@@ -9721,7 +10394,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "海外で初めての単独ライブ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "taipei-101--dingxian-dinner-2018",
@@ -9756,7 +10431,9 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "sceneTitle": "86階の夜景と夕食",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "paris-nord-villepinte--japan-expo-2018",
@@ -9792,7 +10469,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ヨーロッパで初めてのステージ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "eiffel-tower--france-trip-2018",
@@ -9828,7 +10507,9 @@ export const SEICHI_APPEARANCES = [
     },
     "sceneTitle": "遠征の2日目にエッフェル塔へ",
     "evidenceKind": "member-post",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "paris-city--seine-2018",
@@ -9864,7 +10545,9 @@ export const SEICHI_APPEARANCES = [
     },
     "sceneTitle": "セーヌ川のディナークルーズ",
     "evidenceKind": "member-post",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "shanghai-cross-border-procurement-center--c3-2019",
@@ -9896,7 +10579,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "初めての中国大陸のステージ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "shanghai-disney-resort--c3-trip-2019",
@@ -9922,7 +10607,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "上海の公演の合間にディズニーへ",
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "george-r-brown-convention-center--anime-matsuri-2024",
@@ -9958,7 +10645,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "北米で初めてのライブ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "george-r-brown-convention-center--houston-tokuten",
@@ -9986,7 +10675,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "特典映像のライブ密着",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "space-center-houston--houston-tokuten",
@@ -10016,7 +10707,9 @@ export const SEICHI_APPEARANCES = [
       "frameHint": "NASA の印と「Back to the Moon」の看板（看板は変わることがある）",
       "difficulty": 2
     },
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "space-center-houston--oba-x-2024",
@@ -10073,7 +10766,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "instagram",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "rakkan-ramen-houston-heights--otani-ig-2024",
@@ -10106,7 +10801,9 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "sceneTitle": "ヒューストンでラーメン",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "houston-city--oba-ig-2024",
@@ -10139,7 +10836,9 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "sceneTitle": "ヒューストンの街並み",
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "houston-city--houston-tokuten",
@@ -10167,7 +10866,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ヒューストン観光",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "misari-boat-racing-park--ikonoijoy-boat-2023",
@@ -10197,7 +10898,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "韓国のボートレースを初体験",
-    "evidenceKind": "on-screen"
+    "evidenceKind": "on-screen",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "myeongdong--ikonoijoy-coordinate-2023",
@@ -10223,7 +10926,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "明洞で秋コーデ対決",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "seoul-city--inkigayo-2026",
@@ -10265,7 +10970,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "韓国の音楽番組に初出演",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "south-korea--be-selfish",
@@ -10295,7 +11002,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "韓国で撮った MV",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "cebu-island--natsumatope",
@@ -10333,7 +11042,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "10人で行く女子旅の MV",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "mactan-island--natsumatope",
@@ -10363,7 +11074,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "10人で行く女子旅の MV",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "nalusuan-island--natsumatope",
@@ -10393,7 +11106,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "10人で行く女子旅の MV",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "caohagan-island--natsumatope",
@@ -10423,7 +11138,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "10人で行く女子旅の MV",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "nalusuan-island--natsumatope-pier-rooftop",
@@ -10457,7 +11174,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "長い桟橋と屋上のダンス",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "mactan-cebu-international-airport--natsumatope",
@@ -10490,7 +11209,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://ameblo.jp/hayabusa1043/entry-12811504166.html"
       }
     ],
-    "evidenceKind": "credit-only"
+    "evidenceKind": "credit-only",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "appearanceId": "sugbo-mercado--natsumatope",
@@ -10515,7 +11236,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.youtube.com/watch?v=Y1Bboo5KXL4"
       }
     ],
-    "evidenceKind": "credit-only"
+    "evidenceKind": "credit-only",
+    "addedOn": "2026-12-05",
+    "addedIn": "v438"
   },
   {
     "appearanceId": "sweets-paradise-solado-harajuku--collab-2018",
@@ -10538,7 +11261,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1245"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "sweets-paradise-shinjuku-higashiguchi--collab-2019-04",
@@ -10561,7 +11286,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.sweets-paradise.jp/collaboration/2019/04/8183/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "sweets-paradise-shinjuku-higashiguchi--collab-2019-12",
@@ -10588,7 +11315,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.sweets-paradise.jp/collaboration/2019/12/12/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "sweets-paradise-sendai-parco--collab-2019",
@@ -10615,7 +11344,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.sweets-paradise.jp/collaboration/2019/12/12/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "sweets-paradise-hiroshima-parco--collab-2019",
@@ -10638,7 +11369,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2427"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "collabo-index-ikebukuro--collab-2019",
@@ -10665,7 +11398,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000000185.000023331.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "702-cafe-diner-namba-parks--collab-2019",
@@ -10688,7 +11423,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1535"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "cinnamoroll-cafe-shinjuku--collab-2019",
@@ -10715,7 +11452,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2067"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "hep-five--cafe-stand-2020",
@@ -10756,7 +11495,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2020-01-09",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "season-and-co-links-umeda--cinnamoroll-cafe-2021",
@@ -10790,7 +11531,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://maidonanews.jp/article/14372477"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "karaoke-tetsujin-shinjuku-ooguard--one-day-manager-2019",
@@ -10828,7 +11571,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.karatetsu.com/idol/equal-love4.shtml"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "hanamaru-udon-akihabara-showadori--one-day-job-2018",
@@ -10855,7 +11600,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000000040.000019432.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "aeon-mall-makuhari-shintoshin--free-events",
@@ -10882,7 +11629,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1508"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "twin21-atrium--mini-live-2017",
@@ -10905,7 +11654,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/28"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "aeon-mall-kisogawa--release-event-2017",
@@ -10928,7 +11679,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/67"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "abeno-qs-mall--release-event-2017",
@@ -10951,7 +11704,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/70"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "seven-park-ario-kashiwa--release-events",
@@ -10978,7 +11733,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1508"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "airport-walk-nagoya--release-events",
@@ -11005,7 +11762,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/615"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "ueno-park-outdoor-stage--release-event-2017",
@@ -11028,7 +11787,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/270"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "matsushita-imp-hall--release-events",
@@ -11059,7 +11820,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2224"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "diver-city-tokyo-plaza--release-event-2018",
@@ -11082,7 +11845,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/613"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "jr-hakata-city-kyushu-hall--release-event-2019",
@@ -11105,7 +11870,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1477"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "ebeans-sendai--handshake-2019",
@@ -11128,7 +11895,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1508"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "kuzuha-mall--handshake-2019",
@@ -11151,7 +11920,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1508"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "aeon-mall-hiroshima-gion--handshake-2019",
@@ -11174,7 +11945,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1508"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "coach-and-four-munchen-ohashi--handshake-2019",
@@ -11197,7 +11970,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/1508"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "lalaport-nagoya-minato-aquls--handshake-2019",
@@ -11224,7 +11999,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2222"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "lalaport-nagoya-minato-aquls--release-event-2026",
@@ -11252,7 +12029,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/11129"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "scala-espacio--release-event-2019",
@@ -11275,7 +12054,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/2221"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "shinagawa-the-grand-hall--release-event-2025",
@@ -11305,7 +12086,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/9459"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "yodobashi-umeda-hall--release-events-2025",
@@ -11339,7 +12122,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/10258"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "chunichi-hall-and-conference--release-event-2025",
@@ -11366,7 +12151,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/9459"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "aeon-mall-odaka--release-event-2025",
@@ -11394,7 +12181,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/10258"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "sunrise-building-osaka--release-event-2026",
@@ -11421,7 +12210,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/11129"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "youme-town-minami-yukuhashi--one-day-police-chief-2025",
@@ -11470,7 +12261,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "laguna-ten-bosch-lagunasia--3d-theater-2018",
@@ -11516,7 +12309,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2018-07-01",
       "platform": "blog",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "yokohama-red-brick-warehouse--star-night-run-2019",
@@ -11545,7 +12340,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.walkerplus.com/article/196693/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "musashino-civic-cultural-hall--madilove-tv-2026",
@@ -11570,7 +12367,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/11767"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "koto-culture-center--madilove-fes-2025",
@@ -11595,7 +12394,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000001965.000002734.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "zendentsu-hall--matte-muri-fes-2024",
@@ -11620,7 +12421,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/8920"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "hamarikyu-asahi-hall--matte-muri-fes-2025",
@@ -11645,7 +12448,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/9814"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "tower-records-shibuya--pr-ambassador-2021",
@@ -11669,7 +12474,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement",
-    "datePrecision": "year"
+    "datePrecision": "year",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "tower-records-shibuya--photobook-panel-2021",
@@ -11695,7 +12502,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "tower-records-shibuya--shop-campaign-2026",
@@ -11719,7 +12528,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "shibuya-tsutaya--photobook-panel-2021",
@@ -11745,7 +12556,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "shibuya-tsutaya--pop-campaign-2026",
@@ -11769,7 +12582,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "jr-shinanomachi-station--train-campaign-2026",
@@ -11798,7 +12613,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "jr-sendagaya-station--train-campaign-2026",
@@ -11827,7 +12644,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "jr-ebisu-station--train-campaign-2026",
@@ -11856,7 +12675,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000001424.000017557.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "unagi-nakamuraya-urawa--oba-tsunagu-2026",
@@ -11881,7 +12702,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.experienceeastjapan.jp/other/20261113SP1.html"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "first-airlines--kitto-kimida",
@@ -11906,7 +12729,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://times.abema.tv/articles/-/4493368"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "yamato-museum--tabiran-tv-2022",
@@ -11931,7 +12756,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.atpress.ne.jp/news/7439155"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "onozaki-yacchaba-taira--hand-in-hand",
@@ -11956,7 +12783,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-67/"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "saiharu-shoten--hand-in-hand",
@@ -11981,7 +12810,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-69/"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "hamadori-sakura-mall-tomioka--hand-in-hand",
@@ -12010,7 +12841,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-74/"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "glory-surf--hand-in-hand",
@@ -12039,7 +12872,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-60/"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "platto-at-hirono--hand-in-hand",
@@ -12064,7 +12899,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-92/"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "yonomori-station--hand-in-hand",
@@ -12089,7 +12926,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-113/"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "kusano-jinja-namie--hand-in-hand",
@@ -12118,7 +12957,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.reconstruction.go.jp/fukko-pr/2018/fukushimanoima/shiru/reports/report-72/"
       }
     ],
-    "evidenceKind": "interview"
+    "evidenceKind": "interview",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "aquamarine-fukushima--fukko-video-2024",
@@ -12148,7 +12989,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "interview",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "michinoeki-iwaki-lalamew--fukko-video-2024",
@@ -12178,7 +13021,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "interview",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "laqua-tokyo-dome-city--release-event-2017",
@@ -12201,7 +13046,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/61"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "aeon-laketown--release-events-2025",
@@ -12232,7 +13079,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/11129"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "aeon-laketown--fukushima-fair-2024",
@@ -12262,7 +13111,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://iwaki-minpo.co.jp/news/2024/02/287582/"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "makuhari-event-hall--release-events-2026",
@@ -12293,7 +13144,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/11652"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "pacifico-yokohama-national-convention-hall--release-event-2026",
@@ -12316,7 +13169,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/11630"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "yokohama-stadium--baystars-collab-2026",
@@ -12343,7 +13198,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.baystars.co.jp/news/2026/04/0410_08.php"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "amu-plaza-oita--sweets-paradise-2018",
@@ -12370,7 +13227,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://x.com/Equal_LOVE_12/status/1077766056800731136"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "amu-plaza-oita--oita-cider-2019",
@@ -12403,7 +13262,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000000001.000040714.html"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "rose-muse-lumine-est-shinjuku--first-popup-2022",
@@ -12428,7 +13289,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/5974"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "hankyu-umeda-main-store--fila-popup-2026",
@@ -12457,7 +13320,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://news.joysound.com/article/683863"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "hiroshima-international-conference-center--arena-talk-2026",
@@ -12493,7 +13358,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-02-04",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "nippon-budokan--idol-haku-2018",
@@ -12522,7 +13389,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://l-tike.com/concert/mevent/?mid=361849"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "yomiuriland--music-day-2026",
@@ -12549,7 +13418,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.tvlife.jp/music/792660"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "shibuya-modi--photobook-panel-2021",
@@ -12575,7 +13446,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "shibuya-modi--hmv-campaign-2026",
@@ -12599,7 +13472,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "evidenceKind": "official-statement",
-    "datePrecision": "month"
+    "datePrecision": "month",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "jr-hakata-city-kyushu-hall--tower-amu-hakata-2021",
@@ -12632,7 +13507,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2021-05-15",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "lucua-osaka--rose-muse-popup-2025",
@@ -12673,7 +13550,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "nagoya-parco--rose-muse-popup-2025",
@@ -12705,7 +13584,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-03-11",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "appearanceId": "mamiana-park--fr1-0002",
@@ -12742,7 +13623,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nakayoshi-shokudo--fr1-0005",
@@ -12774,7 +13657,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "yotsukaido-bunka-center--fr1-0010",
@@ -12816,7 +13701,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "florist-fujimi--fr1-0011",
@@ -12848,7 +13735,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "spbs-honten--fr1-0019",
@@ -12885,7 +13774,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-site"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "ladybugs-flower-shop--fr1-0020",
@@ -12917,7 +13808,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hachiman-bashi-yoyogi--fr1-0021",
@@ -12949,7 +13842,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "miraikan-taimei--fr1-0023",
@@ -12986,7 +13881,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-site"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "asakusa-kaminarimon-nakamise--fr1-0025",
@@ -13018,7 +13915,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kissa-kishido-yotsuya--fr1-0026",
@@ -13050,7 +13949,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "bar-tambi-ebisu--fr1-0027",
@@ -13082,7 +13983,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shibuya-bowling--fr1-0029",
@@ -13114,7 +14017,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tokyo-heliport--fr1-0030",
@@ -13146,7 +14051,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "symphony-cruise-hinode--fr1-0031",
@@ -13178,7 +14085,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tokyo-tower--fr1-0032",
@@ -13210,7 +14119,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sapporo-jogai-ichiba--fr1-0033",
@@ -13246,7 +14157,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sapporo-jogai-ichiba--fr1-0034",
@@ -13282,7 +14195,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sapporo-hitsujigaoka--fr1-0035",
@@ -13318,7 +14233,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "fushimi-inari-sapporo--fr1-0036",
@@ -13354,7 +14271,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shiroi-koibito-park--fr1-0037",
@@ -13390,7 +14309,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "okami-soup-sapporo--fr1-0038",
@@ -13426,7 +14347,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "rojiura-cafe-sapporo--fr1-0039",
@@ -13462,7 +14385,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kawagoe-kanetsuki-dori--fr1-0041",
@@ -13487,7 +14412,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kawagoe-kashiya-yokocho--fr1-0042",
@@ -13512,7 +14439,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "rika-wafuku-kawagoe--fr1-0043",
@@ -13537,7 +14466,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "seibuen-yuenchi--fr1-0044",
@@ -13562,7 +14493,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "seibuen-yuenchi--fr1-0045",
@@ -13594,7 +14527,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-site"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "miyajima-itsukushima--fr1-0046",
@@ -13630,7 +14565,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "funasei-kitashinagawa--fr1-0049",
@@ -13655,7 +14592,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "watashi-no-inaka-yato-kobo--fr1-0050",
@@ -13680,7 +14619,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "matayoshi-coffee-farm--fr1-0052",
@@ -13710,7 +14651,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "senrigan-komaba--fr1-0058",
@@ -13742,7 +14685,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "poppoya-suidobashi--fr1-0059",
@@ -13769,7 +14714,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "gigo-shinjuku-kabukicho--fr1-0061",
@@ -13806,7 +14753,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "misokin-ikebukuro--fr1-0062",
@@ -13838,7 +14787,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-site"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shiba-park--fr1-0067",
@@ -13865,7 +14816,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "setapan-setagaya--fr1-0077",
@@ -13897,7 +14850,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "murasaki-mura--fr1-0078",
@@ -13931,7 +14886,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "mission-beach-onna--fr1-0079",
@@ -13961,7 +14918,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sunshine-aquarium--fr1-0080",
@@ -13989,7 +14948,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sakuta-beach--fr1-0083",
@@ -14033,7 +14994,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-site"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "cafe-shozo-kuroiso--fr1-0086",
@@ -14072,7 +15035,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": null,
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "good-news-neighbors--fr1-0087",
@@ -14111,7 +15076,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": null,
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "mashiko-tsukamoto--fr1-0088",
@@ -14155,7 +15122,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": null,
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "michinoeki-takanezawa--fr1-0092",
@@ -14182,7 +15151,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nasu-fishland--fr1-0093",
@@ -14209,7 +15180,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "izu-panorama-park--fr1-0095",
@@ -14241,7 +15214,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "leisure-center-yanagawa-shuzenji--fr1-0098",
@@ -14274,7 +15249,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "naminoue-gu--fr1-0106",
@@ -14312,7 +15289,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "okinawa-convention-center--fr1-0108",
@@ -14340,7 +15319,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nosoko-dake--fr1-0109",
@@ -14386,7 +15367,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hamburg-to-hambagu-shibuya--fr1-0111",
@@ -14423,7 +15406,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "entsuji-zaka--fr2-0001",
@@ -14460,7 +15445,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "motosuka-beach--fr2-0007",
@@ -14492,7 +15479,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "miyajima-itsukushima--fr2-0009",
@@ -14519,7 +15508,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sapporo-hitsujigaoka--fr2-0014",
@@ -14544,7 +15535,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shiroi-koibito-park--fr2-0015",
@@ -14569,7 +15562,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sapporo-jogai-ichiba--fr2-0016",
@@ -14599,7 +15594,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "fushimi-inari-sapporo--fr2-0017",
@@ -14624,7 +15621,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "funasei-kitashinagawa--fr2-0020",
@@ -14649,7 +15648,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "watashi-no-inaka-yato-kobo--fr2-0021",
@@ -14674,7 +15675,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kawagoe-kashiya-yokocho--fr2-0022",
@@ -14699,7 +15702,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kawaguchiko-music-forest--fr2-0024",
@@ -14724,7 +15729,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "country-lake-systems--fr2-0025",
@@ -14749,7 +15756,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "houtou-kenkyujo--fr2-0026",
@@ -14774,7 +15783,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tobu-world-square--fr2-0028",
@@ -14799,7 +15810,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nikko-yumoto-ski--fr2-0029",
@@ -14824,7 +15837,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hasedera-kamakura--fr2-0032",
@@ -14849,7 +15864,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kuzuharaoka-jinja--fr2-0033",
@@ -14874,7 +15891,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hongakuji-ebisudo--fr2-0034",
@@ -14899,7 +15918,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shirakobato-suijo-park--fr2-0041",
@@ -14924,7 +15945,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "arc-de-triomphe-paris--fr2-0044",
@@ -14949,7 +15972,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "paris-nord-villepinte--fr2-0046",
@@ -14974,7 +15999,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tenkubashi-station--fr2-0060",
@@ -15001,7 +16028,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "himaneki-hiroba-ondo--fr2-0066",
@@ -15028,7 +16057,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "iruka-kaigan-etajima--fr2-0067",
@@ -15055,7 +16086,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "minatomachi-coffee-kure--fr2-0069",
@@ -15082,7 +16115,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "ujina-hatoba-park--fr2-0070",
@@ -15114,7 +16149,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "motoujina-park--fr2-0071",
@@ -15146,7 +16183,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "miyuki-sabo-ujina--fr2-0072",
@@ -15178,7 +16217,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "ozekiyama-park-miyoshi--fr2-0073",
@@ -15210,7 +16251,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "mochinoeki-miyoshi--fr2-0074",
@@ -15242,7 +16285,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "senkoji-peak-onomichi--fr2-0076",
@@ -15274,7 +16319,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "onomichi-hondori--fr2-0077",
@@ -15306,7 +16353,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "jikoji-ishidan-onomichi--fr2-0078",
@@ -15338,7 +16387,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "andu-onomichi--fr2-0079",
@@ -15370,7 +16421,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hattendo-village--fr2-0080",
@@ -15402,7 +16455,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "buttsuji-mihara--fr2-0081",
@@ -15434,7 +16489,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "oshima-jinja-mihara--fr2-0082",
@@ -15466,7 +16523,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sunami-kaihin-park--fr2-0083",
@@ -15498,7 +16557,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "fudekageyama-observatory--fr2-0084",
@@ -15530,7 +16591,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "aioi-bashi-hiroshima--fr2-0085",
@@ -15557,7 +16620,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "ujina-bashi--fr2-0086",
@@ -15584,7 +16649,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "archive-coffee-roasters--fr2-0087",
@@ -15611,7 +16678,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "irifuneyama-park--fr2-0088",
@@ -15638,7 +16707,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "rekishi-no-mieru-oka--fr2-0089",
@@ -15665,7 +16736,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "rengatei-kure--fr2-0091",
@@ -15692,7 +16765,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hiroshima-letter-monument--fr2-0092",
@@ -15719,7 +16794,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hashimotocho-itsukushima-jinja--fr2-0093",
@@ -15746,7 +16823,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kyobashigawa-promenade--fr2-0094",
@@ -15773,7 +16852,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tea-garden-pulpul--fr2-0095",
@@ -15800,7 +16881,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "neutralworks-hibiya--fr2-0096",
@@ -15828,7 +16911,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "asushoku-kanda--fr2-0098",
@@ -15856,7 +16941,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nosoko-dake--fr2-0099",
@@ -15896,7 +16983,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "naminoue-gu--fr2-0100",
@@ -15928,7 +17017,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "naha-cultural-arts-theater-nahart--fr2-0102",
@@ -15955,7 +17046,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "futaba-super-zero-mill--fr2-0106",
@@ -15992,7 +17085,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "yumoto-station-iwaki--fr2-0110",
@@ -16024,7 +17119,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "playful-fishing-haneda--fr2-0112",
@@ -16057,7 +17154,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kamakura-komachi-dori--fr2-0113",
@@ -16084,7 +17183,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tokyo-station-marunouchi-plaza--fr2-0114",
@@ -16111,7 +17212,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tamagawa-daishibashi-ryokuchi--fr2-0115",
@@ -16138,7 +17241,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "jingu-gaien-nanshiki-fountain--fr2-0116",
@@ -16165,7 +17270,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tokyo-torch-park--fr2-0117",
@@ -16192,7 +17299,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shinminato-kittokito--fr2-0124",
@@ -16219,7 +17328,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hanayoriuo-toyama--fr2-0125",
@@ -16246,7 +17357,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "katsuissen-norbesa--fr2-0127",
@@ -16273,7 +17386,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "miyajima-itsukushima--fr2-0128",
@@ -16300,7 +17415,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "fuchu-ichigogari--fr2-0129",
@@ -16327,7 +17444,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "yakiniku-tetsu-ikebukuro--fr2-0132",
@@ -16354,7 +17473,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kurosawa-gakki-ikebukuro--fr2-0133",
@@ -16381,7 +17502,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "minowa-hodokyo--fr2-0140",
@@ -16408,7 +17531,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shinsen-station-front--fr2-0141",
@@ -16435,7 +17560,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "higashigoken-park--fr2-0142",
@@ -16462,7 +17589,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "momozonogawa-ryokudo--fr2-0143",
@@ -16489,7 +17618,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hisui-kaigan--fr2-0145",
@@ -16547,7 +17678,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "geo-pal-itoigawa--fr2-0146",
@@ -16605,7 +17738,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kurohime-food-store--fr2-0147",
@@ -16663,7 +17798,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "oshokujidokoro-ose--fr2-0149",
@@ -16721,7 +17858,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nou-beach--fr2-0151",
@@ -16779,7 +17918,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "marine-dream-nou--fr2-0152",
@@ -16837,7 +17978,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "okakin-kashiten--fr2-0154",
@@ -16895,7 +18038,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tanaka-shuzo-tanihama--fr2-0156",
@@ -16953,7 +18098,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "gunchan-naoetsu--fr2-0157",
@@ -17011,7 +18158,9 @@ export const SEICHI_APPEARANCES = [
         "platform": "x",
         "accessible": true
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "yokohama-red-brick-warehouse--fr2-0161",
@@ -17048,7 +18197,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "press"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "chiba-monorail-chiba-station--track-a-001",
@@ -17083,7 +18234,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "lalaport-toyosu--track-a-002",
@@ -17129,7 +18282,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hankyu-nishinomiya-gardens--track-a-003",
@@ -17169,7 +18324,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "coach-and-four-wakabadai--track-a-004",
@@ -17211,7 +18368,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "coach-and-four-asahikawa--track-a-005",
@@ -17247,7 +18406,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hmv-books-hakata--track-a-006",
@@ -17283,7 +18444,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "oita-shukusai-hiroba--track-a-007",
@@ -17312,7 +18475,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "aruaru-city--track-a-008",
@@ -17346,7 +18511,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sunshine-sakae--track-a-009",
@@ -17382,7 +18549,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tower-records-shibuya--track-a-011",
@@ -17429,7 +18598,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shibuya-tsutaya--track-a-012",
@@ -17463,7 +18634,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shibuya-modi--track-a-013",
@@ -17500,7 +18673,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nagoya-parco--track-a-014",
@@ -17542,7 +18717,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shibuya-109--track-a-015",
@@ -17573,7 +18750,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "seibu-ikebukuro--track-a-016",
@@ -17601,7 +18780,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "fcg-building-odaiba--track-a-017",
@@ -17638,7 +18819,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "fuji-q-highland--track-a-018",
@@ -17662,7 +18845,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "makuhari-event-hall--track-a-019",
@@ -17698,7 +18883,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "hibiya-open-air-concert-hall--track-a-020",
@@ -17735,7 +18922,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "pacifico-yokohama-national-convention-hall--track-a-021",
@@ -17761,7 +18950,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "abeno-qs-mall--track-a-022",
@@ -17796,7 +18987,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "aeon-mall-hiroshima-gion--track-a-023",
@@ -17832,7 +19025,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "coach-and-four-munchen-ohashi--track-a-024",
@@ -17866,7 +19061,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "aeon-mall-makuhari-shintoshin--track-a-025",
@@ -17904,7 +19101,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "ebeans-sendai--track-a-029",
@@ -17932,7 +19131,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "kuzuha-mall--track-a-030",
@@ -17968,7 +19169,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "toyota-arena-tokyo--track-b-001",
@@ -17992,7 +19195,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "japan-national-stadium--track-b-002",
@@ -18016,7 +19221,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tower-records-shibuya--track-b-003",
@@ -18051,7 +19258,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tower-records-shibuya--track-b-004",
@@ -18085,7 +19294,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "yodobashi-umeda-hall--track-b-005",
@@ -18113,7 +19324,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "tennozu-ginga-theater--track-b-006",
@@ -18142,7 +19355,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "matsushita-imp-hall--track-b-007",
@@ -18171,7 +19386,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "fuji-q-highland--track-b-008",
@@ -18200,7 +19417,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "yomiuriland--track-b-009",
@@ -18224,7 +19443,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "company"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "roppongi-hills--track-b-010",
@@ -18259,7 +19480,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "roppongi-hills--track-b-011",
@@ -18290,7 +19513,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "yokohama-stadium--track-b-013",
@@ -18321,7 +19546,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "organizer"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "shibuya-modi--track-b-014",
@@ -18347,7 +19574,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "lumine-the-yoshimoto--track-b-017",
@@ -18378,7 +19607,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "lalaport-tokyo-bay--track-b-018",
@@ -18407,7 +19638,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "nasu-fishland--track-c-001",
@@ -18438,7 +19671,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "member"
       }
     ],
-    "evidenceKind": "member-post"
+    "evidenceKind": "member-post",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "marmot-village-tokyo--track-d-001",
@@ -18481,7 +19716,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": null,
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "sumida-sangyo-kaikan--track-d-002",
@@ -18516,7 +19753,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "roppongi-hills--track-d-004",
@@ -18545,7 +19784,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "appearanceId": "playful-fishing-haneda--v442-r87-0010",
@@ -18584,7 +19825,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "mashiko-kottomura--v442-r87-0022",
@@ -18630,7 +19873,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "moegi-jonaizaka--v442-r87-0023",
@@ -18676,7 +19921,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "cafe-novel-mashiko--v442-r87-0024",
@@ -18722,7 +19969,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "tourism"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "unko-museum-tokyo--v442-r87-0031",
@@ -18768,7 +20017,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "asahiro-nou--v442-r87-0044",
@@ -18809,7 +20060,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "map"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "brave-point-odaiba--v442-r73-0001",
@@ -18836,7 +20089,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "naminoue-beach--v442-r73-0005",
@@ -18868,7 +20123,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "gushichan-hama--v442-r73-0006",
@@ -18900,7 +20157,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "gatabaru-higata--v442-r73-0007",
@@ -18932,7 +20191,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "soriya-hatchobori--v442-r73-0008",
@@ -18969,7 +20230,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "buc-ees-texas-city--v442-r73-0012",
@@ -18999,7 +20262,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "modis-shibuya--v442-r73-0013",
@@ -19031,7 +20296,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "miraikan-taimei--v442-r73-0014",
@@ -19063,7 +20330,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "municipality"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "haneda-jinja--v442-r73-0015",
@@ -19090,7 +20359,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "etta-jazz-cafe--v442-r73-0016",
@@ -19122,7 +20393,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "kure-bijutsukan-dori--v442-r73-0017",
@@ -19148,7 +20421,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "nippon-budokan--v442-r73-0018",
@@ -19176,7 +20451,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "shurijo-park--v442-r73-0020",
@@ -19213,7 +20490,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "nexus-farm-okuma--v442-r73-0021",
@@ -19251,7 +20530,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "municipality"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "asakusa-kaminarimon-nakamise--v442-r73-0022",
@@ -19281,7 +20562,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "mekiri-zaka--v442-r73-0023",
@@ -19308,7 +20591,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-blog"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "igarashi-river-shoei-bridge--v442-r73-0024",
@@ -19340,7 +20625,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "municipality"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "ex-theater-roppongi--v442-r73-0026",
@@ -19378,7 +20665,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "tokyo-dream-park--v442-r73-0027",
@@ -19410,7 +20699,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "kenmin-kyosai-mirai-hall--v442-r73-0028",
@@ -19441,7 +20732,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "municipality"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "fm-fukuoka-studio--v442-r73-0029",
@@ -19472,7 +20765,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "company"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "maruya-shoten-nakaminato--v442-r73-0031",
@@ -19503,7 +20798,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "godaime-tsunezo--v442-r73-0032",
@@ -19534,7 +20831,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "municipality"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "nakaminato-osakana-ichiba--v442-r73-0033",
@@ -19565,7 +20864,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "map"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "yamasa-nakaminato--v442-r73-0034",
@@ -19596,7 +20897,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "ribisco-hitachinaka--v442-r73-0035",
@@ -19627,7 +20930,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "kashikobo-sakaba--v442-r73-0036",
@@ -19658,7 +20963,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "ajirushi-hitachinaka--v442-r73-0037",
@@ -19689,7 +20996,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "company"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "kantojo-hitachinaka--v442-r73-0040",
@@ -19720,7 +21029,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "municipality"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "hoshiimo-jinja--v442-r73-0041",
@@ -19751,7 +21062,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "cafe-kuil-ajigaura--v442-r73-0042",
@@ -19782,7 +21095,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "ajigaura-onsen-nozomi--v442-r73-0043",
@@ -19813,7 +21128,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "press"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "gettoku-hanten-itoigawa--v442-r73-0047",
@@ -19859,7 +21176,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "bentenwa-nou--v442-r73-0050",
@@ -19890,7 +21209,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "tourism"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "dining-cafe-r8-arimagawa--v442-r73-0053",
@@ -19936,7 +21257,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "expo-park-shimonohiroba--v442-r73-0056",
@@ -19960,7 +21283,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "sumida-sangyo-kaikan--v442-r73-0058",
@@ -19999,7 +21324,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "royal-garden-cafe-aoyama--v442-fb-0002",
@@ -20031,7 +21358,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "murakami-bokujo-chitose--v442-fb-0004",
@@ -20074,7 +21403,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "shin-miura-hakata--v442-fb-0006",
@@ -20116,7 +21447,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "yasaka-jinja-kyoto--v442-fb-0007",
@@ -20157,7 +21490,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "okabeya-kiyomizu--v442-fb-0008",
@@ -20203,7 +21538,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "hiroshima-yume-plaza--v442-fb-0009",
@@ -20240,7 +21577,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "sakura-terrace-ujiie--v442-fb-0010",
@@ -20271,7 +21610,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "tourism"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "boat-race-hamanako--v442-fb-0011",
@@ -20303,7 +21644,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "mazda-stadium--v442-fb-0012",
@@ -20336,7 +21679,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "mazda-stadium--v442-fb-0013",
@@ -20367,7 +21712,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "photomatic-shibuya-dogenzaka--v442-of-0001",
@@ -20402,7 +21749,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "company"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "shinjuku-copa-bowl--v442-of-0002",
@@ -20429,7 +21778,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "fan-site"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "tsubakiya-coffee-shinjuku-higashi--v442-of-0003",
@@ -20461,7 +21812,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "facility"
       }
     ],
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "cool-japan-park-osaka-tt-hall--v442-of-0004",
@@ -20490,7 +21843,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "other"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "design-hall-nagoya--v442-of-0005",
@@ -20564,7 +21919,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "manos-sangenjaya--v442-of-0006",
@@ -20605,7 +21962,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "map"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "happy-end-beans-sangenjaya--v442-of-0007",
@@ -20641,7 +22000,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "map"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "mekarauroko-sangenjaya--v442-of-0008",
@@ -20677,7 +22038,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "map"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "karasuma-hanto-shibafu--v442-of-0009",
@@ -20701,7 +22064,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "yoani-live-station--v442-of-0010",
@@ -20770,7 +22135,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "shinagawa-intercity-hall--v442-of-0011",
@@ -20799,7 +22166,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "takeshiba-new-pier-hall--v442-of-0012",
@@ -20823,7 +22192,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "yamano-hall--v442-of-0013",
@@ -20852,7 +22223,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "hulic-hall-tokyo--v442-of-0014",
@@ -20881,7 +22254,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "appearanceId": "sanrio-puroland--v442-of-0015",
@@ -20905,7 +22280,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "songIds": [],
@@ -20929,7 +22306,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/3493",
         "kind": "official"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -20953,7 +22332,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4431",
         "kind": "official"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -20987,7 +22368,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://prtimes.jp/main/html/rd/p/000005015.000013546.html",
         "kind": "company"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21028,7 +22411,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-07-11",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21069,7 +22454,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-05-22",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21105,7 +22492,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-03-02",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21151,7 +22540,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2025-06-07",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21191,7 +22582,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://news.joysound.com/article/542100",
         "kind": "press"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21215,7 +22608,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love-movie2025.jp/event01.html",
         "kind": "official"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21244,7 +22639,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://mezamashi.media/article/15114603",
         "kind": "tv"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21273,7 +22670,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/schedule/detail/7083",
         "kind": "official"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21302,7 +22701,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://www.rakuteneagles.jp/news/detail/202300344244.html",
         "kind": "organizer"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21338,7 +22739,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2022-07-10",
       "platform": "x",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21367,7 +22770,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://natalie.mu/music/news/405804",
         "kind": "press"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "songIds": [],
@@ -21391,7 +22796,9 @@ export const SEICHI_APPEARANCES = [
         "url": "https://equal-love.jp/news/detail/4431",
         "kind": "official"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "appearanceId": "united-cinema-toyosu--v443-natsuyozora-2019",
@@ -21431,7 +22838,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "press"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "appearanceId": "tomiyama-iwai-community-center--love",
@@ -21458,7 +22867,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "建物の場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-08",
+    "addedIn": "v443"
   },
   {
     "appearanceId": "farmasea-garden-uraga--yume-no-tsuzuki",
@@ -21490,7 +22901,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "旅のイメージの場面",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-08",
+    "addedIn": "v443"
   },
   {
     "appearanceId": "kirarina-keio-kichijoji--love-xmas-2017",
@@ -21524,7 +22937,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "company"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "appearanceId": "sakaechika-crystal-hiroba--upbeat-weekend-2019",
@@ -21552,7 +22967,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "organizer"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "appearanceId": "solaria-plaza-love-fm-studio--serendipity-2019-04",
@@ -21581,7 +22998,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "appearanceId": "tenjin-kirameki-dori-studio--otonavigation-2018-10",
@@ -21611,7 +23030,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "appearanceId": "tenjin-kirameki-dori-studio--otonavigation-2019-04",
@@ -21640,7 +23061,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "appearanceId": "yourelm-yachiyodai--it-spring-festival-2018",
@@ -21664,7 +23087,9 @@ export const SEICHI_APPEARANCES = [
         "kind": "official"
       }
     ],
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "appearanceId": "shunkoen-kamata--saikyo-line-tabi-2026-01-17",
@@ -21701,7 +23126,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "3人で餃子を食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "panda-sumibi-kushiyaki-kamata--saikyo-line-tabi-2026-01-17",
@@ -21738,7 +23165,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "3人で麻辣香鍋を食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "hokaen-kamata--saikyo-line-tabi-2026-01-17",
@@ -21775,7 +23204,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "3人でチャーシュー麺",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "taiwan-sabou-e-one-omiya--tsuburenai-2026-01-25",
@@ -21812,7 +23243,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "台湾料理を食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-disneysea--donani-2026-05-30",
@@ -21844,7 +23277,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "25周年のパークを回る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "k-arena-yokohama--central-fest-2026",
@@ -21891,7 +23326,9 @@ export const SEICHI_APPEARANCES = [
       "postedAt": "2026-04-03",
       "platform": "tiktok",
       "accessible": true
-    }
+    },
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2025",
@@ -21921,7 +23358,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "HOT STAGE の大トリ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2026",
@@ -21951,7 +23390,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "HOT STAGE のトリ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "pacifico-yokohama-exhibition-hall--sanrio-fes-2025",
@@ -21981,7 +23422,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "フェスのスペシャルライブ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "bakery-restaurant-c-shibuya-mark-city--tsuburenai-2026-10-11",
@@ -22023,7 +23466,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "パン食べ放題に挑む",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tsutaya-bookstore-marunouchi--loveit-2026-01-23",
@@ -22055,7 +23500,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "おすすめの漫画を紹介",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "toyosuna-park--mezamashi-2026-11-24",
@@ -22088,7 +23535,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "2人でマーケットをリポート",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "imoka-gakugeidaigaku--loveit-2025-10-01",
@@ -22120,7 +23569,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "芋スイーツを巡る",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "cafe-512-grill-roppongi--loveit-2025-10-01",
@@ -22152,7 +23603,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "芋パンケーキのカフェ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "bic-camera-yurakucho--loveit-2025-09-08",
@@ -22184,7 +23637,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "最新家電ツアー（前半）",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "bic-camera-yurakucho--loveit-2025-09-22",
@@ -22216,7 +23671,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "最新家電ツアー（後半）",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "alpen-outdoors-flagship-kashiwa--loveit-2025-05-13",
@@ -22253,7 +23710,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "キャンプ道具を選ぶ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "onishi-nikuten-honten--loveit-2025-07-08",
@@ -22300,7 +23759,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "キャンプの食材を買う",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "kamo-to-negi-eato-lumine-shinjuku--tsuburenai-2025-01-26",
@@ -22333,7 +23794,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "駅ナカの鴨らーめん",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "rake-tokyo-butaman-eato-lumine-shinjuku--tsuburenai-2025-01-26",
@@ -22366,7 +23829,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "駅ナカの豚まん",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "thai-ryori-kenkyujo-ecute-akabane-minami--tsuburenai-2025-03-23",
@@ -22399,7 +23864,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "駅ナカのタイ料理",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "yaoshichi-kitasenju--tsuburenai-2024-12-01",
@@ -22432,7 +23899,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "下町のスーパーを調べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "hareruya-nishiogikubo--tsuburenai-2025-11-02",
@@ -22465,7 +23934,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "肉と蕎麦を食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "asakusa-tsurujiro--kosurarenai-2026-03-06",
@@ -22497,7 +23968,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "お好み焼きの人気店",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "asakusa-kinefuku--kosurarenai-2026-03-06",
@@ -22529,7 +24002,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ベビーカステラを食べる",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "iriya-plus-cafe-custom-souko--kosurarenai-2026-03-13",
@@ -22561,7 +24036,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "フレンチトーストのカフェ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "shisen-hashoku-asakusa--kosurarenai-2026-03-13",
@@ -22593,7 +24070,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "四川料理の食べ比べ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "asakusa-hirayama--kosurarenai-2026-03-20",
@@ -22625,7 +24104,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "十割そばの名店",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "hontosaya-asakusa--kosurarenai-2026-03-20",
@@ -22657,7 +24138,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "焼肉の名店",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "frites-bruges-asakusa--kosurarenai-2026-03-27",
@@ -22689,7 +24172,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "ベルギーフリッツの店",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "edo-niku-kappo-sasaya-asakusa--kosurarenai-2026-03-27",
@@ -22721,7 +24206,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "鶏すき焼きの店",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-dome--mtv-vmaj-2026",
@@ -22756,7 +24243,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "アワードのステージ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2018",
@@ -22786,7 +24275,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "2回目の TIF",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2019",
@@ -22811,7 +24302,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "デビューの地に12人で",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2021",
@@ -22841,7 +24334,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "最終日の HOT STAGE",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2022",
@@ -22871,7 +24366,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "HOT STAGE のトリ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "tokyo-idol-festival-odaiba-aomi-area--tif-2023",
@@ -22896,7 +24393,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "野外の HOT STAGE",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "appearanceId": "kawagoe-hikawa-shrine--zeroichi-2021-05-15",
@@ -22934,7 +24433,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "和服で川越旅",
-    "evidenceKind": "fan-research"
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-15",
+    "addedIn": "v450"
   },
   {
     "appearanceId": "mitsui-outlet-park-sapporo-kitahiroshima--tokyo-dome-collab-2027",
@@ -22970,7 +24471,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-sendai-port--tokyo-dome-collab-2027",
@@ -23006,7 +24509,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-makuhari--tokyo-dome-collab-2027",
@@ -23042,7 +24547,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-yokohama-bayside--tokyo-dome-collab-2027",
@@ -23078,7 +24585,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-hokuriku-oyabe--tokyo-dome-collab-2027",
@@ -23114,7 +24623,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-jazz-dream-nagashima--tokyo-dome-collab-2027",
@@ -23150,7 +24661,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-osaka-kadoma--tokyo-dome-collab-2027",
@@ -23186,7 +24699,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-marinpia-kobe--tokyo-dome-collab-2027",
@@ -23222,7 +24737,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "lalaport-anjo--tokyo-dome-collab-2027",
@@ -23258,7 +24775,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "lalaport-fukuoka--tokyo-dome-collab-2027",
@@ -23294,7 +24813,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "lalaport-fujimi--tokyo-dome-collab-2027",
@@ -23330,7 +24851,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "mitsui-outlet-park-kisarazu--tokyo-dome-collab-2027",
@@ -23366,7 +24889,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "lalaport-toyosu--tokyo-dome-collab-2027",
@@ -23402,7 +24927,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "東京ドーム公演の開催記念コラボ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "tokyo-dream-park--gift-2026",
@@ -23437,7 +24964,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "アイドルフェスのステージ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "edion-peace-wing-hiroshima--love-j-league-2026",
@@ -23480,7 +25009,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "スタジアムで観戦",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "nhk-hall--kouhaku-77-2026",
@@ -23512,7 +25043,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "紅白のステージ",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "shibuya-modi--beyond-kyun-pop-2026",
@@ -23537,7 +25070,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "直筆POPパネルの展示",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "shibuya-tsutaya--beyond-kyun-pop-2026",
@@ -23562,7 +25097,9 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "直筆POPパネルの展示",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "appearanceId": "tower-records-shibuya--beyond-kyun-pop-2026",
@@ -23587,6 +25124,8 @@ export const SEICHI_APPEARANCES = [
       }
     ],
     "sceneTitle": "直筆POPパネルの展示",
-    "evidenceKind": "official-statement"
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   }
 ];

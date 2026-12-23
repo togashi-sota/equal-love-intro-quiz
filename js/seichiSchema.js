@@ -410,6 +410,20 @@ export const SPOT_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const APPEARANCE_ID_PATTERN = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
+// 【v461 seichi10】アプリのデータに入った日（addedOn・YYYY-MM-DD）と、初めて公開された版（addedIn・vNNN）。
+//   どちらも省略できる（日付の分からない古い記録に日付を作らない）。書くときは組で書く。
+//   値の出どころ：git の本線の履歴（tools/seichi/added-dates-from-git.mjs）か、その回に足した人。公式の発表の日・訪問の日ではない
+export const SEICHI_ADDED_IN_PATTERN = /^v\d+$/;
+function addedProblems(item, where) {
+  const errors = [];
+  const hasOn = item.addedOn !== undefined && item.addedOn !== null;
+  const hasIn = item.addedIn !== undefined && item.addedIn !== null;
+  if (hasOn && !isValidDateText(item.addedOn)) errors.push(`${where}：addedOn は YYYY-MM-DD の日付にしてください`);
+  if (hasIn && !(typeof item.addedIn === "string" && SEICHI_ADDED_IN_PATTERN.test(item.addedIn))) errors.push(`${where}：addedIn は v460 のような版の名前にしてください`);
+  if (hasOn !== hasIn) errors.push(`${where}：addedOn と addedIn は組で書いてください（片方だけにしない）`);
+  return errors;
+}
+
 export function isValidDateText(text) {
   if (typeof text !== "string" || !DATE_PATTERN.test(text)) return false;
   const [y, m, d] = text.split("-").map(Number);
@@ -732,6 +746,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     }
     if (!Array.isArray(spot.cautions)) errors.push(`${where}：cautions は配列にしてください（無ければ []）`);
     if (!isValidDateText(spot.lastChecked)) errors.push(`${where}：lastChecked は YYYY-MM-DD の日付にしてください`);
+    errors.push(...addedProblems(spot, where));
     // 【v442】宿泊先は載せない（本人の決定 2026-12-07）。名前が宿泊施設に見える場所は、lodgingUse（何として載せるか）が要る
     pushProblems({ errors, warnings }, lodgingProblems(spot, where));
     const reviewText = `${spot.name ?? ""} ${spot.address ?? ""} ${spot.evidence ?? ""}`;
@@ -765,6 +780,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     else appearanceCountBySpot.set(item.spotId, (appearanceCountBySpot.get(item.spotId) ?? 0) + 1);
     if (!SEICHI_KINDS.includes(item.kind)) errors.push(`${where}：kind「${item.kind}」は決まった値（${SEICHI_KINDS.join("／")}）ではありません`);
     if (typeof item.title !== "string" || item.title.trim() === "") errors.push(`${where}：title が空です`);
+    errors.push(...addedProblems(item, where));
     // 【v438 E2】日付の精度（省略＝day）。month は YYYY-MM、year は YYYY。推定の日付は dateEstimated: true
     if (item.datePrecision !== undefined && item.datePrecision !== null && !SEICHI_DATE_PRECISIONS.includes(item.datePrecision)) errors.push(`${where}：datePrecision は ${SEICHI_DATE_PRECISIONS.join("／")} のどれかにしてください`);
     else if (item.date !== null && item.date !== undefined && !isValidSeichiDate(item.date, item.datePrecision ?? "day")) errors.push(`${where}：date は ${item.datePrecision === "month" ? "YYYY-MM" : item.datePrecision === "year" ? "YYYY" : "YYYY-MM-DD"} か null にしてください（datePrecision: ${item.datePrecision ?? "day"}）`);
