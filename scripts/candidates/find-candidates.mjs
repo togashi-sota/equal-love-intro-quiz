@@ -46,6 +46,7 @@ import { DISCOGRAPHY } from "../../js/data/discography.js";
 // 【2026-12-04 v437】索引に使う固定データ（読むだけ）
 import { SONGS } from "../../js/data/songs.js";
 import { SEICHI_MV_LEDGER } from "../../js/data/seichiMvLedger.js";
+import { SEICHI_APPEARANCES } from "../../js/data/seichiAppearances.js"; // 【v460 レビュー #4】題・場面の説明の「予定」の点検
 import { UPCOMING_RELEASE } from "../../js/data/upcomingRelease.js";
 import { MEMBERS } from "../../js/data/members.js";
 import { fetchWithRetry } from "../lib/fetchRetry.mjs";
@@ -141,7 +142,7 @@ try {
     newsCandidates,
     newsKindLabels,
     // 【v460 auto9】ライブ映像・年表・周年の歩みの「日付を過ぎた予定」も点検に入れる（固定データは読むだけ）
-    fixed: { songs: SONGS, liveEvents: LIVE_EVENTS, mvLedger: SEICHI_MV_LEDGER, memberActivities: MEMBER_ACTIVITIES, upcomingRelease: UPCOMING_RELEASE, liveVideos: LIVE_VIDEO_PRODUCTS, historyEvents: HISTORY_EVENTS, anniversaryEvents: ANNIVERSARY_EVENTS },
+    fixed: { songs: SONGS, liveEvents: LIVE_EVENTS, mvLedger: SEICHI_MV_LEDGER, memberActivities: MEMBER_ACTIVITIES, upcomingRelease: UPCOMING_RELEASE, liveVideos: LIVE_VIDEO_PRODUCTS, historyEvents: HISTORY_EVENTS, anniversaryEvents: ANNIVERSARY_EVENTS, seichiAppearances: SEICHI_APPEARANCES },
     decisionsJson: decisionsV438.legacyJson,
     previousFeed,
     now,

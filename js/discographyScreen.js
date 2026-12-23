@@ -1050,7 +1050,7 @@ function renderAboutTab(members, groupInfo, groupActivities, sisterGroups) {
 
 // 【2026-12-05 v438】年表の出来事の「予定」の札（js/data/historyEvents.js の status: "scheduled"）。
 // 題の終わりの「（開催予定）」「（出演予定）」は札に移して、題からは外して見せる（データの題はそのまま。質問AI などが読む）。
-// 日付を過ぎても実績には変えず、「予定日を過ぎました（記録の確認待ち）」と出す（公式の記録で確かめてからデータを直す）。
+// 日付を過ぎても実績には変えず、「日程を過ぎました（〜の記録は確認待ち）」と出す（v460：文は releaseStatus.js の pastScheduleText）（公式の記録で確かめてからデータを直す）。
 // 【v460 auto9】判定は共通の部品（js/releaseStatus.js の describeScheduledTitle）。当日は「本日開催」の札も出る
 export function describeTimelineStatus(event, today) {
   if (event?.status !== HISTORY_EVENT_STATUS.SCHEDULED) return { title: event?.title ?? "", badge: null };

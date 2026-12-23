@@ -12,7 +12,7 @@
 // ・未確認（unverified）のスポット・登場は出さない。ファン調査の推定（fan-probable）は、そうと分かるように出す
 // ・写真再現・巡礼アルバムは、つなぎ口（js/seichiPhotoHooks.js）に登録されるまで「準備中」で押せない
 // ・データの文字は textContent で入れる（innerHTML にデータを入れない）
-import { describeScheduledTitle, todayInJapan as todayInJapanForStatus } from "./releaseStatus.js";
+import { describeScheduledTitle, hasBeforePhrase, rewriteBeforePhrases, todayInJapan as todayInJapanForStatus } from "./releaseStatus.js";
 import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "./data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "./data/seichiAppearances.js";
 import { SONGS } from "./data/songs.js";
@@ -427,15 +427,20 @@ const ui = {
 // callbacks：{ navigate(screenName), playClickSound(), playBackSound(), onScreenChange(listener),
 //   テスト用（省略するとブラウザの本物）：store（記録）, storage（絞り込み・タブ・候補を覚える所）, geolocation, navigatorRef,
 //   mapsEnabled（false で地図を読み込まない） }
-// 【v460 auto9】聖地の登場（ライブなど）の題の「（〜予定）」を日付で言い直した写しを作る。
+// 【v460 auto9】聖地の登場（ライブなど）の題の「（〜予定）」と、場面の説明の「まだ開催前の…」を日付で言い直した写しを作る。
 // 日付は登場の date、最終日はつながるライブ（liveHistory.js）の endDate。日付が無い登場・「予定」の無い題はそのまま
 export function withScheduledAppearanceTitles(appearances, today = todayInJapanForStatus()) {
   const liveById = new Map(LIVE_EVENTS.map((live) => [live.id, live]));
   return (appearances ?? []).map((appearance) => {
-    if (!/予定）$/.test(String(appearance?.title ?? ""))) return appearance;
+    const hasTitleSuffix = /予定）$/.test(String(appearance?.title ?? ""));
+    const hasScenePhrase = hasBeforePhrase(appearance?.scene);
+    if (!hasTitleSuffix && !hasScenePhrase) return appearance;
     const live = appearance.liveId ? liveById.get(appearance.liveId) : null;
-    const scheduled = describeScheduledTitle(appearance.title, { date: appearance.date ?? null, endDate: live?.endDate ?? null }, today);
-    return scheduled.fullTitle === appearance.title ? appearance : { ...appearance, title: scheduled.fullTitle };
+    const when = { date: appearance.date ?? null, endDate: live?.endDate ?? null };
+    const title = hasTitleSuffix ? describeScheduledTitle(appearance.title, when, today).fullTitle : appearance.title;
+    // 【v460 レビュー #4】場面の説明の「まだ開催前の発表済み公演」「（…の予定）」も、日付を過ぎたら言い直す（データは変えない）
+    const scene = hasScenePhrase ? rewriteBeforePhrases(appearance.scene, { ...when, kind: "event" }, today) : appearance.scene;
+    return title === appearance.title && scene === appearance.scene ? appearance : { ...appearance, title, scene };
   });
 }
 

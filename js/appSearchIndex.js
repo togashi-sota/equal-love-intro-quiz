@@ -21,7 +21,7 @@ import { buildAnniversaryModel, formatPeriodRange } from "./anniversaryHistoryMo
 import { seriesOf, TV_SERIES_ALIASES } from "./tvAppearanceModel.js";
 // 【2026-10-27追加】公演カードのセットリスト（曲名でも公演が見つかるようにする）
 import { SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
-import { describeLiveEventStatus, describeLiveVideoStatus, describeVideoReleaseStatus, describeScheduledLabel, todayInJapan } from "./releaseStatus.js";
+import { describeLiveEventStatus, describeLiveVideoStatus, describeVideoReleaseStatus, describeScheduledLabel, pastScheduleText, todayInJapan } from "./releaseStatus.js";
 import { describeVideoEditions, describeVideoStreaming, findVideosForSong, buildOfficialProductLinks } from "./liveSetlistStats.js";
 import { DISCOGRAPHY } from "./data/discography.js";
 import { GUIDE_SECTIONS } from "./data/guideContent.js";
@@ -330,7 +330,7 @@ export function describeLiveStatus(event, today) {
   if (event.status === LIVE_STATUS.HELD) return "開催済み";
   const status = describeLiveEventStatus(event, today);
   if (status.phase === "postponed" || status.phase === "cancelled" || status.isToday) return status.label;
-  return status.isPast ? "日程終了" : "開催予定";
+  return status.isPast ? pastScheduleText("event") : "開催予定";
 }
 
 export function describeLiveVideo(event, today) {

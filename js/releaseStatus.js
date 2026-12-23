@@ -97,6 +97,12 @@ function readCancelState(status) {
   return null;
 }
 
+// 人が確かめた「済み」の印（released／held）。このときは「予定」と言わない
+function isConfirmedDone(status) {
+  const text = String(status ?? "").toLowerCase();
+  return text === "released" || text === "held";
+}
+
 // 公式の発表（延期・中止のとき）の形をそろえる：{ text, url }。無ければ null
 function readAnnouncement(announcement) {
   if (!announcement) return null;
@@ -147,8 +153,11 @@ export function describeDateStatus(input = {}, today = todayInJapan()) {
     return { ...base, phase: DATE_PHASE.UNKNOWN, label: "", text: `${verb}日は未登録`, sentence: `${verb}日はアプリに登録されていません。` };
   }
 
+  // 【v460 レビュー S3】データで「発売済み」（released）・「開催済み」（held）と人が確かめたものは、どの日付の形でも「予定」と言わない
+  //   （月までの日付「2027-03」で released のとき、その月のあいだ「発売予定」と出ていた）
+  const confirmedDone = isConfirmedDone(input.status);
   // 日付の前：初日がまだ（月までの日付は、その月のあいだも「予定」）
-  if (today < start.first || (start.precision !== "day" && today <= end.last)) {
+  if (!confirmedDone && (today < start.first || (start.precision !== "day" && today <= end.last))) {
     const monthNote = start.precision !== "day" && today >= start.first ? `（日にちは未登録）` : "";
     return {
       ...base,
@@ -160,7 +169,8 @@ export function describeDateStatus(input = {}, today = todayInJapan()) {
     };
   }
   // 当日（1日だけ）／複数日の催しの期間中
-  if (today >= start.first && today <= end.last) {
+  // （月・年までの日付はどの日か分からないので「本日」「期間中」と言わない。ここへ来るのは released／held と確かめたものだけ）
+  if (start.precision === "day" && today >= start.first && today <= end.last) {
     const singleDay = start.first === end.last;
     if (singleDay || today === start.first || today === end.last) {
       return {
@@ -230,11 +240,24 @@ export function describeStatusForQa(name, input, today = todayInJapan()) {
 // ---- 題・期間の文に固定で書かれた「（〜予定）」を、日付で言い直す（2026-12-23 v460 auto9 追加） ----
 // データの題（例：「初の東京ドーム公演（開催予定）」）は、質問AI・検索も読むのでそのまま残し、画面に出すときだけ言い直す。
 //   日付の前：題は元のまま・札「開催予定」／当日：「（本日開催）」・札「本日開催」／複数日の途中：「（開催期間中）」
-//   日付の後：「（予定日を過ぎました・記録の確認待ち）」・札「予定日を過ぎました（記録の確認待ち）」（開催されたとは言わない）
+//   日付の後：「（日程を過ぎました・開催の記録は確認待ち）」・札「日程を過ぎました（開催の記録は確認待ち）」（開催されたとは言わない。pastScheduleText）
 //   日付が無い・読めないとき：題を元のまま返す（札も付けない）
 const SCHEDULED_TITLE_SUFFIX = /（([^（）]*?)予定）$/;
 const VERB_TO_KIND = Object.freeze({ 開催: "event", 出演: "appear", 放送: "broadcast", 発売: "release", 公開: "publish", 配信: "stream", 開始: "start", 上演: "stage" });
-export const OVERDUE_BADGE_TEXT = "予定日を過ぎました（記録の確認待ち）";
+// 【v460 レビュー #5】日程を過ぎた「予定」の言い方を、ここ1か所で決める（全画面で同じ文。本人が変えたいときはここだけ直す）。
+//   開催・出演・放送など（催し）：「日程を過ぎました（開催の記録は確認待ち）」（動きの言葉は kind で変わる：出演・放送…）
+//   発売・公開・配信（作品）：日付だけ（「2026年12月23日発売」。describeDateStatus の text）
+//   どちらも、開催・発売されたとは言わない
+export function pastScheduleText(kind = "event") {
+  const verb = DATE_STATUS_KINDS[kind]?.verb ?? "開催";
+  return `日程を過ぎました（${verb}の記録は確認待ち）`;
+}
+// 題の後ろに付けるとき（かっこを重ねない形）：「（日程を過ぎました・開催の記録は確認待ち）」
+export function pastScheduleInline(kind = "event") {
+  const verb = DATE_STATUS_KINDS[kind]?.verb ?? "開催";
+  return `（日程を過ぎました・${verb}の記録は確認待ち）`;
+}
+export const OVERDUE_BADGE_TEXT = pastScheduleText("event");
 
 function kindOfScheduleWord(word) {
   const match = /(開催|出演|放送|発売|公開|配信|開始|上演)$/.exec(String(word ?? ""));
@@ -252,7 +275,8 @@ export function describeScheduledTitle(title, { date = null, endDate = null } = 
   const status = describeDateStatus({ date, endDate, kind: kindOfScheduleWord(word) }, today);
   if (status.isUpcoming) return { title: base, fullTitle: text, badge: { text: `${word}予定`, className: "is-scheduled" }, phase: status.phase, hasSuffix: true };
   if (status.isToday) return { title: base, fullTitle: `${base}（${status.label}）`, badge: { text: status.label, className: "is-today" }, phase: status.phase, hasSuffix: true };
-  return { title: base, fullTitle: `${base}（予定日を過ぎました・記録の確認待ち）`, badge: { text: OVERDUE_BADGE_TEXT, className: "is-overdue" }, phase: status.phase, hasSuffix: true };
+  const kind = kindOfScheduleWord(word);
+  return { title: base, fullTitle: `${base}${pastScheduleInline(kind)}`, badge: { text: pastScheduleText(kind), className: "is-overdue" }, phase: status.phase, hasSuffix: true };
 }
 
 // 期間の文（舞台・声の出演の yearLabel など）：「2027年1月7日から放送予定」「2027年4月放送予定」。
@@ -269,4 +293,20 @@ export function describeScheduledLabel(label, today = todayInJapan()) {
   if (status.isUpcoming) return { text, phase: status.phase };
   if (status.isToday) return { text: `本日${from}${verb}（${status.dateText}）`, phase: status.phase };
   return { text: `${status.dateText}${from}${verb}`, phase: status.phase };
+}
+
+// ---- 説明の文の「まだ開催前の…」「（…の予定）」を、日付で言い直す（v460 レビュー #4） ----
+// 例：聖地の場面「初の東京ドーム単独公演（2027年1月19日・20日の予定）。まだ開催前の発表済み公演」
+//   日付の前：元のまま／当日・期間中：「まだ…前…」を「本日開催」などに／後：「日程を過ぎました（開催の記録は確認待ち）」に。「（…の予定）」の「の予定」は外す
+export const BEFORE_PHRASE = /まだ[^。、]*?前[^。]*/g;
+export function hasBeforePhrase(text) {
+  return /まだ[^。、]*?前/.test(String(text ?? "")) || /の予定）/.test(String(text ?? ""));
+}
+export function rewriteBeforePhrases(text, { date = null, endDate = null, kind = "event" } = {}, today = todayInJapan()) {
+  const source = String(text ?? "");
+  if (!hasBeforePhrase(source)) return source;
+  const status = describeDateStatus({ date, endDate, kind }, today);
+  if (status.phase === DATE_PHASE.UPCOMING || status.phase === DATE_PHASE.UNKNOWN) return source;
+  const replacement = status.isToday ? status.label : pastScheduleText(kind);
+  return source.replace(BEFORE_PHRASE, replacement).replace(/の予定）/g, "）");
 }
