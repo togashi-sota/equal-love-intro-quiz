@@ -6,6 +6,9 @@
 // 【見せ方】3つのタブ：曲から探す（発売順）／公演から探す（年の順）／MV メモリアル（公式が発表した節目）。
 //   曲のページ：公式 MV（再生回数と取得の日時）→ 種類ごとの動画。どれも YouTube へのリンクと、押したときだけ読み込む埋め込み（youtube-nocookie）。
 // 【しないこと】再生回数の順の並び・順位・人気の札・点数。動画や音のダウンロード。
+// 【v461 mvui10】動画のカードを作り直した（本人：「黒い再生ボタンが並んでいて、どの動画か分かりにくい」）。
+//   サムネイルは YouTube の公式の画像を出すだけ（読めないときは種類と曲名の札）、種類の札・公演の日・メンバー・投稿元・公開日、
+//   電波が無いときの案内、再生回数の読み込みのあとに画面ごと描き直さない（始めた再生が消えていた）。決まりの出どころは v461\mvui10\NOTES.md。
 import { SONGS } from "./data/songs.js";
 import { OFFICIAL_VIDEOS_VERIFIED_ON } from "./data/officialVideos.js";
 import { MV_MILESTONES_CHECKED_ON } from "./data/mvMilestones.js";
@@ -13,8 +16,13 @@ import {
   OFFICIAL_VIDEO_KINDS,
   officialVideosForSong,
   groupVideosByKind,
-  describeOfficialVideo,
   officialVideoChannel,
+  officialVideoShow,
+  officialVideoBadges,
+  officialVideoShowDateText,
+  officialVideoPublishedOn,
+  officialVideoFallbackTitle,
+  memberNames,
   listSongsWithOfficialVideos,
   listShowsWithOfficialVideos,
   listMilestoneSongs,
@@ -24,13 +32,14 @@ import {
   getOfficialVideoStatsState,
   describeStatsState,
   videoViewCount,
-  videoPublishedOn,
   mainMvVideoId,
   isVideoReportedUnavailable,
   formatFetchedAtJst,
   youtubeWatchUrl,
   youtubeEmbedUrl,
+  officialVideoThumbnailUrl,
   countOfficialVideos,
+  listAllOfficialVideos,
 } from "./officialVideos.js";
 import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
 
@@ -46,6 +55,7 @@ let state = { tab: "songs", kind: null, query: "", songId: null, listScroll: 0 }
 let options = {};
 let lastFocus = null;
 let stopperRegistered = false;
+let networkListenersAdded = false;
 
 // 【v460 レビュー S4】CSS を足すだけだと、初めて開いたときに見た目の無い画面が一瞬出ることがあった。
 // CSS の load（か error・時間切れ）を待つ Promise を返す。結果：「loaded」「error」「timeout」「present」（前からあった）
@@ -87,12 +97,10 @@ function formatDate(ymd) {
   return match ? `${Number(match[1])}年${Number(match[2])}月${Number(match[3])}日` : "";
 }
 
+// 再生を止める：埋め込み（iframe）を外す。外すと YouTube の再生も音も止まる（一時停止ではなく、読み込んだ物ごと捨てる）
 function stopEmbeds() {
-  overlay?.querySelectorAll(".ovd-embed iframe").forEach((frame) => {
-    const holder = frame.closest(".ovd-embed");
-    frame.remove();
-    holder?.classList.remove("is-playing");
-  });
+  clearEmbedTimer();
+  overlay?.querySelectorAll(".ovd-embed.is-playing, .ovd-embed.is-problem").forEach((holder) => resetEmbed(holder));
 }
 
 // ---- 開く・閉じる ----
@@ -113,7 +121,7 @@ export function openOfficialVideosPanel(opts = {}) {
     stopperRegistered = true;
     registerPlaybackStopper(PLAYBACK_KEY, () => stopEmbeds());
   }
-  if (!overlay) buildOverlay();
+  if (!overlay || !overlay.isConnected) buildOverlay(); // 外から画面ごと消された（テストなど）ときは作り直す
   lastFocus = document.activeElement;
   state = { tab: opts.tab ?? "songs", kind: null, query: "", songId: opts.songId && SONG_BY_ID.has(opts.songId) ? opts.songId : null, listScroll: 0 };
   render();
@@ -123,9 +131,11 @@ export function openOfficialVideosPanel(opts = {}) {
     overlay.hidden = false;
     overlay.querySelector(".ovd-body").scrollTop = 0;
     overlay.querySelector("#ovd-close-button").focus({ preventScroll: true });
-    // 再生回数（自動の取得）を読む（前に読めなかったときは、開くたびに読み直す）。読めたら今の表示を描き直す
+    // 再生回数（自動の取得）を読む（前に読めなかったときは、開くたびに読み直す）。
+    // 【v461 mvui10】読めたら、再生回数・公開日・注意の行だけを入れ替える。前は画面ごと描き直していたため、
+    //   読み込みの途中で再生を始めると埋め込みが消え、読みかけのサムネイルも読み直しになっていた
     loadOfficialVideoStats({ baseUrl: opts.baseUrl ?? "" }).then(() => {
-      if (overlay && !overlay.hidden) render({ keepScroll: true });
+      if (token === openToken && overlay && !overlay.hidden) refreshStatsLines();
     });
     return overlay;
   };
@@ -188,8 +198,18 @@ function buildOverlay() {
     closeOfficialVideosPanel();
   });
   head.append(back, title, close);
+  // 電波が無いときの案内（上の帯のすぐ下。サムネイルと再生は出ないが、一覧・説明は端末の中のデータで見られる）
+  const offline = el("p", "ovd-offline", "電波が無いため、サムネイルと動画の再生は出ません。曲・公演の一覧と説明は見られます。");
+  offline.setAttribute("role", "status");
+  offline.hidden = true;
   const body = el("div", "ovd-body");
-  sheet.append(head, body);
+  sheet.append(head, offline, body);
+  // 電波の切り替わり（画面は1つを使い回すので、1回だけ付ける。開くたびに増やさない）
+  if (!networkListenersAdded) {
+    networkListenersAdded = true;
+    globalThis.addEventListener?.("online", updateOfflineNotice);
+    globalThis.addEventListener?.("offline", updateOfflineNotice);
+  }
   overlay.append(sheet);
   overlay.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
@@ -203,7 +223,17 @@ function buildOverlay() {
 
 // ---- 描画 ----
 
+function isOnlineNow() {
+  return options.isOnline ? options.isOnline() : globalThis.navigator?.onLine !== false;
+}
+
+function updateOfflineNotice() {
+  const notice = overlay?.querySelector(".ovd-offline");
+  if (notice) notice.hidden = isOnlineNow();
+}
+
 function render({ keepScroll = false } = {}) {
+  updateOfflineNotice();
   const body = overlay.querySelector(".ovd-body");
   const scroll = body.scrollTop;
   overlay.querySelector(".ovd-back").hidden = !state.songId;
@@ -411,36 +441,75 @@ function renderSongPage(songId) {
   return page;
 }
 
+// 動画1本のカード（v461 mvui10 で作り直し）
+// 【サムネイル】YouTube の公式のサムネイル（i.ytimg.com）を img で出すだけ。保存・加工・再配布はしない（Service Worker も i.ytimg.com を入れない：sw.js は自分のサイトの物だけを保存する）。
+//   幅と高さを決めて置く（読み込みの前後で画面が動かない）。loading="lazy" で、見える所に来たものだけ読む。
+//   読めない（電波が無い・止められた・動画が無いと YouTube の小さな灰色の画像が返る）ときは、種類と曲名の文字の札に切り替える。
+// 【再生】サムネイルを押したときだけ youtube-nocookie の埋め込みを作る。再生の枠は 200px 以上（YouTube API の決まり）。
+//   電波が無いときは埋め込みを作らず案内を出す。どんなときも［YouTube で開く］が下にある（埋め込みできない動画・読み込みの失敗の逃げ道）。
+// 【札】種類（MV／Dance Practice／ダンス映像／…）＋細かい形（FAN CAM など）。ライブ映像は公演名と開催日、メンバー中心の映像はメンバー名。
+//   投稿元のチャンネル名と「YouTube」をいつも出す（YouTube が出どころだと分かるように：YouTube API の開発者ポリシー III.F.2）。
+const YT_PLACEHOLDER_MAX_WIDTH = 120; // 動画が無いときに i.ytimg.com が返す灰色の画像の幅（mqdefault の本物は 320）
+export const OFFICIAL_VIDEOS_EMBED_TIMEOUT_MS = 15000;
+
 function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   const item = el("li", "ovd-video");
   item.dataset.videoId = video.id;
+  const badges = officialVideoBadges(video);
   const embed = el("div", "ovd-embed");
   const thumb = el("button", "ovd-thumb");
   thumb.type = "button";
-  thumb.setAttribute("aria-label", "ここで再生する（YouTube の埋め込み）");
-  const img = el("img");
-  img.src = `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`;
+  thumb.setAttribute("aria-label", `${officialVideoFallbackTitle(video)}の${video.label}を、ここで再生する（YouTube）`);
+  // 読めなかったときの札（はじめから下に敷いておき、画像が読めたら画像で隠れる）
+  const fallback = el("span", "ovd-thumb-fallback");
+  fallback.setAttribute("aria-hidden", "true");
+  fallback.append(el("span", "ovd-thumb-fallback-kind", badges.join("・")), el("span", "ovd-thumb-fallback-title", officialVideoFallbackTitle(video)));
+  const img = el("img", "ovd-thumb-img");
   img.alt = "";
+  img.width = 320;
+  img.height = 180;
   img.loading = "lazy";
   img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("load", () => thumb.classList.add(img.naturalWidth > YT_PLACEHOLDER_MAX_WIDTH ? "is-loaded" : "is-noimage"), { once: true });
   img.addEventListener("error", () => thumb.classList.add("is-noimage"), { once: true });
-  thumb.append(img, el("span", "ovd-play", "▶"));
+  img.src = thumbnailUrl(video.id);
+  thumb.append(fallback, img, el("span", "ovd-play", "▶ 再生"));
   thumb.addEventListener("click", () => playInline(embed, video));
   embed.append(thumb);
+
   const text = el("div", "ovd-video-text");
+  const badgeRow = el("span", "ovd-badges");
+  badges.forEach((label, index) => badgeRow.append(el("span", index === 0 ? "ovd-badge" : "ovd-badge ovd-badge--sub", label)));
+  text.append(badgeRow);
   const songTitles = showSongTitle ? video.songIds.map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean).join("・") : "";
   const titleLine = showSongTitle && songTitles ? `${songTitles}（${video.label}）` : video.label;
   text.append(el("b", "ovd-video-label", video.scope === "digest" ? `${video.label}（曲ごとの映像ではありません）` : titleLine));
-  const description = describeOfficialVideo(video, { forSongId });
-  if (description && !showSongTitle) text.append(el("span", "ovd-video-desc", description));
-  else if (video.venue && showSongTitle) text.append(el("span", "ovd-video-desc", video.venue));
+  // 公演（ライブ映像・公演の映像）：公演名・会場・開催日
+  const show = officialVideoShow(video);
+  if (show && !showSongTitle) text.append(el("span", "ovd-video-desc ovd-video-show", show.name));
+  if (video.venue) text.append(el("span", "ovd-video-desc", video.venue));
+  const dateText = ["live", "concert"].includes(video.kind) ? officialVideoShowDateText(video) : "";
+  if (dateText) text.append(el("span", "ovd-video-desc ovd-video-showdate", dateText));
+  // 数曲の映像：ほかの曲
+  const others = describeOtherSongs(video, forSongId);
+  if (others && !showSongTitle) text.append(el("span", "ovd-video-desc", others));
+  // メンバーが中心の映像（FAN CAM・Dance Focus・ソロ Ver. など）
+  const members = memberNames(video.memberIds);
+  if (members.length) text.append(el("span", "ovd-video-members", `メンバー：${members.join("・")}`));
+  // 投稿元・公開日
   const channel = officialVideoChannel(video);
-  if (channel && video.channel !== "equallove") text.append(el("span", "ovd-video-channel", channel.name));
-  const publishedOn = videoPublishedOn(video.id);
-  if (publishedOn) text.append(el("span", "ovd-video-date", `公開：${formatDate(publishedOn)}`));
-  if (video.isMainMv) text.append(buildViewCountLine(video.id));
+  text.append(el("span", "ovd-video-channel", `投稿：${channel ? channel.name : "公式の音源（YouTube）"}${channel ? "（YouTube）" : ""}`));
+  const published = officialVideoPublishedOn(video);
+  if (published) text.append(el("span", "ovd-video-date", `公開：${formatDate(published.date)}`));
+  // 再生回数の行の置き場所（中身の決まりは wf10 の係：取得の日時・失敗で 0 と出さない など。この係は中身を変えない）
+  if (video.isMainMv) {
+    const slot = el("span", "ovd-views-slot");
+    slot.append(buildViewCountLine(video.id));
+    text.append(slot);
+  }
   if (isVideoReportedUnavailable(video.id)) text.append(el("span", "ovd-video-warn", "最後の確認で見られませんでした（非公開・削除の可能性）"));
-  const link = el("a", "ovd-open", "YouTube で見る");
+  const link = el("a", "ovd-open", "YouTube で開く");
   link.href = youtubeWatchUrl(video.id);
   link.target = "_blank";
   link.rel = "noopener noreferrer";
@@ -451,6 +520,17 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   text.append(link);
   item.append(embed, text);
   return item;
+}
+
+// 数曲・メドレーの映像の「ほかの曲：…」（公演名・会場は別の行に出すので、ここでは曲だけ）
+function describeOtherSongs(video, forSongId) {
+  if (video.scope !== "multi" && video.scope !== "medley") return "";
+  const others = video.songIds.filter((id) => id !== forSongId).map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean);
+  return others.length ? `${video.scope === "medley" ? "メドレー" : "ほかの曲"}：${others.join("・")}` : "";
+}
+
+function thumbnailUrl(videoId) {
+  return options.thumbnailUrl ? options.thumbnailUrl(videoId) : officialVideoThumbnailUrl(videoId);
 }
 
 function buildViewCountLine(videoId) {
@@ -468,23 +548,91 @@ function buildViewCountLine(videoId) {
 }
 
 // 押したときだけ埋め込みを読み込む（Cookie を使わない youtube-nocookie.com）。ほかの音は止める
+// 電波が無いときは埋め込みを作らない（真っ白な枠を出さない）。読み込みが終わらないときは案内を重ねる
+let embedTimer = null;
 function playInline(holder, video) {
   options.playClickSound?.();
   stopEmbeds();
   notifyPlaybackStarting(PLAYBACK_KEY);
+  if (!isOnlineNow()) {
+    showEmbedProblem(holder, "電波が無いため、ここでは再生できません。電波のよい所で、下の［YouTube で開く］を押してください。");
+    return;
+  }
   const frame = document.createElement("iframe");
-  frame.src = youtubeEmbedUrl(video.id);
+  frame.src = options.embedUrl ? options.embedUrl(video.id) : youtubeEmbedUrl(video.id);
   frame.title = `${video.label}（YouTube）`;
   frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
   frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
+  frame.addEventListener("load", () => clearEmbedTimer(), { once: true });
   holder.classList.add("is-playing");
   holder.append(frame);
+  clearEmbedTimer();
+  embedTimer = setTimeout(() => {
+    embedTimer = null;
+    if (frame.isConnected) showEmbedProblem(holder, "読み込めませんでした。下の［YouTube で開く］で見られます。", { keepFrame: true });
+  }, options.embedTimeoutMs ?? OFFICIAL_VIDEOS_EMBED_TIMEOUT_MS);
+}
+
+function clearEmbedTimer() {
+  if (embedTimer) clearTimeout(embedTimer);
+  embedTimer = null;
+}
+
+// 再生できないときの案内（埋め込みの枠の中に出す）。［×］で閉じるとサムネイルに戻る
+function showEmbedProblem(holder, message, { keepFrame = false } = {}) {
+  if (!keepFrame) holder.querySelector("iframe")?.remove();
+  holder.querySelector(".ovd-embed-problem")?.remove();
+  holder.classList.add("is-problem");
+  const box = el("div", "ovd-embed-problem");
+  box.setAttribute("role", "status");
+  box.append(el("p", null, message));
+  const back = el("button", "ovd-embed-problem-close", "サムネイルに戻る");
+  back.type = "button";
+  back.addEventListener("click", () => resetEmbed(holder));
+  box.append(back);
+  holder.append(box);
+}
+
+function resetEmbed(holder) {
+  holder.querySelector("iframe")?.remove();
+  holder.querySelector(".ovd-embed-problem")?.remove();
+  holder.classList.remove("is-playing", "is-problem");
+}
+
+// 自動の取得の分（再生回数・公開日・見られない動画の注意・下の説明）だけを入れ替える。カード・再生中の埋め込みはそのまま
+function refreshStatsLines() {
+  overlay.querySelectorAll(".ovd-video").forEach((item) => {
+    const video = videoById().get(item.dataset.videoId);
+    if (!video) return;
+    const slot = item.querySelector(".ovd-views-slot");
+    slot?.replaceChildren(buildViewCountLine(video.id));
+    const published = officialVideoPublishedOn(video);
+    const text = item.querySelector(".ovd-video-text");
+    let dateLine = item.querySelector(".ovd-video-date");
+    if (published) {
+      if (!dateLine) {
+        dateLine = el("span", "ovd-video-date");
+        text.insertBefore(dateLine, slot ?? item.querySelector(".ovd-open"));
+      }
+      dateLine.textContent = `公開：${formatDate(published.date)}`;
+    } else dateLine?.remove();
+    const warn = item.querySelector(".ovd-video-warn");
+    if (isVideoReportedUnavailable(video.id) && !warn) text.insertBefore(el("span", "ovd-video-warn", "最後の確認で見られませんでした（非公開・削除の可能性）"), item.querySelector(".ovd-open"));
+    else if (!isVideoReportedUnavailable(video.id)) warn?.remove();
+  });
+  overlay.querySelectorAll(".ovd-foot-stats").forEach((line) => (line.textContent = describeStatsState(getOfficialVideoStatsState())));
+}
+
+let videoByIdCache = null;
+function videoById() {
+  if (!videoByIdCache) videoByIdCache = new Map(listAllOfficialVideos().map((video) => [video.id, video]));
+  return videoByIdCache;
 }
 
 function renderFootnote() {
   const foot = el("div", "ovd-foot");
-  foot.append(el("p", null, describeStatsState(getOfficialVideoStatsState())));
+  foot.append(el("p", "ovd-foot-stats", describeStatsState(getOfficialVideoStatsState())));
   foot.append(
     el(
       "p",
