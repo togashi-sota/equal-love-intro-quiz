@@ -16,7 +16,9 @@ export const YOUTUBE_API_CANDIDATE_KINDS = Object.freeze(["mv", "youtube"]);
 // Summary に題まで書いてよい種類（YouTube API を使わない情報源だけ：公式 NEWS・公式 SCHEDULE・リポジトリの聖地のデータ）。
 // 【守り】ここに無い種類（seichiAutoCandidates に新しい種類が増えた・名前が変わった）は、題を書かず件数だけにする。
 //   許可した物だけを出す形にしておけば、知らない種類の YouTube の題が Summary（90日残る）に漏れない
-export const SUMMARY_TITLE_KINDS = Object.freeze(["live-venue", "live-schedule", "news-place", "recheck"]);
+// 【v461 統合】seichi10 が足した3種類（past-schedule：聖地のデータの登場の題／watch：tools/seichi/candidate-watch.json の人が書いた控え／
+//   data：聖地のデータの点検）は、どれもリポジトリのデータで YouTube API を使わないので、題を書いてよい種類に入れる
+export const SUMMARY_TITLE_KINDS = Object.freeze(["live-venue", "live-schedule", "news-place", "recheck", "past-schedule", "watch", "data"]);
 
 // Summary 用：題を書いてよい種類だけを残し、外した件数を種類ごとに返す
 export function splitSeichiCandidatesForSummary(result) {

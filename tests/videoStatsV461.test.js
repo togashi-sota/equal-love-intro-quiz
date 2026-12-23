@@ -16,6 +16,8 @@ import {
   isViewCountStale,
   videoUnavailableSince,
   mainMvVideoId,
+  videoViewCount,
+  validateOfficialVideoStats,
 } from "../js/officialVideos.js";
 import { buildVideoStats, isRecentEnough, VIDEO_STATS_MIN_INTERVAL_HOURS } from "../scripts/youtube/videoStatsCore.mjs";
 import { describeSeichiCandidatesSummary, splitSeichiCandidatesForSummary, YOUTUBE_API_CANDIDATE_KINDS, SUMMARY_TITLE_KINDS } from "../scripts/candidates/seichi-candidates-summary.mjs";
@@ -282,6 +284,22 @@ async function testRegistration() {
   assertEqual(html.includes('import { runVideoStatsV461Tests } from "./tests/videoStatsV461.test.js";') && html.includes("await runVideoStatsV461Tests();"), true, "登録：tests.html に入っている");
 }
 
+// 【v461 統合のレビュー R1・S5】前の数を残した1本だけが古くても、ほかの動画の数は消えない。0 はアプリでも受け付けない
+function testOneOldVideoDoesNotHideAll() {
+  const DAY = 864e5;
+  const now = new Date("2027-02-01T00:00:00.000Z");
+  const fresh = new Date(now.getTime() - 2 * 3600e3).toISOString();
+  const old = new Date(now.getTime() - 31 * DAY).toISOString();
+  const OTHER = "ZGVXDsrSMRs";
+  const data = { schema: 1, source: "youtube-data-api-v3", fetchedAt: fresh, expiresAt: new Date(Date.parse(old) + 30 * DAY).toISOString(),
+    videos: { [MV]: { viewCount: "1234", fetchedAt: fresh }, [OTHER]: { viewCount: "99", fetchedAt: old } }, unavailable: [] };
+  setOfficialVideoStats(data, { now });
+  assertEqual([getOfficialVideoStatsState().state, videoViewCount(MV, { now })?.count ?? null, videoViewCount(OTHER, { now })],
+    ["ready", 1234, null], "R1：古い1本（31日前）は出さず、新しく取れた MV の数は出す（ファイル全体を期限切れにしない）");
+  assertEqual(validateOfficialVideoStats({ ...data, videos: { [MV]: { viewCount: "0", fetchedAt: fresh } } }, { now }).ok, false, "S5：再生回数 0 のファイルはアプリでも受け付けない");
+  resetOfficialVideoStats();
+}
+
 export async function runVideoStatsV461Tests() {
   testFetchFrequency();
   testFailureTimeline();
@@ -291,4 +309,5 @@ export async function runVideoStatsV461Tests() {
   await testWorkflow();
   testSeichiSummary();
   await testRegistration();
+  testOneOldVideoDoesNotHideAll();
 }

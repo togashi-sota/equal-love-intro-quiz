@@ -41,8 +41,9 @@ function testBadgesAndLines() {
   const sixthVideo = listAllOfficialVideos().find((video) => video.show === "a6" && video.kind === "live");
   assertEqual(officialVideoShowDateText(sixthVideo), "開催：2023年10月18日〜19日", "公演の日：「開催：2023年10月18日〜19日」");
   assertEqual(officialVideoShowDateText({ ...sixthVideo, performedOn: "2023-10-19" }), "2023年10月19日の公演", "公演の日：その映像の日（performedOn）があればそれを出す");
-  assertEqual(officialVideoShowDateText(byId("CecvRrfuZvA")), "2020年の公演", "公演の日：日が分からない公演は年だけ（日を作らない）");
-  assertEqual(officialVideoShowDateText({ ...byId("CecvRrfuZvA"), show: undefined }), "", "公演の日：公演の無い動画は出さない");
+  // 【v461 統合】mvdata10 がこの動画に映像の日（performedOn）を足したので、日を消した形で「年だけ」を確かめる
+  assertEqual(officialVideoShowDateText({ ...byId("CecvRrfuZvA"), performedOn: undefined }), "2020年の公演", "公演の日：日が分からない公演は年だけ（日を作らない）");
+  assertEqual(officialVideoShowDateText({ ...byId("CecvRrfuZvA"), show: undefined, performedOn: undefined }), "", "公演の日：公演の無い動画は出さない");
   assertEqual(listAllOfficialVideos().filter((video) => video.kind === "live").every((video) => officialVideoShowDateText(video) !== ""), true, "公演の日：ライブ映像には、日か年が必ずある");
   assertEqual(formatYmdRangeJa("2024-05-03", "2024-06-30"), "2024年5月3日〜6月30日", "日付：月をまたぐ");
   assertEqual(formatYmdRangeJa("2024-12-30", "2025-01-05"), "2024年12月30日〜2025年1月5日", "日付：年をまたぐ");
@@ -179,8 +180,15 @@ async function testFocus(screen) {
   await screen.waitOfficialVideosPanelShown();
   const focused = overlay.querySelectorAll(".ovd-video.is-focus");
   assertEqual([focused.length, focused[0]?.dataset.videoId], [1, target.id], "行き先：曲のページでその動画にふち");
-  const bodyTop = overlay.querySelector(".ovd-body").getBoundingClientRect().top;
-  assertEqual(Math.abs(focused[0].getBoundingClientRect().top - bodyTop) < 4, true, "行き先：その動画の所へ送る");
+  // 【v461 統合】動画が曲のページの終わりの方にあると、いちばん上までは送れない（下に余りが無い）。見える所まで送れていればよい
+  const bodyBox = overlay.querySelector(".ovd-body").getBoundingClientRect();
+  const focusBox = focused[0].getBoundingClientRect();
+  const body = overlay.querySelector(".ovd-body");
+  const atTop = Math.abs(focusBox.top - bodyBox.top) < 4;
+  const atEnd = body.scrollTop > 0 && Math.abs(body.scrollTop + body.clientHeight - body.scrollHeight) < 4 && focusBox.top >= bodyBox.top - 1 && focusBox.top < bodyBox.bottom;
+  // CSS が読めない試験のページでは、本文の箱が伸びて外側（ページ）が動く。そのときは画面の上の方に来ていればよい
+  const pageScrolled = body.scrollHeight <= body.clientHeight && focusBox.top >= -1 && focusBox.top < 40;
+  assertEqual(atTop || atEnd || pageScrolled, true, "行き先：その動画の所へ送る");
   // 端末の「戻る」は ID が -close で終わるボタンを先に押す（js/appHistory.js）。直接開いた曲のページでは［×］が押される（link10 の B-3）
   assertEqual([overlay.querySelector('[id$="-close"]')?.id ?? null, overlay.querySelector("#ovd-close-button") !== null], [null, true], "戻る：外から直接開いた曲のページでは、端末の戻るで図鑑を閉じる");
   overlay.querySelector(".ovd-back").click();

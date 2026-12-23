@@ -338,13 +338,13 @@ export { MV_MILESTONE_STEPS };
 //   - 動画ごとの fetchedAt：取得に失敗した回は、前に取れた数字を前の日時のまま残す（scripts/youtube/refresh-video-stats.mjs）。
 //   - unavailable：取りに行ったが返ってこなかった（非公開・削除の可能性）動画。数字は持たない
 
-// 期限：ファイルの expiresAt と fetchedAt＋30日の早い方。動画ごとの fetchedAt も30日を過ぎたら出さない
+// 期限：ファイルの fetchedAt（いちばん新しい取得）＋30日。動画ごとの fetchedAt も30日を過ぎたら、その動画だけ出さない（videoViewCount）
+// 【v461 統合のレビュー R1】前は expiresAt（いちばん古い数＋30日）との早い方にしていたため、前の数を残した1本が古くなると、
+//   取得が動いているのに全部の MV の数が消えた。古い1本は動画ごとの期限で消えるので、ファイル全体は最後の取得から数える
 export function officialVideoStatsExpiry(data) {
   const fetched = Date.parse(data?.fetchedAt ?? "");
   if (!Number.isFinite(fetched)) return null;
-  const declared = Date.parse(data?.expiresAt ?? "");
-  const limit = fetched + OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS * DAY_MS;
-  return new Date(Number.isFinite(declared) ? Math.min(declared, limit) : limit);
+  return new Date(fetched + OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS * DAY_MS);
 }
 
 export function validateOfficialVideoStats(data, { now = new Date() } = {}) {
@@ -358,7 +358,7 @@ export function validateOfficialVideoStats(data, { now = new Date() } = {}) {
   else {
     Object.entries(data.videos).forEach(([id, entry]) => {
       if (!VIDEO_ID_PATTERN.test(id)) errors.push(`動画 ID の形：${id}`);
-      if (!/^\d+$/.test(String(entry?.viewCount ?? ""))) errors.push(`${id} の viewCount が数字ではない`);
+      if (!/^[1-9]\d*$/.test(String(entry?.viewCount ?? ""))) errors.push(`${id} の viewCount が1以上の数字ではない`); // 0 は書き出さない決まり（v461 レビュー S5）
       if (!Number.isFinite(Date.parse(entry?.fetchedAt ?? ""))) errors.push(`${id} の fetchedAt が無い`);
       if (Object.keys(entry ?? {}).some((key) => /key|token/i.test(key))) errors.push(`${id} に鍵のような項目がある`);
     });

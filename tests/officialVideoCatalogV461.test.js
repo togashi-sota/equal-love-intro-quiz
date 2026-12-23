@@ -7,7 +7,7 @@ import { SEICHI_MV_LEDGER } from "../js/data/seichiMvLedger.js";
 import { OFFICIAL_VIDEOS, OFFICIAL_VIDEO_SHOWS, OFFICIAL_VIDEO_VARIANTS, OFFICIAL_VIDEO_CHANNELS } from "../js/data/officialVideos.js";
 import { MV_MILESTONES } from "../js/data/mvMilestones.js";
 import { listAllOfficialVideos, officialVideosForSong, officialVideoChannel, youtubeVideoIdFromUrl, OFFICIAL_VIDEO_KINDS } from "../js/officialVideos.js";
-import { countOfficialVideoCatalog, officialVideoShowDates, formatShowDates, officialVideoVariantLabel, isMemberCenteredVideo } from "../js/officialVideoCounts.js";
+import { countOfficialVideoCatalog, officialVideoShowDates, formatShowDates, officialVideoVariantDataLabel, isMemberCenteredVideo } from "../js/officialVideoCounts.js";
 import {
   classifyOfficialVideoTitle,
   findOfficialVideoCandidates,
@@ -53,8 +53,8 @@ function testFields() {
   assertEqual(OFFICIAL_VIDEOS.filter((video) => ["fancam", "dance-focus", "solo"].includes(video.variant)).every((video) => video.memberIds?.length === 1), true, "項目：FAN CAM・Dance Focus・ソロ Ver. は対象のメンバーが1人");
   assertEqual(OFFICIAL_VIDEOS.filter((video) => /^(FAN CAM|Dance Focus|ソロ Ver)/.test(video.label)).every((video) => ["fancam", "dance-focus", "solo"].includes(video.variant)), true, "項目：名前が FAN CAM などの動画には variant がある");
   assertEqual(OFFICIAL_VIDEOS.filter((video) => video.variant === "fancam").length, 10, "項目：FAN CAM は10本（10人）");
-  assertEqual(officialVideoVariantLabel(OFFICIAL_VIDEOS.find((video) => video.variant === "fancam")), "FAN CAM", "項目：variant の日本語名");
-  assertEqual(officialVideoVariantLabel({}), null, "項目：variant が無ければ null");
+  assertEqual(officialVideoVariantDataLabel(OFFICIAL_VIDEOS.find((video) => video.variant === "fancam")), "FAN CAM", "項目：variant の日本語名");
+  assertEqual(officialVideoVariantDataLabel({}), null, "項目：variant が無ければ null");
   assertEqual(OFFICIAL_VIDEOS.filter((video) => video.memberIds?.length).every(isMemberCenteredVideo), true, "項目：メンバーが中心の映像");
   assertEqual(OFFICIAL_VIDEOS.every((video) => !video.performedOn || YMD.test(video.performedOn)), true, "項目：performedOn の形");
   // 公演の日が分かる公演では、映像の日はその期間の中（ツアーの公演は年だけ見る）

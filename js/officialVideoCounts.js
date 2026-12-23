@@ -58,7 +58,8 @@ export function formatShowDates(dates) {
 }
 
 // 動画の細かい形の日本語名（variant が無ければ null）
-export function officialVideoVariantLabel(video) {
+// 【v461 統合のレビュー S4】画面用の officialVideoVariantLabel（js/officialVideos.js。題からも推す）と名前が同じだったので分けた。こちらはデータの variant だけを見る
+export function officialVideoVariantDataLabel(video) {
   return OFFICIAL_VIDEO_VARIANTS[video?.variant]?.label ?? null;
 }
 

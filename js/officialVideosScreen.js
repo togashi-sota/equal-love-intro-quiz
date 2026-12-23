@@ -86,6 +86,9 @@ export function ensureOfficialVideosStyles(doc = document, { timeoutMs = OFFICIA
   return promise;
 }
 
+
+// 見られない動画（本編の MV 以外）の注意。カードを作るときと、統計を読んだあとに入れ替えるときで同じ文を使う
+const UNAVAILABLE_NOTE = "最後の自動の確認で、YouTube で公開されていませんでした（非公開・削除の可能性）";
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -532,7 +535,7 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
     text.append(slot);
   }
   // 【v461 wf10】本編の MV は再生回数の行で「公開されていません」と出すので、ここは本編の MV 以外だけ（同じことを2回出さない）
-  else if (isVideoReportedUnavailable(video.id)) text.append(el("span", "ovd-video-warn", "最後の確認で見られませんでした（非公開・削除の可能性）"));
+  else if (isVideoReportedUnavailable(video.id)) text.append(el("span", "ovd-video-warn", UNAVAILABLE_NOTE));
   const link = el("a", "ovd-open", "YouTube で開く");
   link.href = youtubeWatchUrl(video.id);
   link.target = "_blank";
@@ -645,8 +648,10 @@ function refreshStatsLines() {
       dateLine.textContent = `公開：${formatDate(published.date)}`;
     } else dateLine?.remove();
     const warn = item.querySelector(".ovd-video-warn");
-    if (isVideoReportedUnavailable(video.id) && !warn) text.insertBefore(el("span", "ovd-video-warn", "最後の確認で見られませんでした（非公開・削除の可能性）"), item.querySelector(".ovd-open"));
-    else if (!isVideoReportedUnavailable(video.id)) warn?.remove();
+    // 本編の MV は再生回数の行で言うので、ここも本編の MV 以外だけ（v461 統合のレビュー R2：統計を読んだあとに2回出ていた）
+    const showWarn = !video.isMainMv && isVideoReportedUnavailable(video.id);
+    if (showWarn && !warn) text.insertBefore(el("span", "ovd-video-warn", UNAVAILABLE_NOTE), item.querySelector(".ovd-open"));
+    else if (!showWarn) warn?.remove();
   });
   overlay.querySelectorAll(".ovd-foot-stats").forEach((line) => (line.textContent = describeStatsState(getOfficialVideoStatsState())));
 }

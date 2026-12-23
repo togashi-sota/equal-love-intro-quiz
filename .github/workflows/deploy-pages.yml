@@ -198,6 +198,8 @@ jobs:
         id: videostats
         if: ${{ !cancelled() }}
         continue-on-error: true
+        # 【v461 統合のレビュー S1】ふだんは2〜3分以内。止まったときに後ろの手順を待たせない
+        timeout-minutes: 5
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
