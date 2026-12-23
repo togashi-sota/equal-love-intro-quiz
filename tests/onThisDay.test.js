@@ -18,7 +18,7 @@ import {
   todayTitleOf,
 } from "../js/onThisDay.js";
 import { collectOtdEvents, eventsOnDay, getOtdIndex, onThisDayCoverage, parseWorkName, classifyAnniversaryEvent } from "../js/onThisDayData.js";
-import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet } from "../js/onThisDayHome.js";
+import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet, refreshHomeOnThisDay, hasPendingHomeOnThisDayForTest, takeHomeOnThisDayLayoutShift } from "../js/onThisDayHome.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
@@ -174,7 +174,10 @@ function runRealDataTests() {
   const sep6 = eventsOnDay(9, 6, { now });
   const debut = sep6.past.find((event) => event.date === "2017-09-06");
   assertEqual([debut?.kindLabel, debut?.title, debut?.target], ["発売日", "1stシングル「＝LOVE」発売", { kind: "work", workId: "single-01" }], "何の日：9月6日はデビュー（1stシングルの発売日・作品へ行ける）");
-  assertEqual(debut?.yearsAgoLabel, "9年前の今日", "何の日：2026年から見て「9年前の今日」");
+  assertEqual(debut?.yearsAgoLabel, "9年前の9月6日", "何の日：今日（12/23）ではない日を引いたときは「9年前の9月6日」（「今日」と言わない。レビュー #3）");
+  const sep6Today = eventsOnDay(9, 6, { now: new Date("2026-09-06T03:00:00Z") });
+  assertEqual([sep6Today.isToday, sep6Today.past.find((event) => event.date === "2017-09-06")?.yearsAgoLabel], [true, "9年前の今日"], "何の日：日本時間の今日が 9/6 なら「9年前の今日」");
+  assertEqual([sep6.isToday, eventsOnDay(12, 23, { now }).today[0]?.yearsAgoLabel, eventsOnDay(12, 23, { now: new Date("2026-12-20T03:00:00Z") }).today[0]?.yearsAgoLabel], [false, "今日", "今年の12月23日"], "何の日：今年の分も、今日でない日は「今年の12月23日」");
   assertEqual(sep6.past.every((event, i, list) => i === 0 || list[i - 1].date >= event.date), true, "何の日：過去の出来事は新しい年から並ぶ");
   // 2026-12-23：スタジアムの映像作品の発売日は「今日の予定」（発売済みの印が無いので過去にも実績にもしない）
   const dec23 = eventsOnDay(12, 23, { now });
@@ -241,7 +244,16 @@ async function runHomeTests() {
     },
   };
   let clock = new Date("2026-02-15T15:30:00Z"); // 日本時間 2/16 0:30
-  await initHomeOnThisDay(elements, { now: () => clock, loadData: async () => stub, onOpenTarget: (target) => opened.push(target) });
+  // 読み込みは最初の表示の後（init の中ではデータを読まない。レビュー #2）
+  let loadCalls = 0;
+  const loadData = async () => {
+    loadCalls += 1;
+    return stub;
+  };
+  const firstLoad = initHomeOnThisDay(elements, { now: () => clock, loadData, onOpenTarget: (target) => opened.push(target), isHomeOnScreen: () => false, loadDelayMs: 0 });
+  assertEqual([loadCalls, elements.line.hidden], [0, true], "何の日：起動の途中（init のすぐ後）ではデータを読まない");
+  await firstLoad;
+  assertEqual(loadCalls, 1, "何の日：最初の表示の後に1回だけ読む");
   assertEqual([elements.line.hidden, elements.when.textContent, elements.title.textContent, elements.more.textContent], [false, "6年前の今日", "テストの公演", "ほか1件"], "何の日：日本時間で出来事のある日は1行が出る（代表1件＋ほかN件）");
   await openOnThisDaySheet();
   const rows = [...elements.dialog.querySelectorAll(".otd-row")];
@@ -253,12 +265,36 @@ async function runHomeTests() {
   elements.dialog.querySelector(".otd-day-button:last-child")?.click();
   await new Promise((resolve) => setTimeout(resolve, 30));
   assertEqual([elements.dialog.querySelector(".otd-title")?.textContent, Boolean(elements.dialog.querySelector(".otd-empty"))], ["2月17日はイコラブの何の日？", true], "何の日：［次の日］でほかの日も見られる（無い日は「まだありません」）");
+  // ［次の日］を続けて押しても、中身が混ざらない（回ごとの番号。レビュー S2）
+  const nextButton = () => elements.dialog.querySelector(".otd-datebar .otd-day-button:last-child");
+  nextButton()?.click();
+  nextButton()?.click();
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  assertEqual([elements.dialog.querySelector(".otd-title")?.textContent, elements.dialog.querySelectorAll(".otd-head").length, elements.dialog.querySelectorAll(".otd-section").length], ["2月18日はイコラブの何の日？", 1, 1], "何の日：描き直しの途中で続けて押しても（押したのは表示中の 2/17 の［次の日］）、2/18 の中身だけが1組出る");
   closeSheet();
   clock = new Date("2026-02-16T15:30:00Z"); // 日本時間 2/17：出来事が無い日
-  const { refreshHomeOnThisDay } = await import("../js/onThisDayHome.js");
-  await refreshHomeOnThisDay();
+  refreshHomeOnThisDay();
   assertEqual(elements.line.hidden, true, "何の日：日付が変わって出来事が無い日になったら、ホームへ戻ったときに1行を隠す");
   box.remove();
+
+  // ホームを見ている間に読み終えたときは、その場で出さない（次にホームを開いたときに出す。calendarHome の v442 M4 と同じ）
+  const box2 = document.createElement("div");
+  box2.innerHTML = `<button id="t2-otd-line" hidden><span id="t2-otd-when"></span><span id="t2-otd-title"></span><span id="t2-otd-more"></span></button><dialog id="t2-otd-dialog"></dialog>`;
+  document.body.appendChild(box2);
+  const el2 = { line: box2.querySelector("#t2-otd-line"), when: box2.querySelector("#t2-otd-when"), title: box2.querySelector("#t2-otd-title"), more: box2.querySelector("#t2-otd-more"), dialog: box2.querySelector("#t2-otd-dialog") };
+  clock = new Date("2026-02-15T15:30:00Z"); // 日本時間 2/16（出来事がある日）
+  let onScreen = true;
+  await initHomeOnThisDay(el2, { now: () => clock, loadData: async () => stub, isHomeOnScreen: () => onScreen, loadDelayMs: 0 });
+  assertEqual([el2.line.hidden, hasPendingHomeOnThisDayForTest()], [true, true], "何の日：ホームを見ている間に読み終えたら、1行を出さずに待たせる（下のゲームの一覧を動かさない）");
+  onScreen = false;
+  refreshHomeOnThisDay({ trackShift: true });
+  const shift = takeHomeOnThisDayLayoutShift();
+  assertEqual([el2.line.hidden, el2.title.textContent, hasPendingHomeOnThisDayForTest()], [false, "テストの公演", false], "何の日：次にホームを開いたとき（戻る・開き直す）に待たせていた1行を出す");
+  assertEqual(shift === null || (typeof shift.top === "number" && shift.delta > 0), true, "何の日：戻った瞬間に出た高さは、スクロールの位置の直しに渡す（{ top, delta }）");
+  // 同じ日のうちは、見ている間に何度戻っても変えない（中身が同じなら何もしない）
+  refreshHomeOnThisDay({ trackShift: true });
+  assertEqual(takeHomeOnThisDayLayoutShift(), null, "何の日：変わらないときは高さの差を渡さない");
+  box2.remove();
 }
 
 export async function runOnThisDayTests() {

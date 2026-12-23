@@ -401,7 +401,7 @@ import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onO
 // 【2026-11-24新設】＝LOVEカレンダー
 import { initCalendarScreen, openCalendar, renderCalendar } from "./calendarScreen.js";
 import { initHomeCalendar, refreshHomeCalendar, takeHomeCalendarLayoutShift } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
-import { initHomeOnThisDay, refreshHomeOnThisDay } from "./onThisDayHome.js"; // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（出来事のデータは中で import() して後から読む）
+import { initHomeOnThisDay, refreshHomeOnThisDay, takeHomeOnThisDayLayoutShift } from "./onThisDayHome.js"; // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（出来事のデータは中で import() して後から読む）
 import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
 import { setHomeInfoMetaText } from "./homeInfoMeta.js"; // 【2026-12-19 v458 ui8】札の小さな説明を言葉の境目で折る
 import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
@@ -941,6 +941,9 @@ function navigateWithScrollMemory(requestedScreen) {
   if (targetScreen === "start") {
     const shift = takeHomeCalendarLayoutShift();
     if (shift && restoreY > shift.top) restoreY = Math.max(0, restoreY + shift.delta);
+    // 【v460 otd9】「今日は何の日」の1行（イントロクイズの下）も、ホームへ戻った瞬間に出た／消えたら同じように足す（js/onThisDayHome.js）
+    const otdShift = takeHomeOnThisDayLayoutShift();
+    if (otdShift && restoreY > otdShift.top) restoreY = Math.max(0, restoreY + otdShift.delta);
   }
   window.scrollTo(0, restoreY);
   settleScrollRestore(targetScreen, restoreY);
@@ -7356,7 +7359,8 @@ onScreenChange((screenName) => {
   if (screenName === "start") refreshHomeCalendar({ trackShift: true });
 });
 // 【2026-12-23 v460 otd9】今日はイコラブの何の日？：イントロクイズの下の1行と、一覧のシート（js/onThisDayHome.js）。
-// 行き先（曲・作品・ライブ・メンバー・カレンダー）は全体検索と同じ openSearchTarget。日本時間の日付が変わったら、ホームへ戻ったときに描き直す
+// 行き先（曲・作品・ライブ・メンバー・カレンダー）は全体検索と同じ openSearchTarget。
+// データは最初の表示の後に読む。ホームを見ている間は1行を出し入れせず、次にホームを開いたとき（戻る・開き直す）に出す（今日の予定の1行と同じ決まり）
 initHomeOnThisDay(
   {
     line: document.getElementById("home-otd-line"),
@@ -7374,7 +7378,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refreshHomeOnThisDay();
 });
 onScreenChange((screenName) => {
-  if (screenName === "start") refreshHomeOnThisDay();
+  if (screenName === "start") refreshHomeOnThisDay({ trackShift: true });
 });
 document.getElementById("calendar-back-button").addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);

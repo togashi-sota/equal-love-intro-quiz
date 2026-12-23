@@ -216,33 +216,37 @@ export function buildOtdIndex(events) {
 }
 
 // 「N年前の今日」の言い方。2月29日の出来事を、うるう年でない年の2月28日に出すときは「N年前の2月29日」
-export function yearsAgoLabel(event, year, { leapShift = false } = {}) {
+// 【v460 otd9 レビュー #3】今日ではない日を見ているとき（dateLabel：「12月25日」）は「N年前の12月25日」（「今日」と言わない）
+export function yearsAgoLabel(event, year, { leapShift = false, dateLabel = null } = {}) {
   const years = year - event.year;
-  if (years <= 0) return "今日";
-  return leapShift ? `${years}年前の2月29日` : `${years}年前の今日`;
+  if (years <= 0) return dateLabel ? `今年の${dateLabel}` : "今日";
+  if (leapShift) return `${years}年前の2月29日`;
+  return dateLabel ? `${years}年前の${dateLabel}` : `${years}年前の今日`;
 }
 
 // その月日の出来事を引く。year（今の年。日本時間）より前の年の「行われた」出来事が past、今年の分が today。
 //   today：今年のその日の出来事（予定・延期・中止も札つきで）。カレンダーの予定とは別に、アプリのデータにある分だけ。
 //   past：去年まで（予定・延期・中止は入れない）。新しい年から順（「1年前」が先頭）。
 //   うるう年でない年の2月28日は、2月29日の出来事も past に足す（印 leapShift）。2月29日そのものを引いたときは2月29日だけ。
-export function eventsOnDayFromIndex(index, month, day, { year } = {}) {
+//   todayMd（"MM-DD"。日本時間の今日）を渡すと、それと違う日を引いたときの言い方は「N年前の12月25日」になる（省略＝今日として言う）
+export function eventsOnDayFromIndex(index, month, day, { year, todayMd = null } = {}) {
   const m = Number(month);
   const d = Number(day);
   if (!index || !Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1 || d > 31) return { month: m, day: d, year, today: [], past: [] };
   const md = `${pad2(m)}-${pad2(d)}`;
   const thisYear = Number.isInteger(year) ? year : jstDateParts().year;
+  const dateLabel = todayMd && todayMd !== md ? `${m}月${d}日` : null;
   const pick = (key, leapShift) => (index.byMonthDay.get(key) ?? []).map((event) => ({ event, leapShift }));
   const rows = [...pick(md, false)];
   if (md === "02-28" && !isLeapYear(thisYear)) rows.push(...pick("02-29", true));
   const past = rows
     .filter(({ event }) => event.year < thisYear && event.status === OTD_STATUS.DONE)
-    .map(({ event, leapShift }) => ({ ...event, yearsAgo: thisYear - event.year, yearsAgoLabel: yearsAgoLabel(event, thisYear, { leapShift }), leapShift }))
+    .map(({ event, leapShift }) => ({ ...event, yearsAgo: thisYear - event.year, yearsAgoLabel: yearsAgoLabel(event, thisYear, { leapShift, dateLabel }), leapShift }))
     .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
   const today = rows
     .filter(({ event, leapShift }) => !leapShift && event.year === thisYear)
-    .map(({ event }) => ({ ...event, yearsAgo: 0, yearsAgoLabel: "今日" }));
-  return { month: m, day: d, year: thisYear, today, past };
+    .map(({ event }) => ({ ...event, yearsAgo: 0, yearsAgoLabel: dateLabel ? `今年の${dateLabel}` : "今日" }));
+  return { month: m, day: d, year: thisYear, isToday: !dateLabel, today, past };
 }
 
 // 【v460 otd9 追加】今日の分（今年のその日の発売・公演・公開・放送）を、まだ行われたと言わない言い方にする。

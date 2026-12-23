@@ -5,8 +5,12 @@
 //   ホームの上の「今日の予定」の1行（js/calendarHome.js）は今日・これからの予定。こちらは過去の同じ日の出来事（役目を分ける）。
 // 【出すとき・出さないとき】日本時間の今日の月日に、去年までの出来事（行われたもの）が1件以上あるか、
 //   今年の今日の公式の分（発売・公演・公開・放送。アプリのデータにあるもの）があるときだけ出す。どちらも無い日は何も出さない（埋めない）。
-// 【軽さ】出来事のデータ（js/onThisDayData.js）は、起動の表示のあとに import() で読む（ホームの最初の表示を待たせない）。
-//   データの元（曲・ライブなど）は、ほかの画面がもう読んでいるものなので、通信はほとんど増えない。
+// 【軽さ】出来事のデータ（js/onThisDayData.js と、起動では読まれない seichiMvLedger.js。合わせて約49KB）は、
+//   ホームの最初の表示が終わってから（requestAnimationFrame → setTimeout。Safari には requestIdleCallback が無い）import() で読む。
+// 【見ている途中で動かさない】（js/calendarHome.js の v442 M4 と同じ決まり）ホームを見ている間に1行が出る・消える・中身が変わると、
+//   下のゲームの一覧が約50px動く。だから読み終えたときホームが見えていれば、その場では変えずに覚えておき、
+//   次にホームを開いたとき（ほかの画面から戻る・アプリを開き直す）に出す。最初の読み込みも同じ（最初の表示の後に読むので、初回は次に開いたとき）。
+//   戻ったときに1行が出た／消えた高さは takeHomeOnThisDayLayoutShift() で main.js に渡し、覚えていたスクロールの位置に足す。
 // 【通知・ログインの報酬・毎日の挑戦は付けない】（本人の依頼 4）
 import { formatOtdDate, jstDateParts, OTD_STATUS, pickTodayEvent, todayTitleOf } from "./onThisDay.js";
 
@@ -81,21 +85,89 @@ export function describeHomeOnThisDay(result) {
   };
 }
 
-async function renderLine() {
-  if (!elements?.line) return;
-  const module = await loadData();
-  if (!module) return;
+// 読み終えた後の、今日の1行の中身（データが無ければ null）
+function computeView() {
+  if (!dataModule) return null;
   const today = jstDateParts(now());
-  const result = module.eventsOnDay(today.month, today.day, { year: today.year, now: now() });
-  const view = describeHomeOnThisDay(result);
-  renderedIso = today.iso;
+  const result = dataModule.eventsOnDay(today.month, today.day, { year: today.year, now: now() });
+  return { iso: today.iso, ...describeHomeOnThisDay(result) };
+}
+
+// ホームが今、画面に出ているか（js/calendarHome.js の defaultHomeOnScreen と同じ見方）
+function defaultHomeOnScreen() {
+  try {
+    if (globalThis.document?.visibilityState === "hidden") return false;
+    return Boolean(elements?.line?.closest?.(".screen")?.classList.contains("is-active"));
+  } catch {
+    return false;
+  }
+}
+
+function isHomeOnScreen() {
+  return typeof options.isHomeOnScreen === "function" ? options.isHomeOnScreen() : defaultHomeOnScreen();
+}
+
+// 今の1行と違う見え方になるか（出る・消える・文が変わる＝高さが変わりうる）
+function changesLine(view) {
+  const line = elements.line;
+  if (line.hidden !== !view.visible) return true;
+  if (!view.visible) return false;
+  return elements.when.textContent !== view.when || elements.title.textContent !== view.title || elements.more.textContent !== view.more;
+}
+
+function measureLine() {
+  const line = elements.line;
+  const doc = globalThis.document;
+  const shown = !line.hidden;
+  const top = shown && typeof line.getBoundingClientRect === "function" ? line.getBoundingClientRect().top + (globalThis.scrollY || 0) : null;
+  return { top, docHeight: doc?.documentElement?.scrollHeight ?? 0 };
+}
+
+let pendingView = null;
+let lastLayoutShift = null;
+
+// 1行を描く（DOM を変える）。trackShift：ホームへ戻った瞬間の描き直しで、高さの差と場所を覚える
+function applyView(view, { trackShift = false } = {}) {
+  pendingView = null;
+  renderedIso = view.iso;
+  const before = trackShift ? measureLine() : null;
   elements.line.hidden = !view.visible;
-  if (!view.visible) return;
-  elements.when.textContent = view.when;
-  elements.title.textContent = view.title;
-  elements.more.textContent = view.more;
-  elements.line.dataset.mode = view.mode;
-  elements.line.setAttribute("aria-label", view.label);
+  if (view.visible) {
+    elements.when.textContent = view.when;
+    elements.title.textContent = view.title;
+    elements.more.textContent = view.more;
+    elements.line.dataset.mode = view.mode;
+    elements.line.setAttribute("aria-label", view.label);
+  }
+  if (before) {
+    const after = measureLine();
+    const delta = after.docHeight - before.docHeight;
+    const top = before.top ?? after.top;
+    if (delta !== 0 && top !== null) lastLayoutShift = { top, delta };
+  }
+}
+
+// 読み終えたとき：ホームが見えていて見え方が変わるなら、次にホームを開くときまで待たせる
+function showOrHold(view) {
+  if (!view || !elements?.line) return;
+  if (isHomeOnScreen() && changesLine(view)) {
+    pendingView = view;
+    renderedIso = view.iso;
+    return;
+  }
+  applyView(view);
+}
+
+// ホームへ戻ったときの高さの差を1回だけ渡す（{ top, delta } または null）。main.js の navigateWithScrollMemory が使う
+export function takeHomeOnThisDayLayoutShift() {
+  const shift = lastLayoutShift;
+  lastLayoutShift = null;
+  return shift;
+}
+
+// テスト用：待たせている1行があるか
+export function hasPendingHomeOnThisDayForTest() {
+  return pendingView !== null;
 }
 
 // ---- シート ----
@@ -140,16 +212,22 @@ async function todayCalendarCount() {
   }
 }
 
+// 【v460 otd9 レビュー S2】描き直しの途中で［次の日］などを押すと、前の回と次の回が混ざらないよう、回ごとの番号を持つ。
+// 中身は外の箱（fragment）に作り、待ち（await）のあとで番号が変わっていたらやめる。最後にまとめて入れ替える
+let sheetRenderToken = 0;
+
 async function renderSheet() {
   const dialog = elements?.dialog;
   if (!dialog) return;
+  const token = ++sheetRenderToken;
   const module = await loadData();
+  if (token !== sheetRenderToken) return;
   const today = jstDateParts(now());
   const target = sheetDate ?? { month: today.month, day: today.day };
   const isToday = target.month === today.month && target.day === today.day;
   const result = module ? module.eventsOnDay(target.month, target.day, { year: today.year, now: now() }) : { today: [], past: [] };
 
-  dialog.innerHTML = "";
+  const box = document.createDocumentFragment();
   const headBar = el("div", "otd-head");
   const heading = el("h2", "otd-title", isToday ? "今日はイコラブの何の日？" : `${target.month}月${target.day}日はイコラブの何の日？`);
   heading.id = "otd-dialog-title";
@@ -158,7 +236,7 @@ async function renderSheet() {
   close.setAttribute("aria-label", "閉じる");
   close.addEventListener("click", () => closeSheet());
   headBar.append(heading, close);
-  dialog.append(headBar);
+  box.append(headBar);
 
   // 日付と、前の日・次の日
   const dateBar = el("div", "otd-datebar");
@@ -176,7 +254,7 @@ async function renderSheet() {
     renderSheet();
   });
   dateBar.append(prev, label, next);
-  dialog.append(dateBar);
+  box.append(dateBar);
   if (!isToday) {
     const back = el("button", "otd-back-today", "今日に戻る");
     back.type = "button";
@@ -184,7 +262,7 @@ async function renderSheet() {
       sheetDate = null;
       renderSheet();
     });
-    dialog.append(back);
+    box.append(back);
   }
 
   const onOpen = (openTarget) => {
@@ -198,11 +276,12 @@ async function renderSheet() {
     section.append(el("h3", "otd-section-title", "今日の予定"));
     result.today.forEach((event) => section.append(buildEventRow({ ...event, title: todayTitleOf(event), yearsAgoLabel: "今日" }, { onOpen })));
     const count = await todayCalendarCount();
+    if (token !== sheetRenderToken) return;
     const calendar = el("button", "otd-calendar-link", count ? `カレンダーで今日の予定を見る（${count}件） ›` : "カレンダーで今日の予定を見る ›");
     calendar.type = "button";
     calendar.addEventListener("click", () => onOpen({ kind: "calendar", date: today.iso, view: "week" }));
     section.append(calendar);
-    dialog.append(section);
+    box.append(section);
   }
 
   const pastSection = el("section", "otd-section");
@@ -214,14 +293,16 @@ async function renderSheet() {
   } else {
     pastSection.append(el("p", "otd-empty", "この日の出来事は、アプリのデータにはまだありません。"));
   }
-  dialog.append(pastSection);
-  dialog.append(
+  box.append(pastSection);
+  box.append(
     el(
       "p",
       "otd-note",
       "アプリの中のデータ（曲・作品・ライブ・MV・＝LOVEの歩み・メンバー）から、年・月・日まで分かる出来事だけを出しています。発売日・公開日・開催日・発表日は分けて書いています。予定は、行われたことをデータで確かめるまで過去の出来事に入れません。"
     )
   );
+  if (token !== sheetRenderToken) return;
+  dialog.replaceChildren(box);
 }
 
 export async function openOnThisDaySheet({ month = null, day = null } = {}) {
@@ -242,11 +323,32 @@ export function closeSheet() {
   else dialog.removeAttribute("open");
 }
 
-// elements：{ line, when, title, more, dialog }。opts：{ onOpenTarget(target), onClickSound(), now(), loadData() }
+// 最初の表示の後に読み始める（requestAnimationFrame で1枚描いてから、さらに少し待つ）
+const LOAD_DELAY_MS = 1200;
+function scheduleFirstLoad() {
+  const delay = Number.isFinite(options.loadDelayMs) ? options.loadDelayMs : LOAD_DELAY_MS;
+  return new Promise((resolve) => {
+    const start = () => {
+      loadData().then(() => {
+        showOrHold(computeView());
+        resolve();
+      });
+    };
+    const later = () => setTimeout(start, delay);
+    if (typeof globalThis.requestAnimationFrame === "function") globalThis.requestAnimationFrame(later);
+    else later();
+  });
+}
+
+// elements：{ line, when, title, more, dialog }。
+// opts：{ onOpenTarget(target), onClickSound(), now(), loadData(), isHomeOnScreen(), loadDelayMs }
+// 戻り値：最初の読み込みが終わったら解決する Promise（テスト用。アプリは待たない）
 export function initHomeOnThisDay(homeElements, opts = {}) {
   elements = homeElements;
   options = opts;
   renderedIso = null;
+  pendingView = null;
+  lastLayoutShift = null;
   elements.line?.addEventListener("click", () => {
     options.onClickSound?.();
     openOnThisDaySheet();
@@ -254,16 +356,22 @@ export function initHomeOnThisDay(homeElements, opts = {}) {
   // 背景（::backdrop）を押したら閉じる（箱の余白を押したときは閉じない：押した位置が箱の外かで見る）
   elements.dialog?.addEventListener("click", (event) => {
     if (event.target !== elements.dialog) return;
-    const box = elements.dialog.getBoundingClientRect();
-    const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    const rect = elements.dialog.getBoundingClientRect();
+    const outside = event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
     if (outside) closeSheet();
   });
-  return renderLine();
+  return scheduleFirstLoad();
 }
 
-// ホームへ戻ったとき・アプリを開き直したとき：日本時間の日付が変わっていたら描き直す（同じ日なら何もしない）
-export function refreshHomeOnThisDay() {
-  if (!elements) return Promise.resolve();
-  if (renderedIso === jstDateParts(now()).iso) return Promise.resolve();
-  return renderLine();
+// ホームへ戻ったとき・アプリを開き直したとき（main.js から）：待たせていた1行を出す。日本時間の日付が変わっていたら描き直す。
+// データをまだ読んでいなければ何もしない（読み終えたときに、見え方に合わせて出す）。options.trackShift は戻った瞬間の高さの差を覚える
+export function refreshHomeOnThisDay({ trackShift = false } = {}) {
+  lastLayoutShift = null;
+  if (!elements?.line || !dataModule) return;
+  const iso = jstDateParts(now()).iso;
+  if (pendingView && pendingView.iso === iso) {
+    applyView(pendingView, { trackShift });
+    return;
+  }
+  if (pendingView || renderedIso !== iso) applyView(computeView(), { trackShift });
 }
