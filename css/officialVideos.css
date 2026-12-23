@@ -411,6 +411,11 @@
 }
 
 .ovd-milestone-source {
+  /* 出典は押せる大きさ（44px）にする。文の中の小さな文字のリンクにしない */
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
   color: #7a3d5e;
 }
 

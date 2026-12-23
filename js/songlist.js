@@ -736,7 +736,7 @@ export function createTrackRow(song, options = {}) {
     const officialVideosButton = document.createElement("button");
     officialVideosButton.type = "button";
     officialVideosButton.className = "track-credit-link track-credit-nav-button track-official-videos-link";
-    officialVideosButton.textContent = "▶ この曲の公式動画（ライブ映像など）";
+    officialVideosButton.textContent = "公式動画・ライブ映像へ";
     officialVideosButton.addEventListener("click", () => {
       stopSongListPreview();
       window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "officialVideos", songId: song.id } }));

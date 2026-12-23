@@ -511,7 +511,7 @@
   .home-card--music .home-music-col--read .home-music-item-icon {
     display: grid;
   }
-  .home-card--music .home-music-col--read .home-music-item:not(.home-music-item--center-sheet) {
+  .home-card--music .home-music-col--read .home-music-item:not(.home-music-item--center-sheet):not(.home-music-item--wide) {
     flex-direction: column;
     align-items: flex-start;
     gap: 6px;
@@ -525,7 +525,7 @@
   .home-card--music .home-music-col--find .home-music-item-icon {
     display: grid;
   }
-  .home-card--music .home-music-col--read .home-music-item:not(.home-music-item--center-sheet),
+  .home-card--music .home-music-col--read .home-music-item:not(.home-music-item--center-sheet):not(.home-music-item--wide),
   .home-card--music .home-music-col--find .home-music-item {
     flex-direction: column;
     align-items: flex-start;
