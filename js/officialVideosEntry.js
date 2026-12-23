@@ -43,6 +43,7 @@ export function initOfficialVideosEntry(d = {}) {
   });
   (d.target ?? globalThis.window)?.addEventListener?.("app-navigate", (event) => {
     if (event.detail?.screen !== OFFICIAL_VIDEOS_NAVIGATE_SCREEN) return;
-    openOfficialVideos({ songId: event.detail.songId ?? null, tab: event.detail.tab ?? null });
+    // 【v461】liveId（公演から探すでその公演へ）・focusVideoId（曲のページでその動画へ）も渡す（link10 の入口）
+    openOfficialVideos({ songId: event.detail.songId ?? null, tab: event.detail.tab ?? null, liveId: event.detail.liveId ?? null, focusVideoId: event.detail.focusVideoId ?? null });
   });
 }

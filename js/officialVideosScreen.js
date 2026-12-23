@@ -124,6 +124,10 @@ export function openOfficialVideosPanel(opts = {}) {
   if (!overlay || !overlay.isConnected) buildOverlay(); // 外から画面ごと消された（テストなど）ときは作り直す
   lastFocus = document.activeElement;
   state = { tab: opts.tab ?? "songs", kind: null, query: "", songId: opts.songId && SONG_BY_ID.has(opts.songId) ? opts.songId : null, listScroll: 0 };
+  // 【v461 link10 の依頼】ライブ履歴・メンバーのページから開いたときの行き先（その動画・その公演）。ふちの色で示し、開いたときにそこへ送る。
+  //   一覧へ戻る・タブを変えると消える（v461\link10\NOTES.md §3）
+  state.focusVideoId = state.songId && opts.focusVideoId ? opts.focusVideoId : null;
+  state.focusLiveId = state.tab === "shows" && opts.liveId ? opts.liveId : null;
   render();
   const token = ++openToken;
   const show = () => {
@@ -131,6 +135,7 @@ export function openOfficialVideosPanel(opts = {}) {
     overlay.hidden = false;
     overlay.querySelector(".ovd-body").scrollTop = 0;
     overlay.querySelector("#ovd-close-button").focus({ preventScroll: true });
+    overlay.querySelector(".ovd-body .is-focus")?.scrollIntoView({ block: "start" });
     // 再生回数（自動の取得）を読む（前に読めなかったときは、開くたびに読み直す）。
     // 【v461 mvui10】読めたら、再生回数・公開日・注意の行だけを入れ替える。前は画面ごと描き直していたため、
     //   読み込みの途中で再生を始めると埋め込みが消え、読みかけのサムネイルも読み直しになっていた
@@ -184,6 +189,7 @@ function buildOverlay() {
     options.playBackSound?.();
     stopEmbeds();
     state.songId = null;
+    state.focusVideoId = null;
     render();
     overlay.querySelector(".ovd-body").scrollTop = state.listScroll;
   });
@@ -261,6 +267,7 @@ function renderTop() {
     button.addEventListener("click", () => {
       options.playClickSound?.();
       state.tab = tab;
+      state.focusLiveId = null;
       render();
     });
     tabs.append(button);
@@ -355,6 +362,7 @@ function renderShows() {
     .reverse() // 新しい公演から
     .forEach(({ show, videos }) => {
       const card = el("section", "ovd-show");
+      if (state.focusLiveId && show.liveId === state.focusLiveId) card.classList.add("is-focus");
       card.append(el("h3", "ovd-show-title", show.name));
       const list = el("ul", "ovd-video-list");
       videos.forEach((video) => list.append(buildVideoItem(video, { forSongId: null, showSongTitle: true })));
@@ -451,10 +459,12 @@ function renderSongPage(songId) {
 //   投稿元のチャンネル名と「YouTube」をいつも出す（YouTube が出どころだと分かるように：YouTube API の開発者ポリシー III.F.2）。
 const YT_PLACEHOLDER_MAX_WIDTH = 120; // 動画が無いときに i.ytimg.com が返す灰色の画像の幅（mqdefault の本物は 320）
 export const OFFICIAL_VIDEOS_EMBED_TIMEOUT_MS = 15000;
+const GENERIC_LIVE_LABEL = /^ライブ映像（この曲）$/;
 
 function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   const item = el("li", "ovd-video");
   item.dataset.videoId = video.id;
+  if (forSongId && state.focusVideoId === video.id) item.classList.add("is-focus");
   const badges = officialVideoBadges(video);
   const embed = el("div", "ovd-embed");
   const thumb = el("button", "ovd-thumb");
@@ -482,12 +492,17 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   const badgeRow = el("span", "ovd-badges");
   badges.forEach((label, index) => badgeRow.append(el("span", index === 0 ? "ovd-badge" : "ovd-badge ovd-badge--sub", label)));
   text.append(badgeRow);
+  // 題名の行。ライブ映像の短い名前が「ライブ映像（この曲）」だけのときは、札と同じ言葉を繰り返さず、
+  //   曲のページでは公演名を、公演から探すでは曲名を題名にする（データの名前は変えない。見せ方だけ）
+  const show = officialVideoShow(video);
+  const genericLabel = GENERIC_LIVE_LABEL.test(video.label);
   const songTitles = showSongTitle ? video.songIds.map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean).join("・") : "";
-  const titleLine = showSongTitle && songTitles ? `${songTitles}（${video.label}）` : video.label;
+  let titleLine = video.label;
+  if (showSongTitle && songTitles) titleLine = genericLabel ? songTitles : `${songTitles}（${video.label}）`;
+  else if (genericLabel && show) titleLine = show.name;
   text.append(el("b", "ovd-video-label", video.scope === "digest" ? `${video.label}（曲ごとの映像ではありません）` : titleLine));
   // 公演（ライブ映像・公演の映像）：公演名・会場・開催日
-  const show = officialVideoShow(video);
-  if (show && !showSongTitle) text.append(el("span", "ovd-video-desc ovd-video-show", show.name));
+  if (show && !showSongTitle && titleLine !== show.name) text.append(el("span", "ovd-video-desc ovd-video-show", show.name));
   if (video.venue) text.append(el("span", "ovd-video-desc", video.venue));
   const dateText = ["live", "concert"].includes(video.kind) ? officialVideoShowDateText(video) : "";
   if (dateText) text.append(el("span", "ovd-video-desc ovd-video-showdate", dateText));

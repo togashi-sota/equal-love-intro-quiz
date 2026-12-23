@@ -315,7 +315,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  padding: 6px 8px 24px;
+  padding: 4px 8px 28px; /* 下の「▶ 再生」の札と重ならないよう、下をあける */
   background: linear-gradient(135deg, #fde3ef 0%, #f6d3ea 55%, #e9d6f5 100%);
   color: #6a2d4f;
   text-align: center;
@@ -334,7 +334,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-size: 0.82rem;
+  font-size: 0.76rem;
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -556,6 +556,14 @@
 
 .ovd-foot p {
   margin: 0 0 6px;
+}
+
+/* 【v461 link10 の依頼】ライブ履歴・メンバーのページから開いたときの行き先（公演・動画）を、ふちの色で示す */
+.ovd-show.is-focus,
+.ovd-video.is-focus {
+  outline: 2px solid #e0a3c4;
+  outline-offset: 2px;
+  border-radius: 12px;
 }
 
 /* 幅の狭い端末（SE 320px）：サムネイルを上、文を下に */

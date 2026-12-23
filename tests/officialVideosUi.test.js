@@ -13,12 +13,14 @@ import {
   officialVideoPublishedOn,
   officialVideoFallbackTitle,
   formatYmdRangeJa,
+  officialVideoShow,
   officialVideoThumbnailUrl,
   resetOfficialVideoStats,
   loadOfficialVideoStats,
 } from "../js/officialVideos.js";
 import { assertEqual } from "./test-utils.js";
 
+const officialVideoShowName = (video) => officialVideoShow(video)?.name ?? "";
 const byId = (id) => listAllOfficialVideos().find((video) => video.id === id);
 
 function testBadgesAndLines() {
@@ -122,7 +124,10 @@ async function testCardText(screen) {
   assertEqual(mv.querySelector(".ovd-views-slot .ovd-views") !== null, true, "カード：再生回数の行の置き場所（中身は wf10 の決まり）");
   assertEqual(fancam.querySelector(".ovd-views-slot"), null, "カード：再生回数の行は本編の MV だけ（v460 と同じ）");
   const live = cards.find((card) => card.querySelector(".ovd-badge")?.textContent === "ライブ映像");
-  assertEqual(Boolean(live?.querySelector(".ovd-video-show")?.textContent) && /^開催：|の公演$/.test(live?.querySelector(".ovd-video-showdate")?.textContent ?? ""), true, "カード：ライブ映像は公演名と開催日");
+  const liveVideo = listAllOfficialVideos().find((video) => video.id === live?.dataset.videoId);
+  const showName = liveVideo ? officialVideoShowName(liveVideo) : "";
+  assertEqual(Boolean(showName) && live.textContent.includes(showName) && /^開催：|の公演$/.test(live.querySelector(".ovd-video-showdate")?.textContent ?? ""), true, "カード：ライブ映像は公演名と開催日");
+  assertEqual(live.querySelector(".ovd-video-label").textContent.includes("この曲"), false, "カード：ライブ映像の題名は公演名（「ライブ映像（この曲）」を繰り返さない）");
   assertEqual(cards.every((card) => card.querySelector(".ovd-open")?.textContent === "YouTube で開く" && card.querySelector(".ovd-open").href.startsWith("https://www.youtube.com/watch?v=")), true, "カード：どの動画にも［YouTube で開く］");
   assertEqual(cards.every((card) => card.querySelector(".ovd-thumb").getAttribute("aria-label").includes("再生")), true, "カード：再生のボタンの読み上げ名");
   screen.closeOfficialVideosPanel();
@@ -161,6 +166,29 @@ async function testPlayback(screen) {
   assertEqual(again.querySelectorAll("iframe").length, 0, "再生：Esc（一覧へ戻る）でも止まる");
   again.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   assertEqual(again.hidden, true, "再生：2回目の Esc で閉じる");
+}
+
+// link10 の入口（ライブ履歴・メンバーのページ）からの行き先
+async function testFocus(screen) {
+  const target = officialVideosForSong("kono-sora-ga-trigger").find((video) => video.memberIds?.includes("noguchi-iori"));
+  const overlay = screen.openOfficialVideosPanel({ baseUrl: "./__no_such_dir__/", embedUrl: () => "about:blank", thumbnailUrl: (id) => `./__no_such_dir__/${id}.jpg`, songId: "kono-sora-ga-trigger", focusVideoId: target.id });
+  await screen.waitOfficialVideosPanelShown();
+  const focused = overlay.querySelectorAll(".ovd-video.is-focus");
+  assertEqual([focused.length, focused[0]?.dataset.videoId], [1, target.id], "行き先：曲のページでその動画にふち");
+  const bodyTop = overlay.querySelector(".ovd-body").getBoundingClientRect().top;
+  assertEqual(Math.abs(focused[0].getBoundingClientRect().top - bodyTop) < 4, true, "行き先：その動画の所へ送る");
+  overlay.querySelector(".ovd-back").click();
+  overlay.querySelector('.ovd-song-button[data-song-id="kono-sora-ga-trigger"]').click();
+  assertEqual(overlay.querySelectorAll(".is-focus").length, 0, "行き先：一覧へ戻ると印は消える");
+  screen.closeOfficialVideosPanel();
+  const shows = screen.openOfficialVideosPanel({ baseUrl: "./__no_such_dir__/", embedUrl: () => "about:blank", thumbnailUrl: (id) => `./__no_such_dir__/${id}.jpg`, tab: "shows", liveId: "live-6th-anniversary" });
+  await screen.waitOfficialVideosPanelShown();
+  const card = shows.querySelectorAll(".ovd-show.is-focus");
+  assertEqual([card.length, card[0]?.querySelector(".ovd-show-title")?.textContent.includes("6th ANNIVERSARY")], [1, true], "行き先：公演から探すでその公演にふち");
+  shows.querySelector('.ovd-tab[data-tab="songs"]').click();
+  shows.querySelector('.ovd-tab[data-tab="shows"]').click();
+  assertEqual(shows.querySelectorAll(".is-focus").length, 0, "行き先：タブを変えると印は消える");
+  screen.closeOfficialVideosPanel();
 }
 
 async function testOffline(screen) {
@@ -241,6 +269,7 @@ export async function runOfficialVideosUiTests() {
   await testCardText(screen);
   await testPlayback(screen);
   await testOffline(screen);
+  await testFocus(screen);
   await testRepeatOpen(screen);
   await testServiceWorkerKeepsThumbnailsOut();
   resetOfficialVideoStats();
