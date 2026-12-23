@@ -5,6 +5,7 @@
 // 必ず「確認できた範囲で」「調査済み○公演では」を付けた文にする（文はこのファイルの関数で一か所にまとめる）。
 // ファンの資料にしか無い行（referenceOnly）と、曲順を確定できなかった公演は、計算に一切使わない。
 import { SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
+import { describeVideoReleaseStatus, todayInJapan } from "./releaseStatus.js";
 import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
 import { MEMBERS } from "./data/members.js";
 
@@ -121,13 +122,12 @@ export function findVideosForSong(songId, { videos = LIVE_VIDEO_PRODUCTS, perfor
 }
 
 // 映像商品の発売状況の言い方（発売日は "YYYY-MM" だけのものもある）
+// 【2026-12-23 v460 auto9】日付の判定を共通の部品（js/releaseStatus.js）にまとめた。
+//   発売日の前「2026年12月23日発売予定」／当日「本日発売（2026年12月23日）」／後「2026年12月23日発売」（日付だけ。「発売済み」とは言わない）。
+//   以前は status が upcoming のまま発売日を過ぎると「（発売済みかはデータ未更新）」と出ていた（本人のスクショ 2026-12-23）。
+//   延期・中止は status: "postponed"／"cancelled" と statusAnnouncement（公式の発表）をデータに書いたときだけ言う。
 export function describeVideoRelease(video, today = null) {
-  const date = /^\d{4}-\d{2}$/.test(video.releaseDate)
-    ? `${Number(video.releaseDate.slice(0, 4))}年${Number(video.releaseDate.slice(5, 7))}月`
-    : formatJapaneseDate(video.releaseDate);
-  if (video.status === "upcoming" && (!today || video.releaseDate > today)) return `${date}発売予定`;
-  if (video.status === "upcoming") return `${date}発売（発売済みかはデータ未更新）`;
-  return `${date}発売`;
+  return describeVideoReleaseStatus(video, today ?? todayInJapan()).text;
 }
 
 // 【2026-10-28追加】映像商品の形態（TYPE-A／Blu-ray など）。editions が無い古いデータは productCodes の文をそのまま使う

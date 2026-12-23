@@ -5,6 +5,7 @@
 // 計算と文の組み立ては js/liveSetlistStats.js、データは js/data/setlists.js。
 // 画面移動は、呼び出し側から渡される関数（onOpenSong / onOpenLive）に任せる。
 import { SONGS } from "./data/songs.js";
+import { describeVideoReleaseStatus, todayInJapan } from "./releaseStatus.js";
 import { SETLIST_SECTION_LABELS, SETLIST_FORM_LABELS, UNVERIFIED_SETLIST_PERFORMANCES, SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
 import {
   summarizeSongLive,
@@ -42,9 +43,7 @@ function externalLink(className, text, url) {
   return link;
 }
 
-function todayInJapan() {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-}
+// 日本時間の今日は共通の部品（js/releaseStatus.js）で決める
 
 // ---- 1公演分のセットリスト ----
 
@@ -346,6 +345,37 @@ function buildFact(label, value) {
   return row;
 }
 
+// 【2026-12-23 v460 auto9 不具合の直し】詳細の「形態別の違い・収録について」に出す注記を集める。
+// 以前は video.note と、収録公演（coverage）ごとの note をそのまま並べていたため、DAY1・DAY2 の両方に同じ注記
+// 「公式の収録内容（公式 NEWS 12483）」がある STADIUM LIVE の映像で、同じ行が2回出ていた（本人のスクショ 2026-12-23）。
+// ・同じ文は1回だけ出す（video.note と同じ文も重ねない）
+// ・公演ごとに文が違うときだけ、どの公演の注記かが分かるように頭に公演の日付を付ける
+export function collectVideoDetailNotes(video) {
+  const notes = [];
+  const seen = new Set();
+  const push = (text) => {
+    const key = String(text).trim();
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    notes.push(key);
+  };
+  if (video?.note) push(video.note);
+  const coverage = Array.isArray(video?.coverage) ? video.coverage : [];
+  const coverageNotes = coverage.map((cover) => (typeof cover.note === "string" ? cover.note.trim() : "")).filter(Boolean);
+  const allSame = new Set(coverageNotes).size <= 1;
+  coverage.forEach((cover) => {
+    if (typeof cover.note !== "string" || !cover.note.trim()) return;
+    if (allSame || coverage.length <= 1) {
+      push(cover.note);
+      return;
+    }
+    const performance = SETLIST_PERFORMANCES.find((p) => p.id === cover.performanceId);
+    const head = performance ? `${formatJapaneseDate(performance.date)}${performance.dayLabel ? ` ${performance.dayLabel}` : ""}：` : "";
+    push(`${head}${cover.note.trim()}`);
+  });
+  return notes;
+}
+
 function buildVideoDetailBody(video, options, today) {
   const body = el("div", "live-video-detail");
   const section = (title) => {
@@ -365,7 +395,7 @@ function buildVideoDetailBody(video, options, today) {
   }
 
   // 形態ごとの違い（どの形態にどの公演・特典が入るか）。データにある記載だけを出す
-  const differences = [video.note, ...video.coverage.map((cover) => cover.note)].filter(Boolean);
+  const differences = collectVideoDetailNotes(video);
   const differenceBlock = section("形態別の違い・収録について");
   if (differences.length > 0) differences.forEach((text) => differenceBlock.appendChild(el("p", "live-video-detail-text", text)));
   else differenceBlock.appendChild(el("p", "live-video-detail-text is-muted", "形態ごとの違いは、このアプリでは確認していません（公式商品ページで確認してください）。"));
@@ -440,7 +470,9 @@ export function buildVideoCard(video, options = {}) {
     else if (position.undisclosed) tags.appendChild(el("span", "live-video-tag is-undisclosed", "収録曲未発表"));
   }
   tags.appendChild(el("span", "live-video-tag is-format", summarizeVideoFormats(video)));
-  if (video.status === "upcoming" && !(video.releaseDate <= today)) tags.appendChild(el("span", "live-video-tag is-upcoming", "発売予定"));
+  // 発売日で変わる札（js/releaseStatus.js）：前「発売予定」／当日「本日発売」／延期・中止「発売延期」「発売中止」／後は札なし
+  const releaseStatus = describeVideoReleaseStatus(video, today);
+  if (releaseStatus.label) tags.appendChild(el("span", `live-video-tag is-${releaseStatus.phase}`, releaseStatus.label));
   card.appendChild(tags);
 
   card.appendChild(el("p", "live-video-card-title", video.title));

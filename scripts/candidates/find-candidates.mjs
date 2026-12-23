@@ -140,7 +140,8 @@ try {
     youtubeAction: argValue("--youtube-action") || null,
     newsCandidates,
     newsKindLabels,
-    fixed: { songs: SONGS, liveEvents: LIVE_EVENTS, mvLedger: SEICHI_MV_LEDGER, memberActivities: MEMBER_ACTIVITIES, upcomingRelease: UPCOMING_RELEASE },
+    // 【v460 auto9】ライブ映像・年表・周年の歩みの「日付を過ぎた予定」も点検に入れる（固定データは読むだけ）
+    fixed: { songs: SONGS, liveEvents: LIVE_EVENTS, mvLedger: SEICHI_MV_LEDGER, memberActivities: MEMBER_ACTIVITIES, upcomingRelease: UPCOMING_RELEASE, liveVideos: LIVE_VIDEO_PRODUCTS, historyEvents: HISTORY_EVENTS, anniversaryEvents: ANNIVERSARY_EVENTS },
     decisionsJson: decisionsV438.legacyJson,
     previousFeed,
     now,

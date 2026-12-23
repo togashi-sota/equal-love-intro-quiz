@@ -2,6 +2,7 @@
 // 9周年ライブで1年ずつ振り返ったように、周年ごとの大きな出来事を見られるようにする。
 // 上に周年のカード（見出しの出来事つき）を横に並べ、押した周年の出来事を下に日付順で出す。
 // 出来事から、ライブ履歴・収録曲・作品・メンバー・音楽番組出演へ飛べる（存在するページだけ）。
+import { describeDateStatus } from "./releaseStatus.js";
 import { ANNIVERSARY_PERIODS, ANNIVERSARY_EVENTS } from "./data/anniversaryHistory.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { SONGS } from "./data/songs.js";
@@ -74,7 +75,11 @@ function buildEvent(event, { showPeriod = false } = {}) {
   head.appendChild(el("span", "anniv-event-date", formatHistoryDate(event.date)));
   if (showPeriod && periodLabelOf.has(event.period)) head.appendChild(el("span", "anniv-event-period", periodLabelOf.get(event.period)));
   head.appendChild(el("span", "anniv-event-category", ANNIVERSARY_CATEGORY_LABELS[event.category] ?? ""));
-  if (event.status === "announced") head.appendChild(el("span", "anniv-event-status", "開催予定"));
+  // 【v460 auto9】「開催予定」の札は日付で決める（js/releaseStatus.js）：当日「本日開催」、日程を過ぎたら「日程終了」（開催済みとは言わない）
+  if (event.status === "announced") {
+    const status = describeDateStatus({ date: event.date, endDate: event.endDate, kind: "event" });
+    head.appendChild(el("span", "anniv-event-status", status.isUpcoming ? "開催予定" : status.isToday ? status.label : "日程終了"));
+  }
   item.appendChild(head);
   item.appendChild(el("p", "anniv-event-title", event.title));
   if (event.description) item.appendChild(el("p", "anniv-event-description", event.description));

@@ -8,6 +8,7 @@
 //   ③それ以外（結成発表・ライブ・周年等）：historyEvents.jsに手作業で登録したもの
 // このマージ方式により、卒業日・発売日をhistoryEvents.js側に二重入力せずに済む。
 
+import { describeDateStatus } from "./releaseStatus.js";
 import { CATEGORY } from "./data/songs.js";
 import { MEMBER_STATUS, MEMBERS } from "./data/members.js";
 import { getActiveMemberCount } from "./memberUtils.js";
@@ -1224,7 +1225,10 @@ function buildUpcomingReleaseCard(upcomingRelease) {
 
   const badge = document.createElement("span");
   badge.className = "upcoming-release-badge";
-  badge.textContent = "発売予定";
+  // 【v460 auto9】札は日付で決める（js/releaseStatus.js）：前「発売予定」／当日「本日発売」／後「発売日を過ぎました」
+  // （発売日を過ぎたら upcomingRelease.js を null に戻して図鑑へ移す決まり。移すまでのあいだ「発売予定」と言い続けない）
+  const releaseStatus = describeDateStatus({ date: upcomingRelease.releaseDate, kind: "release" });
+  badge.textContent = releaseStatus.label || (releaseStatus.isPast ? "発売日を過ぎました" : "発売予定");
   card.appendChild(badge);
 
   const label = document.createElement("p");

@@ -2,6 +2,7 @@
 // データは js/data/magazines.js（1件＝1冊の号への掲載。メンバーは memberIds、＝LOVE名義は form: "group"）。
 // 見た目は CM・広告（js/commercialsSection.js）と同じカードを使い、新しい CSS は足していない。
 // 雑誌のページ・写真・記事の文は載せない（雑誌名・号・発売日・出版社・掲載の形と、公式の告知へのリンクだけ）。
+import { describeDateStatus } from "./releaseStatus.js";
 import { MAGAZINE_RECORDS, MAGAZINE_FORMS } from "./data/magazines.js";
 import { MEMBERS } from "./data/members.js";
 import { moreLabel } from "./moreLabel.js";
@@ -37,10 +38,10 @@ export function formatMagazineTitle(record) {
 }
 
 // 「2026年11月12日発売」。今日より先なら「発売予定」（発売前に「掲載済み」と見せないため）
+// 【v460 auto9】日付の判定は共通の部品（js/releaseStatus.js）。発売日の当日は「本日発売（2026年12月23日）」
 export function formatMagazineDate(dateText, today = getTodayInJapanForMagazines()) {
   if (typeof dateText !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return "";
-  const [year, month, day] = dateText.split("-").map(Number);
-  return `${year}年${month}月${day}日${dateText > today ? "発売予定" : "発売"}`;
+  return describeDateStatus({ date: dateText, kind: "release" }, today).text;
 }
 
 // そのメンバーが表紙か（告知に「表紙」とその人の名前が書かれているときだけ）

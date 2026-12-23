@@ -413,6 +413,8 @@
     import { runDiscographyAutoAndHomeMusicTests } from "./tests/discographyAuto.test.js";
     // 【2026-10-28新設】ライブページ・ID／在席の修正・歌詞クイズの重複フレーズ対策
     import { runLiveHubTests } from "./tests/liveHub.test.js";
+    // 【2026-12-23 v460 auto9】日付で変わる表示（発売予定・本日発売・日付だけ・延期・中止）とライブ映像の詳細の重なり
+    import { runReleaseStatusV460Tests } from "./tests/releaseStatusV460.test.js";
     import { runIdentityPresenceFixTests } from "./tests/identityPresenceFix.test.js";
     import { runLyricsQuestionUniquenessTests, runLyricsQuestionUniquenessAsyncTests, runLyricsQuizDeviceLyricsChoicesTests } from "./tests/lyricsQuestionUniqueness.test.js";
     // 【2026-12-15 v452 lyrics3】手作業の一覧の行番号のずれへの守り・保存場所の待ち切りが計算を打ち切らないこと
@@ -1099,6 +1101,7 @@
     await runPopupLayoutTests();
     await runHomeLargeTextTests();
     await runLargeTextV458Tests();
+    await runReleaseStatusV460Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

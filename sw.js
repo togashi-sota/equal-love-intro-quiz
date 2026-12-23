@@ -326,6 +326,7 @@ const APP_SHELL_FILES = [
   "./js/centerChart.js",
   "./js/setlistView.js",
   "./js/liveSetlistStats.js",
+  "./js/releaseStatus.js", // 【v460 auto9】日付で変わる「発売予定・本日発売」などの共通の部品
   "./js/data/centerSources.js",
   "./js/data/setlists.js",
   "./js/callTextLayout.js",

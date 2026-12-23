@@ -538,11 +538,14 @@ export const LIVE_EVENTS = [
     venues: [{ name: "MUFGスタジアム（国立競技場）", city: "東京", date: "2026-06-20" }],
     // 【2026-10-23更新】映像商品の発売が決定（2026年12月23日発売予定、公式ニュース 12281）。
     // まだ発売前なので blurayReleased は false のまま。videoReleaseDate を見て画面に「映像化決定（発売予定）」を出す。
+    // 【2026-12-23 v460 auto9】発売日（12/23）を迎えた。画面の言い方は日付で変わる（js/releaseStatus.js）。
+    // blurayReleased を true にするのは、人が公式で発売を確かめたとき（自動の点検 check:live-video-date:… が知らせる）。
     blurayReleased: false,
     videoReleaseDate: "2026-12-23",
     productLinks: [
       {
-        label: "Blu-ray / DVD（2026.12.23発売予定）を見る",
+        // 【2026-12-23 v460 auto9】題に「発売予定」を書かない（日付を過ぎても古い言い方が残るため）。予定かどうかは画面が日付で決める
+        label: "Blu-ray / DVD（2026.12.23発売）を見る",
         url: "https://equal-love.jp/news/detail/12281",
         sourceType: "official",
       },

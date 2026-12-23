@@ -21,6 +21,7 @@ import { buildAnniversaryModel, formatPeriodRange } from "./anniversaryHistoryMo
 import { seriesOf, TV_SERIES_ALIASES } from "./tvAppearanceModel.js";
 // 【2026-10-27追加】公演カードのセットリスト（曲名でも公演が見つかるようにする）
 import { SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
+import { describeLiveEventStatus, describeLiveVideoStatus, describeVideoReleaseStatus, todayInJapan } from "./releaseStatus.js";
 import { describeVideoEditions, describeVideoStreaming, findVideosForSong, buildOfficialProductLinks } from "./liveSetlistStats.js";
 import { DISCOGRAPHY } from "./data/discography.js";
 import { GUIDE_SECTIONS } from "./data/guideContent.js";
@@ -324,19 +325,21 @@ function buildCommercialEntries({ commercials, members, today }) {
 }
 
 // ---- ライブ・映像商品 ----
+// 【v460 auto9】日付の判定は共通の部品（js/releaseStatus.js）。「開催済み」は人が確かめた held のときだけ
 export function describeLiveStatus(event, today) {
   if (event.status === LIVE_STATUS.HELD) return "開催済み";
-  const lastDay = event.endDate ?? event.startDate;
-  return typeof lastDay === "string" && lastDay < today ? "日程終了" : "開催予定";
+  const status = describeLiveEventStatus(event, today);
+  if (status.phase === "postponed" || status.phase === "cancelled" || status.isToday) return status.label;
+  return status.isPast ? "日程終了" : "開催予定";
 }
 
 export function describeLiveVideo(event, today) {
   if (event.blurayReleased) return "映像作品あり（Blu-ray／DVD）";
-  if (typeof event.videoReleaseDate === "string") {
-    const date = formatJapaneseDate(event.videoReleaseDate);
-    return event.videoReleaseDate > today ? `映像化決定（${date}発売予定）` : `映像化決定（発売日：${date}）`;
-  }
-  return null;
+  const status = describeLiveVideoStatus(event, today);
+  if (!status) return null;
+  if (status.isUpcoming) return `映像化決定（${status.dateText}発売予定）`;
+  if (status.isToday) return `映像化決定（本日発売：${status.dateText}）`;
+  return `映像化決定（発売日：${status.dateText}）`;
 }
 
 function buildLiveEntries({ liveEvents, today, setlistPerformances = SETLIST_PERFORMANCES, songs = [] }) {
@@ -393,7 +396,9 @@ function buildLiveVideoEntries({ liveVideos = LIVE_VIDEO_PRODUCTS, songs = [], t
     const target = { kind: "liveHub", view: "videos", videoId: video.id };
     const editionLinks = buildOfficialProductLinks(video).filter((link) => link.label.startsWith("公式商品ページ"));
     const streaming = describeVideoStreaming(video);
-    const released = video.status === "upcoming" && !(today && video.releaseDate <= today) ? "発売予定" : "発売済み";
+    // 【v460 auto9】発売日で言い方を変える（前「発売予定」／当日「本日発売」／後は「2026年12月23日発売」と日付だけ。「発売済み」とは言わない）
+    const releaseStatus = describeVideoReleaseStatus(video, today ?? todayInJapan());
+    const released = releaseStatus.label || releaseStatus.text;
     return createEntry({
       key: `video:${video.id}`,
       category: "live",
