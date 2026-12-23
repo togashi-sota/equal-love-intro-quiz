@@ -21,7 +21,7 @@ import { buildAnniversaryModel, formatPeriodRange } from "./anniversaryHistoryMo
 import { seriesOf, TV_SERIES_ALIASES } from "./tvAppearanceModel.js";
 // 【2026-10-27追加】公演カードのセットリスト（曲名でも公演が見つかるようにする）
 import { SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS } from "./data/setlists.js";
-import { describeLiveEventStatus, describeLiveVideoStatus, describeVideoReleaseStatus, todayInJapan } from "./releaseStatus.js";
+import { describeLiveEventStatus, describeLiveVideoStatus, describeVideoReleaseStatus, describeScheduledLabel, todayInJapan } from "./releaseStatus.js";
 import { describeVideoEditions, describeVideoStreaming, findVideosForSong, buildOfficialProductLinks } from "./liveSetlistStats.js";
 import { DISCOGRAPHY } from "./data/discography.js";
 import { GUIDE_SECTIONS } from "./data/guideContent.js";
@@ -433,7 +433,7 @@ function buildStageVoiceEntries({ stageProductions, voiceAppearances, members })
       key: `stagevoice:${work.id}`,
       category: "work",
       title: work.title,
-      subtitle: `${work.category}／${work.yearLabel ?? ""}`,
+      subtitle: `${work.category}／${work.yearLabel ? describeScheduledLabel(work.yearLabel).text : ""}`, // 【v460 auto9】「〜放送予定」を日付で言い直す
       lines: [work.period, castLines.length > 0 ? `出演：${castLines.join("、")}` : null, work.description],
       links: work.links,
       action: { label: target.kind === "discography" ? "＝LOVEについてで詳しく見る" : describeTargetLabel(target, nameOf), target },

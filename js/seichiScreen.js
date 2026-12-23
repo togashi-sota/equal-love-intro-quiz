@@ -12,6 +12,7 @@
 // ・未確認（unverified）のスポット・登場は出さない。ファン調査の推定（fan-probable）は、そうと分かるように出す
 // ・写真再現・巡礼アルバムは、つなぎ口（js/seichiPhotoHooks.js）に登録されるまで「準備中」で押せない
 // ・データの文字は textContent で入れる（innerHTML にデータを入れない）
+import { describeScheduledTitle, todayInJapan as todayInJapanForStatus } from "./releaseStatus.js";
 import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "./data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "./data/seichiAppearances.js";
 import { SONGS } from "./data/songs.js";
@@ -426,6 +427,18 @@ const ui = {
 // callbacks：{ navigate(screenName), playClickSound(), playBackSound(), onScreenChange(listener),
 //   テスト用（省略するとブラウザの本物）：store（記録）, storage（絞り込み・タブ・候補を覚える所）, geolocation, navigatorRef,
 //   mapsEnabled（false で地図を読み込まない） }
+// 【v460 auto9】聖地の登場（ライブなど）の題の「（〜予定）」を日付で言い直した写しを作る。
+// 日付は登場の date、最終日はつながるライブ（liveHistory.js）の endDate。日付が無い登場・「予定」の無い題はそのまま
+export function withScheduledAppearanceTitles(appearances, today = todayInJapanForStatus()) {
+  const liveById = new Map(LIVE_EVENTS.map((live) => [live.id, live]));
+  return (appearances ?? []).map((appearance) => {
+    if (!/予定）$/.test(String(appearance?.title ?? ""))) return appearance;
+    const live = appearance.liveId ? liveById.get(appearance.liveId) : null;
+    const scheduled = describeScheduledTitle(appearance.title, { date: appearance.date ?? null, endDate: live?.endDate ?? null }, today);
+    return scheduled.fullTitle === appearance.title ? appearance : { ...appearance, title: scheduled.fullTitle };
+  });
+}
+
 export function initSeichiScreen(elements, callbacks) {
   ui.elements = elements;
   ui.callbacks = callbacks;
@@ -446,7 +459,8 @@ export function initSeichiScreen(elements, callbacks) {
     console.error("[聖地巡礼] データにエラーがあるため表示しません", check.errors);
     ui.index = buildSeichiIndex({});
   } else {
-    ui.index = buildSeichiIndex({ spots: spotsData, appearances: appearancesData, songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
+    // 【v460 auto9】題に固定で書かれた「（開催予定）」を、画面に出すときだけ日付で言い直す（データは変えない。js/releaseStatus.js）
+    ui.index = buildSeichiIndex({ spots: spotsData, appearances: withScheduledAppearanceTitles(appearancesData), songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
   }
   // 【v437 海外】海外の場所が1つでもあるときだけ、［すべて・国内・海外］を出す（無ければ画面は今までと同じ）
   ui.hasOverseas = ui.index.entries.some((entry) => entry.overseas);

@@ -13,7 +13,17 @@ import {
   describeLiveVideoStatus,
   describeStatusForQa,
   DATE_PHASE,
+  describeScheduledTitle,
+  describeScheduledLabel,
+  OVERDUE_BADGE_TEXT,
 } from "../js/releaseStatus.js";
+import { findVideosForLive } from "../js/liveSetlistStats.js";
+import { SETLIST_PERFORMANCES } from "../js/data/setlists.js";
+import { describeTimelineStatus } from "../js/discographyScreen.js";
+import { withScheduledAppearanceTitles } from "../js/seichiScreen.js";
+import { buildStageVoiceCard } from "../js/memberStageVoiceSection.js";
+import { STAGE_PRODUCTIONS, VOICE_APPEARANCES } from "../js/data/memberStageVoice.js";
+import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { describeVideoRelease } from "../js/liveSetlistStats.js";
 import { buildVideoCard, collectVideoDetailNotes } from "../js/setlistView.js";
 import { LIVE_VIDEO_PRODUCTS } from "../js/data/setlists.js";
@@ -156,6 +166,92 @@ function runFreshnessCheckTests() {
   assertEqual(real.some((item) => item.key === `check:live-video-released:${STADIUM_ID}`), true, "H: 本物のデータで、STADIUM LIVE の映像が当日の点検に入る");
 }
 
+
+// ---- B2：映像の発売日が setlists.js（LIVE_VIDEO_PRODUCTS）と liveHistory.js（videoReleaseDate・blurayReleased・productLinks）でずれていないか ----
+// 同じ映像の発売日が2か所にあるので、片方だけ直したときに見つける（全部の映像・全部のライブ）
+export function findVideoDateMismatches(liveEvents, videos, performances) {
+  const problems = [];
+  const liveOfVideo = new Map(videos.map((video) => [video.id, new Set(video.coverage.map((cover) => performances.find((p) => p.id === cover.performanceId)?.liveId).filter(Boolean))]));
+  videos.forEach((video) => {
+    if ((liveOfVideo.get(video.id) ?? new Set()).size === 0) problems.push(`${video.id}：ライブ履歴の公演につながっていない`);
+  });
+  liveEvents.forEach((event) => {
+    const list = findVideosForLive(event.id, { videos, performances });
+    const dates = list.map((video) => video.releaseDate);
+    if (typeof event.videoReleaseDate === "string") {
+      if (list.length === 0) problems.push(`${event.id}：videoReleaseDate（${event.videoReleaseDate}）があるのに映像商品が無い`);
+      else if (!dates.includes(event.videoReleaseDate)) problems.push(`${event.id}：videoReleaseDate ${event.videoReleaseDate} が映像の発売日（${dates.join("・")}）と違う`);
+      list.filter((video) => video.status === "upcoming" && video.releaseDate !== event.videoReleaseDate).forEach((video) => problems.push(`${event.id}：発売予定の映像 ${video.id}（${video.releaseDate}）と videoReleaseDate が違う`));
+    } else {
+      list.filter((video) => video.status === "upcoming").forEach((video) => problems.push(`${event.id}：発売予定の映像 ${video.id} があるのに videoReleaseDate が無い`));
+    }
+    if (event.blurayReleased) list.filter((video) => video.status === "upcoming").forEach((video) => problems.push(`${event.id}：blurayReleased なのに映像 ${video.id} は発売予定`));
+    if (!event.blurayReleased && list.some((video) => video.status === "released")) problems.push(`${event.id}：発売済みの映像があるのに blurayReleased が false`);
+    (event.productLinks ?? []).forEach((link) => {
+      const m = /(\d{4})\.(\d{1,2})\.(\d{1,2})/.exec(link.label ?? "");
+      if (!m) return;
+      const iso = `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+      if (!dates.includes(iso) && iso !== event.videoReleaseDate) problems.push(`${event.id}：商品リンクの題の日付 ${iso} が映像の発売日と違う`);
+    });
+  });
+  return problems;
+}
+
+function runVideoDateConsistencyTests() {
+  console.log("--- B2：映像の発売日（setlists.js と liveHistory.js）のずれ ---");
+  assertEqual(findVideoDateMismatches(LIVE_EVENTS, LIVE_VIDEO_PRODUCTS, SETLIST_PERFORMANCES), [], "J: 全部の映像・ライブで、発売日・発売の状態・商品リンクの日付がそろっている");
+  // 見本：片方だけ直したときに見つける
+  const stadium = LIVE_VIDEO_PRODUCTS.find((video) => video.id === STADIUM_ID);
+  const shifted = LIVE_VIDEO_PRODUCTS.map((video) => (video.id === STADIUM_ID ? { ...video, releaseDate: "2026-12-30" } : video));
+  assertEqual(findVideoDateMismatches(LIVE_EVENTS, shifted, SETLIST_PERFORMANCES).length >= 2, true, "J: （見本）映像の発売日だけ直すと、ずれを見つける");
+  const releasedOnly = LIVE_VIDEO_PRODUCTS.map((video) => (video.id === STADIUM_ID ? { ...video, status: "released" } : video));
+  assertEqual(findVideoDateMismatches(LIVE_EVENTS, releasedOnly, SETLIST_PERFORMANCES).some((text) => text.includes("blurayReleased が false")), true, "J: （見本）映像を released にしたのにライブ履歴を直し忘れたら見つける");
+  const eventsShifted = LIVE_EVENTS.map((event) => (event.id === "live-stadium-beyond-kyun" ? { ...event, videoReleaseDate: "2027-01-01" } : event));
+  assertEqual(findVideoDateMismatches(eventsShifted, LIVE_VIDEO_PRODUCTS, SETLIST_PERFORMANCES).some((text) => text.includes("videoReleaseDate 2027-01-01")), true, `J: （見本）ライブ履歴の日付だけ直したら見つける（${stadium.releaseDate}）`);
+}
+
+// ---- B3：題・期間の文に固定で書かれた「（〜予定）」を、日付で言い直す（聖地・舞台と声の出演・年表・周年） ----
+function runScheduledTitleTests() {
+  console.log("--- B3：題の「（〜予定）」を日付で言い直す ---");
+  const dome = (today) => describeScheduledTitle("初の東京ドーム公演（開催予定）", { date: "2027-01-19", endDate: "2027-01-20" }, today);
+  assertEqual(
+    [dome("2027-01-18"), dome("2027-01-19").fullTitle, dome("2027-01-20").badge.text, dome("2027-01-21").fullTitle, dome("2027-01-21").badge.text],
+    [{ title: "初の東京ドーム公演", fullTitle: "初の東京ドーム公演（開催予定）", badge: { text: "開催予定", className: "is-scheduled" }, phase: "upcoming", hasSuffix: true }, "初の東京ドーム公演（本日開催）", "本日開催", "初の東京ドーム公演（予定日を過ぎました・記録の確認待ち）", OVERDUE_BADGE_TEXT],
+    "K: 前は元の題と「開催予定」、当日は「本日開催」、後は「予定日を過ぎました（記録の確認待ち）」（開催されたとは言わない）"
+  );
+  assertEqual(describeScheduledTitle("NHK紅白歌合戦に初出場（出演予定）", { date: "2026-12-31" }, "2026-12-31").badge.text, "本日出演", "K: 「出演予定」は当日「本日出演」");
+  assertEqual(describeScheduledTitle("何かの公演（開催予定）", { date: null }, "2030-01-01"), { title: "何かの公演（開催予定）", fullTitle: "何かの公演（開催予定）", badge: null, phase: "unknown", hasSuffix: true }, "K: 日付が無いときは題をそのまま");
+  assertEqual(describeScheduledTitle("ふつうの題", { date: "2020-01-01" }, "2030-01-01").fullTitle, "ふつうの題", "K: 「予定」の無い題は変えない");
+  // 期間の文（舞台・声の出演）
+  assertEqual(
+    ["2027-01-06", "2027-01-07", "2027-01-08"].map((today) => describeScheduledLabel("2027年1月7日から放送予定", today).text),
+    ["2027年1月7日から放送予定", "本日から放送（2027年1月7日）", "2027年1月7日から放送"],
+    "K: 「から放送予定」：前・当日・後"
+  );
+  assertEqual(["2027-03-31", "2027-04-15", "2027-05-01"].map((today) => describeScheduledLabel("2027年4月放送予定", today).text), ["2027年4月放送予定", "2027年4月放送予定", "2027年4月放送"], "K: 月までの「放送予定」はその月のあいだ予定のまま");
+  assertEqual([describeScheduledLabel("2023年", "2030-01-01").text, describeScheduledLabel("2026年放送予定（時期未定）", "2030-01-01").text], ["2023年", "2026年放送予定（時期未定）"], "K: 形の合わない期間の文はそのまま");
+  // 年表（discographyScreen）
+  const scheduled = HISTORY_EVENTS.find((event) => event.status === "scheduled" && event.date === "2027-01-19");
+  assertEqual([describeTimelineStatus(scheduled, "2027-01-19").badge.text, describeTimelineStatus(scheduled, "2027-01-21").badge.text, describeTimelineStatus(scheduled, "2027-01-21").title.includes("予定")], ["本日開催", OVERDUE_BADGE_TEXT, false], "K: 年表：当日は「本日開催」、後は「予定日を過ぎました」。題から「（開催予定）」を外す");
+  // 聖地（データは変えず、画面の写しだけ）
+  const before = SEICHI_APPEARANCES.filter((item) => /予定）$/.test(item.title)).map((item) => item.title);
+  const shown = withScheduledAppearanceTitles(SEICHI_APPEARANCES, "2027-03-01").filter((item) => before.includes(SEICHI_APPEARANCES.find((raw) => raw.appearanceId === item.appearanceId)?.title));
+  assertEqual(shown.length > 0 && shown.every((item) => item.title.endsWith("（予定日を過ぎました・記録の確認待ち）")), true, "K: 聖地：日付を過ぎたライブの題を言い直す");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => /予定）$/.test(item.title)).map((item) => item.title), before, "K: 聖地：データの題は変えない（写しだけ）");
+  const domeSeichi = withScheduledAppearanceTitles(SEICHI_APPEARANCES, "2027-01-20").find((item) => item.appearanceId === "tokyo-dome--tokyo-dome-2027");
+  if (domeSeichi) assertEqual(domeSeichi.title.endsWith("（本日開催）"), true, "K: 聖地：2日目もライブ履歴の最終日を使って「本日開催」");
+  assertEqual(withScheduledAppearanceTitles(SEICHI_APPEARANCES, "2026-12-23").filter((item) => /予定）$/.test(item.title)).length, before.length, "K: 聖地：日付の前は元の題のまま");
+  // 舞台・声の出演のカード
+  const gacha = VOICE_APPEARANCES.find((work) => work.id === "voice-gacha-2027");
+  if (gacha) {
+    const card = buildStageVoiceCard({ work: gacha, cast: gacha.casts[0] }, gacha.casts[0].memberId, "voice");
+    const yearText = card.querySelector(".stage-voice-year")?.textContent ?? "";
+    assertEqual(yearText, describeScheduledLabel(gacha.yearLabel).text, "K: 舞台・声の出演のカードは、期間の文を日付で言い直して出す");
+  }
+  const datedScheduled = [...STAGE_PRODUCTIONS, ...VOICE_APPEARANCES].filter((work) => /^\d{4}年\d{1,2}月.*予定$/.test(work.yearLabel ?? ""));
+  assertEqual([datedScheduled.length > 0, datedScheduled.filter((work) => describeScheduledLabel(work.yearLabel, "2099-01-01").text.endsWith("予定")).map((work) => work.id)], [true, []], "K: 日付で始まる「〜予定」の期間の文は、すべて日付で言い直せる（ずっと先には「予定」と言わない）");
+}
+
 async function runSourceTests() {
   console.log("--- 登録・書き方 ---");
   const [sw, tests, setlistView, liveHub] = await Promise.all(["./sw.js", "./tests.html", "./js/setlistView.js", "./js/liveHubScreen.js"].map(fetchText));
@@ -170,5 +266,7 @@ export async function runReleaseStatusV460Tests() {
   runStadiumVideoTests();
   runLiveAndSearchTests();
   runFreshnessCheckTests();
+  runVideoDateConsistencyTests();
+  runScheduledTitleTests();
   await runSourceTests();
 }

@@ -23,6 +23,8 @@ export const DATE_STATUS_KINDS = Object.freeze({
   broadcast: { verb: "放送" },
   stream: { verb: "配信" },
   start: { verb: "開始" },
+  appear: { verb: "出演" },
+  stage: { verb: "上演" },
 });
 
 // 状態の種類（画面の札の色分け・テスト・質問AI が使う）
@@ -223,4 +225,48 @@ export function describeStatusForQa(name, input, today = todayInJapan()) {
   const status = describeDateStatus(input, today);
   const subject = name ? `${name}は、` : "";
   return { ...status, answer: `${subject}${status.sentence}` };
+}
+
+// ---- 題・期間の文に固定で書かれた「（〜予定）」を、日付で言い直す（2026-12-23 v460 auto9 追加） ----
+// データの題（例：「初の東京ドーム公演（開催予定）」）は、質問AI・検索も読むのでそのまま残し、画面に出すときだけ言い直す。
+//   日付の前：題は元のまま・札「開催予定」／当日：「（本日開催）」・札「本日開催」／複数日の途中：「（開催期間中）」
+//   日付の後：「（予定日を過ぎました・記録の確認待ち）」・札「予定日を過ぎました（記録の確認待ち）」（開催されたとは言わない）
+//   日付が無い・読めないとき：題を元のまま返す（札も付けない）
+const SCHEDULED_TITLE_SUFFIX = /（([^（）]*?)予定）$/;
+const VERB_TO_KIND = Object.freeze({ 開催: "event", 出演: "appear", 放送: "broadcast", 発売: "release", 公開: "publish", 配信: "stream", 開始: "start", 上演: "stage" });
+export const OVERDUE_BADGE_TEXT = "予定日を過ぎました（記録の確認待ち）";
+
+function kindOfScheduleWord(word) {
+  const match = /(開催|出演|放送|発売|公開|配信|開始|上演)$/.exec(String(word ?? ""));
+  return match ? VERB_TO_KIND[match[1]] : "event";
+}
+
+// 返す値：{ title（題から「（〜予定）」を外したもの）, fullTitle（札を出せない所に使う、言い直した題）, badge（{ text, className }／null）, phase, hasSuffix }
+export function describeScheduledTitle(title, { date = null, endDate = null } = {}, today = todayInJapan()) {
+  const text = String(title ?? "");
+  const suffix = SCHEDULED_TITLE_SUFFIX.exec(text);
+  if (!suffix) return { title: text, fullTitle: text, badge: null, phase: null, hasSuffix: false };
+  if (!parseStatusDate(date)) return { title: text, fullTitle: text, badge: null, phase: DATE_PHASE.UNKNOWN, hasSuffix: true };
+  const base = text.slice(0, suffix.index);
+  const word = suffix[1];
+  const status = describeDateStatus({ date, endDate, kind: kindOfScheduleWord(word) }, today);
+  if (status.isUpcoming) return { title: base, fullTitle: text, badge: { text: `${word}予定`, className: "is-scheduled" }, phase: status.phase, hasSuffix: true };
+  if (status.isToday) return { title: base, fullTitle: `${base}（${status.label}）`, badge: { text: status.label, className: "is-today" }, phase: status.phase, hasSuffix: true };
+  return { title: base, fullTitle: `${base}（予定日を過ぎました・記録の確認待ち）`, badge: { text: OVERDUE_BADGE_TEXT, className: "is-overdue" }, phase: status.phase, hasSuffix: true };
+}
+
+// 期間の文（舞台・声の出演の yearLabel など）：「2027年1月7日から放送予定」「2027年4月放送予定」。
+// 文の中の日付で言い直す（前は元のまま／当日「本日から放送（2027年1月7日）」／後「2027年1月7日から放送」）。形が合わなければ元のまま
+const SCHEDULED_LABEL = /^(\d{4})年(\d{1,2})月(?:(\d{1,2})日)?(から)?(開催|出演|放送|発売|公開|配信|開始|上演)予定$/;
+export function describeScheduledLabel(label, today = todayInJapan()) {
+  const text = String(label ?? "");
+  const m = SCHEDULED_LABEL.exec(text.trim());
+  if (!m) return { text, phase: null };
+  const iso = `${m[1]}-${m[2].padStart(2, "0")}${m[3] ? `-${m[3].padStart(2, "0")}` : ""}`;
+  const verb = m[5];
+  const status = describeDateStatus({ date: iso, kind: VERB_TO_KIND[verb] }, today);
+  const from = m[4] ? "から" : "";
+  if (status.isUpcoming) return { text, phase: status.phase };
+  if (status.isToday) return { text: `本日${from}${verb}（${status.dateText}）`, phase: status.phase };
+  return { text: `${status.dateText}${from}${verb}`, phase: status.phase };
 }

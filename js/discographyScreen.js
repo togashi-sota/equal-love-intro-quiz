@@ -8,7 +8,7 @@
 //   ③それ以外（結成発表・ライブ・周年等）：historyEvents.jsに手作業で登録したもの
 // このマージ方式により、卒業日・発売日をhistoryEvents.js側に二重入力せずに済む。
 
-import { describeDateStatus } from "./releaseStatus.js";
+import { describeDateStatus, describeScheduledTitle, OVERDUE_BADGE_TEXT } from "./releaseStatus.js";
 import { CATEGORY } from "./data/songs.js";
 import { MEMBER_STATUS, MEMBERS } from "./data/members.js";
 import { getActiveMemberCount } from "./memberUtils.js";
@@ -1051,16 +1051,16 @@ function renderAboutTab(members, groupInfo, groupActivities, sisterGroups) {
 // 【2026-12-05 v438】年表の出来事の「予定」の札（js/data/historyEvents.js の status: "scheduled"）。
 // 題の終わりの「（開催予定）」「（出演予定）」は札に移して、題からは外して見せる（データの題はそのまま。質問AI などが読む）。
 // 日付を過ぎても実績には変えず、「予定日を過ぎました（記録の確認待ち）」と出す（公式の記録で確かめてからデータを直す）。
-const SCHEDULED_TITLE_SUFFIX = /（([^（）]*予定)）$/;
-
+// 【v460 auto9】判定は共通の部品（js/releaseStatus.js の describeScheduledTitle）。当日は「本日開催」の札も出る
 export function describeTimelineStatus(event, today) {
   if (event?.status !== HISTORY_EVENT_STATUS.SCHEDULED) return { title: event?.title ?? "", badge: null };
   const title = String(event.title ?? "");
-  const suffix = SCHEDULED_TITLE_SUFFIX.exec(title);
-  const displayTitle = suffix ? title.slice(0, suffix.index) : title;
+  const scheduled = describeScheduledTitle(title, { date: event.date, endDate: event.endDate ?? null }, today ?? undefined);
+  if (scheduled.hasSuffix && scheduled.badge) return { title: scheduled.title, badge: scheduled.badge };
+  // 題に「（〜予定）」が無い予定：日付だけで札を決める（今までと同じ）
   const passed = typeof event.date === "string" && typeof today === "string" && event.date < today;
-  if (passed) return { title: displayTitle, badge: { text: "予定日を過ぎました（記録の確認待ち）", className: "is-overdue" } };
-  return { title: displayTitle, badge: { text: suffix ? suffix[1] : "予定", className: "is-scheduled" } };
+  if (passed) return { title, badge: { text: OVERDUE_BADGE_TEXT, className: "is-overdue" } };
+  return { title, badge: { text: "予定", className: "is-scheduled" } };
 }
 
 function buildTimelineItem(date, title, typeClass, badge = null) {
