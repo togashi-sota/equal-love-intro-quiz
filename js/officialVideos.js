@@ -69,7 +69,9 @@ function videoFromSongLink(song) {
   const linkKind = song.youtubeKind ?? "mv";
   return Object.freeze({
     id,
-    channel: linkKind === "audio" ? null : "equallove",
+    // 【v461 mvdata10】音源の2本の投稿元は「＝LOVE - Topic」（videos.list の channelId で確かめた）。前は null で「投稿元」が出せなかった
+    channel: linkKind === "audio" ? "topic" : "equallove",
+    ...(linkKind === "audio" ? { variant: "official-audio" } : {}),
     kind: SONG_LINK_KIND[linkKind] ?? "mv",
     scope: "song",
     songIds: Object.freeze([song.id]),
