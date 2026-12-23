@@ -10,6 +10,7 @@
 //   作品を特定できない・候補が複数 は js/qaEngine.js（findWorkMention の結果）で出す。
 // 【このファイルが答えない質問】作品のほかの条件が付いた質問（出演した人の誕生日・「うち年下は」・2作品の比べ）は null を返して、今までの答え方に任せる。
 
+import { describeDateStatus, todayInJapan } from "./releaseStatus.js";
 import { STAGE_PRODUCTIONS, VOICE_APPEARANCES } from "./data/memberStageVoice.js";
 import { MEMBERS, MEMBER_STATUS } from "./data/members.js";
 import { getCalendarSnapshot } from "./calendarData.js";
@@ -584,7 +585,9 @@ function activityLine(activity, withName) {
   const when = activity.endDate && activity.endDate !== activity.startDate ? `${fmtDate(activity.startDate)}〜${fmtDate(activity.endDate)}` : activity.startDate ? fmtDate(activity.startDate) : "";
   const venue = activity.soloConcert?.venue ? `・${activity.soloConcert.venue}` : "";
   // 1回きりの公演は、開催済みかこれからかを書く
-  const state = activity.status === "single" ? (String(activity.startDate ?? "") < todayIso() ? "（開催済み）" : "（これから）") : isCurrent(activity) ? "（今も）" : "";
+  // 【v460 qa9】開催を確かめた印がデータに無いので、日付を過ぎても「開催済み」とは言わない（「開催日を過ぎています」）。日付は日本時間
+  const single = activity.status === "single" && activity.startDate ? describeDateStatus({ date: activity.startDate, kind: "event" }, todayInJapan()) : null;
+  const state = single ? (single.isUpcoming ? "（これから）" : single.isToday ? "（本日開催）" : "（開催日を過ぎています）") : isCurrent(activity) ? "（今も）" : "";
   return `${withName ? `${nameOf(activity.memberId)}：` : ""}${when ? `${when} ` : ""}${activity.title}${venue}${state}`;
 }
 // フェスの略し方 → ソロの記録の題名に書かれている名前

@@ -6742,6 +6742,10 @@ async function openSearchFeatureAction(action) {
   if (action.type === "lyricsSearch") {
     playClickSound();
     await openLyricsSearchAndNavigate();
+  } else if (action.type === "officialVideos") {
+    // 【v460 qa9】質問AI の答えから MV・公式動画図鑑（曲のページ・メモリアル）を開く。開く処理は js/officialVideosEntry.js が "app-navigate" を受けて行う
+    playClickSound();
+    window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "officialVideos", songId: action.songId ?? null, tab: action.tab ?? null } }));
   } else if (action.type === "click") {
     document.querySelector(action.selector)?.click();
   } else if (action.type === "specialMode") {

@@ -11,6 +11,7 @@
 //  - 曲順が登録されていない日・部（「1日目」「昼公演」）を聞かれたら、ほかの日の曲順で代わりに答えない（「登録されていない」と言う）
 //  - 曲順を確かめられなかった公演は、その理由（ファンの資料でしか確認できない など）を書く
 //  - まだ開催していない公演の曲順・まだ発表されていない映像の収録曲は、予想しない
+import { videoReleaseWord } from "./qaReleaseWords.js"; // 【v460 qa9】発売日のあとの言葉は日付で（今日を含む）
 import { LIVE_EVENTS, LIVE_STATUS } from "./data/liveHistory.js";
 import { SETLIST_PERFORMANCES, UNVERIFIED_SETLIST_PERFORMANCES, LIVE_VIDEO_PRODUCTS, SETLIST_RESEARCHED_AT } from "./data/setlists.js";
 import { normalizeTerm } from "./qaText.js";
@@ -122,7 +123,8 @@ export function readLatestLiveSetlist(rawText, today) {
   // フェスへの出演がいちばん新しいときは、＝LOVE 単独のライブでいちばん新しいものも添える（「最近のライブ」でどちらを思い浮かべるかは人による）
   const ownLatest = show.type === "festival" ? held.filter((candidate) => candidate.type !== "festival" && candidate.perfs.length).at(-1) ?? null : null;
   // 注記は短く（答えの前に出るため）。単独ライブの名前は details（答えの下）に回す
-  const note = `開催済みでいちばん新しい「${show.title}」（${range}）として答えています。`;
+  // 【v460 qa9】日付で選んだ公演なので「開催済み」とは言わない（開催を確かめた held かは見ていない）
+  const note = `開催日を過ぎたいちばん新しい公演「${show.title}」（${range}）として答えています。`;
   const detail = ownLatest ? `フェスへの出演も含めています。＝LOVE 単独のライブでいちばん新しいのは「${ownLatest.title}」です。` : null;
   return { show, ownLatest, phrase: phrase[0], text: `${raw.slice(0, phrase.index)}${name}${raw.slice(phrase.index + phrase[0].length)}`, note, detail };
 }
@@ -444,7 +446,6 @@ export function answerShowVideos(show, rawText, today) {
     return { status: "notFound", intent: "showVideo", reason: "noData", text: `「${show.title}」の映像商品（Blu-ray・DVD）は、アプリに登録されていません（発表されていないか、まだ調べていません）。`, details: ["新しい発表は、公式サイトを確かめてください。"], evidence, links: [] };
   }
   const product = show.videos[0];
-  const released = product.releaseDate <= today;
   const asksSongs = /どの曲|何の曲|収録曲|何が入|何入って|曲.*入って/.test(raw);
   if (asksSongs) {
     const songIds = (product.coverage ?? []).flatMap((entry) => entry.songIds ?? []);
@@ -455,7 +456,7 @@ export function answerShowVideos(show, rawText, today) {
   return {
     status: "answer",
     intent: "showVideo",
-    text: `「${show.title}」の映像商品は、「${product.title}」（${fmt(product.releaseDate)}${released ? "発売" : "発売予定"}）です。${countdown}`,
+    text: `「${show.title}」の映像商品は、「${product.title}」（${fmt(product.releaseDate)}${videoReleaseWord(product, today)}）です。${countdown}`,
     details: [product.productCodes ? `商品：${product.productCodes}` : null, product.note ? `補足：${product.note}` : null, ...show.videos.slice(1).map((other) => `ほかに：「${other.title}」（${fmt(other.releaseDate)}）`)].filter(Boolean),
     subjectDate: product.releaseDate,
     evidence,

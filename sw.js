@@ -596,6 +596,9 @@ const APP_SHELL_FILES = [
   "./js/qaRoles.js",
   "./js/qaWorkTitles.js",
   "./js/qaWorkAsk.js",
+  "./js/qaV460.js", // 【2026-12-23 v460 qa9】質問AI：再生回数・公式動画・何の日・最近追加した聖地
+  "./js/qaReleaseWords.js", // 【2026-12-23 v460 qa9】質問AI：映像の発売日のあとの言葉（日付で）
+  "./js/data/seichiRecentAdditions.js", // 【2026-12-23 v460 qa9】聖地の最近の追加の控え
   "./js/qaActivities.js",
   "./js/qaSongPaths.js",
   "./js/qaTvSongs.js",

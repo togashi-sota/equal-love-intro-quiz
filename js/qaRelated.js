@@ -7,6 +7,7 @@
 //  - 推定の情報（YouTube の推定の出演など）は候補に入れない。個人情報・推測の質問には出さない（呼ぶ側で止める）
 // 比べる相手（すべて既存のデータから、初めて使うときに作る。書き写さない）：
 //   メンバーのプロフィール（基本・趣味・特技）・個人活動・曲・ライブ・セトリの公演・ライブ映像商品・グループの紹介・カレンダーの予定
+import { videoReleaseWord } from "./qaReleaseWords.js"; // 【v460 qa9】発売日のあとの言葉は日付で（今日を含む）
 import { MEMBERS } from "./data/members.js";
 import { MEMBER_PROFILES } from "./data/memberProfiles.js";
 import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
@@ -58,7 +59,7 @@ function buildDocs() {
   SONGS.forEach((song) => add("曲", `「${song.title}」（${song.single}・${fmt(song.releaseDate)}）`, { kind: "song", songId: song.id }));
   LIVE_EVENTS.forEach((event) => add("ライブ", `${event.title}（${fmt(event.startDate)}・${(event.venues ?? []).map((venue) => venue.name).join("・")}）`, { kind: "liveHub", view: "history", liveId: event.id }));
   SETLIST_PERFORMANCES.forEach((perf) => add("セトリ", `${perf.title}${perf.dayLabel ? `（${perf.dayLabel}）` : ""}のセットリスト（${fmt(perf.date)}）`, perf.liveId ? { kind: "liveHub", view: "history", liveId: perf.liveId } : null));
-  LIVE_VIDEO_PRODUCTS.forEach((product) => add("ライブ映像", `${product.title}（${fmt(product.releaseDate)}発売${product.status === "upcoming" ? "予定" : ""}）`, null, product.sourceUrl ?? null));
+  LIVE_VIDEO_PRODUCTS.forEach((product) => add("ライブ映像", `${product.title}（${fmt(product.releaseDate)}${videoReleaseWord(product)}）`, null, product.sourceUrl ?? null));
   events.forEach((event) => !event.missing && add("予定", `${fmt(event.dates[0])}：${event.title}`, { kind: "calendar", date: event.dates[0] }));
   docs = list;
   docsCalendarSize = events.length;

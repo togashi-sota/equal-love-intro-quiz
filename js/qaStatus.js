@@ -8,6 +8,7 @@ import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 import { normalizeTerm } from "./qaText.js";
 import { bestRecords, resolveLiveEvents, videoOfLive, qaRecords } from "./qaRecords.js";
 import { SPOTS_OF_SONG } from "./qaSeichiAsk.js";
+import { DATE_PHASE, describeDateStatus, describeLiveEventStatus, describeStatusForQa } from "./releaseStatus.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
@@ -54,19 +55,34 @@ export function readStatusAsk(rawText) {
 }
 
 // ---- 1つずつの記録の状態 ----
+// 【v460 qa9】状態の言い方は js/releaseStatus.js にそろえる（本人の決まり 2026-12-23）：
+//   「開催済み」は、人が公式の記録で確かめた held のときだけ。「発売済み」は、データが released（ライブ履歴なら blurayReleased）のときだけ。
+//   日付を過ぎただけのときは、日付だけを言う（例：「2026年12月23日発売です（発売日を過ぎています）」）。延期・中止はデータに書かれたときだけ
 function liveStatus(event, today) {
   const start = event.startDate;
   const end = event.endDate ?? event.startDate;
   const venue = (event.venues ?? []).map((v) => v.name).filter(Boolean).join("・");
   const when = `${start && end && start !== end ? `${dateWithDay(start)}〜${dateWithDay(end)}` : dateWithDay(start)}${venue ? `・${venue}` : ""}`;
-  if (start && start > today) return { label: "開催予定", text: `「${event.title}」は開催予定です（${when}。まだ開催されていません）。` };
-  if (end && end < today) return { label: "開催済み", text: `「${event.title}」は開催済みです（${when}に開催）。` };
-  return { label: "開催中", text: `「${event.title}」は開催中です（${when}）。` };
+  const status = describeLiveEventStatus(event, today);
+  const name = `「${event.title}」`;
+  if (status.phase === DATE_PHASE.POSTPONED || status.phase === DATE_PHASE.CANCELLED) return { label: status.label, text: `${name}は、${status.sentence}` };
+  if (status.isUpcoming) return { label: "開催予定", text: `${name}は開催予定です（${when}。まだ開催されていません）。` };
+  if (status.phase === DATE_PHASE.TODAY) return { label: "本日開催", text: `${name}は、今日が開催日です（${when}）。` };
+  if (status.phase === DATE_PHASE.ONGOING) return { label: "開催期間中", text: `${name}は、今日が開催期間の途中です（${when}）。` };
+  if (status.isPast && status.confirmedHeld) return { label: "開催済み", text: `${name}は開催済みです（${when}）。` };
+  if (status.isPast) return { label: "開催日を過ぎています", text: `${name}は${status.dateText}開催です（開催日を過ぎています。開催の記録はまだアプリで確かめていません）。` };
+  return null;
 }
+// 映像商品：video は setlists.js の LIVE_VIDEO_PRODUCTS（status：released／upcoming）か、ライブ履歴の videoReleaseDate から作った形（status なし）。
+// 発売を確かめた印：映像商品の status が released、またはライブ履歴の blurayReleased が true
 function videoStatus(video, event, today) {
   const name = event?.title ?? video.title;
-  if (video.releaseDate && video.releaseDate > today) return { label: "発売予定", text: `「${name}」の映像は発売予定です（${dateWithDay(video.releaseDate)}発売予定。まだ発売されていません）。` };
-  return { label: "発売済み", text: `「${name}」の映像は発売済みです（${dateWithDay(video.releaseDate)}発売）。` };
+  const confirmed = video.status === "released" || (video.status === undefined && event?.blurayReleased === true);
+  const qa = describeStatusForQa(`「${name}」の映像`, { date: video.releaseDate, kind: "release", status: video.status, announcement: video.statusAnnouncement, newDate: video.newReleaseDate }, today);
+  if (qa.isUpcoming) return { label: "発売予定", text: `「${name}」の映像は発売予定です（${dateWithDay(video.releaseDate)}発売予定。まだ発売されていません）。` };
+  if (qa.isPast && confirmed) return { label: "発売済み", text: `「${name}」の映像は発売済みです（${dateWithDay(video.releaseDate)}発売）。` };
+  if (qa.isPast) return { label: "発売日を過ぎています", text: qa.answer };
+  return { label: qa.label, text: qa.answer };
 }
 function activityStatus(record, today) {
   const { title, startDate: start, endDate: end, status } = record;
@@ -75,7 +91,14 @@ function activityStatus(record, today) {
   if (status === "limited") return ended ? { label: "終了", text: `${name}は終了しています（${rangeText(start, end)}の期間限定）。` } : { label: "継続中", text: `${name}は継続中です（期間限定・${dateText(end)}まで）。` };
   if (status === "ongoing") return ended ? { label: "終了", text: `${name}は終了しています（${rangeText(start, end)}）。` } : { label: "継続中", text: `${name}は継続中です（${start ? `${dateText(start)}から` : ""}${end ? `・任期は${dateText(end)}まで` : ""}。登録上、今も続いています）。` };
   if (status === "ended" || status === "past") return { label: "終了", text: end || status === "past" ? `${name}は終了しています（${rangeText(start, end ?? start)}）。` : `${name}は終了しています（${dateText(start)}から。終わった日は登録されていません）。` };
-  if (status === "single") return start && start > today ? { label: "開催予定", text: `${name}は開催予定です（${dateText(start)}）。` } : { label: "終了", text: `${name}は終了しています（${dateText(start)}に実施）。` };
+  // 1回きりの公演：開催を確かめた印がデータに無いので、日付を過ぎても「終了・開催済み」とは言わない（日付だけ）
+  if (status === "single") {
+    if (!start) return null;
+    const state = describeDateStatus({ date: start, kind: "event" }, today);
+    if (state.isUpcoming) return { label: "開催予定", text: `${name}は開催予定です（${dateText(start)}）。` };
+    if (state.isToday) return { label: "本日開催", text: `${name}は、今日が開催日です（${dateText(start)}）。` };
+    return { label: "開催日を過ぎています", text: `${name}は${dateText(start)}開催です（開催日を過ぎています）。` };
+  }
   if (status === "upcoming" && start && start > today) return { label: "開始予定", text: `${name}は開始予定です（${dateText(start)}から）。` };
   return null;
 }
@@ -111,7 +134,9 @@ function workStatus(record, today) {
 function songStatus(song, today) {
   if (!song.releaseDate) return null;
   if (song.releaseDate > today) return { label: "発売予定", text: `「${song.title}」は発売予定です（${dateWithDay(song.releaseDate)}発売予定）。` };
-  return { label: "発売済み", text: `「${song.title}」は発売済みです（${dateWithDay(song.releaseDate)}に発売）。` };
+  // 【v460 qa9】曲のデータには「発売を確かめた」印が無いので、日付を過ぎたら日付だけを言う（当日は「今日が発売日」）
+  if (song.releaseDate === today) return { label: "本日発売", text: `「${song.title}」は、今日（${dateWithDay(song.releaseDate)}）が発売日です。` };
+  return { label: "発売日を過ぎています", text: `「${song.title}」は${dateWithDay(song.releaseDate)}発売です（発売日を過ぎています）。` };
 }
 
 // ---- 聖地（MV の撮影地）の確かさ ----
