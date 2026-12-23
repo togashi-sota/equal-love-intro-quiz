@@ -673,6 +673,7 @@ const APP_SHELL_FILES = [
   "./js/officialVideosScreen.js",
   "./js/officialVideos.js",
   "./js/data/officialVideos.js",
+  "./js/officialVideoCounts.js",
   "./js/data/mvMilestones.js",
   "./css/officialVideos.css",
   "./js/announcedSongsSection.js",
