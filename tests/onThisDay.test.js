@@ -16,9 +16,18 @@ import {
   formatOtdDate,
   pickTodayEvent,
   todayTitleOf,
+  shiftOtdDate,
+  otdDateRange,
+  clampOtdDate,
+  describeSelectedOtdDate,
 } from "../js/onThisDay.js";
-import { collectOtdEvents, eventsOnDay, getOtdIndex, onThisDayCoverage, parseWorkName, classifyAnniversaryEvent } from "../js/onThisDayData.js";
-import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet, refreshHomeOnThisDay, hasPendingHomeOnThisDayForTest, takeHomeOnThisDayLayoutShift } from "../js/onThisDayHome.js";
+import { collectOtdEvents, eventsOnDay, getOtdIndex, onThisDayCoverage, parseWorkName, classifyAnniversaryEvent, buildMvMilestoneEvents, parseViewsFromTitle, formatOtdViews } from "../js/onThisDayData.js";
+import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet, refreshHomeOnThisDay, hasPendingHomeOnThisDayForTest, takeHomeOnThisDayLayoutShift, relatedLinksOf, statusBadgeOf, sheetModelOf, pastHeadingOf } from "../js/onThisDayHome.js";
+import { MV_MILESTONES } from "../js/data/mvMilestones.js";
+import { SETLIST_PERFORMANCES } from "../js/data/setlists.js";
+import { TV_APPEARANCE_RECORDS } from "../js/data/tvAppearances.js";
+import { APP_SEARCH_FEATURES } from "../js/data/appSearchFeatures.js";
+import { initCalendarScreen, renderCalendar, resetCalendarScreenStateForTest } from "../js/calendarScreen.js";
 import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
@@ -194,7 +203,11 @@ function runRealDataTests() {
     if (!t) return false;
     if (t.kind === "song") return !songIds.has(t.songId);
     if (t.kind === "work") return !workIds.has(t.workId);
+    // 【v461 otd10】フェスの出演はセトリの画面（公演の ID）、初出演は音楽番組のその回、MV の節目は MV・公式動画図鑑のその曲
+    if (t.kind === "liveHub" && t.view === "setlistDetail") return !SETLIST_PERFORMANCES.some((performance) => performance.id === t.performanceId);
     if (t.kind === "liveHub") return !liveIds.has(t.liveId);
+    if (t.kind === "tvAppearances") return !TV_APPEARANCE_RECORDS.some((record) => record.publish && record.date === t.focusDate);
+    if (t.kind === "feature") return !(t.action?.type === "officialVideos" && songIds.has(t.action.songId));
     if (t.kind === "member") return !memberIds.has(t.memberId);
     return !["anniversary", "cdBonus", "discography", "calendar"].includes(t.kind);
   });
@@ -222,6 +235,8 @@ async function runHomeTests() {
   assertEqual(Boolean(line?.closest(".home-intro-links")), true, "何の日：ホームの1行はイントロクイズの下の［プレイ履歴］の行の中");
   assertEqual(Boolean(start && line && start.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING), true, "何の日：1行は［この設定でスタート］より後ろ（スタートを下へ押さない）");
   assertEqual([line?.hidden, Boolean(doc.getElementById("otd-dialog"))], [true, true], "何の日：1行は最初は隠しておく（出来事がある日だけ出す）・一覧のシートがある");
+  // 【v461 otd10】シートはどの画面（.screen）の中にも置かない。カレンダー・全体検索から開いたとき、隠れた画面の中の dialog は出ないため
+  assertEqual([doc.getElementById("otd-dialog")?.closest(".screen"), doc.getElementById("otd-dialog")?.parentElement?.classList.contains("game-frame")], [null, true], "何の日 v461：シートはホームの画面の外（画面を並べる箱の直下）にある（ほかの画面から開いても見える）");
   const sw = await fetchText("./sw.js");
   assertEqual(["./js/onThisDay.js", "./js/onThisDayData.js", "./js/onThisDayHome.js", "./css/onThisDay.css"].every((path) => sw.includes(`"${path}"`)), true, "何の日：sw.js の一覧に新しいファイルを登録");
   assertEqual(html.includes('href="css/onThisDay.css"'), true, "何の日：CSS を読み込む");
@@ -250,7 +265,7 @@ async function runHomeTests() {
     loadCalls += 1;
     return stub;
   };
-  const firstLoad = initHomeOnThisDay(elements, { now: () => clock, loadData, onOpenTarget: (target) => opened.push(target), isHomeOnScreen: () => false, loadDelayMs: 0 });
+  const firstLoad = initHomeOnThisDay(elements, { now: () => clock, loadData, loadVideos: async () => null, onOpenTarget: (target) => opened.push(target), isHomeOnScreen: () => false, loadDelayMs: 0 });
   assertEqual([loadCalls, elements.line.hidden], [0, true], "何の日：起動の途中（init のすぐ後）ではデータを読まない");
   await firstLoad;
   assertEqual(loadCalls, 1, "何の日：最初の表示の後に1回だけ読む");
@@ -270,7 +285,7 @@ async function runHomeTests() {
   nextButton()?.click();
   nextButton()?.click();
   await new Promise((resolve) => setTimeout(resolve, 60));
-  assertEqual([elements.dialog.querySelector(".otd-title")?.textContent, elements.dialog.querySelectorAll(".otd-head").length, elements.dialog.querySelectorAll(".otd-section").length], ["2月18日はイコラブの何の日？", 1, 1], "何の日：描き直しの途中で続けて押しても（押したのは表示中の 2/17 の［次の日］）、2/18 の中身だけが1組出る");
+  assertEqual([elements.dialog.querySelector(".otd-title")?.textContent, elements.dialog.querySelectorAll(".otd-head").length, elements.dialog.querySelectorAll(".otd-section").length], ["2月18日はイコラブの何の日？", 1, 2], "何の日：描き直しの途中で続けて押しても（押したのは表示中の 2/17 の［次の日］）、2/18 の中身だけが1組出る（v461：その日の欄＋過去の同じ日の2つ）");
   closeSheet();
   clock = new Date("2026-02-16T15:30:00Z"); // 日本時間 2/17：出来事が無い日
   refreshHomeOnThisDay();
@@ -284,7 +299,7 @@ async function runHomeTests() {
   const el2 = { line: box2.querySelector("#t2-otd-line"), when: box2.querySelector("#t2-otd-when"), title: box2.querySelector("#t2-otd-title"), more: box2.querySelector("#t2-otd-more"), dialog: box2.querySelector("#t2-otd-dialog") };
   clock = new Date("2026-02-15T15:30:00Z"); // 日本時間 2/16（出来事がある日）
   let onScreen = true;
-  await initHomeOnThisDay(el2, { now: () => clock, loadData: async () => stub, isHomeOnScreen: () => onScreen, loadDelayMs: 0 });
+  await initHomeOnThisDay(el2, { now: () => clock, loadData: async () => stub, loadVideos: async () => null, isHomeOnScreen: () => onScreen, loadDelayMs: 0 });
   assertEqual([el2.line.hidden, hasPendingHomeOnThisDayForTest()], [true, true], "何の日：ホームを見ている間に読み終えたら、1行を出さずに待たせる（下のゲームの一覧を動かさない）");
   onScreen = false;
   refreshHomeOnThisDay({ trackShift: true });
@@ -297,6 +312,220 @@ async function runHomeTests() {
   box2.remove();
 }
 
+// ---- 【v461 otd10・本人の依頼 6】日付を選ぶ・年をまたぐ・うるう年・日本時間の切り替え・今と過去の区別 ----
+function runV461DateTests() {
+  // 本当の暦で動かす（年をまたぐ・2月29日はうるう年にだけ）
+  assertEqual(
+    [shiftOtdDate("2026-12-31", 1), shiftOtdDate("2027-01-01", -1), shiftOtdDate("2028-02-28", 1), shiftOtdDate("2028-02-29", 1), shiftOtdDate("2027-02-28", 1), shiftOtdDate("2027-03-01", -1), shiftOtdDate("2027-02-29", 1)],
+    ["2027-01-01", "2026-12-31", "2028-02-29", "2028-03-01", "2027-03-01", "2027-02-28", null],
+    "何の日 v461：前の日・次の日は本当の暦（12/31→来年1/1、うるう年だけ2/29、暦に無い日は動かさない）"
+  );
+  assertEqual(otdDateRange("2026-12-23"), { min: "2025-01-01", max: "2027-12-31" }, "何の日 v461：選べる範囲は去年の1月1日〜来年の12月31日");
+  assertEqual([clampOtdDate("2024-12-31", "2026-12-23"), clampOtdDate("2028-01-01", "2026-12-23"), clampOtdDate("2027-02-29", "2026-12-23"), clampOtdDate("2026-09-06", "2026-12-23"), clampOtdDate("", "2026-12-23")], [null, null, null, "2026-09-06", null], "何の日 v461：範囲の外・暦に無い日・空の値は選べない");
+  // 選んでいる日と今日の関係で、見出しを変える（今日でない日に「今日の予定」と書かない）
+  const t = describeSelectedOtdDate("2026-12-23", "2026-12-23");
+  const past = describeSelectedOtdDate("2026-09-06", "2026-12-23");
+  const future = describeSelectedOtdDate("2027-01-19", "2026-12-23");
+  const lastYear = describeSelectedOtdDate("2025-12-31", "2026-12-23");
+  assertEqual([t.relation, t.sectionTitle], ["today", "今日の予定"], "何の日 v461：今日は「今日の予定」");
+  assertEqual([past.relation, past.sectionTitle, future.relation, future.sectionTitle, lastYear.sectionTitle], ["past", "2026年9月6日（今年）の出来事", "future", "2027年1月19日（来年）の予定", "2025年12月31日（去年）の出来事"], "何の日 v461：前の日・次の日は「2026年9月6日（今年）の出来事」「2027年1月19日（来年）の予定」（今日とは言わない）");
+  assertEqual([past.sectionTitle, future.sectionTitle, lastYear.sectionTitle].some((text) => text.includes("今日")), false, "何の日 v461：今日でない日の見出しに「今日」が入らない");
+  // 日本時間の日付の切り替え（23:59→0:00）で、今日と範囲が変わる
+  const before = jstDateParts(new Date("2026-12-31T14:59:59Z"));
+  const after = jstDateParts(new Date("2026-12-31T15:00:00Z"));
+  assertEqual([before.iso, after.iso, otdDateRange(before.iso).max, otdDateRange(after.iso).max], ["2026-12-31", "2027-01-01", "2027-12-31", "2028-12-31"], "何の日 v461：日本時間 12/31 23:59:59 はまだ大みそか、0:00 で来年（範囲も1年進む）");
+  assertEqual([describeSelectedOtdDate("2026-12-31", before.iso).relation, describeSelectedOtdDate("2026-12-31", after.iso).relation], ["today", "past"], "何の日 v461：0:00 を過ぎると、さっきの「今日」は過去の日になる");
+  // 札：予定のまま日が過ぎたものは「記録の確認待ち」（行われたとは言わない）
+  assertEqual([pastHeadingOf(2026, 2026), pastHeadingOf(2027, 2026), pastHeadingOf(2025, 2026)], ["過去の同じ日", "過去の同じ日（2026年まで）", "2025年より前の同じ日"], "何の日 v461：過去の同じ日の見出しは、選んだ年に合わせる");
+  assertEqual([statusBadgeOf(OTD_STATUS.PLANNED, "today"), statusBadgeOf(OTD_STATUS.PLANNED, "future"), statusBadgeOf(OTD_STATUS.PLANNED, "past"), statusBadgeOf(OTD_STATUS.DONE, "past"), statusBadgeOf(OTD_STATUS.CANCELLED, "future")], ["予定", "予定", "記録の確認待ち", null, "中止"], "何の日 v461：予定の札は今日・これからは「予定」、過ぎた日は「記録の確認待ち」");
+
+  // 去年の日を選んだときは、その年より後（今年まで）の出来事を later に（どこにも出なくなるのを防ぐ）
+  const index = buildOtdIndex([
+    ev({ source: "songs", sourceId: "a", date: "2024-09-06", kind: OTD_KIND.RELEASE, title: "2024年の発売" }),
+    ev({ source: "songs", sourceId: "b", date: "2025-09-06", kind: OTD_KIND.RELEASE, title: "2025年の発売" }),
+    ev({ source: "songs", sourceId: "c", date: "2026-09-06", kind: OTD_KIND.RELEASE, title: "2026年の発売" }),
+    ev({ source: "liveHistory", sourceId: "d", date: "2027-09-06", kind: OTD_KIND.HELD, title: "来年の公演", status: OTD_STATUS.PLANNED }),
+  ]);
+  const lastYearView = eventsOnDayFromIndex(index, 9, 6, { year: 2025, todayMd: "12-23", todayYear: 2026 });
+  assertEqual([lastYearView.past.map((e) => e.title), lastYearView.today.map((e) => e.title), lastYearView.later.map((e) => [e.title, e.yearsAgoLabel])], [["2024年の発売"], ["2025年の発売"], [["2026年の発売", "1年後の9月6日"]]], "何の日 v461：去年の9月6日を選ぶと、前（2024）・その年（2025）・後（2026）に分けて全部出る（来年の予定は出さない）");
+  const nextYearView = eventsOnDayFromIndex(index, 9, 6, { year: 2027, todayMd: "12-23", todayYear: 2026 });
+  assertEqual([nextYearView.past.map((e) => e.title), nextYearView.today.map((e) => [e.title, e.status]), nextYearView.later.length], [["2026年の発売", "2025年の発売", "2024年の発売"], [["来年の公演", "planned"]], 0], "何の日 v461：来年の9月6日は、今年までが過去・来年の予定は札つき");
+  const thisYearView = eventsOnDayFromIndex(index, 9, 6, { year: 2026, todayMd: "12-23", todayYear: 2026 });
+  assertEqual([thisYearView.later.length, thisYearView.today.map((e) => e.title)], [0, ["2026年の発売"]], "何の日 v461：今年の日は later が空（今年の出来事はその日の欄）");
+
+  // うるう年：2028年は2月29日がある日として選べ、2027年の2月28日には2月29日の出来事を「2月29日」として出す
+  const leapIndex = buildOtdIndex([ev({ source: "songs", sourceId: "l", date: "2024-02-29", kind: OTD_KIND.RELEASE, title: "うるう日の発売" })]);
+  const leap2028 = eventsOnDayFromIndex(leapIndex, 2, 29, { year: 2028, todayMd: "12-23", todayYear: 2026 });
+  const feb28of2027 = eventsOnDayFromIndex(leapIndex, 2, 28, { year: 2027, todayMd: "12-23", todayYear: 2026 });
+  const feb28of2028 = eventsOnDayFromIndex(leapIndex, 2, 28, { year: 2028, todayMd: "12-23", todayYear: 2026 });
+  assertEqual([leap2028.past.map((e) => e.yearsAgoLabel), feb28of2027.past.map((e) => e.yearsAgoLabel), feb28of2028.past.length], [["4年前の2月29日"], ["3年前の2月29日"], 0], "何の日 v461：2028/2/29 は「4年前の2月29日」、平年の 2027/2/28 には「3年前の2月29日」、うるう年の 2/28 には出さない");
+}
+
+// 【v461 otd10】シートの中身（データは差し替え）：選んでいる日の欄の言い方・札
+function runV461SheetModelTests() {
+  const stub = {
+    eventsOnDay: (month, day, { year }) => ({
+      month,
+      day,
+      year,
+      today: month === 1 && day === 19 ? [{ date: `${year}-01-19`, year, kind: "held", kindLabel: "開催日", detail: null, title: "東京ドーム公演（開催予定）", status: year >= 2027 ? "planned" : "planned", target: null, refs: { songIds: [], liveIds: [] } }] : [],
+      past: [],
+      later: [],
+    }),
+  };
+  const now = new Date("2026-12-23T03:00:00Z");
+  const future = sheetModelOf(stub, "2027-01-19", now);
+  assertEqual([future.info.sectionTitle, future.dayRows[0]?.yearsAgoLabel, future.dayRows[0]?.title, future.dayRows[0]?.badge], ["2027年1月19日（来年）の予定", "来年の1月19日", "東京ドーム公演の開催日", "予定"], "何の日 v461：来年の日は「来年の1月19日」「…の開催日」「予定」（今日・行われたとは言わない）");
+  const lateNow = new Date("2027-02-01T03:00:00Z"); // 公演の日を過ぎても、行われた記録がまだ無い
+  const passed = sheetModelOf(stub, "2027-01-19", lateNow);
+  assertEqual([passed.info.sectionTitle, passed.dayRows[0]?.yearsAgoLabel, passed.dayRows[0]?.badge, passed.dayRows[0]?.title], ["2027年1月19日（今年）の出来事", "今年の1月19日", "記録の確認待ち", "東京ドーム公演の開催日"], "何の日 v461：日を過ぎても記録が無ければ「記録の確認待ち」（開催された、とは書かない）");
+}
+
+// 【v461 otd10】MV 再生の節目（公式の発表の日）・初出演・フェス・関係する入口（本物のデータ）
+function runV461DataTests() {
+  const now = new Date("2026-12-23T03:00:00Z");
+  const index = getOtdIndex(jstDateParts(now).iso);
+  const milestones = index.events.filter((event) => event.sources.includes("mvMilestones"));
+  const knownSongs = new Set(SONGS.map((song) => song.id));
+  const expected = MV_MILESTONES.filter((entry) => knownSongs.has(entry.songId));
+  assertEqual(milestones.length, expected.length, "何の日 v461：MV メモリアルの節目は全部、1件ずつ何の日に入る（重なり・取りこぼし無し）");
+  assertEqual(milestones.every((event) => event.kind === OTD_KIND.ANNOUNCE && event.kindLabel === "発表日" && /公式の発表/.test(event.title) && /公式が発表した日/.test(event.note ?? "")), true, "何の日 v461：節目は「発表日」（達成した日ではない）と分かる題と添え書き");
+  assertEqual(expected.every((entry) => milestones.some((event) => event.date === entry.announcedOn && event.refs.songIds.includes(entry.songId))), true, "何の日 v461：節目の日付は announcedOn（公式が発表した日）");
+  // 達成した日の項目が今後できても、日付には使わない（発表日と達成日を混ぜない）
+  const synthetic = buildMvMilestoneEvents([{ songId: SONGS[0].id, videoId: "x", kind: "mv", views: 1_000_000, announcedOn: "2025-05-02", achievedOn: "2025-04-28" }], SONGS, "2026-12-23");
+  assertEqual([synthetic.length, synthetic[0]?.date, synthetic[0]?.title.includes("100万回"), synthetic[0]?.note], [1, "2025-05-02", true, "公式が発表した日です。公式に書かれた達成の日は2025年4月28日。"], "何の日 v461：achievedOn があっても、何の日の日付は発表日（announcedOn）。達成の日は添え書きだけ");
+  const noted = buildMvMilestoneEvents([{ songId: SONGS[0].id, videoId: "y", kind: "mv", views: 5_000_000, announcedOn: "2025-06-01", note: "別のお知らせの中の記載です。" }], SONGS, "2026-12-23");
+  assertEqual(noted[0]?.note, "公式が発表した日です。再生回数が届いた日時とは違うことがあります。別のお知らせの中の記載です。", "何の日 v461：発表の文の注意（note）も添える");
+  const jan7 = eventsOnDay(1, 7, { now });
+  const tokubechu = jan7.today.find((event) => event.sources.includes("mvMilestones"));
+  assertEqual([tokubechu?.yearsAgoLabel, tokubechu?.status, tokubechu?.target?.action?.type, tokubechu?.target?.action?.songId], ["今年の1月7日", OTD_STATUS.DONE, "officialVideos", "tokubechu-shite"], "何の日 v461：今年1/7 の節目の発表は「今年の1月7日」・押すと MV・公式動画図鑑のその曲");
+  assertEqual(eventsOnDay(1, 7, { now: new Date("2027-01-07T03:00:00Z") }).past.some((event) => event.sources.includes("mvMilestones") && event.yearsAgoLabel === "1年前の今日"), true, "何の日 v461：2027/1/7 には「1年前の今日」の節目の発表として出る");
+  assertEqual([parseViewsFromTitle("「絶対アイドル辞めないで」MVが1,000万回再生を突破"), parseViewsFromTitle("1億回"), parseViewsFromTitle("再生回数"), formatOtdViews(30_000_000), formatOtdViews(100_000_000)], [10_000_000, 100_000_000, null, "3,000万回", "1億回"], "何の日 v461：題の節目の数を読む・数の言い方は図鑑と同じ");
+  // 初出演（確認済みだけ）は、＝LOVEの歩みの同じ日の出来事と1件にまとまる
+  const mste = index.events.filter((event) => event.date === "2021-09-17" && event.kind === OTD_KIND.BROADCAST);
+  assertEqual([mste.length, mste[0]?.sources.includes("anniversary"), mste[0]?.sources.includes("tvMilestones")], [1, true, true], "何の日 v461：Mステ初出演は、周年ヒストリーと番組の記録が1件にまとまる");
+  assertEqual(index.events.some((event) => event.sources.includes("tvMilestones") && event.date === "2021-12-31"), false, "何の日 v461：初出演が「準確認」のもの（CDTV 年越し）は入れない");
+  // フェス・ライブ履歴に無い公演：行き先はその公演のセトリ（実在する）
+  const performanceIds = new Set(SETLIST_PERFORMANCES.map((performance) => performance.id));
+  const setlistEvents = index.events.filter((event) => event.sources.includes("setlists"));
+  assertEqual(setlistEvents.length > 0 && setlistEvents.every((event) => event.target?.view === "setlistDetail" && performanceIds.has(event.target.performanceId)), true, "何の日 v461：フェスの出演はセトリの画面へ（公演の ID が実在）");
+  assertEqual(new Set(setlistEvents.map((event) => `${event.date}|${event.title}`)).size, setlistEvents.length, "何の日 v461：同じ日の1部・2部は1件");
+  // 関係する曲・ライブの id は本物
+  const liveIds = new Set(LIVE_EVENTS.map((live) => live.id));
+  assertEqual(index.events.every((event) => event.refs.songIds.every((id) => knownSongs.has(id)) && event.refs.liveIds.every((id) => liveIds.has(id))), true, "何の日 v461：関係する曲・ライブの id はどれも実在する");
+  const coverage = onThisDayCoverage(now);
+  assertEqual(coverage.daysWithEvents > 134 && coverage.bySource.mvMilestones > 0 && coverage.bySource.tvMilestones > 0 && coverage.bySource.setlists > 0, true, `何の日 v461：出来事のある日が増えた（v460 の 134日 → ${coverage.daysWithEvents}日）`);
+
+  // 小さな入口：あるものだけ・3つまで・行き先と同じものは出さない
+  const videos = { officialVideosForSong: (id) => (id === "s1" ? [{}] : []), officialVideosForLive: (id) => (id === "l1" ? [{}] : []) };
+  const mvRow = { target: { kind: "song", songId: "s1" }, refs: { songIds: ["s1"], liveIds: [] } };
+  const liveRow = { target: { kind: "liveHub", view: "history", liveId: "l1" }, refs: { songIds: [], liveIds: ["l1"] } };
+  const milestoneRow = { target: { kind: "feature", action: { type: "officialVideos", songId: "s1" } }, refs: { songIds: ["s1"], liveIds: [] } };
+  const annRow = { target: { kind: "anniversary" }, refs: { songIds: ["s1"], liveIds: ["l1"] } };
+  assertEqual(relatedLinksOf(mvRow, videos).map((link) => link.key), ["videos"], "何の日 v461：MV の公開日 → 公式動画（曲は行き先と同じなので出さない）");
+  assertEqual(relatedLinksOf(liveRow, videos).map((link) => [link.key, link.target.action?.tab ?? null]), [["liveVideos", "shows"]], "何の日 v461：ライブ → 公式映像（公演の映像）");
+  assertEqual(relatedLinksOf(milestoneRow, videos).map((link) => link.key), ["song"], "何の日 v461：節目（図鑑が行き先）→ 曲だけ");
+  assertEqual(relatedLinksOf(annRow, videos).map((link) => link.key), ["song", "videos", "live"], "何の日 v461：入口は3つまで");
+  assertEqual(relatedLinksOf(mvRow, null).map((link) => link.key), [], "何の日 v461：図鑑のデータが読めないときは公式動画の入口を出さない");
+  // 全体検索から、出来事の無い日でも開ける
+  const feature = APP_SEARCH_FEATURES.find((item) => item.id === "feature-on-this-day");
+  assertEqual([feature?.action?.selector, feature?.aliases.includes("何の日")], ["#home-otd-line", true], "何の日 v461：全体検索の「何の日」から、ホームの1行と同じシートを開ける");
+}
+
+// 【v461 otd10】シートの操作（日付を選ぶ・年をまたぐ・今日に戻る・範囲の端）と、カレンダーの入口
+async function runV461SheetTests() {
+  const box = document.createElement("div");
+  box.innerHTML = `<button id="t3-otd-line" hidden><span id="t3-otd-when"></span><span id="t3-otd-title"></span><span id="t3-otd-more"></span></button><dialog id="t3-otd-dialog"></dialog>`;
+  document.body.appendChild(box);
+  const elements = { line: box.querySelector("#t3-otd-line"), when: box.querySelector("#t3-otd-when"), title: box.querySelector("#t3-otd-title"), more: box.querySelector("#t3-otd-more"), dialog: box.querySelector("#t3-otd-dialog") };
+  const calls = [];
+  const stub = {
+    eventsOnDay: (month, day, { year }) => {
+      calls.push([month, day, year]);
+      const past = month === 1 && day === 1 ? [{ date: "2020-01-01", year: 2020, kind: "release", kindLabel: "発売日", detail: null, title: "元日の発売", status: "done", target: { kind: "song", songId: "s1" }, refs: { songIds: ["s1"], liveIds: [] }, yearsAgo: year - 2020, yearsAgoLabel: `${year - 2020}年前の1月1日`, note: null }] : [];
+      return { month, day, year, today: [], past, later: [], representative: past[0] ?? null };
+    },
+  };
+  let clock = new Date("2026-12-31T14:59:00Z"); // 日本時間 12/31 23:59
+  const opened = [];
+  await initHomeOnThisDay(elements, { now: () => clock, loadData: async () => stub, loadVideos: async () => ({ officialVideosForSong: () => [{}], officialVideosForLive: () => [] }), onOpenTarget: (target) => opened.push(target), isHomeOnScreen: () => false, loadDelayMs: 0 });
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 30));
+  const q = (selector) => elements.dialog.querySelector(selector);
+  await openOnThisDaySheet();
+  assertEqual([q(".otd-title")?.textContent, q(".otd-section--day .otd-section-title")?.textContent, Boolean(q(".otd-back-today")), q(".otd-pick-input")?.value, q(".otd-pick-input")?.min, q(".otd-pick-input")?.max], ["今日はイコラブの何の日？", "今日の予定", false, "2026-12-31", "2025-01-01", "2027-12-31"], "何の日 v461：日本時間 23:59 の大みそかは今日＝12/31（日付の欄・範囲）");
+  q('[data-nav="next"]').click();
+  await wait();
+  const dialogText = () => elements.dialog.textContent;
+  assertEqual([q(".otd-title")?.textContent, q(".otd-date")?.textContent, q(".otd-section--day .otd-section-title")?.textContent, Boolean(q(".otd-back-today")), calls.at(-1)], ["1月1日はイコラブの何の日？", "2027年1月1日（来年）", "2027年1月1日（来年）の予定", true, [1, 1, 2027]], "何の日 v461：12/31 の［次の日］は来年の1月1日（年をまたぐ）");
+  assertEqual([dialogText().includes("今日の予定"), q(".otd-list .otd-row-ago")?.textContent], [false, "7年前の1月1日"], "何の日 v461：今日でない日には「今日の予定」が出ない・N年前は選んだ年から数える");
+  assertEqual([...elements.dialog.querySelectorAll(".otd-row-link")].map((chip) => chip.dataset.link), ["videos"], "何の日 v461：過去の出来事の下に公式動画への入口");
+  q(".otd-row-link").click();
+  assertEqual([opened.at(-1)?.action?.type, opened.at(-1)?.action?.songId, elements.dialog.open], ["officialVideos", "s1", false], "何の日 v461：入口を押すとシートを閉じて MV・公式動画図鑑のその曲へ");
+  await openOnThisDaySheet({ date: "2027-01-01" });
+  q('[data-nav="prev"]').click();
+  await wait();
+  assertEqual([q(".otd-title")?.textContent, q(".otd-section--day .otd-section-title")?.textContent], ["今日はイコラブの何の日？", "今日の予定"], "何の日 v461：1/1 の［前の日］で大みそか（今日）へ戻る");
+  // 日付を選ぶ
+  const input = q(".otd-pick-input");
+  input.value = "2026-09-06";
+  input.dispatchEvent(new Event("change"));
+  await wait();
+  assertEqual([q(".otd-title")?.textContent, q(".otd-section--day .otd-section-title")?.textContent, calls.at(-1)], ["9月6日はイコラブの何の日？", "2026年9月6日（今年）の出来事", [9, 6, 2026]], "何の日 v461：日付の欄で選んだ日を開く（今年の過ぎた日は「出来事」）");
+  const back = q(".otd-back-today");
+  back.click();
+  await wait();
+  assertEqual([q(".otd-title")?.textContent, Boolean(q(".otd-back-today"))], ["今日はイコラブの何の日？", false], "何の日 v461：［今日に戻る］で今日へ（今日では出さない）");
+  const input2 = q(".otd-pick-input");
+  input2.value = "2030-01-01";
+  input2.dispatchEvent(new Event("change"));
+  await wait();
+  assertEqual([q(".otd-title")?.textContent, q(".otd-pick-input")?.value], ["今日はイコラブの何の日？", "2026-12-31"], "何の日 v461：範囲の外の日は選べない（元の日のまま）");
+  // 範囲の端では押せない
+  await openOnThisDaySheet({ date: "2027-12-31" });
+  assertEqual([q('[data-nav="next"]').disabled, q('[data-nav="prev"]').disabled], [true, false], "何の日 v461：来年の12月31日では［次の日］を押せない");
+  await openOnThisDaySheet({ date: "2025-01-01" });
+  assertEqual([q('[data-nav="prev"]').disabled, q(".otd-section--past .otd-section-title")?.textContent], [true, "2025年より前の同じ日"], "何の日 v461：去年の1月1日では［前の日］を押せない・見出しは「2025年より前の同じ日」");
+  // 日本時間 0:00 を過ぎてから開き直すと、今日は来年の1月1日
+  closeSheet();
+  clock = new Date("2026-12-31T15:00:00Z");
+  await openOnThisDaySheet();
+  assertEqual([q(".otd-title")?.textContent, q(".otd-date")?.textContent, q(".otd-pick-input")?.max], ["今日はイコラブの何の日？", "2027年1月1日（今日・日本時間）", "2028-12-31"], "何の日 v461：0:00 を過ぎると今日は 2027/1/1（範囲も進む）");
+  // うるう年：2028/2/28 の［次の日］は 2/29、2027/2/28 の［次の日］は 3/1
+  clock = new Date("2028-02-28T03:00:00Z");
+  await openOnThisDaySheet();
+  q('[data-nav="next"]').click();
+  await wait();
+  assertEqual(q(".otd-title")?.textContent, "2月29日はイコラブの何の日？", "何の日 v461：うるう年の 2/28 の次は 2/29");
+  await openOnThisDaySheet({ date: "2027-02-28" });
+  q('[data-nav="next"]').click();
+  await wait();
+  assertEqual(q(".otd-title")?.textContent, "3月1日はイコラブの何の日？", "何の日 v461：平年の 2/28 の次は 3/1");
+  // v460 の形（month・day だけ）でも開ける
+  clock = new Date("2026-12-23T03:00:00Z");
+  await openOnThisDaySheet({ month: 9, day: 6 });
+  assertEqual(q(".otd-date")?.textContent, "2026年9月6日（今年）", "何の日 v461：月日だけで開くと今年のその日");
+  closeSheet();
+  box.remove();
+
+  // カレンダーの画面の小さな入口（出来事の無い日でも、ここから別の日を調べられる）
+  const calBox = document.createElement("div");
+  document.body.appendChild(calBox);
+  const asked = [];
+  resetCalendarScreenStateForTest?.();
+  initCalendarScreen({ container: calBox }, { now: () => new Date("2026-12-23T03:00:00Z"), openOnThisDay: (date) => asked.push(date) });
+  renderCalendar();
+  const calLink = calBox.querySelector(".cal-otd-link");
+  calLink?.click();
+  assertEqual([calLink?.textContent, asked], ["今日はイコラブの何の日？ ›", ["2026-12-23"]], "何の日 v461：カレンダーの画面に小さな入口（今日の日付でシートを開く）");
+  initCalendarScreen({ container: calBox }, { now: () => new Date("2026-12-23T03:00:00Z") });
+  renderCalendar();
+  assertEqual(calBox.querySelector(".cal-otd-link"), null, "何の日 v461：開く関数を渡さないときは入口を出さない");
+  resetCalendarScreenStateForTest?.();
+  calBox.remove();
+  const html = await fetchText("./tests.html");
+  assertEqual(html.includes("appNewsReturning.test.js"), true, "何の日 v461：久しぶりの人のテストを tests.html に登録");
+}
+
 export async function runOnThisDayTests() {
   runJstTests();
   runDateRuleTests();
@@ -306,4 +535,8 @@ export async function runOnThisDayTests() {
   runTodayHomeTests();
   runRealDataTests();
   await runHomeTests();
+  runV461DateTests();
+  runV461SheetModelTests();
+  runV461DataTests();
+  await runV461SheetTests();
 }

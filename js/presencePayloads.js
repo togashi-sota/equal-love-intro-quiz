@@ -353,7 +353,10 @@ export function buildPresenceDisplay(presenceEntry, nowMs) {
         icon: "⚫",
         text: lastSeenLabel ?? "記録なし",
         shortText: lastSeenLabel ?? "記録なし",
-        detailText: lastSeenLabel ? `最後にアプリを開いていたのは${lastSeenLabel}` : "オンライン表示の記録がありません",
+        // 【v461 otd10・本人の依頼 8】lastSeen は「最後に通信で確かめられた時刻」（2分ごとの記録、またはサーバーが切断に気づいた時刻）で、
+        // アプリを閉じた（オフラインになった）時刻そのものではない（iPhone は裏に回ると通信が止まり、切断に気づくのが遅れることがある）。
+        // 前の文「最後にアプリを開いていたのは」は、閉じた時刻と読めたので、確かめた時刻だと分かる言い方にした（カードの「○分前」は同じ）
+        detailText: lastSeenLabel ? `最後にオンラインを確かめられたのは${lastSeenLabel}（アプリを閉じた時刻とは少しずれることがあります）` : "オンライン表示の記録がありません",
         isOnline: false,
         isPlaying: false,
       };

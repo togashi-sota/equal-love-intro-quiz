@@ -12,14 +12,23 @@
 //   次にホームを開いたとき（ほかの画面から戻る・アプリを開き直す）に出す。最初の読み込みも同じ（最初の表示の後に読むので、初回は次に開いたとき）。
 //   戻ったときに1行が出た／消えた高さは takeHomeOnThisDayLayoutShift() で main.js に渡し、覚えていたスクロールの位置に足す。
 // 【通知・ログインの報酬・毎日の挑戦は付けない】（本人の依頼 4）
-import { formatOtdDate, jstDateParts, OTD_STATUS, pickTodayEvent, todayTitleOf } from "./onThisDay.js";
+import {
+  clampOtdDate,
+  describeSelectedOtdDate,
+  formatOtdDate,
+  jstDateParts,
+  OTD_STATUS,
+  otdDateRange,
+  pickTodayEvent,
+  shiftOtdDate,
+  todayTitleOf,
+} from "./onThisDay.js";
 
 let elements = null;
 let options = {};
 let dataModule = null;
 let loading = null;
 let renderedIso = null;
-let sheetDate = null; // シートで見ている日（{ month, day }）。null＝今日
 
 const STATUS_BADGE = {
   [OTD_STATUS.PLANNED]: "予定",
@@ -171,15 +180,60 @@ export function hasPendingHomeOnThisDayForTest() {
 }
 
 // ---- シート ----
+// 【v461 otd10・本人の依頼 6】
+//   ・日付を直接選べる（<input type="date">。範囲は去年の1月1日〜来年の12月31日：js/onThisDay.js の otdDateRange）。
+//   ・［‹ 前の日］［次の日 ›］は本当の暦で動く（12月31日の次は来年の1月1日。2月29日はうるう年にだけある）。
+//   ・［今日に戻る］は、今日でない日を見ているときだけ出す。
+//   ・選んでいる日に合わせて見出しを変える：今日＝「今日の予定」、今日より後＝「2027年1月19日（来年）の予定」、
+//     今日より前＝「2026年9月6日（今年）の出来事」。今日でない日に「今日の予定」「今日」とは書かない。
+//     予定の札：今日・これからの日は「予定」、過ぎた日なのに行われた記録がまだ無いものは「記録の確認待ち」（行われたとは言わない）。
+//   ・各出来事の下に、関係する曲・ライブの記録・公式動画（MV・公式動画図鑑）への小さな入口（あるものだけ。3つまで）。
+//     公式動画があるかは、シートを開いたときに js/officialVideos.js を import() して確かめる（読めなければ入口を出さないだけ）。
 
-function shiftDay({ month, day }, delta, year) {
-  // うるう年の暦で動かす（2月29日も見られるように）。year は表示の基準の年
-  const base = new Date(Date.UTC(2024, month - 1, day));
-  base.setUTCDate(base.getUTCDate() + delta);
-  return { month: base.getUTCMonth() + 1, day: base.getUTCDate(), year };
+let sheetIso = null; // シートで見ている日（"YYYY-MM-DD"）。null＝今日（日本時間）
+let videosModule = null;
+let videosLoading = null;
+
+function loadVideosModule() {
+  if (videosModule) return Promise.resolve(videosModule);
+  if (!videosLoading) {
+    videosLoading = (options.loadVideos ?? (() => import("./officialVideos.js")))()
+      .then((module) => {
+        videosModule = module;
+        return module;
+      })
+      .catch(() => {
+        videosLoading = null;
+        return null;
+      });
+  }
+  return videosLoading;
 }
 
-function buildEventRow(event, { onOpen }) {
+const officialVideosTarget = (extra) => ({ kind: "feature", action: { type: "officialVideos", songId: null, tab: null, ...extra } });
+
+// 出来事の下に出す小さな入口（DOM に触れない。テストから呼ぶ）。videos：js/officialVideos.js（読めていなければ null）
+export function relatedLinksOf(event, videos = null) {
+  const target = event?.target ?? {};
+  const songId = event?.refs?.songIds?.[0] ?? null;
+  const liveId = event?.refs?.liveIds?.[0] ?? null;
+  const opensVideos = target.kind === "feature" && target.action?.type === "officialVideos";
+  const links = [];
+  if (songId && target.kind !== "song") links.push({ key: "song", label: "曲", target: { kind: "song", songId } });
+  if (songId && !opensVideos && videos?.officialVideosForSong?.(songId)?.length) links.push({ key: "videos", label: "公式動画", target: officialVideosTarget({ songId }) });
+  if (liveId && target.kind !== "liveHub") links.push({ key: "live", label: "ライブの記録", target: { kind: "liveHub", view: "history", liveId } });
+  if (liveId && videos?.officialVideosForLive?.(liveId)?.length) links.push({ key: "liveVideos", label: "公式映像", target: officialVideosTarget({ tab: "shows", liveId }) });
+  return links.slice(0, 3);
+}
+
+// 予定の札（選んでいる日が今日より前なのに予定のままのものは「記録の確認待ち」）
+export function statusBadgeOf(status, relation) {
+  if (status === OTD_STATUS.PLANNED) return relation === "past" ? "記録の確認待ち" : "予定";
+  return STATUS_BADGE[status] ?? null;
+}
+
+function buildEventRow(event, { onOpen, videos = null, badge = STATUS_BADGE[event.status] ?? null }) {
+  const item = el("div", "otd-item");
   const row = el(event.target ? "button" : "div", "otd-row");
   if (event.target) {
     row.type = "button";
@@ -193,11 +247,25 @@ function buildEventRow(event, { onOpen }) {
   kind.dataset.kind = event.kind;
   const titleLine = el("span", "otd-row-title");
   titleLine.append(kind, document.createTextNode(event.title));
-  if (STATUS_BADGE[event.status]) titleLine.append(el("span", `otd-row-status is-${event.status}`, STATUS_BADGE[event.status]));
+  if (badge) titleLine.append(el("span", `otd-row-status is-${event.status}`, badge));
   row.append(titleLine);
   if (event.note) row.append(el("span", "otd-row-note", event.note));
   if (event.target) row.append(el("span", "otd-row-chevron", "›"));
-  return row;
+  item.append(row);
+  const links = relatedLinksOf(event, videos);
+  if (links.length) {
+    const box = el("div", "otd-row-links");
+    links.forEach((link) => {
+      const chip = el("button", "otd-row-link", `${link.label} ›`);
+      chip.type = "button";
+      chip.dataset.link = link.key;
+      chip.setAttribute("aria-label", `${event.title}：${link.label}を開く`);
+      chip.addEventListener("click", () => onOpen(link.target));
+      box.append(chip);
+    });
+    item.append(box);
+  }
+  return item;
 }
 
 // 今日の予定（カレンダー）の件数。ホームの控え（js/calendarHome.js）を読むだけ。分からなければ null
@@ -212,24 +280,57 @@ async function todayCalendarCount() {
   }
 }
 
+// 選んでいる日の出来事（DOM に触れない。テストから呼ぶ）。
+// 戻り値：{ iso, info（describeSelectedOtdDate）, dayRows（その年のその日）, past, later, isToday }
+export function sheetModelOf(module, iso, nowDate) {
+  const today = jstDateParts(nowDate);
+  const info = describeSelectedOtdDate(iso, today.iso);
+  const result = module ? module.eventsOnDay(info.month, info.day, { year: info.year, now: nowDate }) : { today: [], past: [], later: [] };
+  const dayLabel = info.relation === "today" ? "今日" : `${info.yearWord}の${info.month}月${info.day}日`;
+  const dayRows = (result.today ?? []).map((event) => ({
+    ...event,
+    title: info.relation === "past" && event.status === OTD_STATUS.DONE ? event.title : todayTitleOf(event),
+    yearsAgoLabel: dayLabel,
+    badge: statusBadgeOf(event.status, info.relation),
+  }));
+  return { iso, info, isToday: info.relation === "today", todayIso: today.iso, dayRows, past: result.past ?? [], later: result.later ?? [] };
+}
+
+// 「過去の同じ日」の見出し：今年の日＝「過去の同じ日」、来年の日＝「過去の同じ日（2026年まで）」、去年の日＝「2025年より前の同じ日」
+export function pastHeadingOf(year, todayYear) {
+  if (year === todayYear) return "過去の同じ日";
+  if (year > todayYear) return `過去の同じ日（${todayYear}年まで）`;
+  return `${year}年より前の同じ日`;
+}
+
 // 【v460 otd9 レビュー S2】描き直しの途中で［次の日］などを押すと、前の回と次の回が混ざらないよう、回ごとの番号を持つ。
 // 中身は外の箱（fragment）に作り、待ち（await）のあとで番号が変わっていたらやめる。最後にまとめて入れ替える
 let sheetRenderToken = 0;
 
-async function renderSheet() {
+function dayButton(label, disabled, onClick) {
+  const button = el("button", "otd-day-button", label);
+  button.type = "button";
+  button.disabled = disabled;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+async function renderSheet({ focus = null } = {}) {
   const dialog = elements?.dialog;
   if (!dialog) return;
   const token = ++sheetRenderToken;
-  const module = await loadData();
+  const [module, videos] = await Promise.all([loadData(), loadVideosModule()]);
   if (token !== sheetRenderToken) return;
-  const today = jstDateParts(now());
-  const target = sheetDate ?? { month: today.month, day: today.day };
-  const isToday = target.month === today.month && target.day === today.day;
-  const result = module ? module.eventsOnDay(target.month, target.day, { year: today.year, now: now() }) : { today: [], past: [] };
+  const nowDate = now();
+  const today = jstDateParts(nowDate);
+  const range = otdDateRange(today.iso);
+  const iso = clampOtdDate(sheetIso, today.iso) ?? today.iso;
+  const model = sheetModelOf(module, iso, nowDate);
+  const { info } = model;
 
   const box = document.createDocumentFragment();
   const headBar = el("div", "otd-head");
-  const heading = el("h2", "otd-title", isToday ? "今日はイコラブの何の日？" : `${target.month}月${target.day}日はイコラブの何の日？`);
+  const heading = el("h2", "otd-title", model.isToday ? "今日はイコラブの何の日？" : `${info.month}月${info.day}日はイコラブの何の日？`);
   heading.id = "otd-dialog-title";
   const close = el("button", "otd-close", "×");
   close.type = "button";
@@ -238,82 +339,125 @@ async function renderSheet() {
   headBar.append(heading, close);
   box.append(headBar);
 
-  // 日付と、前の日・次の日
+  const go = (nextIso, focusName) => {
+    sheetIso = nextIso;
+    renderSheet({ focus: focusName });
+  };
+  // 日付と、前の日・次の日（範囲の端では押せない）
   const dateBar = el("div", "otd-datebar");
-  const prev = el("button", "otd-day-button", "‹ 前の日");
-  prev.type = "button";
-  const next = el("button", "otd-day-button", "次の日 ›");
-  next.type = "button";
-  const label = el("p", "otd-date", isToday ? `${formatOtdDate(today.iso)}（日本時間）` : `${target.month}月${target.day}日`);
-  prev.addEventListener("click", () => {
-    sheetDate = shiftDay(target, -1, today.year);
-    renderSheet();
-  });
-  next.addEventListener("click", () => {
-    sheetDate = shiftDay(target, 1, today.year);
-    renderSheet();
-  });
+  const prevIso = shiftOtdDate(iso, -1);
+  const nextIso = shiftOtdDate(iso, 1);
+  const prev = dayButton("‹ 前の日", prevIso < range.min, () => go(prevIso, "prev"));
+  prev.dataset.nav = "prev";
+  const next = dayButton("次の日 ›", nextIso > range.max, () => go(nextIso, "next"));
+  next.dataset.nav = "next";
+  const label = el("p", "otd-date", model.isToday ? `${formatOtdDate(iso)}（今日・日本時間）` : `${formatOtdDate(iso)}（${info.yearWord}）`);
+  label.setAttribute("aria-live", "polite");
   dateBar.append(prev, label, next);
   box.append(dateBar);
-  if (!isToday) {
+
+  // 日付を選ぶ・今日に戻る
+  const pickBar = el("div", "otd-pickbar");
+  const pickLabel = el("label", "otd-pick");
+  pickLabel.append(el("span", "otd-pick-text", "日付を選ぶ"));
+  const input = el("input", "otd-pick-input");
+  input.type = "date";
+  input.min = range.min;
+  input.max = range.max;
+  input.value = iso;
+  input.dataset.nav = "pick";
+  input.addEventListener("change", () => {
+    const picked = clampOtdDate(input.value, jstDateParts(now()).iso);
+    if (picked && picked !== iso) go(picked, "pick");
+    else input.value = iso; // 範囲の外・消した値は元の日に戻す
+  });
+  pickLabel.append(input);
+  pickBar.append(pickLabel);
+  if (!model.isToday) {
     const back = el("button", "otd-back-today", "今日に戻る");
     back.type = "button";
-    back.addEventListener("click", () => {
-      sheetDate = null;
-      renderSheet();
-    });
-    box.append(back);
+    back.dataset.nav = "today";
+    back.addEventListener("click", () => go(null, "pick"));
+    pickBar.append(back);
   }
+  box.append(pickBar);
 
   const onOpen = (openTarget) => {
     closeSheet();
     options.onOpenTarget?.(openTarget);
   };
 
-  // 今日の予定：アプリのデータにある今年の今日の分（発売日など）と、カレンダーへの入口（同じ予定はここに写さない）
-  if (isToday) {
-    const section = el("section", "otd-section otd-section--today");
-    section.append(el("h3", "otd-section-title", "今日の予定"));
-    result.today.forEach((event) => section.append(buildEventRow({ ...event, title: todayTitleOf(event), yearsAgoLabel: "今日" }, { onOpen })));
-    const count = await todayCalendarCount();
-    if (token !== sheetRenderToken) return;
-    const calendar = el("button", "otd-calendar-link", count ? `カレンダーで今日の予定を見る（${count}件） ›` : "カレンダーで今日の予定を見る ›");
-    calendar.type = "button";
-    calendar.addEventListener("click", () => onOpen({ kind: "calendar", date: today.iso, view: "week" }));
-    section.append(calendar);
-    box.append(section);
+  // 選んでいる日（その年）の出来事・予定と、カレンダーへの入口（同じ予定はここに写さない）
+  const section = el("section", "otd-section otd-section--day");
+  section.dataset.relation = info.relation;
+  section.append(el("h3", "otd-section-title", info.sectionTitle));
+  model.dayRows.forEach((event) => section.append(buildEventRow(event, { onOpen, videos, badge: event.badge })));
+  if (!model.dayRows.length && !model.isToday) {
+    section.append(el("p", "otd-empty", info.relation === "future" ? "アプリのデータには、この日の予定はありません。公式の予定はカレンダーで見られます。" : "アプリのデータには、この日の出来事はありません。"));
   }
+  const count = model.isToday ? await todayCalendarCount() : null;
+  if (token !== sheetRenderToken) return;
+  const calendarText = model.isToday ? (count ? `カレンダーで今日の予定を見る（${count}件） ›` : "カレンダーで今日の予定を見る ›") : `カレンダーで${info.month}月${info.day}日（${info.yearWord}）を見る ›`;
+  const calendar = el("button", "otd-calendar-link", calendarText);
+  calendar.type = "button";
+  calendar.addEventListener("click", () => onOpen({ kind: "calendar", date: iso, view: "week" }));
+  section.append(calendar);
+  box.append(section);
 
-  const pastSection = el("section", "otd-section");
-  pastSection.append(el("h3", "otd-section-title", "過去の同じ日"));
-  if (result.past.length) {
+  const pastSection = el("section", "otd-section otd-section--past");
+  pastSection.append(el("h3", "otd-section-title", pastHeadingOf(info.year, Number(model.todayIso.slice(0, 4)))));
+  if (model.past.length) {
     const list = el("div", "otd-list");
-    result.past.forEach((event) => list.append(buildEventRow(event, { onOpen })));
+    model.past.forEach((event) => list.append(buildEventRow(event, { onOpen, videos })));
     pastSection.append(list);
   } else {
     pastSection.append(el("p", "otd-empty", "この日の出来事は、アプリのデータにはまだありません。"));
   }
   box.append(pastSection);
+  // 去年の日を選んだときだけ：その年より後（今年まで）の同じ日
+  if (model.later.length) {
+    const laterSection = el("section", "otd-section otd-section--later");
+    laterSection.append(el("h3", "otd-section-title", `${info.year}年より後の同じ日`));
+    const list = el("div", "otd-list");
+    model.later.forEach((event) => list.append(buildEventRow(event, { onOpen, videos })));
+    laterSection.append(list);
+    box.append(laterSection);
+  }
   box.append(
     el(
       "p",
       "otd-note",
-      "アプリの中のデータ（曲・作品・ライブ・MV・＝LOVEの歩み・メンバー）から、年・月・日まで分かる出来事だけを出しています。発売日・公開日・開催日・発表日は分けて書いています。予定は、行われたことをデータで確かめるまで過去の出来事に入れません。"
+      "アプリの中のデータ（曲・作品・ライブ・MV・＝LOVEの歩み・メンバー・番組の初出演・公式が発表した MV の再生の節目）から、年・月・日まで分かる出来事だけを出しています。発売日・公開日・開催日・発表日は分けて書いています。再生の節目は公式が発表した日で、再生回数が届いた日時ではありません。予定は、行われたことをデータで確かめるまで過去の出来事に入れません。"
     )
   );
   if (token !== sheetRenderToken) return;
   dialog.replaceChildren(box);
+  // 押したボタンに手元を戻す（キーボード・読み上げで続けて動かせるように。押せなくなったときは日付の欄へ）
+  if (focus) {
+    const selector = { prev: '[data-nav="prev"]', next: '[data-nav="next"]', pick: '[data-nav="pick"]' }[focus];
+    const target = dialog.querySelector(selector);
+    (target && !target.disabled ? target : dialog.querySelector('[data-nav="pick"]'))?.focus?.({ preventScroll: true });
+  }
 }
 
-export async function openOnThisDaySheet({ month = null, day = null } = {}) {
+// 開く。date："YYYY-MM-DD"（その日）。month・day だけ（v460 の形）なら、日本時間の今年のその日。何も無ければ今日
+export async function openOnThisDaySheet({ date = null, month = null, day = null } = {}) {
   const dialog = elements?.dialog;
   if (!dialog) return;
-  sheetDate = Number.isInteger(month) && Number.isInteger(day) ? { month, day } : null;
+  const today = jstDateParts(now());
+  if (typeof date === "string") sheetIso = clampOtdDate(date, today.iso);
+  else if (Number.isInteger(month) && Number.isInteger(day)) sheetIso = clampOtdDate(`${today.year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`, today.iso);
+  else sheetIso = null;
   await renderSheet();
   if (typeof dialog.showModal === "function") {
     if (!dialog.open) dialog.showModal();
   } else dialog.setAttribute("open", "");
   dialog.scrollTop = 0;
+}
+
+// テスト用：シートが今見ている日
+export function getOnThisDaySheetDateForTest() {
+  return sheetIso;
 }
 
 export function closeSheet() {
@@ -341,7 +485,7 @@ function scheduleFirstLoad() {
 }
 
 // elements：{ line, when, title, more, dialog }。
-// opts：{ onOpenTarget(target), onClickSound(), now(), loadData(), isHomeOnScreen(), loadDelayMs }
+// opts：{ onOpenTarget(target), onClickSound(), now(), loadData(), loadVideos(), isHomeOnScreen(), loadDelayMs }
 // 戻り値：最初の読み込みが終わったら解決する Promise（テスト用。アプリは待たない）
 export function initHomeOnThisDay(homeElements, opts = {}) {
   elements = homeElements;
@@ -349,6 +493,11 @@ export function initHomeOnThisDay(homeElements, opts = {}) {
   renderedIso = null;
   pendingView = null;
   lastLayoutShift = null;
+  sheetIso = null;
+  dataModule = null; // データの読み込み（options.loadData）は init ごとに読み直す（テストで差し替える。アプリは1回だけ init）
+  loading = null;
+  videosModule = null;
+  videosLoading = null;
   elements.line?.addEventListener("click", () => {
     options.onClickSound?.();
     openOnThisDaySheet();

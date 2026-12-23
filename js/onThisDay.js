@@ -75,12 +75,16 @@ export const OTD_SOURCE_LABELS = {
   historyEvents: "年表（historyEvents.js）",
   members: "メンバーの卒業（members.js）",
   soloConcerts: "メンバーのソロ公演（memberActivities.js）",
+  mvMilestones: "MV 再生の節目の公式発表（mvMilestones.js）",
+  tvMilestones: "音楽番組の初出演（tvAppearances.js の milestone）",
+  setlists: "フェス・公演の出演（setlists.js。ライブ履歴に無い公演）",
 };
 
 // まとめたときに、題をどのデータから採るか（小さいほど優先）。周年ヒストリーの題は、出来事の意味が分かる言い方なので先に採る。
-const TITLE_PRIORITY = ["anniversary", "liveHistory", "soloConcerts", "songs", "cdBonus", "liveVideo", "mvLedger", "members", "historyEvents"];
+// 【v461 otd10】MV 再生の節目は「公式が発表した日」なので、周年ヒストリーの「突破」と同じ日にまとまったときも、発表の言い方（題・発表日）を先に採る
+const TITLE_PRIORITY = ["mvMilestones", "anniversary", "liveHistory", "soloConcerts", "setlists", "songs", "cdBonus", "liveVideo", "mvLedger", "tvMilestones", "members", "historyEvents"];
 // 日付の種類は、形の決まったデータ（曲・ライブ・MV・メンバー）から採る（周年ヒストリーの種類は題からの推定なので後）
-const KIND_PRIORITY = ["songs", "cdBonus", "liveVideo", "mvLedger", "liveHistory", "soloConcerts", "members", "anniversary", "historyEvents"];
+const KIND_PRIORITY = ["mvMilestones", "songs", "cdBonus", "liveVideo", "mvLedger", "liveHistory", "soloConcerts", "setlists", "tvMilestones", "members", "anniversary", "historyEvents"];
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -124,7 +128,8 @@ export function normalizeOtdStatus(rawStatus, { planned = false } = {}) {
 }
 
 // 出来事を1件作る（作る側の書き方をそろえる）。日付が年月日そろっていないものは null（使わない）
-export function makeOtdEvent({ source, sourceId, date, kind, title, detail = null, status = OTD_STATUS.DONE, target = null, keys = [], highlight = false, note = null }) {
+// refs（v461 otd10）：関係する曲・ライブ（{ songIds: [...], liveIds: [...] }）。シートの小さな入口（曲・公式動画・ライブの記録）に使う
+export function makeOtdEvent({ source, sourceId, date, kind, title, detail = null, status = OTD_STATUS.DONE, target = null, keys = [], highlight = false, note = null, refs = null }) {
   if (!isExactDate(date) || !OTD_KIND_LABELS[kind] || !title) return null;
   return {
     id: `${source}:${sourceId}:${date}:${kind}`,
@@ -139,12 +144,19 @@ export function makeOtdEvent({ source, sourceId, date, kind, title, detail = nul
     target, // 押したときの行き先（main.js の openSearchTarget の形）
     highlight: Boolean(highlight),
     note, // まとめた別のデータの言い方（題と違うときだけ）
+    refs: normalizeRefs(refs),
     sources: [source],
     sourceIds: [`${source}:${sourceId}`],
     // まとめる鍵：「日付｜種類のまとまり｜同じもの」。"any:" で始まる鍵は種類を問わない
     // （周年ヒストリーが「年表のこの出来事と同じ」と名指ししているときだけ使う）
     mergeKeys: keys.filter(Boolean).map((key) => (key.startsWith("any:") ? `${date}|${key}` : `${date}|${KIND_GROUP[kind]}|${key}`)),
   };
+}
+
+// 関係する曲・ライブの id（重なりを除き、空の値を外す）
+function normalizeRefs(refs) {
+  const uniq = (list) => [...new Set((list ?? []).filter((value) => typeof value === "string" && value))];
+  return { songIds: uniq(refs?.songIds), liveIds: uniq(refs?.liveIds) };
 }
 
 // 同じ出来事をまとめる。鍵が1つでも同じなら同じ出来事（つながりをたどって、3つ以上のデータでも1件に）。
@@ -196,6 +208,7 @@ export function dedupeOtdEvents(events) {
       target: byKind.find((event) => event.target)?.target ?? head.target,
       highlight: group.some((event) => event.highlight),
       note: head.note ?? otherTitle,
+      refs: normalizeRefs({ songIds: group.flatMap((event) => event.refs?.songIds ?? []), liveIds: group.flatMap((event) => event.refs?.liveIds ?? []) }),
       sources: [...new Set(group.flatMap((event) => event.sources))],
       sourceIds: group.flatMap((event) => event.sourceIds),
       mergeKeys: [...new Set(group.flatMap((event) => event.mergeKeys))],
@@ -229,10 +242,12 @@ export function yearsAgoLabel(event, year, { leapShift = false, dateLabel = null
 //   past：去年まで（予定・延期・中止は入れない）。新しい年から順（「1年前」が先頭）。
 //   うるう年でない年の2月28日は、2月29日の出来事も past に足す（印 leapShift）。2月29日そのものを引いたときは2月29日だけ。
 //   todayMd（"MM-DD"。日本時間の今日）を渡すと、それと違う日を引いたときの言い方は「N年前の12月25日」になる（省略＝今日として言う）
-export function eventsOnDayFromIndex(index, month, day, { year, todayMd = null } = {}) {
+//   【v461 otd10】todayYear（日本時間の今の年）を渡し、year がそれより前の年のとき（シートで去年の日を選んだとき）は、
+//   year より後で今年までの「行われた」出来事を later に入れる（新しい年の出来事が、どこにも出なくなるのを防ぐ）
+export function eventsOnDayFromIndex(index, month, day, { year, todayMd = null, todayYear = null } = {}) {
   const m = Number(month);
   const d = Number(day);
-  if (!index || !Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1 || d > 31) return { month: m, day: d, year, today: [], past: [] };
+  if (!index || !Number.isInteger(m) || !Number.isInteger(d) || m < 1 || m > 12 || d < 1 || d > 31) return { month: m, day: d, year, today: [], past: [], later: [] };
   const md = `${pad2(m)}-${pad2(d)}`;
   const thisYear = Number.isInteger(year) ? year : jstDateParts().year;
   const dateLabel = todayMd && todayMd !== md ? `${m}月${d}日` : null;
@@ -246,7 +261,53 @@ export function eventsOnDayFromIndex(index, month, day, { year, todayMd = null }
   const today = rows
     .filter(({ event, leapShift }) => !leapShift && event.year === thisYear)
     .map(({ event }) => ({ ...event, yearsAgo: 0, yearsAgoLabel: dateLabel ? `今年の${dateLabel}` : "今日" }));
-  return { month: m, day: d, year: thisYear, isToday: !dateLabel, today, past };
+  const laterUntil = Number.isInteger(todayYear) ? todayYear : thisYear;
+  const later = rows
+    .filter(({ event }) => event.year > thisYear && event.year <= laterUntil && event.status === OTD_STATUS.DONE)
+    .map(({ event, leapShift }) => {
+      const years = event.year - thisYear;
+      const when = leapShift ? "2月29日" : dateLabel ?? "今日";
+      return { ...event, yearsAgo: -years, yearsAgoLabel: `${years}年後の${when}`, leapShift };
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title));
+  return { month: m, day: d, year: thisYear, isToday: !dateLabel, today, past, later };
+}
+
+// ---- 【v461 otd10】シートで日付を選ぶ（年・月・日のそろった本当の日付で動かす） ----
+
+// 日付を delta 日動かす（"2026-12-31" + 1 → "2027-01-01"。2月29日はうるう年にだけある）
+export function shiftOtdDate(iso, delta) {
+  if (!isExactDate(iso)) return null;
+  const date = new Date(`${iso}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + delta);
+  return date.toISOString().slice(0, 10);
+}
+
+// 選べる日付の範囲：去年の1月1日〜来年の12月31日（日本時間の今年が基準）。
+// 何の日は「月日」で引くので、3年分あれば、どの月日もうるう年の2月29日（範囲にうるう年があるとき）も選べる
+export function otdDateRange(todayIso) {
+  const year = Number(String(todayIso).slice(0, 4));
+  return { min: `${year - 1}-01-01`, max: `${year + 1}-12-31` };
+}
+
+// 選んだ日付を範囲に収める（範囲の外・暦に無い日は null）
+export function clampOtdDate(iso, todayIso) {
+  if (!isExactDate(iso)) return null;
+  const { min, max } = otdDateRange(todayIso);
+  if (iso < min || iso > max) return null;
+  return iso;
+}
+
+// 選んでいる日と今日の関係（「今日の予定」の見出し・札の言い方を、選んでいる日に合わせるため）
+//   relation："today"｜"past"（今日より前）｜"future"（今日より後）
+export function describeSelectedOtdDate(selectedIso, todayIso) {
+  const [year, month, day] = String(selectedIso).split("-").map(Number);
+  const relation = selectedIso === todayIso ? "today" : selectedIso < todayIso ? "past" : "future";
+  const todayYear = Number(String(todayIso).slice(0, 4));
+  const yearWord = year === todayYear ? "今年" : year === todayYear - 1 ? "去年" : year === todayYear + 1 ? "来年" : `${year}年`;
+  const dateText = `${year}年${month}月${day}日`;
+  const sectionTitle = relation === "today" ? "今日の予定" : relation === "future" ? `${dateText}（${yearWord}）の予定` : `${dateText}（${yearWord}）の出来事`;
+  return { year, month, day, relation, yearWord, dateText, sectionTitle };
 }
 
 // 【v460 otd9 追加】今日の分（今年のその日の発売・公演・公開・放送）を、まだ行われたと言わない言い方にする。

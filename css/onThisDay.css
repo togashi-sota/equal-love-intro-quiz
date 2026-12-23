@@ -188,9 +188,47 @@
   cursor: pointer;
 }
 
+.otd-day-button:disabled {
+  border-color: #eee4ea;
+  color: #b9a9b2;
+  cursor: default;
+}
+
+/* 【v461 otd10】日付を選ぶ欄と［今日に戻る］（1行に並べ、狭い画面・大きな文字では折り返す） */
+.otd-pickbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  margin: 2px 0 6px;
+}
+
+.otd-pick {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  color: #5b3a4c;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.otd-pick-input {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1.5px solid #f3d3e3;
+  border-radius: 10px;
+  background: #fff;
+  color: #3d2a35;
+  font-family: inherit;
+  font-size: 1rem; /* 16px より小さいと iPhone が拡大してしまう */
+}
+
 .otd-back-today {
   display: block;
-  margin: 2px auto 6px;
 }
 
 .otd-section {
@@ -231,10 +269,41 @@ button.otd-row:active {
   transform: scale(0.99);
 }
 
-.otd-section--today .otd-row {
+/* 選んでいる日（その年）の出来事・予定は、過去の同じ日と色を分ける */
+.otd-section--day .otd-item {
   margin-bottom: 6px;
+}
+
+.otd-section--day .otd-row {
   background: #f5faff;
   border-color: #d6e7fa;
+}
+
+/* 【v461 otd10】出来事の下の小さな入口（曲・ライブの記録・公式動画）。押せる高さは 44px */
+.otd-item {
+  display: grid;
+  gap: 4px;
+}
+
+.otd-row-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  padding-left: 10px;
+}
+
+.otd-row-link {
+  min-height: 44px;
+  padding: 2px 12px;
+  border: 1.5px solid #ead8f3;
+  border-radius: 999px;
+  background: #fff;
+  color: #6a2f8a;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .otd-row-head {
@@ -333,6 +402,30 @@ button.otd-row:active {
   color: #777;
   font-size: 0.75rem;
   line-height: 1.5;
+}
+
+/* 【v461 otd10】カレンダーの画面の小さな入口（js/calendarScreen.js の renderOnThisDayLink） */
+.cal-otd-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 2px 0 6px;
+  padding: 0 12px;
+  border: 1.5px solid #ead8f3;
+  border-radius: 999px;
+  background: #fff;
+  color: #6a2f8a;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.cal-footer .cal-otd-link {
+  margin: 0 0 4px;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

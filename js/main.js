@@ -401,7 +401,7 @@ import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onO
 // 【2026-11-24新設】＝LOVEカレンダー
 import { initCalendarScreen, openCalendar, renderCalendar } from "./calendarScreen.js";
 import { initHomeCalendar, refreshHomeCalendar, takeHomeCalendarLayoutShift } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
-import { initHomeOnThisDay, refreshHomeOnThisDay, takeHomeOnThisDayLayoutShift } from "./onThisDayHome.js"; // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（出来事のデータは中で import() して後から読む）
+import { initHomeOnThisDay, openOnThisDaySheet, refreshHomeOnThisDay, takeHomeOnThisDayLayoutShift } from "./onThisDayHome.js"; // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（出来事のデータは中で import() して後から読む）
 import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
 import { setHomeInfoMetaText } from "./homeInfoMeta.js"; // 【2026-12-19 v458 ui8】札の小さな説明を言葉の境目で折る
 import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
@@ -7328,6 +7328,11 @@ initCalendarScreen(
     getOshiIds: currentOshiIds,
     // 【v442 fix-home L3】推しメンが未登録のとき、絞り込みの下の「推しメンを登録」→ メンバー紹介（［戻る］でカレンダー）
     onRegisterOshi: () => openMembersForOshiFromCalendar(),
+    // 【v461 otd10】カレンダーの小さな入口「この日はイコラブの何の日？」→ 何の日のシート（その日を開く。js/onThisDayHome.js）
+    openOnThisDay: (date) => {
+      playClickSound();
+      openOnThisDaySheet({ date });
+    },
   }
 );
 setScheduleOshiProvider(currentOshiIds);

@@ -49,6 +49,16 @@ export const APP_SEARCH_FEATURES = [
     action: { type: "click", selector: "#calendar-home-link" },
   },
   {
+    // 【v461 otd10・本人の依頼 6】今日はイコラブの何の日？：ホームの1行は出来事のある日だけ出るので、出来事の無い日でも全体検索から開けるように。
+    // 行き先はホームの1行と同じボタン（隠れていても click() で同じシートが開く。js/onThisDayHome.js）
+    id: "feature-on-this-day",
+    category: FEATURE,
+    title: "今日はイコラブの何の日？",
+    aliases: ["何の日", "今日は何の日", "なんの日", "過去の今日", "去年の今日", "この日の出来事", "日付から探す"],
+    description: "過去の同じ日にあった＝LOVE の出来事（発売日・ライブ・MV の公開日・公式が発表した MV の再生の節目など）を見られます。日付を選んで、ほかの日も調べられます。",
+    action: { type: "click", selector: "#home-otd-line" },
+  },
+  {
     id: "feature-official-news",
     category: FEATURE,
     title: "＝LOVE 最新情報",

@@ -470,7 +470,6 @@
            【2026-12-07 v442】入口は、プロフィールの右上の小さなベル（#app-updates-home-link。未読があるときだけ印。既読でも開ける）。下の行は使わない -->
       <dialog id="app-updates-dialog" class="app-updates-dialog" aria-labelledby="app-updates-title"></dialog>
       <!-- 【2026-12-23 v460 otd9】今日はイコラブの何の日？の一覧（js/onThisDayHome.js が中身を作る） -->
-      <dialog id="otd-dialog" class="otd-dialog" aria-labelledby="otd-dialog-title"></dialog>
 
       <!-- 必要なときだけの案内（js/homeScreen.js の buildHomeDataAlert）：音源が1曲も無い／バックアップに書き込めていない。
            問題なく遊べるときは何も出さない（「最新版です」とは言わない。端末だけでは判定できないため）。押すとデータの箱へ。 -->
@@ -933,6 +932,10 @@
         </section>
       </div>
     </section>
+
+    <!-- 【v461 otd10】今日はイコラブの何の日？の一覧のシート。ホーム（#start-screen）の外に置く：
+         カレンダー・全体検索など、ホーム以外の画面から開いたとき、隠れた画面の中の dialog は表示されないため（v461 で見つけた）。 -->
+    <dialog id="otd-dialog" class="otd-dialog" aria-labelledby="otd-dialog-title"></dialog>
 
     <!-- ゲーム（2026-10-30新設）：ホームの「全部のゲーム」で開く（案Fでホームにもイントロクイズの設定がある。値はここのラジオボタンと同じ）。イントロクイズの設定（以前ホームにあった
          出題数・カテゴリ・スタート）と、特別モード10種類（js/specialModesScreen.js の GAME_HUB_GROUPS で

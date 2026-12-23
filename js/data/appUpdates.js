@@ -18,6 +18,16 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v461 otd10】公開の日は取りまとめ役が公開した日に合わせる（今は作った日）
+    id: "v461-on-this-day-dates",
+    version: "v461",
+    date: "2026-12-23",
+    title: "今日は何の日：日付を選べるように",
+    change: "changed",
+    description: "「今日はイコラブの何の日？」で、日付を直接選んだり［今日に戻る］で戻ったりできるようにしました。カレンダーの画面からも開けます。公式が発表した MV の再生の節目（発表の日）・音楽番組の初出演・フェスの出演も載せ、出来事から曲・ライブの記録・公式動画へ移れます。前回の利用からしばらくたった人には、このお知らせの上に「前回の利用から増えた機能」を出します（記録は端末の中だけ）。",
+    links: [{ label: "今日は何の日を見る", target: { kind: "feature", action: { type: "click", selector: "#home-otd-line" } } }],
+  },
+  {
     id: "v460-official-videos",
     version: "v460",
     date: "2026-12-23",

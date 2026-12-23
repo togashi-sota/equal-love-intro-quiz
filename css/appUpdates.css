@@ -686,3 +686,67 @@
 .app-updates-history-summary::after {
   flex: none;
 }
+
+/* 【v461 otd10・本人の依頼 8】久しぶりに戻った人への小さな欄（ダイアログの中だけ。新しいポップアップ・通知は作らない） */
+.app-news-returning {
+  margin: 0 0 8px;
+  padding: 2px 10px 6px;
+  border: 1px solid #f3d3e3;
+  border-radius: 12px;
+  background: #fff8fb;
+}
+
+.app-news-returning-heading {
+  margin-top: 8px;
+  color: #a3195b;
+  overflow-wrap: anywhere;
+}
+
+.app-news-returning-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-news-returning-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 2px;
+  border: none;
+  border-top: 1px solid #f6e3ec;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-news-returning-item:first-child .app-news-returning-link {
+  border-top: none;
+}
+
+.app-news-returning-title {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-news-returning-date {
+  color: #777;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.app-news-returning-note {
+  margin: 4px 0 0;
+}
+
+.app-news-heading {
+  margin-top: 6px;
+}
