@@ -19,7 +19,8 @@ const LEDGER_BY_SONG = new Map(SEICHI_MV_LEDGER.map((row) => [row.songId, row]))
 // 聖地の索引の「場所と曲」のうち、MV ではない登場（CM・YouTube・イベントでその場所に出た曲）。MV の撮影地を聞かれたときは数えない。
 // 聖地のデータ本体（seichiAppearances.js）から作った表。テスト（tests/qaR25.test.js）で、データ本体と同じかを確かめる
 // 【v437 海外】海外の聖地を入れて、ソウルの番組（SBS 人気歌謡『恋、はじめました。』）の1件が増えた
-export const SEICHI_NON_MV_LINKS = ["miyashita-park--zettai-idol-yamenaide", "yomiuriland--the-5th", "ariake-kita-ryokudo-park--last-note-shika-shiranai", "nhk-hall--gekiyaku-chudoku", "seoul-city--koi-hajimemashita"];
+// 【v460 qa9】第77回紅白（NHKホール、テレビ・出場予定）の「とくべチュ、して」を足した（v460 seichi9 の追加。MV の撮影地ではない）
+export const SEICHI_NON_MV_LINKS = ["miyashita-park--zettai-idol-yamenaide", "yomiuriland--the-5th", "ariake-kita-ryokudo-park--last-note-shika-shiranai", "nhk-hall--gekiyaku-chudoku", "nhk-hall--tokubechu-shite", "seoul-city--koi-hajimemashita"];
 const NON_MV = new Set(SEICHI_NON_MV_LINKS);
 const SPOTS = SEICHI_SEARCH_SPOTS.map((row) => ({ spotId: row[0], name: row[1], prefecture: row[2], city: row[3] ?? "", kind: row[4] ?? "", songIds: (row[5] ?? []).filter((id) => SONG_BY_ID.has(id) && !NON_MV.has(`${row[0]}--${id}`)) }));
 const PREFECTURES = [...new Set(SPOTS.map((spot) => spot.prefecture))];

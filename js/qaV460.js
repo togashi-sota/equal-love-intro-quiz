@@ -77,7 +77,7 @@ const GENERIC_VIDEO = /公式(の)?(動画|映像|YouTube)|YouTube(の|で)?(動
 // 音楽配信（ストリーミング）の再生回数・認定は、MV の再生回数ではない（今までの答え方：ストリーミングの認定）
 const STREAMING_WORD = /ストリーミング|サブスク|音楽配信|Spotify|Apple\s*Music|LINE\s*MUSIC|AWA|認定|ゴールド|プラチナ|ダイヤモンド|ビルボード|オリコン|チャート|売上|売り上げ|枚/i;
 // 映像商品（Blu-ray・DVD）・特典映像の質問は、ここでは答えない（今までの答え方：ライブの映像商品・CD・特典映像図鑑）
-const DISC_WORD = /Blu-?ray|ブルーレイ|DVD|円盤|BD|特典|映像商品|映像化|収録/i;
+const DISC_WORD = /Blu-?ray|ブルーレイ|DVD|円盤|BD|特典|映像商品|映像化|収録|TYPE\s*-?\s*[A-DＡ-Ｄ]|Type|初回|通常盤|限定盤|CD/i;
 // MV のほかの話（撮影地・監督・公開日・衣装・場面）は、ここでは答えない
 const MV_OTHER = /撮影|ロケ|聖地|監督|公開|何年|何月|何日|いつ|何秒|衣装|場面|シーン|どこで|出演者|振り?付け?(師|は|を考)/;
 const WANTS_VIDEO = /ある|あり|見たい|みたい|見せて|観たい|教えて|どこ|ない|無い|リンク|知りたい|一覧|全部|は\?|は？|って\?|って？|[？?]$/;
@@ -151,8 +151,11 @@ function answerViewsOfSong(songId, raw, today) {
   }
   if (milestones.length) details.push(`公式が発表した節目：${milestones.slice().reverse().map((entry) => milestoneLine(entry)).join("／")}`, "日付は公式が発表した日です（達成した日時ではありません）。");
   else details.push("公式が発表した再生回数の節目は、アプリに登録されていません。");
+  // 聞かれた数（今の再生回数）が無いときは「確かめられない」の答え（notFound）。公式の発表で答えられた節目の質問は answer
+  const answered = stats.fetched || (threshold && lead !== stats.text && milestones.some((entry) => entry.kind === "mv" && entry.views >= threshold));
   return {
-    status: "answer",
+    status: answered ? "answer" : "notFound",
+    reason: answered ? undefined : "noData",
     intent: "mvViewCount",
     answerSongId: songId,
     text: lead,

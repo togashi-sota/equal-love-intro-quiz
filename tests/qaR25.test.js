@@ -42,7 +42,10 @@ function runStatusTests() {
   assertEqual(/終了/.test(askOne("koeのWebモデルって今もやってる？").text), true, "R25 状態：終わった Web モデルは「終了」（2つの記録が同じ状態ならまとめる）");
   assertEqual(/上演済み/.test(askOne("けものフレンズの舞台ってもうやった？").text), true, "R25 状態：舞台の期間が終わっていれば「上演済み」");
   // ふつうの答えが使った記録（個人活動）に、状態の文を足す
-  assertEqual(/終了/.test(askOne("諸橋沙夏の2回目のソロコンってもう終わった？").text), true, "R25 状態：ふつうの答えが使った記録の状態を足す");
+  // 【v460 qa9】ソロ公演には開催を確かめた印が無いので、日付を過ぎても「終了」とは言わず日付だけを言う（本人の決まり 2026-12-23・releaseStatus.js）。
+  // 確かめることは同じ：ふつうの答えが使った記録（2回目のソロコン）の状態の文が、答えの頭に足されること
+  const soloState = askOne("諸橋沙夏の2回目のソロコンってもう終わった？").text;
+  assertEqual(/2026年11月14日開催です（開催日を過ぎています）/.test(soloState) && !/終了|開催済み/.test(soloState), true, "R25 状態：ふつうの答えが使った記録の状態を足す（日付だけ・終了と言わない）");
   // 状態ではない質問・周りのものを聞く質問には使わない
   ["東京ドームのチケットってもう発売されてる？", "9周年でもうやった曲は？", "名古屋ドームのライブで歌う曲ってもう出てる？", "22枚目のシングルってもう出た？"].forEach((question) => {
     assertEqual(askOne(question).intent === "recordStatus", false, `R25 状態：使わない「${question}」`);
