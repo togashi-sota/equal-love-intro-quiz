@@ -46,6 +46,30 @@ import { buildSetlistPracticePanel } from "./setlistPractice.js";
 import { classifySetlistItem, SETLIST_ITEM_KIND_LABELS } from "./setlistPracticePlan.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 
+// 【v461 link10】公演の「YouTube の公式映像」のボタン（MV・公式動画図鑑へ）。図鑑のデータは大きいので起動時には読まず、
+// ライブのページを開いたときに js/officialVideoLinksView.js を import() で読む（読み終える前に描いたカードには、読み終えてから足す）。
+// 読めなかったとき（電波が無く、まだ端末に保存されていないなど）はボタンを出さないだけで、ほかの表示はそのまま。
+let officialVideoLinksView = null;
+let officialVideoLinksViewPromise = null;
+function loadOfficialVideoLinksView() {
+  officialVideoLinksViewPromise ??= import("./officialVideoLinksView.js").then(
+    (module) => (officialVideoLinksView = module),
+    (error) => {
+      officialVideoLinksViewPromise = null; // 次に開いたとき、もう一度読む
+      throw error;
+    },
+  );
+  return officialVideoLinksViewPromise;
+}
+// 読み終えていればすぐ、まだなら読み終えてから callback(view)。読めなければ何もしない
+function withOfficialVideoLinksView(callback) {
+  if (officialVideoLinksView) {
+    callback(officialVideoLinksView);
+    return;
+  }
+  loadOfficialVideoLinksView().then(callback, () => {});
+}
+
 export const LIVE_HUB_VIEWS = ["home", "history", "setlists", "setlistDetail", "songLive", "videos"];
 
 // トップのタイル。action は「この画面の中の表示」か「既存の別画面」（main.js の openSearchFeatureAction と同じ形式）
@@ -207,6 +231,7 @@ function buildViewHeader(view, lead) {
 // ---- トップ（タイル） ----
 
 function renderHome(node) {
+  loadOfficialVideoLinksView().catch(() => {}); // 先に読み始めておく（過去のライブを開いたとき、ボタンが遅れて出ないように）
   node.appendChild(el("p", "live-hub-intro", "過去の公演・セットリスト・ライブ映像・コールを、目的から調べられます。"));
 
   const next = findNextAnnouncedLive(LIVE_EVENTS, todayInJapan());
@@ -385,6 +410,8 @@ function renderHistory(node) {
     node.appendChild(soloList);
   }
   node.appendChild(el("p", "live-hub-note", "フェス出演など、この一覧に無い公演のセットリストは「セットリストを見る」から探せます。"));
+  // 【v461 link10】公式の YouTube に映像がある公演だけ、カードに「YouTube の公式映像」を足す（無い公演には出さない）
+  withOfficialVideoLinksView((view) => view.decorateLiveCards(node));
 }
 
 // メンバーのソロ公演のカード（＝LOVE の公演のカードと同じ見た目で、札で区別する）
@@ -535,6 +562,18 @@ function renderSetlistDetail(node, performanceId) {
   findVideosForPerformance(performance.id).forEach((video) => {
     actions.appendChild(button("live-hub-chip is-video", "この公演のライブ映像", () => pushView("videos", { focusVideoId: video.id, clearQuery: true })));
   });
+  // 【v461 link10】公式の YouTube にこの公演の映像があれば「この公演の YouTube 公式映像」（MV・公式動画図鑑の公演のところへ）
+  if (performance.liveId) {
+    const slot = el("span", "live-hub-chip-slot");
+    slot.hidden = true;
+    actions.appendChild(slot);
+    withOfficialVideoLinksView((view) => {
+      const videoButton = view.buildLiveOfficialVideoButton(performance.liveId);
+      // 読み終えていれば、この列を画面に置く前に呼ばれる（isConnected ではなく、列の中にまだあるかで見る）
+      if (videoButton && slot.parentNode) slot.replaceWith(videoButton);
+      else slot.remove();
+    });
+  }
   if (performance.liveId) actions.appendChild(button("live-hub-chip", "ライブ履歴でこの公演を見る", () => pushView("history", { focusLiveId: performance.liveId })));
   // 【v438 フォトスタジオ ⑧】この公演の写真を、公演名・会場・日付を入れた「ライブ参戦記念」で残す（CONTRACTS A）。
   // 参加を記録するものではない（写真を選んで保存したときだけ、アルバムに作品が入る）。フォトスタジオが開けなければ何もしない

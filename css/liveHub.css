@@ -324,6 +324,19 @@
   transform: scale(0.97);
 }
 
+/* 【v461 link10】公式の YouTube の映像（MV・公式動画図鑑へ）。Blu-ray・DVD の「ライブ映像」（緑）と見分けられる色。
+   前に小さな再生の印（文字は読み上げない） */
+.live-hub-chip.is-official-youtube {
+  border-color: #f2c9c9;
+  color: #9b1c1c;
+  background: #fff5f5;
+}
+.live-hub-chip.is-official-youtube::before {
+  content: "▶";
+  margin-right: 4px;
+  font-size: 0.62rem;
+}
+
 .live-hub-more {
   margin-top: 8px;
   border-top: 1px dashed var(--color-primary-light);

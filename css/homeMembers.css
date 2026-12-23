@@ -659,3 +659,37 @@ button.member-center-title:focus-visible {
   font-weight: 800;
   cursor: pointer;
 }
+
+/* ---------- 【v461 link10】個人ページの「公式動画」（本人が中心の動画・センター曲の動画。見た目はセンター曲の欄と同じ） ---------- */
+.member-ovl-heading {
+  margin: 0;
+  padding: 10px 12px 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #6a2f86;
+  overflow-wrap: anywhere;
+}
+.member-ovl > .member-ovl-centers {
+  margin-top: 6px;
+  border: none;
+  border-top: 1px solid #ead8e6;
+  border-radius: 0;
+  background: transparent;
+}
+.member-ovl > .member-ovl-centers:first-child {
+  margin-top: 0;
+  border-top: none;
+}
+.member-ovl > .member-center-note {
+  border-top: 1px solid #f1e3ee;
+}
+/* 押す所（曲名）は 44px の高さを取る（行の中の文字の位置は変えない） */
+.member-ovl-item > button.member-center-title {
+  display: inline-block;
+  min-height: 44px;
+  padding: 10px 0;
+  vertical-align: middle;
+}
+.member-ovl-item {
+  padding: 2px 0 7px;
+}

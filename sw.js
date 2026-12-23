@@ -675,6 +675,9 @@ const APP_SHELL_FILES = [
   "./js/data/officialVideos.js",
   "./js/data/mvMilestones.js",
   "./css/officialVideos.css",
+  // 【v461 link10】ライブ履歴・メンバーのページから図鑑への入口（どちらも、その画面を開いたときに読む）
+  "./js/officialVideoLinks.js",
+  "./js/officialVideoLinksView.js",
   "./js/announcedSongsSection.js",
   "./js/autoUpdateStatusPanel.js",
   "./js/photoStudioScreen.js",

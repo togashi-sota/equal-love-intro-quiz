@@ -1097,6 +1097,48 @@ export function buildMemberExploreSection(songs, members, member, memberActiviti
   return fragment;
 }
 
+// ---- メンバー詳細：公式動画（2026-12-23 v461 link10） ----
+// 図鑑のデータ（js/data/officialVideos.js）は大きいので、起動時には読まない。メンバーのページを初めて開いたときに
+// js/officialVideoLinksView.js を import() で読み、2回目からは読み終えた部品をそのまま使う（推しの登録で描き直しても欄が遅れて出ない）。
+// 読めなかったとき（電波が無く、まだ端末に保存されていないなど）は欄を出さない（ほかの欄はそのまま）。
+let officialVideoLinksView = null;
+let officialVideoLinksViewPromise = null;
+function loadOfficialVideoLinksView() {
+  officialVideoLinksViewPromise ??= import("./officialVideoLinksView.js").then(
+    (module) => (officialVideoLinksView = module),
+    (error) => {
+      officialVideoLinksViewPromise = null; // 次に開いたとき、もう一度読む
+      throw error;
+    },
+  );
+  return officialVideoLinksViewPromise;
+}
+
+export function buildMemberOfficialVideosSlot(memberId) {
+  const slot = document.createElement("div");
+  slot.className = "member-official-videos-slot";
+  const fill = (view) => {
+    const box = view.buildMemberOfficialVideosBox(memberId);
+    if (!box) {
+      slot.remove();
+      return;
+    }
+    slot.append(buildSectionHeading("公式動画（MV・ダンス映像など）", "official-videos"), box);
+  };
+  if (officialVideoLinksView) {
+    fill(officialVideoLinksView);
+    // 動画の無い人：空の枠を置かない（何も足さない空の断片を返す）
+    return slot.childNodes.length ? slot : document.createDocumentFragment();
+  }
+  loadOfficialVideoLinksView().then(
+    (view) => {
+      if (slot.isConnected) fill(view); // 読んでいる間に別のメンバーへ移った・描き直した：何もしない
+    },
+    () => slot.remove(),
+  );
+  return slot;
+}
+
 // ---- メンバー詳細：画面全体の組み立て ----
 
 // メンバー詳細画面の「推しに登録」「最推しにする」ボタン列（2026-08-03追加）。
@@ -1322,6 +1364,9 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
     elements.memberDetailContent.appendChild(buildSectionHeading("ソロ曲"));
     elements.memberDetailContent.appendChild(buildSongChipRow(soloSongs, ""));
   }
+  // 9-3. 【v461 link10】公式動画（本人が中心の動画・センター曲の動画）。図鑑のデータは、このページを初めて開いたときに読む。
+  // 動画が1本も無い人は欄ごと出さない
+  elements.memberDetailContent.appendChild(buildMemberOfficialVideosSlot(member.id));
 
   // 10. 個人活動：3つの欄（2026-11-03 R10 メンバー紹介3・本人の採用）。無ければ欄ごと出さない。
   //   ・今の主な活動：続いているもの・期間中の期間限定・これからの予定（最初の5件まで）
