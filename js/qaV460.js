@@ -33,6 +33,7 @@ import {
   getOfficialVideoStatsState,
   loadOfficialVideoStats,
   isVideoReportedUnavailable,
+  isViewCountStale,
   youtubeWatchUrl,
 } from "./officialVideos.js";
 import { getOtdIndex } from "./onThisDayData.js";
@@ -127,11 +128,15 @@ function milestoneLine(entry, { withSong = false } = {}) {
 function statsSentence(songId, today) {
   const state = getOfficialVideoStatsState();
   const videoId = mainMvVideoId(songId);
-  const count = mvViewCount(songId, today ? { now: new Date(`${today}T03:00:00Z`) } : {});
+  const at = today ? { now: new Date(`${today}T03:00:00Z`) } : {};
+  const count = mvViewCount(songId, at);
+  // 【v461 wf10】取得から3日を過ぎた数は、日時を添えて「最新の数ではありません」と言う（古い数を今の数として言わない）
+  if (count && isViewCountStale(count, at)) return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、${formatFetchedAtJst(count.fetchedAt)} 時点で ${count.count.toLocaleString("ja-JP")}回でした（自動の取得が止まっているため、最新の数ではありません）。`, fetched: true };
   if (count) return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、${count.count.toLocaleString("ja-JP")}回です（YouTube から自動で取得した数：${formatFetchedAtJst(count.fetchedAt)} 時点。今はもっと増えているかもしれません）。`, fetched: true };
   if (state.state === "ready" && videoId && isVideoReportedUnavailable(videoId)) return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、取得できませんでした（前回の自動の取得で、動画の情報が返ってきませんでした）。`, fetched: false };
   if (state.state === "ready") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、自動の取得の対象に入っていないため、答えられません（推定の数は答えません）。`, fetched: false };
   if (state.state === "expired") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、自動の取得が止まっているため表示していません（古い数を今の数として言わないため）。`, fetched: false };
+  if (state.state === "offline") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、オフラインのため読み込めませんでした（電波のある所で、もう一度聞いてください）。`, fetched: false };
   if (state.state === "loading") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、読み込み中です。少したってから、もう一度聞いてください。`, fetched: false };
   return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は準備中です（自動で取得する仕組みの準備ができたら、取得した日時と一緒に答えます。推定の数は答えません）。`, fetched: false };
 }

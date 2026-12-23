@@ -351,6 +351,11 @@
   color: #8b7083;
 }
 
+/* 【v461 wf10】取得から3日を過ぎた数字：「最新の数ではありません」の注記を目立たせる（数字は出すが、今の数とは言わない） */
+.ovd-views.is-stale small {
+  color: #a23a00;
+}
+
 .ovd-open {
   justify-self: start;
   display: inline-flex;

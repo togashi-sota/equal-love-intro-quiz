@@ -796,7 +796,8 @@ function waitAtMost(promise, ms) {
 }
 
 self.addEventListener("activate", (event) => {
-  const cleaning = deleteOldAppCaches().catch(() => {});
+  // 【v461 wf10】v460 の作りで箱に入った再生回数の写しがあれば消す（今は箱に入れない）
+  const cleaning = Promise.all([deleteOldAppCaches(), purgeVideoStatsCopies()]).catch(() => {});
   const claiming = self.clients.claim().catch(() => {});
   event.waitUntil(waitAtMost(Promise.all([cleaning, claiming]), ACTIVATE_WAIT_LIMIT_MS));
 });
@@ -825,8 +826,27 @@ function shouldPassThroughRequest(url) {
 // ネットで「無い」（404：期限切れでデータを外した）と分かったら、箱からも消す。期限の確認はアプリ側（js/youtubeAppearanceData.js）でも行う。
 // CACHE_VERSION を上げなくても、新しいデータが毎回届く。
 const YOUTUBE_DATA_CACHE_NAME = "equal-love-youtube-data";
-// 【v460 mv9】MV・公式動画図鑑の再生回数 data/official-video-stats.json も、同じ決まり（API のデータ・30日。404 なら箱からも消す）
-const YOUTUBE_DATA_URL_PATTERN = /\/data\/(?:youtube-appearances|official-video-stats)\.json$/;
+// 【v460 mv9 → v461 wf10】MV・公式動画図鑑の再生回数 data/official-video-stats.json は、この箱に入れない（下の network-only）
+const YOUTUBE_DATA_URL_PATTERN = /\/data\/youtube-appearances\.json$/;
+// 【v461 wf10】再生回数（YouTube API の統計）は、端末にも30日を超えて残さない：Service Worker の箱にも HTTP キャッシュにも入れない。
+// オフラインのときは読めず、アプリは「オフラインのため、再生回数は表示していません」と出す（古い数を最新のように見せない）
+const VIDEO_STATS_URL_PATTERN = /\/data\/official-video-stats\.json$/;
+function isVideoStatsRequest(url) {
+  try {
+    return VIDEO_STATS_URL_PATTERN.test(new URL(url).pathname);
+  } catch (error) {
+    return false;
+  }
+}
+async function purgeVideoStatsCopies() {
+  const cache = await caches.open(YOUTUBE_DATA_CACHE_NAME);
+  const keys = await cache.keys();
+  await Promise.all(keys.filter((request) => isVideoStatsRequest(request.url)).map((request) => cache.delete(request)));
+}
+async function videoStatsNetworkOnly(event) {
+  event.waitUntil(purgeVideoStatsCopies().catch(() => {}));
+  return fetch(event.request.url, { cache: "no-store", credentials: "same-origin" });
+}
 function isYoutubeDataRequest(url) {
   try {
     return YOUTUBE_DATA_URL_PATTERN.test(new URL(url).pathname);
@@ -1081,6 +1101,10 @@ async function seichiPhotoStaleWhileRevalidate(event, request) {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   if (shouldPassThroughRequest(event.request.url)) return;
+  if (isVideoStatsRequest(event.request.url)) {
+    event.respondWith(videoStatsNetworkOnly(event));
+    return;
+  }
   if (isYoutubeDataRequest(event.request.url)) {
     event.respondWith(youtubeDataNetworkFirst(event.request));
     return;
