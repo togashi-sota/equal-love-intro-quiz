@@ -37,8 +37,11 @@ import {
   youtubeWatchUrl,
 } from "./officialVideos.js";
 import { getOtdIndex } from "./onThisDayData.js";
-import { eventsOnDayFromIndex, formatOtdDate, OTD_KIND, OTD_STATUS } from "./onThisDay.js";
+import { eventsOnDayFromIndex, formatOtdDate, otdDateRange, isLeapYear, OTD_KIND, OTD_STATUS } from "./onThisDay.js";
 import { describeDateStatus, formatStatusDate } from "./releaseStatus.js";
+// 【v461 qa10】細かい形（FAN CAM など）の読み取り・公演の公式映像の答えは js/qaV461.js と同じものを使う
+import { readVideoVariant, answerLiveOfficialVideos } from "./qaV461.js";
+import * as officialVideoData from "./data/officialVideos.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const LIVE_TITLE = new Map(LIVE_EVENTS.map((event) => [event.id, event.title]));
@@ -171,7 +174,8 @@ function answerViewsOfSong(songId, raw, today) {
     text: lead,
     details,
     evidence: [videoEvidence(), ...(milestones.length ? [milestoneEvidence(milestones)] : [])],
-    links: [officialVideosLink(songId), ...(milestones.length ? [officialVideosLink(null, { tab: "memorial" })] : [])],
+    // 【v461 qa10】公式 MV を YouTube で開くリンクも（数が取れていなくても、動画そのものは見られる）
+    links: [officialVideosLink(songId), { label: `YouTube で見る：${song.title} の MV`, url: youtubeWatchUrl(mainMvVideoId(songId)) }, ...(milestones.length ? [officialVideosLink(null, { tab: "memorial" })] : [])],
   };
 }
 function answerRanking() {
@@ -219,11 +223,13 @@ function kindCounts(videos) {
   videos.forEach((video) => counts.set(video.kind, (counts.get(video.kind) ?? 0) + 1));
   return [...counts.entries()].sort((a, b) => (OFFICIAL_VIDEO_KINDS[a[0]]?.order ?? 99) - (OFFICIAL_VIDEO_KINDS[b[0]]?.order ?? 99)).map(([kind, n]) => `${OFFICIAL_VIDEO_KINDS[kind]?.label ?? kind} ${n}本`);
 }
-function answerSongVideos(songId, kind, { memberIds = [], performanceLine = null } = {}) {
+function answerSongVideos(songId, kind, { memberIds = [], performanceLine = null, variant = null } = {}) {
   const song = SONG_BY_ID.get(songId);
   const all = officialVideosForSong(songId);
-  const kindLabel = kind ? OFFICIAL_VIDEO_KINDS[kind]?.label ?? kind : "公式動画";
-  let list = kind ? all.filter((video) => video.kind === kind) : all;
+  // 【v461 qa10】細かい形（FAN CAM・Dance Focus・THE FIRST TAKE など）を聞かれたら、その形だけ（「とくべチュのFAN CAM」）
+  const variantLabel = variant ? officialVideoData.OFFICIAL_VIDEO_VARIANTS?.[variant]?.label ?? null : null;
+  const kindLabel = variantLabel ?? (kind ? OFFICIAL_VIDEO_KINDS[kind]?.label ?? kind : "公式動画");
+  let list = variantLabel ? all.filter((video) => video.variant === variant) : kind ? all.filter((video) => video.kind === kind) : all;
   // メンバーの名前があれば、その人に寄った映像（Dance Focus・FAN CAM など）を先に。無ければ全員の映像のまま
   const focused = memberIds.length ? list.filter((video) => (video.memberIds ?? []).some((id) => memberIds.includes(id))) : [];
   if (focused.length) list = focused;
@@ -236,13 +242,13 @@ function answerSongVideos(songId, kind, { memberIds = [], performanceLine = null
       status: "notFound",
       intent: "officialVideos",
       reason: "noData",
-      text: `${quote(song.title)}の${kindLabel}は、MV・公式動画図鑑に登録されていません（公式チャンネルで確かめられた動画だけを載せています）。`,
+      text: `${quote(song.title)}の${kindLabel}は、MV・公式動画図鑑には登録がありません（調べた範囲。公式チャンネルで確かめられた動画だけを載せています）。`,
       details: [others.length ? `この曲のほかの公式動画：${others.join("・")}` : "この曲の公式動画は、図鑑にまだありません。", performanceLine, discNote].filter(Boolean),
       links: [all.length ? officialVideosLink(songId) : officialVideosLink()],
     };
   }
   const shown = list.slice(0, 8);
-  const head = kind
+  const head = kind || variantLabel
     ? `${quote(song.title)}の${kindLabel}は、MV・公式動画図鑑に${list.length}本あります${focused.length ? `（${focused.length === list.length ? "名前の出たメンバーの映像" : ""}）` : ""}。`
     : `${quote(song.title)}の公式動画は、MV・公式動画図鑑に${list.length}本あります（${kindCounts(list).join("・")}）。`;
   return {
@@ -304,15 +310,18 @@ export function readOtdQuestion(raw, today) {
     offsetDays = -1;
     label = "昨日";
   }
+  let iso = null;
   if (offsetDays) {
     const date = new Date(Date.UTC(y, m - 1, d + offsetDays));
     month = date.getUTCMonth() + 1;
     day = date.getUTCDate();
+    iso = date.toISOString().slice(0, 10); // 【v461 qa10】年をまたぐ明日・昨日（12/31 の明日は来年の 1/1）
   }
   if (month < 1 || month > 12 || day < 1 || day > 31 || day > new Date(Date.UTC(2024, month, 0)).getUTCDate()) return { invalid: true, label };
   const ago = YEARS_AGO.exec(text);
   const yearsAgo = ago ? (ago[1] ? 1 : ago[2] ? 2 : /^\d/.test(ago[3]) ? Number(ago[3]) : kanjiNumber(ago[3])) : null;
-  return { month, day, label, yearsAgo: Number.isInteger(yearsAgo) && yearsAgo > 0 ? yearsAgo : null, isToday: !md && !offsetDays && label === "今日" };
+  const validYearsAgo = Number.isInteger(yearsAgo) && yearsAgo > 0 ? yearsAgo : null;
+  return { month, day, label, yearsAgo: validYearsAgo, isToday: !md && !offsetDays && label === "今日", iso: validYearsAgo ? null : iso ?? (!md && label === "今日" ? String(today) : null) };
 }
 const OTD_TO_STATUS_KIND = { [OTD_KIND.RELEASE]: "release", [OTD_KIND.DIGITAL]: "stream", [OTD_KIND.PUBLISH]: "publish", [OTD_KIND.HELD]: "event", [OTD_KIND.BROADCAST]: "broadcast", [OTD_KIND.GRADUATION]: "event" };
 function otdLine(event) {
@@ -332,14 +341,20 @@ function answerOnThisDay(ask, today, base) {
   const result = eventsOnDayFromIndex(getOtdIndex(today), ask.month, ask.day, { year: thisYear });
   const dayText = `${ask.month}月${ask.day}日`;
   const when = ask.isToday ? `今日（${formatStatusDate(today, { withWeekday: true })}）` : ask.label.includes(dayText) ? ask.label : `${ask.label}（${dayText}）`;
-  const evidence = [{ label: "アプリのデータ（作品の発売日・ライブ履歴・MV の公開日・＝LOVEの歩み・年表）から、日本時間の月日で引いた出来事", checkedAt: null, urls: [] }];
+  // 【v461 qa10】v461 otd10 で、公式が発表した MV 再生の節目（発表した日）・音楽番組の初出演・フェスの出演も同じ索引に入った
+  const evidence = [{ label: "アプリのデータ（作品の発売日・ライブ履歴・MV の公開日・＝LOVEの歩み・年表・公式が発表した MV 再生の節目〈発表した日〉・音楽番組の初出演・フェスの出演）から、日本時間の月日で引いた出来事", checkedAt: null, urls: [] }];
   // 今までの答え（カレンダー）がその日の公式の予定を見つけていれば、過去の出来事とは分けて添える（一覧の形 resultSet もそのまま渡す）
   const calendarBase = base?.intent === "calendar" && base.status === "answer" && base.resultSet?.type === "event" && base.resultSet.items?.length ? base : null;
   const calendarRows = calendarBase ? calendarBase.resultSet.items : [];
-  const calendarLines = calendarBase ? (calendarBase.details ?? []).filter((line) => /^\d{1,2}月\d{1,2}日/.test(line) && !/時点の予定/.test(line)).slice(0, 5).map((line) => `公式の予定（カレンダー）：${line}`) : [];
+  // 【v461 qa10】過ぎた日（「去年の今日」）のカレンダーは「予定として載っていたもの」と言う（行われたかの記録ではない）
+  // 予定の日付はカレンダーの一覧（resultSet）の date で決める（「9月6日」は来年の予定のこともある）。全部が今日より前のときだけ「載っていたもの」
+  const pastDay = calendarRows.length > 0 && calendarRows.every((item) => String(item.date ?? "9999") < String(today));
+  const calendarLines = calendarBase ? (calendarBase.details ?? []).filter((line) => /^\d{1,2}月\d{1,2}日/.test(line) && !/時点の予定/.test(line)).slice(0, 5).map((line) => `${pastDay ? "公式のスケジュール（予定として載っていたもの）" : "公式の予定（カレンダー）"}：${line}`) : [];
+  const calendarSentence = !calendarRows.length ? "" : pastDay ? `公式のスケジュール（カレンダー）には、この日の予定として載っていたものが${calendarRows.length}件あります（行われたかの記録ではありません）。` : `公式の予定（カレンダー）には、この日の予定が${calendarRows.length}件あります。`;
   const calendarNote = calendarBase ? (calendarBase.details ?? []).find((line) => /時点の予定です/.test(line)) ?? null : null;
   // ホームの「何の日」の一覧（今日の分だけを出すシート）。今日の出来事があるときだけ案内する（無い日はホームの行が隠れている）
-  const links = ask.isToday && (result.past.length || result.today.length) ? [{ label: "ホームの「今日はイコラブの何の日？」を開く", target: { kind: "feature", action: { type: "click", selector: "#home-otd-line" } } }] : [];
+  // 【v461 qa10】聞かれた日の「何の日」のシートを開く（js/onThisDayHome.js の openOnThisDaySheet({ date })。出来事の無い日も開ける）
+  const links = [otdSheetLink(ask, today)];
   // 「去年の今日」「3年前の今日」：その年の出来事だけ
   if (ask.yearsAgo) {
     const year = thisYear - ask.yearsAgo;
@@ -351,7 +366,7 @@ function answerOnThisDay(ask, today, base) {
         status: calendarRows.length ? "answer" : "notFound",
         intent: "onThisDay",
         reason: calendarRows.length ? undefined : "noData",
-        text: `${ask.yearsAgo}年前の${ask.isToday ? "今日" : dayText}（${dateLabel}）の出来事は、アプリの「何の日」のデータにはありません。${calendarRows.length ? `公式の予定（カレンダー）には、この日の予定が${calendarRows.length}件あります。` : ""}`,
+        text: `${ask.yearsAgo}年前の${ask.isToday ? "今日" : dayText}（${dateLabel}）の出来事は、アプリの「何の日」のデータにはありません。${calendarSentence}`,
         details: [...calendarLines, calendarNote, ...(others.length ? [`ほかの年の${dayText}：${others.slice(0, 3).map((event) => `${event.year}年 ${event.title}`).join("／")}`] : [])].filter(Boolean),
         resultSet: calendarBase ? calendarBase.resultSet : undefined,
         evidence,
@@ -374,11 +389,11 @@ function answerOnThisDay(ask, today, base) {
       status: calendarRows.length ? "answer" : "notFound",
       intent: "onThisDay",
       reason: calendarRows.length ? undefined : "noData",
-      text: `${when}は、アプリのデータに＝LOVE の過去の出来事がありません。${calendarRows.length ? `公式の予定（カレンダー）には、この日の予定が${calendarRows.length}件あります。` : ""}`,
+      text: `${when}は、アプリのデータに＝LOVE の過去の出来事がありません。${calendarSentence}`,
       details: [...calendarLines, calendarNote].filter(Boolean),
       resultSet: calendarBase ? calendarBase.resultSet : undefined,
       evidence,
-      links: [],
+      links,
     };
   }
   const lead = [];
@@ -392,8 +407,25 @@ function answerOnThisDay(ask, today, base) {
     details: [...(todayLines.length ? todayLines.map((line) => `今年：${line}`) : []), ...past.map(otdLine), ...calendarLines, calendarNote].filter(Boolean),
     resultSet: calendarBase ? calendarBase.resultSet : undefined,
     evidence,
-    links: [...linksOfEvents([...result.today, ...past]), ...(ask.isToday ? links : [])].slice(0, 3),
+    links: [...linksOfEvents([...result.today, ...past]), ...links].slice(0, 3),
   };
+}
+// 聞かれた日（"YYYY-MM-DD"）：「去年の今日」はその年、明日・昨日はその日（年をまたぐ）、ほかは今年の月日
+function otdAskedIso(ask, today) {
+  if (ask.iso) return ask.iso;
+  const year = Number(String(today).slice(0, 4)) - (ask.yearsAgo ?? 0);
+  return `${year}-${String(ask.month).padStart(2, "0")}-${String(ask.day).padStart(2, "0")}`;
+}
+// シートで開ける日は去年の1月1日〜来年の12月31日（js/onThisDay.js の otdDateRange）。
+// 外れる日（3年前など）は今年のその日。2月29日は、範囲の中のうるう年（無ければ今日）
+function otdSheetLink(ask, today) {
+  const { min, max } = otdDateRange(today);
+  const md = otdAskedIso(ask, today).slice(5);
+  const thisYear = Number(String(today).slice(0, 4));
+  const ok = (iso) => iso >= min && iso <= max && (md !== "02-29" || isLeapYear(Number(iso.slice(0, 4))));
+  const date = [otdAskedIso(ask, today), `${thisYear}-${md}`, `${thisYear - 1}-${md}`, `${thisYear + 1}-${md}`].find(ok) ?? null;
+  const label = !date || date === today ? "「今日はイコラブの何の日？」を開く" : `「何の日」で${Number(date.slice(0, 4))}年${Number(md.slice(0, 2))}月${Number(md.slice(3))}日を開く`;
+  return { label, target: { kind: "feature", action: { type: "onThisDay", date } } };
 }
 function linksOfEvents(events) {
   const seen = new Set();
@@ -414,18 +446,36 @@ const SEICHI_RECENT_ASK = /(最近|新しく|あたらしく|新た(に)?|今回
 function spotName(spotId) {
   return SPOT_ROW.get(spotId)?.[1] ?? spotId;
 }
+// 【v461 qa10】v461 seichi10 で全部の場所・登場に「足した日」（addedOn）が入った。新しい回から順に答える。
+//   placeTypes：collab（期間限定のコラボ・展示）・upcoming（足した時点で開催前の予定の会場）は「メンバーが訪れた聖地」と言わない
+const PLACE_TYPE_NOTE = { collab: "期間限定のコラボ・展示", upcoming: "足した時点では開催前の予定の会場" };
 function answerRecentSeichi() {
   const latest = SEICHI_RECENT_ADDITIONS[0];
   if (!latest) return null;
+  const types = latest.placeTypes ?? {};
   const names = latest.spotIds.map(spotName);
+  const tagged = latest.spotIds.map((id) => (PLACE_TYPE_NOTE[types[id]] ? `${spotName(id)}（${PLACE_TYPE_NOTE[types[id]]}）` : spotName(id)));
+  const collab = latest.spotIds.filter((id) => types[id] === "collab");
+  const upcoming = latest.spotIds.filter((id) => types[id] === "upcoming");
   const appearanceLines = latest.appearances.map((entry) => `${spotName(entry.spotId)}：${entry.title}`);
+  const earlier = SEICHI_RECENT_ADDITIONS.slice(1, 4).map((entry) => `${entry.version}（${formatOtdDate(entry.addedOn)}）新しい場所 ${entry.spotIds.length}か所${entry.appearances.length ? `・登場 ${entry.appearances.length}件` : ""}`);
+  // 行き先：コラボではない場所を先に（ロケ地・会場）、2か所まで
+  const linkIds = [...latest.spotIds.filter((id) => !types[id] || types[id] === "other"), ...latest.spotIds.filter((id) => types[id] && types[id] !== "other")].slice(0, 2);
   return {
     status: "answer",
     intent: "seichiRecentAdditions",
     text: `いちばん新しい追加は、アプリの ${latest.version}（${formatOtdDate(latest.addedOn)}にデータに追加）で、新しい場所が${names.length}か所です：${names.slice(0, 6).join("・")}${names.length > 6 ? " など" : ""}。`,
-    details: [`新しい場所（${names.length}か所）：${names.join("・")}`, latest.note ? `内容：${latest.note}` : null, appearanceLines.length ? `すでにある場所に足した登場（${appearanceLines.length}件）：${appearanceLines.join("／")}` : null, "これより前に足した場所は、足した日を記録していないため、新しい順には並べられません（足した日を推測で答えません）。"].filter(Boolean),
-    evidence: [{ label: "聖地巡礼の追加の記録（js/data/seichiRecentAdditions.js）と聖地の索引", checkedAt: latest.addedOn, urls: [] }],
-    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+    details: [
+      `新しい場所（${names.length}か所${collab.length || upcoming.length ? `：期間限定のコラボ・展示 ${collab.length}・開催前の予定の会場 ${upcoming.length}・そのほか ${names.length - collab.length - upcoming.length}` : ""}）：${tagged.join("・")}`,
+      collab.length ? `うち${collab.length}か所は期間限定のコラボ・展示の場所です（メンバーが訪れた場所ではありません）。` : null,
+      upcoming.length ? `${upcoming.map(spotName).join("・")}は、足した時点では開催前の予定の会場です（メンバーが訪れたとは言えません。行われたかは聖地のページで確かめてください）。` : null,
+      latest.note ? `内容：${latest.note}` : null,
+      appearanceLines.length ? `すでにある場所に足した登場（${appearanceLines.length}件）：${appearanceLines.join("／")}` : null,
+      earlier.length ? `その前の追加：${earlier.join("／")}` : null,
+      "「追加」の日は、この聖地巡礼に場所を載せた日です（メンバーが訪れた日・公式の発表の日ではありません）。聖地巡礼の一覧の［並び］で「最近追加した順」を選ぶと、全部の場所を新しい順に見られます。",
+    ].filter(Boolean),
+    evidence: [{ label: "聖地巡礼の追加の記録（js/data/seichiRecentAdditions.js。場所・登場の addedOn から作ったもの）と聖地の索引", checkedAt: latest.addedOn, urls: [] }],
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }, ...linkIds.map((id) => ({ label: `聖地巡礼で「${spotName(id)}」を見る`, target: { kind: "seichi", spotId: id } }))],
     refs: latest.spotIds.slice(0, 6).map((id) => ({ type: "spot", id })),
   };
 }
@@ -468,23 +518,22 @@ export function answerV460Question(rawText, ctx = {}) {
   // 種類がはっきりした言い方（Dance Practice・FAN CAM・THE FIRST TAKE など）は、曲の名前と一緒なら「見たい」が無くても答える（「とくべチュのダンプラ」）
   const shortKindAsk = (kind || generic) && songs.ids.length === 1 && raw.length <= 30;
   if ((kind || generic) && (WANTS_VIDEO.test(raw) || shortKindAsk)) {
-    if (songs.ids.length === 1) return answerSongVideos(songs.ids[0], kind, { memberIds, performanceLine: kind === "live" ? ctx.performanceLineOf?.(songs.ids[0]) ?? null : null });
+    if (songs.ids.length === 1) return answerSongVideos(songs.ids[0], kind, { memberIds, variant: readVideoVariant(raw), performanceLine: kind === "live" ? ctx.performanceLineOf?.(songs.ids[0]) ?? null : null });
     if (!songs.ids.length && songs.pointed) return { status: "notFound", intent: "officialVideos", reason: "needSong", text: "どの曲の公式動画か分かりませんでした。曲の名前を入れて聞いてください（例：「とくべチュのライブ映像ある？」「絶アイのDance Practice見たい」）。", details: ["曲の名前は、略した言い方（とくべチュ・絶アイ・しゅきぴ など）でも読めます。"], evidence: [], links: [officialVideosLink()] };
     // ライブ（公演）の公式 YouTube 映像（「9周年ライブの公式動画」）：公式の YouTube の言い方があるときだけ（Blu-ray の質問と分ける）
+    // 【v461 qa10】図鑑に無い公演も「登録がありません（調べた範囲）」と答え、映像商品（Blu-ray・DVD）の答えがあれば一緒に出す（js/qaV461.js）
     const liveIds = /公式|YouTube/i.test(raw) ? ctx.liveIdsOf?.(raw) ?? [] : [];
     if (!songs.ids.length && liveIds.length === 1) {
-      const videos = officialVideosForLive(liveIds[0]);
-      if (videos.length) {
-        return {
-          status: "answer",
-          intent: "officialVideosOfLive",
-          text: `「${LIVE_TITLE.get(liveIds[0]) ?? "この公演"}」の公式 YouTube の映像は、MV・公式動画図鑑に${videos.length}本あります（Blu-ray・DVD の映像商品とは別です）。`,
-          details: videos.slice(0, 8).map((video) => `${video.songIds.map((id) => quote(titleOf(id))).join("・")}：${video.label}（${OFFICIAL_VIDEO_KINDS[video.kind]?.label ?? video.kind}${video.scope === "digest" ? "・ダイジェスト" : ""}）`),
-          evidence: [videoEvidence()],
-          links: [officialVideosLink(null, { tab: "shows", label: "MV・公式動画図鑑の「公演の映像」を開く" })],
-          selectedLiveId: liveIds[0],
-        };
-      }
+      const live = answerLiveOfficialVideos(liveIds[0], { base });
+      if (live) return live;
+    }
+  }
+  // 【v461 qa10】公演の名前と「公式動画」だけの短い言い方（「9周年ライブの公式動画」）
+  if (!songs.ids.length && generic && /公式|YouTube/i.test(raw) && raw.length <= 30) {
+    const liveIds = ctx.liveIdsOf?.(raw) ?? [];
+    if (liveIds.length === 1) {
+      const live = answerLiveOfficialVideos(liveIds[0], { base });
+      if (live) return live;
     }
   }
   return null;

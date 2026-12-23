@@ -127,6 +127,8 @@ import { findClausePivots, resolveClauseChain, askedKindOfPivots, providesKind }
 import { answerLiveFact, resolveLiveEvents } from "./qaRecords.js";
 // 【v460 qa9】MV・公式動画図鑑／MVメモリアル／今日はイコラブの何の日？／最近追加した聖地（js/qaV460.js）
 import { answerV460Question, officialLiveVideoNote } from "./qaV460.js";
+// 【v461 qa10】メンバーが中心の公式動画・センター曲の公式動画・公演の公式映像（js/qaV461.js）
+import { answerV461Question, todayReleaseExtras } from "./qaV461.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances, answerSetlistCompare, answerSetlistOnly, clarifySetlistDay } from "./qaSetlistRel.js";
 // 【2026-12-08 v444】並べかえ・メンバーの年齢順・場所の入れかえ（js/qaFollowOps.js）
 import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMemberOrder, readBarePlace, swapPlaceInQuestion, canonicalPlaceMvQuestion, answerMemberSns, answerGroupLinks, rewriteOshiQuestion } from "./qaFollowOps.js";
@@ -5846,13 +5848,19 @@ function answerQuestionLayered(text, options = {}) {
   const mark = markConversation(conversation);
   // 【v460 qa9】前の答えの曲（「この曲の公式動画」「このMVの再生回数」）。中の層が会話を書きかえる前に控える
   const contextSongId = conversation?.lastAnswerSongId ?? (conversation?.subject?.kind === QA_SUBJECT_KIND.SONG && (conversation.subject.ids ?? []).length === 1 ? conversation.subject.ids[0] : null);
+  // 【v461 qa10】前の答えの公演（「この公演の公式映像ある？」）。曲順の記録の公演のキー（js/qaLiveShows.js）
+  const contextShowKey = conversation?.selectedLiveId ?? null;
   const base = answerWithContextCarry(answerWithParaphrase, text, options);
   const aspects = readSeichiFactAspects(text);
   let answer = base;
   // 【v460 qa9】新しい機能の質問（再生回数・公式動画・何の日・最近追加した聖地）は、js/qaV460.js の答えにする（当たらなければ null で今までの答え）
   if (!options.noV460) {
     const today = options.today ?? getTodayInJapan();
-    const v460 = answerV460Question(text, {
+    // 【v461 qa10】先に v461 のつなぎ（メンバーが中心の動画・センター曲の動画・前の答えの公演の公式映像）。当たらなければ v460 の答え
+    // 公演は、今の答えが選んだ公演（言い直しで答えたとき）→ 前に選んだ公演の順。ライブ履歴の id が無い公演（曲順の記録だけ）は null
+    const contextLiveId = liveShowByKey(base.selectedLiveId ?? contextShowKey)?.liveId ?? null;
+    const v461 = answerV461Question(text, { base, parsed: parseQuestion(text), contextLiveId });
+    const v460 = v461 ?? answerV460Question(text, {
       base,
       today,
       parsed: parseQuestion(text),
@@ -5864,6 +5872,13 @@ function answerQuestionLayered(text, options = {}) {
       liveIdsOf: (raw) => resolveLiveEvents(raw)?.events.map((event) => event.id) ?? [],
     });
     if (v460) answer = { ...result(v460.status, v460.intent, v460), question: String(text ?? ""), tookMs: base.tookMs, contextNote: v460.answerSongId && v460.answerSongId === contextSongId && !parseQuestion(text).songIds.length ? `前の答えの曲${quoteTitle(SONG_BY_ID.get(contextSongId)?.title ?? "")}について答えています。` : base.contextNote, trace: { ...(base.trace ?? {}), route: `v460+${base.trace?.route ?? "-"}`, replacedIntent: base.intent } };
+    // 【v461 qa10】「今日発売されたものは？」（カレンダーの答え）：アプリの作品の記録（発売日が今日の曲・映像商品）を1行ずつ足す
+    // 公式の予定で見つからなかった（カレンダーが読めない・載っていない）ときは、アプリの記録を答えにする（カレンダーの文は下に残す）
+    else if (todayReleaseExtras(text, base, today)) {
+      const extras = todayReleaseExtras(text, base, today);
+      const found = base.status === QA_STATUS.ANSWER;
+      answer = { ...base, status: QA_STATUS.ANSWER, reason: found ? base.reason : undefined, text: found ? base.text : extras.lead, details: found ? [...(base.details ?? []), ...extras.details] : [...extras.details, `公式の予定（カレンダー）：${base.text}`, ...(base.details ?? [])], links: [...extras.links, ...(base.links ?? [])].slice(0, 4) };
+    }
     // 「この曲を披露したライブは？」（セトリの答え）：公式 YouTube のライブ映像があれば、1行と図鑑への行き先を足す
     else if (base.intent === "songPerformances" && base.status === QA_STATUS.ANSWER && /ライブ|公演|コンサート|どこで/.test(String(text ?? ""))) {
       const songId = base.answerSongId ?? (parseQuestion(text).songIds.length === 1 ? parseQuestion(text).songIds[0] : contextSongId);

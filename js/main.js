@@ -6745,7 +6745,12 @@ async function openSearchFeatureAction(action) {
   } else if (action.type === "officialVideos") {
     // 【v460 qa9】質問AI の答えから MV・公式動画図鑑（曲のページ・メモリアル）を開く。開く処理は js/officialVideosEntry.js が "app-navigate" を受けて行う
     playClickSound();
-    window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "officialVideos", songId: action.songId ?? null, tab: action.tab ?? null } }));
+    // 【v461 qa10】liveId（公演から探すでその公演へ）・focusVideoId（曲のページでその動画へ）も渡す（js/officialVideosEntry.js が受ける）
+    window.dispatchEvent(new CustomEvent("app-navigate", { detail: { screen: "officialVideos", songId: action.songId ?? null, tab: action.tab ?? null, liveId: action.liveId ?? null, focusVideoId: action.focusVideoId ?? null } }));
+  } else if (action.type === "onThisDay") {
+    // 【v461 qa10】質問AI の「9月6日って何の日？」から、その日の「今日はイコラブの何の日？」のシートを開く（date が無ければ今日）
+    playClickSound();
+    await openOnThisDaySheet(action.date ? { date: action.date } : {});
   } else if (action.type === "click") {
     document.querySelector(action.selector)?.click();
   } else if (action.type === "specialMode") {
