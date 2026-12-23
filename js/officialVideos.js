@@ -13,7 +13,10 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
 import { OFFICIAL_VIDEOS, OFFICIAL_VIDEO_CHANNELS, OFFICIAL_VIDEO_SHOWS } from "./data/officialVideos.js";
+import * as OFFICIAL_VIDEO_DATA from "./data/officialVideos.js";
 import { MV_MILESTONES, MV_MILESTONE_STEPS } from "./data/mvMilestones.js";
+import { LIVE_EVENTS } from "./data/liveHistory.js";
+import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 
 // 動画の種類。order は曲のページでの並び（MV → ダンス → ライブ → …）。図鑑の絞り込みもこの順
 export const OFFICIAL_VIDEO_KINDS = Object.freeze({
@@ -40,6 +43,11 @@ const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const MEMBER_BY_ID = new Map(MEMBERS.map((member) => [member.id, member]));
+const LIVE_BY_ID = new Map(LIVE_EVENTS.map((live) => [live.id, live]));
+// MV の台帳（公開日）を動画 ID で引く（youtubeVideoIdFromUrl は下の関数宣言。宣言は先に使える）
+const MV_LEDGER_BY_VIDEO_ID = new Map(
+  SEICHI_MV_LEDGER.map((entry) => [youtubeVideoIdFromUrl(entry.videoUrl), entry]).filter(([id]) => id)
+);
 // 曲の並び：発売日 → songs.js の順（同じ日のシングルは表題曲・カップリングの順に書いてある）
 const SONG_ORDER = new Map(
   SONGS.map((song, index) => ({ song, index }))
@@ -56,6 +64,11 @@ export function youtubeVideoIdFromUrl(url) {
 
 export function youtubeWatchUrl(videoId) {
   return `https://www.youtube.com/watch?v=${videoId}`;
+}
+
+// 公式のサムネイル（i.ytimg.com の mqdefault＝320×180）。画面は img で出すだけ（保存・加工・再配布しない。Service Worker も素通し）
+export function officialVideoThumbnailUrl(videoId) {
+  return `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 }
 
 // 押したときだけ読み込む埋め込み（Cookie を使わない youtube-nocookie.com）。端末には何も保存しない
@@ -167,6 +180,94 @@ export function officialVideoShow(video) {
 
 export function memberNames(memberIds) {
   return (memberIds ?? []).map((id) => MEMBER_BY_ID.get(id)?.name).filter(Boolean);
+}
+
+// ---- 動画の札（種類・細かい形・公演の日・公開日）【v461 mvui10】 ----
+// 画面のカードと質問AI で同じ言い方にするため、DOM に触れない形でここに置く。
+// 細かい形（variant）は mvdata10 が js/data/officialVideos.js に足す項目（v461\mvdata10\SCHEMA.md）。
+// まだ無いデータでも動くよう、名前空間で読み（無い名前を import すると読み込みごと失敗するため）、無いときは短い名前から読み取る。
+const VARIANT_LABELS = OFFICIAL_VIDEO_DATA.OFFICIAL_VIDEO_VARIANTS ?? {};
+// variant が無い動画だけに使う、短い名前からの読み取り（はっきり書いてあるものだけ。推測で札を付けない）
+const VARIANT_FROM_LABEL = [
+  [/FAN CAM/i, "FAN CAM"],
+  [/Dance Focus/i, "Dance Focus"],
+  [/ソロ Ver\./, "ソロ Ver."],
+  [/THE FIRST TAKE/, "THE FIRST TAKE"],
+  [/それでは聴いてください/, "それでは聴いてください"],
+];
+
+// 細かい形の日本語名（"FAN CAM" など）。無ければ null
+export function officialVideoVariantLabel(video) {
+  const fromData = video?.variant ? VARIANT_LABELS[video.variant]?.label : null;
+  if (fromData) return fromData;
+  if (video?.variant || video?.fromSongsData) return null;
+  return VARIANT_FROM_LABEL.find(([pattern]) => pattern.test(video?.label ?? ""))?.[1] ?? null;
+}
+
+// カードの札：["MV"]／["ダンス映像", "FAN CAM"] のように、種類を先に・細かい形を後に（同じ言葉は2回出さない）
+export function officialVideoBadges(video) {
+  let kind = OFFICIAL_VIDEO_KINDS[video.kind]?.label ?? "そのほか";
+  if (video.kind === "mv" && !video.isMainMv) kind = "MV の別バージョン";
+  if (video.scope === "digest") kind = "公演のダイジェスト";
+  const variant = officialVideoVariantLabel(video);
+  return variant && variant !== kind ? [kind, variant] : [kind];
+}
+
+// 公演の開催日。ライブ履歴にある公演（liveId）はライブ履歴の日を読む（同じ日を2か所に書かない）。
+// ライブ履歴に無い公演は、公演のデータに書いた日（mvdata10 が足す startDate／endDate）だけ。どちらも無ければ null
+// ※ mvdata10 が js/officialVideoCounts.js に同じ働きの officialVideoShowDates を置く予定（統合のときに1つにする）
+export function officialVideoShowDates(showKey) {
+  const show = OFFICIAL_VIDEO_SHOWS[showKey];
+  if (!show) return null;
+  const live = show.liveId ? LIVE_BY_ID.get(show.liveId) : null;
+  if (live?.startDate) return { startDate: live.startDate, endDate: live.endDate ?? live.startDate, source: "liveHistory" };
+  if (show.startDate) return { startDate: show.startDate, endDate: show.endDate ?? show.startDate, source: "shows" };
+  return null;
+}
+
+function splitYmd(ymd) {
+  const match = String(ymd ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) } : null;
+}
+
+// 「2023年10月18日」「2023年10月18日〜19日」「2024年5月3日〜6月30日」「2024年12月30日〜2025年1月5日」
+export function formatYmdRangeJa(startDate, endDate = startDate) {
+  const a = splitYmd(startDate);
+  const b = splitYmd(endDate) ?? a;
+  if (!a) return "";
+  const head = `${a.y}年${a.m}月${a.d}日`;
+  if (!b || (a.y === b.y && a.m === b.m && a.d === b.d)) return head;
+  if (a.y !== b.y) return `${head}〜${b.y}年${b.m}月${b.d}日`;
+  if (a.m !== b.m) return `${head}〜${b.m}月${b.d}日`;
+  return `${head}〜${b.d}日`;
+}
+
+// ライブ映像・公演の映像の「いつの公演か」の1行。その映像の日（performedOn）→ 公演の開催日 → 公演の年 の順。分からなければ ""
+export function officialVideoShowDateText(video) {
+  if (splitYmd(video.performedOn)) return `${formatYmdRangeJa(video.performedOn)}の公演`;
+  if (!video.show) return "";
+  const dates = officialVideoShowDates(video.show);
+  if (dates) return `開催：${formatYmdRangeJa(dates.startDate, dates.endDate)}`;
+  const year = OFFICIAL_VIDEO_SHOWS[video.show]?.year;
+  return year ? `${year}年の公演` : "";
+}
+
+// 動画の公開日。{ date: "YYYY-MM-DD", source: "youtube"（自動の取得・30日の期限つき）｜"ledger"（MV の台帳） } か null
+// 本編の MV は、自動の取得が無いときは MV の台帳（js/data/seichiMvLedger.js の publishedAt）を使う。それ以外は自動の取得の分だけ
+export function officialVideoPublishedOn(video, options = {}) {
+  const fromStats = videoPublishedOn(video.id, options);
+  if (fromStats) return { date: fromStats, source: "youtube" };
+  if (!video.isMainMv) return null;
+  const ledger = MV_LEDGER_BY_VIDEO_ID.get(video.id);
+  return splitYmd(ledger?.publishedAt) ? { date: ledger.publishedAt, source: "ledger" } : null;
+}
+
+// サムネイルが出ないときの札に書く名前（曲名。数曲なら「A ほか」、ダイジェストは公演名）
+export function officialVideoFallbackTitle(video) {
+  if (video.scope === "digest") return OFFICIAL_VIDEO_SHOWS[video.show]?.name ?? video.label;
+  const titles = video.songIds.map((id) => SONG_BY_ID.get(id)?.title).filter(Boolean);
+  if (titles.length === 0) return video.label;
+  return titles.length === 1 ? titles[0] : `${titles[0]} ほか`;
 }
 
 // 図鑑のトップ：曲の一覧（発売順）。各曲の本数・種類。動画が1本も無い曲は入れない

@@ -236,7 +236,8 @@
 
 .ovd-video {
   display: grid;
-  grid-template-columns: minmax(112px, 40%) 1fr;
+  /* サムネイルは幅 128px 以上（再生を始めるサムネイルは 120×70 以上：YouTube API の Required Minimum Functionality） */
+  grid-template-columns: minmax(128px, 40%) minmax(0, 1fr);
   gap: 10px;
   align-items: start;
   padding: 8px;
@@ -263,6 +264,12 @@
   background: #2b1a25;
 }
 
+.ovd-embed.is-playing,
+.ovd-embed.is-problem {
+  /* 再生の枠は 200px 以上（YouTube API の決まり：埋め込みの表示は 200×200 以上）。狭い画面では上下に余白ができる */
+  min-height: 200px;
+}
+
 .ovd-embed iframe {
   position: absolute;
   inset: 0;
@@ -287,29 +294,145 @@
   cursor: pointer;
 }
 
-.ovd-thumb img {
+/* サムネイル：YouTube の画像をそのまま（16:9 の枠に 16:9 の画像なので切れない・加工しない）。下に文字の札を敷いておく */
+.ovd-thumb-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.ovd-thumb.is-noimage img {
-  visibility: hidden;
+.ovd-thumb.is-noimage .ovd-thumb-img {
+  display: none;
 }
 
+/* 読めないとき（読み込み中も）の札：種類と曲名。黒い箱にしない */
+.ovd-thumb-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 8px 28px; /* 下の「▶ 再生」の札と重ならないよう、下をあける */
+  background: linear-gradient(135deg, #fde3ef 0%, #f6d3ea 55%, #e9d6f5 100%);
+  color: #6a2d4f;
+  text-align: center;
+  overflow: hidden;
+}
+
+.ovd-thumb-fallback-kind {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #b0306a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ovd-thumb-fallback-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* 再生の印：このアプリの小さな札（YouTube のロゴ・赤い再生ボタンをまねない）。画像の真ん中を隠さないよう左下に */
 .ovd-play {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  transform: translate(-50%, -50%);
+  left: 6px;
+  bottom: 6px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(74, 46, 66, 0.82);
   color: #fff;
-  font-size: 1rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.ovd-thumb:focus-visible {
+  outline: 3px solid #e0559a;
+  outline-offset: 2px;
+}
+
+/* 再生できないときの案内（枠の中） */
+.ovd-embed-problem {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: #fff4f8;
+  color: #6a2d4f;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.ovd-embed-problem p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ovd-embed-problem-close {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #e8c3d6;
+  border-radius: 999px;
+  background: #fff;
+  color: #8a3a62;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 種類の札 */
+.ovd-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ovd-badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e0559a;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.ovd-badge--sub {
+  background: #fde8f1;
+  color: #b0306a;
+}
+
+.ovd-video-members {
+  color: #6a2d4f;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* 電波が無いときの案内 */
+.ovd-offline {
+  margin: 0;
+  padding: 8px 12px;
+  background: #fff3d6;
+  color: #6b4a00;
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 
 .ovd-video-text {
@@ -334,6 +457,11 @@
 
 .ovd-video-warn {
   color: #a23a00;
+}
+
+.ovd-views-slot {
+  display: block;
+  min-width: 0;
 }
 
 .ovd-views {
@@ -437,10 +565,35 @@
   margin: 0 0 6px;
 }
 
-/* 幅の狭い端末（SE 320px）：サムネイルを上、文を下に */
+/* 【v461 link10 の依頼】ライブ履歴・メンバーのページから開いたときの行き先（公演・動画）を、ふちの色で示す */
+.ovd-show.is-focus,
+.ovd-video.is-focus {
+  outline: 2px solid #e0a3c4;
+  outline-offset: 2px;
+  border-radius: 12px;
+  scroll-margin-top: 8px; /* 送ったときに、ふちが上の端で切れない */
+}
+
+/* スマホの縦（サムネイルが 130〜150px の小さな枠）：札の曲名は1行（下の「▶ 再生」と重ねない） */
+@media (max-width: 520px) {
+  .ovd-thumb-fallback-title {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* 幅の狭い端末（SE 320px）：【v461】v460 はサムネイルを横いっぱいにして、1画面に1本しか見えなかった。
+   サムネイル 128px（決まりの 120px 以上）と文の2列にして、何本かを見比べられるようにする。再生中は横いっぱい（上の :has） */
 @media (max-width: 360px) {
   .ovd-video {
-    grid-template-columns: 1fr;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 8px;
+    padding: 6px;
+  }
+  .ovd-video-text {
+    font-size: 0.74rem;
+  }
+  .ovd-open {
+    padding: 0 10px;
   }
   .ovd-tab {
     font-size: 0.76rem;
