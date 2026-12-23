@@ -189,10 +189,11 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
 
 // 【v461 seichi10】場所と、その場所の登場の addedOn（アプリのデータに入った日・YYYY-MM-DD）のうち新しい方。どれにも無ければ null
 export function latestAddedOnOf(spot, appearances = []) {
-  return [spot?.addedOn, ...appearances.map((item) => item?.addedOn)]
+  // 古い Safari（15.4 より前）にも合わせて .at() を使わない（v461 統合）
+  const days = [spot?.addedOn, ...appearances.map((item) => item?.addedOn)]
     .filter((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))
-    .sort()
-    .at(-1) ?? null;
+    .sort();
+  return days.length ? days[days.length - 1] : null;
 }
 
 // 【v461 seichi10】場所と登場の addedIn（vNNN）のうち新しい版の番号。無ければ 0

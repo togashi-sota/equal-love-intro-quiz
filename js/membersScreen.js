@@ -1104,7 +1104,8 @@ export function buildMemberExploreSection(songs, members, member, memberActiviti
 let officialVideoLinksView = null;
 let officialVideoLinksViewPromise = null;
 function loadOfficialVideoLinksView() {
-  officialVideoLinksViewPromise ??= import("./officialVideoLinksView.js").then(
+  // 古い Safari（14.0）でも読めるよう ??= を使わない（v461 統合：起動時に読むファイルのため）
+  if (!officialVideoLinksViewPromise) officialVideoLinksViewPromise = import("./officialVideoLinksView.js").then(
     (module) => (officialVideoLinksView = module),
     (error) => {
       officialVideoLinksViewPromise = null; // 次に開いたとき、もう一度読む

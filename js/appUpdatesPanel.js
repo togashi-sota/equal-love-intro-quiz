@@ -232,11 +232,12 @@ export function returnBaseline(news = APP_NEWS, { now = new Date(), storage = de
   // 利用の記録がまだ短い（この版より前の利用の日が分からない）人：既読のお知らせのいちばん新しい日を手がかりに。
   // 言い方は「前にお知らせを見たあとに」（利用した日とは言わない）。既読の記録も無ければ、初めての人として何も出さない
   const seen = readSeenNewsIds(storage);
-  const newestSeen = news
+  // 古い Safari（15.4 より前）には .at() が無いので、並べた最後を添字で取る（v461 統合：起動時に読むファイルのため）
+  const seenDays = news
     .filter((item) => seen.has(item.id) && ISO_DAY.test(item.date ?? ""))
     .map((item) => item.date)
-    .sort()
-    .at(-1);
+    .sort();
+  const newestSeen = seenDays[seenDays.length - 1];
   if (!newestSeen || daysBetween(newestSeen, today) < RETURN_GAP_DAYS) return null;
   return { day: newestSeen, source: "seen" };
 }
