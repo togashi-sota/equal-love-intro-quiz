@@ -165,13 +165,24 @@ export function buildAutoLiveSection(snapshot, liveEvents, today, soloRecords = 
 
 // ======================= MV（新しい MV・撮影地は調査中） =======================
 
-const MV_TITLE = /\bMV\b|MUSIC\s*VIDEO|ミュージックビデオ/i;
+// 【v460 auto9】MV の本編だけを数える（seichi9 の scripts/candidates/seichiAutoCandidates.mjs の isMainMvTitle とそろえた）。
+// 公式チャンネルには、ショート動画の告知（題に #ハッシュタグが並ぶ「MV公開中💘#…」「Music Videoが公開！#…」）・
+// メンバー紹介・「MV白ドレスver.」・Dance／Position Shuffle／360°／Korean version などがあり、v459 の判定ではこれらを
+// 「新しい MV」として索引に入れていた（2026-12-23 の公開データで MV の21件がすべてこの種類）。
+// ・本編の印：「【MV】」「【MV full】」「』MV」「」MV」「MV full」「Music Video」「ミュージックビデオ」
+// ・本編ではない：題に # がある（ショート・告知）／メンバー紹介／ver.・version（ただし公式 MV の「【YouTube ver.】」は本編）／
+//   ダンス・360・Position・One-Take・Korean など別の版／メイキング・ティザー・予告・解説・密着 など（下の MV_EXCLUDE）
+const MV_TITLE = /【\s*MV(?:\s*(?:full|フル))?\s*[】\s]|[』」]\s*MV\b|\bMV\s*(?:full|フル)\b|MUSIC\s*VIDEO|ミュージックビデオ/i;
 // 【2026-12-04】公開中のデータには「MV密着」「MVを解説」「MV撮影の裏側」などの動画がある（MV そのものではない）ので除く
-const MV_EXCLUDE = /解説|密着|裏側|撮影|見てみた|鑑賞|振り返|反応|メイキング|MAKING|BEHIND|ティザー|TEASER|予告|TRAILER|リアクション|REACTION|ダンス|DANCE|CHOREO|振り付け|振付|踊ってみた|SHORTS?\b|切り抜き|撮影の裏|オフショット|LYRIC|リリック|SPOT|ダイジェスト|DIGEST/i;
+const MV_EXCLUDE = /解説|密着|裏側|撮影|見てみた|鑑賞|振り返|反応|メイキング|MAKING|BEHIND|ティザー|TEASER|予告|TRAILER|リアクション|REACTION|ダンス|DANCE|CHOREO|振り付け|振付|踊ってみた|SHORTS?\b|切り抜き|撮影の裏|オフショット|LYRIC|リリック|SPOT|ダイジェスト|DIGEST|PRACTICE|360|POSITION|ONE-?TAKE|メンバー紹介|公開中|が公開|KOREAN|사랑/i;
+// 別の版（「白ドレスver.」「Dance version」など）。公式 MV の「YouTube ver.」は本編なので先に外して見る
+const MV_OTHER_VERSION = /ver\.|version/i;
 
 export function isMvTitle(title) {
   const text = String(title ?? "").normalize("NFKC");
-  return MV_TITLE.test(text) && !MV_EXCLUDE.test(text);
+  if (text.includes("#")) return false; // ショート動画・告知（題にハッシュタグ）
+  if (!MV_TITLE.test(text) || MV_EXCLUDE.test(text)) return false;
+  return !MV_OTHER_VERSION.test(text.replace(/YouTube\s*ver\.?/gi, ""));
 }
 
 export function youtubeIdOf(url) {
