@@ -319,12 +319,18 @@ export async function runAutoFeedTests() {
   const usesLines = [...workflow.matchAll(/uses: (\S+)(.*)/g), ...archiveWorkflow.matchAll(/uses: (\S+)(.*)/g)];
   assertEqual(
     [usesLines.length, usesLines.filter((match) => !/^actions\/[a-z-]+@[0-9a-f]{40}$/.test(match[1]) || !/^ # v\d+\.\d+\.\d+$/.test(match[2])).map((match) => match[0])],
-    [10, []],
-    "ワークフロー v442：アクション（9か所＋v444 の gate の checkout で10か所）は GitHub 自身のものを完全な SHA で固定し、版の名前を書く"
+    [11, []],
+    "ワークフロー v442：アクション（9か所＋v444 の gate の checkout＋v461 の聖地の候補のレビュー用ファイルで11か所）は GitHub 自身のものを完全な SHA で固定し、版の名前を書く"
   );
   // 【v442】聖地の候補はまとめに並べるだけ（聖地のデータ・公開・Issue には書かない）
   const seichiStep = stepOf("聖地の候補をまとめに並べる（確認待ち・公開しない）");
-  assertEqual([seichiStep.includes("continue-on-error: true"), seichiStep.includes("GITHUB_STEP_SUMMARY"), /gh issue|--out|js\/data/.test(seichiStep)], [true, true, false], "ワークフロー v442：聖地の候補は実行のまとめにだけ（データ・Issue・公開に書かない）");
+  // 【v461 wf10】まとめ版（seichiAutoCandidates）は候補の JSON を作るので --out を使う。書いてよいのは $RUNNER_TEMP の下だけ
+  const seichiOuts = [...seichiStep.matchAll(/--(?:out|markdown) (\S+)/g)].map((match) => match[1]);
+  assertEqual(
+    [seichiStep.includes("continue-on-error: true"), seichiStep.includes("GITHUB_STEP_SUMMARY"), /gh issue|js\/data/.test(seichiStep), seichiStep.includes('DIR="$RUNNER_TEMP/seichi-candidates"'), seichiOuts.length > 0 && seichiOuts.every((target) => target.startsWith('"$DIR/'))],
+    [true, true, false, true, true],
+    "ワークフロー v442→v461：聖地の候補は実行のまとめと $RUNNER_TEMP にだけ（データ・Issue・公開に書かない）"
+  );
   const gitignore = await fetchText("./.gitignore");
   assertEqual(gitignore.includes("\ndata/auto-feed.json"), true, "索引は git に入れない（毎日作る）");
   const sw = await fetchText("./sw.js");

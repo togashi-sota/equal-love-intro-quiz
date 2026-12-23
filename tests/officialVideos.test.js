@@ -157,7 +157,8 @@ async function testStatsLoading() {
   };
   const state = await loadOfficialVideoStats({ fetchImpl: fakeFetch });
   assertEqual(state.state, "missing", "読み込み：ファイルが無い（404）は missing（「準備中」）");
-  assertEqual(calls, [["data/official-video-stats.json", "no-cache"]], "読み込み：自分のサイトの JSON だけを読む（YouTube へは行かない）");
+  // 【v461 wf10】no-cache → no-store（HTTP キャッシュにも統計の写しを残さない。YouTube API の30日の決まりを端末でも守る）
+  assertEqual(calls, [["data/official-video-stats.json", "no-store"]], "読み込み：自分のサイトの JSON だけを読む（YouTube へは行かない）・HTTP キャッシュに残さない");
   await loadOfficialVideoStats({ fetchImpl: fakeFetch });
   assertEqual(calls.length, 2, "読み込み：まだ無い（missing）ときは、次に開いたときに読み直す（レビュー #6）");
   resetOfficialVideoStats();
@@ -227,8 +228,9 @@ function testStatsCore() {
   assertEqual(Date.parse(next.data.expiresAt) - Date.parse(next.data.fetchedAt) <= 30 * DAY, true, "取得：期限は30日以内");
   assertEqual(checkVideoStatsOutput({ ...next.data, note: "AIzaSyDUMMYDUMMYDUMMYDUMMYDUMMY12" }, { now: t2 }).ok, false, "取得：鍵のような文字列があれば書き出さない");
   assertEqual(usablePreviousEntries({ schema: 1, videos: { F3P8vcZkIh4: { viewCount: "0", fetchedAt: t0.toISOString() } } }, t1), {}, "取得：前のデータの 0 も使わない");
-  assertEqual(isRecentEnough(next.data, new Date(t2.getTime() + 3 * 3600e3)), true, "取得：6時間以内なら API を呼ばない");
-  assertEqual(isRecentEnough(next.data, new Date(t2.getTime() + 7 * 3600e3)), false, "取得：6時間を過ぎたら取り直す");
+  // 【v461 wf10】6時間 → 12時間（「1日2回まで」をコードで守る。6時間だと push の多い日は1日4回まで取りえた）
+  assertEqual(isRecentEnough(next.data, new Date(t2.getTime() + 7 * 3600e3)), true, "取得：12時間以内なら API を呼ばない（v461：6時間から変更）");
+  assertEqual(isRecentEnough(next.data, new Date(t2.getTime() + 13 * 3600e3)), false, "取得：12時間を過ぎたら取り直す");
   assertEqual(isAllowedVideoStatsOutput("data/official-video-stats.json") && !isAllowedVideoStatsOutput("js/data/officialVideos.js"), true, "取得：書き出してよいのは data/official-video-stats.json だけ");
   assertEqual(estimateUnits(listAllOfficialVideos().length) <= 10, true, "取得：1回の更新で使うユニットは10以下");
 }
