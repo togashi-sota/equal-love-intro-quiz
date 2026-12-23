@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 750 件（tv 144・youtube 130・event 122・live 113・mv 100・bonus-video 41・collab 37・photobook 18・magazine 17・exhibition 9・radio 7・sns 6・ad 3・drama 3）
+// 【件数】登場 769 件（tv 146・youtube 130・event 122・live 114・mv 100・collab 50・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：東京ドーム開催記念コラボ（三井 13 施設）・TOKYO DREAM PARK の GIFT・エディオンピースウイング広島・紅白・渋谷の直筆POP）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v451 seichi2：ゼロイチ（2021-05-15）の川越氷川神社（推定））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回のレビューの直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 追加調査：テレビの単発ロケ（TVでた蔵の放送記録・保存版で店名とメンバーの名前を確かめた店）・MTV VMAJ 2026・TIF 2018〜2023）。既存の spotId・appearanceId は変えていない。
@@ -22933,5 +22934,645 @@ export const SEICHI_APPEARANCES = [
     ],
     "sceneTitle": "和服で川越旅",
     "evidenceKind": "fan-research"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-sapporo-kitahiroshima--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-sapporo-kitahiroshima",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾・等身大パネル（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】【等身大パネル】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 札幌北広島 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/sapporo/event/3699131.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-sendai-port--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-sendai-port",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 仙台港 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/sendai/event/3699135.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-makuhari--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-makuhari",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 幕張 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/makuhari/event/3701759.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-yokohama-bayside--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-yokohama-bayside",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾・等身大パネル（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】【等身大パネル】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 横浜ベイサイド イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/yokohama/event/3701766.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-hokuriku-oyabe--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-hokuriku-oyabe",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 北陸小矢部 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/oyabe/event/3701791.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-jazz-dream-nagashima--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-jazz-dream-nagashima",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク ジャズドリーム長島 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/nagashima/event/3701932.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-osaka-kadoma--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-osaka-kadoma",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 大阪門真 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/osakakadoma/event/3701988.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-marinpia-kobe--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-marinpia-kobe",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク マリンピア神戸 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/kobe/event/3702061.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-anjo--tokyo-dome-collab-2027",
+    "spotId": "lalaport-anjo",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾・等身大パネル（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】【等身大パネル】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "ららぽーと安城 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/lalaport/anjo/event/3702089.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-fukuoka--tokyo-dome-collab-2027",
+    "spotId": "lalaport-fukuoka",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾・等身大パネル（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】【等身大パネル】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "ららぽーと福岡 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/lalaport/fukuoka/event/3702212.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-fujimi--tokyo-dome-collab-2027",
+    "spotId": "lalaport-fujimi",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では等身大パネル（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【等身大パネル】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "ららぽーと富士見 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/lalaport/fujimi/event/3702170.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-kisarazu--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-kisarazu",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 木更津 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/kisarazu/event/3701760.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "lalaport-toyosu--tokyo-dome-collab-2027",
+    "spotId": "lalaport-toyosu",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 三井アウトレットパーク・ららぽーと コラボ（開催予定）",
+    "date": "2027-01-08",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。フォトスポットとノベルティ、この施設では館内装飾・等身大パネル（2027-01-08〜01-20 の予定）。1F センターエントランスに応援メッセージボード（ららぽーと豊洲だけ）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井アウトレットパークの特設ページに施設名があり、施設のイベントページに「本施設限定の【館内装飾】【等身大パネル】」とある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・館内装飾と等身大パネルの施設）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "アーバンドック ららぽーと豊洲 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/lalaport/toyosu/event/3702085.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tokyo-dream-park--gift-2026",
+    "spotId": "tokyo-dream-park",
+    "kind": "live",
+    "title": "GIFT 〜Girls Idol Festival Tokyo〜 2026（DAY-1 に出演）",
+    "date": "2026-11-27",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11852",
+    "timeSeconds": null,
+    "scene": "3日間のアイドルフェスの1日目に、1階の SGCホール有明で出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 SCHEDULE に会場と出演日。セットリストはライブ履歴・セトリ（GIFT 2026）にある",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2026-11-27「GIFT 〜Girls Idol Festival Tokyo〜」）",
+        "url": "https://equal-love.jp/schedule/detail/11852",
+        "kind": "official"
+      },
+      {
+        "label": "東京ドリームパーク 公式（SGCホール有明 主催者ページ：東京ドリームパーク1階）",
+        "url": "https://tdp.tv-asahi.co.jp/organizer/hall/",
+        "kind": "facility"
+      },
+      {
+        "label": "WEBザテレビジョン（GIFT のライブレポート）",
+        "url": "https://news.yahoo.co.jp/articles/6795a0ad8d17699ea6511ac514adbfe20864b21b",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "アイドルフェスのステージ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "edion-peace-wing-hiroshima--love-j-league-2026",
+    "spotId": "edion-peace-wing-hiroshima",
+    "kind": "tv",
+    "title": "テレビ朝日「ラブ!!Jリーグ」はじめてのJリーグ",
+    "date": "2026-11-27",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna",
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "サッカー初心者向けのコーナー。ホームゲームを観戦し、スタジアムグルメや季節のイベントを楽しむ（12-04 の番外編に続く）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "Ｊリーグ公式の放送告知に内容、クラブ公式 X に会場名。＝LOVE 公式スケジュールで出演を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（テレビ朝日「ラブ!!Jリーグ」VTR 出演）",
+        "url": "https://equal-love.jp/schedule/detail/12472",
+        "kind": "official"
+      },
+      {
+        "label": "Ｊリーグ公式（2026-11-27「ラブ！！Ｊリーグ」#234：新コーナー「はじめてのＪリーグ」に山本杏奈・大場花菜）",
+        "url": "https://www.jleague.jp/news/article/35480/",
+        "kind": "organizer"
+      },
+      {
+        "label": "Ｊリーグ公式（2026-12-04「ラブ！！Ｊリーグ」#235：番外編）",
+        "url": "https://www.jleague.jp/news/article/35532/",
+        "kind": "organizer"
+      },
+      {
+        "label": "サンフレッチェ広島 公式 X（「エディオンピースウイング広島に来場いただいた」放送の見逃し配信の案内）",
+        "url": "https://x.com/sanfrecce_SFC/status/2127555919357919450",
+        "kind": "organizer"
+      }
+    ],
+    "sceneTitle": "スタジアムで観戦",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "nhk-hall--kouhaku-77-2026",
+    "spotId": "nhk-hall",
+    "kind": "tv",
+    "title": "第77回NHK紅白歌合戦（初出場・出場予定）",
+    "date": "2026-12-31",
+    "songIds": [
+      "tokubechu-shite"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/12572",
+    "timeSeconds": null,
+    "scene": "初出場で「とくべチュ、して」を歌う予定（生放送）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせに出場と披露曲。会場が NHKホールであることは開催決定の報道（2026-09）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 第77回NHK紅白歌合戦に初出場決定・披露曲）",
+        "url": "https://equal-love.jp/news/detail/12572",
+        "kind": "official"
+      },
+      {
+        "label": "オリコン（第77回紅白の開催決定：会場 NHKホール）",
+        "url": "https://www.oricon.co.jp/news/2480676/full/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "紅白のステージ",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shibuya-modi--beyond-kyun-pop-2026",
+    "spotId": "shibuya-modi",
+    "kind": "exhibition",
+    "title": "映像作品『STADIUM LIVE「Beyond \"KYUN\"♡」』発売記念 直筆POPパネル展示",
+    "date": "2026-12-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "HMV&BOOKS SHIBUYAで＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定。期間は店により前後）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせに対象店と展示期間",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-16 映像作品の発売記念 CDショップのキャンペーン：直筆POPパネルの展示店）",
+        "url": "https://equal-love.jp/news/detail/12550",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "直筆POPパネルの展示",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "shibuya-tsutaya--beyond-kyun-pop-2026",
+    "spotId": "shibuya-tsutaya",
+    "kind": "exhibition",
+    "title": "映像作品『STADIUM LIVE「Beyond \"KYUN\"♡」』発売記念 直筆POPパネル展示",
+    "date": "2026-12-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "SHIBUYA TSUTAYAで＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定。期間は店により前後）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせに対象店と展示期間",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-16 映像作品の発売記念 CDショップのキャンペーン：直筆POPパネルの展示店）",
+        "url": "https://equal-love.jp/news/detail/12550",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "直筆POPパネルの展示",
+    "evidenceKind": "official-statement"
+  },
+  {
+    "appearanceId": "tower-records-shibuya--beyond-kyun-pop-2026",
+    "spotId": "tower-records-shibuya",
+    "kind": "exhibition",
+    "title": "映像作品『STADIUM LIVE「Beyond \"KYUN\"♡」』発売記念 直筆POPパネル展示",
+    "date": "2026-12-22",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "タワーレコード渋谷店で＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定。期間は店により前後）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせに対象店と展示期間",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-16 映像作品の発売記念 CDショップのキャンペーン：直筆POPパネルの展示店）",
+        "url": "https://equal-love.jp/news/detail/12550",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "直筆POPパネルの展示",
+    "evidenceKind": "official-statement"
   }
 ];

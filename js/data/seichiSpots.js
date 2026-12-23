@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 562 件（確認済み 385・ファン調査による推定 177。うち海外 24）／
+// 【件数】スポット 573 件（確認済み 396・ファン調査による推定 177。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：東京ドーム開催記念コラボ（三井 13 施設）・TOKYO DREAM PARK の GIFT・エディオンピースウイング広島・紅白・渋谷の直筆POP）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v451 seichi2：ゼロイチ（2021-05-15）の川越氷川神社（推定））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・晴レルヤの注意書きの重なりを直す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v450 seichi 第2回のレビューの直し）。既存の spotId・appearanceId は変えていない。
@@ -9935,7 +9936,7 @@ export const SEICHI_SPOTS = [
   },
   {
     "spotId": "edion-peace-wing-hiroshima",
-    "name": "エディオンピースウイング広島（スタジアムの周り）",
+    "name": "エディオンピースウイング広島",
     "prefecture": "広島県",
     "city": "広島市中区",
     "address": "広島県広島市中区（中央公園内）",
@@ -9947,7 +9948,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "広島ホームテレビの発表（2024-05-20）と局の公式 X（2024-05-27）が、「旅ランTV」第 7 弾・広島市編（山本杏奈が出演）で新サッカースタジアム「エディオンピースウイング広島」やマツダスタジアムの周辺を走ったと書いている（X は埋め込み用の公開データで本文を確認）。スタジアムの中で撮ったかは分からない",
+    "evidence": "広島ホームテレビの発表（2024-05-20）と局の公式 X（2024-05-27）が、「旅ランTV」第 7 弾・広島市編（山本杏奈が出演）で新サッカースタジアム「エディオンピースウイング広島」やマツダスタジアムの周辺を走ったと書いている（X は埋め込み用の公開データで本文を確認）。2026-11 の「ラブ!!Jリーグ」では山本杏奈・大場花菜がスタジアムでホームゲームを観戦した（Ｊリーグ公式の放送告知・クラブ公式 X の案内）",
     "visit": "ok",
     "cautions": [
       "試合・イベントの日は周りが混む。スタジアムの中は試合の日や見学ツアーなどのときだけ",
@@ -9970,10 +9971,20 @@ export const SEICHI_SPOTS = [
       {
         "label": "OpenStreetMap（エディオンピースウイング広島の位置）",
         "url": "https://www.openstreetmap.org/search?query=%E3%82%A8%E3%83%87%E3%82%A3%E3%82%AA%E3%83%B3%E3%83%94%E3%83%BC%E3%82%B9%E3%82%A6%E3%82%A4%E3%83%B3%E3%82%B0%E5%BA%83%E5%B3%B6"
+      },
+      {
+        "label": "Ｊリーグ公式（2026-11-27「ラブ！！Ｊリーグ」#234：新コーナー「はじめてのＪリーグ」に山本杏奈・大場花菜）",
+        "url": "https://www.jleague.jp/news/article/35480/",
+        "kind": "organizer"
+      },
+      {
+        "label": "サンフレッチェ広島 公式 X（「エディオンピースウイング広島に来場いただいた」放送の見逃し配信の案内）",
+        "url": "https://x.com/sanfrecce_SFC/status/2127555919357919450",
+        "kind": "organizer"
       }
     ],
-    "lastChecked": "2026-12-04",
-    "confirmScope": "filmed-in-area"
+    "lastChecked": "2026-12-23",
+    "confirmScope": "filmed-at-facility"
   },
   {
     "spotId": "gotemba-shimin-kaikan",
@@ -18738,7 +18749,7 @@ export const SEICHI_SPOTS = [
   },
   {
     "spotId": "tokyo-dream-park",
-    "name": "TOKYO DREAM PARK（東京ドリームパーク）",
+    "name": "TOKYO DREAM PARK（東京ドリームパーク・SGCホール有明）",
     "prefecture": "東京都",
     "city": "江東区",
     "address": "東京都江東区有明3丁目3番8号",
@@ -18770,7 +18781,7 @@ export const SEICHI_SPOTS = [
         "kind": "other"
       }
     ],
-    "lastChecked": "2026-12-07",
+    "lastChecked": "2026-12-23",
     "confirmScope": "held-at"
   },
   {
@@ -22271,5 +22282,456 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-15",
     "confirmScope": "fan-estimate"
+  },
+  {
+    "spotId": "mitsui-outlet-park-sapporo-kitahiroshima",
+    "name": "三井アウトレットパーク 札幌北広島",
+    "prefecture": "北海道",
+    "city": "北広島市",
+    "address": "北海道北広島市大曲幸町3丁目7-6",
+    "lat": 42.971,
+    "lng": 141.4713,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾・等身大パネル）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（大曲幸町三丁目7番）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 札幌北広島 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/sapporo/event/3699131.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 札幌北広島 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/sapporo/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "mitsui-outlet-park-sendai-port",
+    "name": "三井アウトレットパーク 仙台港",
+    "prefecture": "宮城県",
+    "city": "仙台市宮城野区",
+    "address": "宮城県仙台市宮城野区中野3-7-2",
+    "lat": 38.2753,
+    "lng": 140.99,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾）。メンバーの来場は書かれていない。座標はWikipedia の施設の座標（国土地理院の住所検索は丁目までのため）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 仙台港 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/sendai/event/3699135.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 仙台港 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/sendai/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "mitsui-outlet-park-makuhari",
+    "name": "三井アウトレットパーク 幕張",
+    "prefecture": "千葉県",
+    "city": "千葉市美浜区",
+    "address": "千葉県千葉市美浜区ひび野2-6-1",
+    "lat": 35.6477,
+    "lng": 140.0419,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（ひび野二丁目6番）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 幕張 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/makuhari/event/3701759.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 幕張 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/makuhari/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "mitsui-outlet-park-yokohama-bayside",
+    "name": "三井アウトレットパーク 横浜ベイサイド",
+    "prefecture": "神奈川県",
+    "city": "横浜市金沢区",
+    "address": "神奈川県横浜市金沢区白帆5-2",
+    "lat": 35.38,
+    "lng": 139.6463,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾・等身大パネル）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（白帆5番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 横浜ベイサイド イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/yokohama/event/3701766.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 横浜ベイサイド アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/yokohama/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "mitsui-outlet-park-hokuriku-oyabe",
+    "name": "三井アウトレットパーク 北陸小矢部",
+    "prefecture": "富山県",
+    "city": "小矢部市",
+    "address": "富山県小矢部市西中野972-1",
+    "lat": 36.6893,
+    "lng": 136.8817,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾）。メンバーの来場は書かれていない。座標はOpenStreetMap の施設の範囲の中心（国土地理院の住所検索は大字までのため）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 北陸小矢部 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/oyabe/event/3701791.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 北陸小矢部 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/oyabe/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "mitsui-outlet-park-jazz-dream-nagashima",
+    "name": "三井アウトレットパーク ジャズドリーム長島",
+    "prefecture": "三重県",
+    "city": "桑名市",
+    "address": "三重県桑名市長島町浦安368",
+    "lat": 35.029,
+    "lng": 136.7299,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（浦安368番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク ジャズドリーム長島 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/nagashima/event/3701932.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク ジャズドリーム長島 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/nagashima/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "mitsui-outlet-park-osaka-kadoma",
+    "name": "三井アウトレットパーク 大阪門真",
+    "prefecture": "大阪府",
+    "city": "門真市",
+    "address": "大阪府門真市松生町1-11",
+    "lat": 34.7335,
+    "lng": 135.5826,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（松生町1番11号）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 大阪門真 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/osakakadoma/event/3701988.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 大阪門真 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/osakakadoma/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "mitsui-outlet-park-marinpia-kobe",
+    "name": "三井アウトレットパーク マリンピア神戸",
+    "prefecture": "兵庫県",
+    "city": "神戸市垂水区",
+    "address": "兵庫県神戸市垂水区海岸通12-2",
+    "lat": 34.6279,
+    "lng": 135.0456,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（海岸通12番2号）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク マリンピア神戸 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/kobe/event/3702061.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク マリンピア神戸 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/mop/kobe/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "lalaport-anjo",
+    "name": "ららぽーと安城",
+    "prefecture": "愛知県",
+    "city": "安城市",
+    "address": "愛知県安城市大東町9-30",
+    "lat": 34.9654,
+    "lng": 137.0827,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾・等身大パネル）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（大東町9番30号）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "ららぽーと安城 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/lalaport/anjo/event/3702089.html",
+        "kind": "facility"
+      },
+      {
+        "label": "ららぽーと安城 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/lalaport/anjo/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "lalaport-fukuoka",
+    "name": "ららぽーと福岡",
+    "prefecture": "福岡県",
+    "city": "福岡市博多区",
+    "address": "福岡県福岡市博多区那珂6-23-1",
+    "lat": 33.565,
+    "lng": 130.4387,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、館内装飾・等身大パネル）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（那珂六丁目23番）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "ららぽーと福岡 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/lalaport/fukuoka/event/3702212.html",
+        "kind": "facility"
+      },
+      {
+        "label": "ららぽーと福岡 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/lalaport/fukuoka/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
+  },
+  {
+    "spotId": "lalaport-fujimi",
+    "name": "ららぽーと富士見",
+    "prefecture": "埼玉県",
+    "city": "富士見市",
+    "address": "埼玉県富士見市山室1-1313",
+    "lat": 35.8587,
+    "lng": 139.5479,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画で施設名が明示（2027-01-08〜01-20、等身大パネル）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（山室一丁目1313番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "ららぽーと富士見 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/lalaport/fujimi/event/3702170.html",
+        "kind": "facility"
+      },
+      {
+        "label": "ららぽーと富士見 アクセス（公式）",
+        "url": "https://mitsui-shopping-park.com/lalaport/fujimi/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured"
   }
 ];
