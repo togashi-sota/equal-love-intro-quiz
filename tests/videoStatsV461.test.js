@@ -18,7 +18,10 @@ import {
   mainMvVideoId,
 } from "../js/officialVideos.js";
 import { buildVideoStats, isRecentEnough, VIDEO_STATS_MIN_INTERVAL_HOURS } from "../scripts/youtube/videoStatsCore.mjs";
-import { describeSeichiCandidatesSummary, splitSeichiCandidatesForSummary, YOUTUBE_API_CANDIDATE_KINDS } from "../scripts/candidates/seichi-candidates-summary.mjs";
+import { describeSeichiCandidatesSummary, splitSeichiCandidatesForSummary, YOUTUBE_API_CANDIDATE_KINDS, SUMMARY_TITLE_KINDS } from "../scripts/candidates/seichi-candidates-summary.mjs";
+import { SEICHI_AUTO_KIND_LABELS } from "../scripts/candidates/seichiAutoCandidates.mjs";
+
+const SEICHI_AUTO_KIND_KEYS = Object.keys(SEICHI_AUTO_KIND_LABELS);
 import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -267,6 +270,10 @@ function testSeichiSummary() {
   assertEqual([text.includes("：1件（YouTube のデータなので、題はここに書かない）"), text.includes("review-candidates")], [true, true], "聖地の Summary：YouTube の候補は件数と、レビュー用のファイルの名前だけ");
   assertEqual(splitSeichiCandidatesForSummary(result).withheld, { mv: 1, youtube: 1 }, "聖地の Summary：外した件数を種類ごとに数える");
   assertEqual(YOUTUBE_API_CANDIDATE_KINDS, ["mv", "youtube"], "聖地の Summary：YouTube のデータから作る種類");
+  // 知らない種類（seichiAutoCandidates に種類が増えた・名前が変わった）は、題を書かず件数だけ（許可した種類だけを出す守り）
+  const unknown = describeSeichiCandidatesSummary({ ...result, candidates: [{ id: "d", kind: "youtube-v2", title: "新しい種類の題D", date: "2026-12-04", evidence: [{ label: "x", url: "https://www.youtube.com/watch?v=DDDDDDDDDDD" }] }] });
+  assertEqual([unknown.includes("新しい種類の題D"), unknown.includes("DDDDDDDDDDD"), unknown.includes("youtube-v2 1件")], [false, false, true], "聖地の Summary：知らない種類の候補は題・動画を書かず件数だけ");
+  assertEqual(SEICHI_AUTO_KIND_KEYS.every((kind) => YOUTUBE_API_CANDIDATE_KINDS.includes(kind) || SUMMARY_TITLE_KINDS.includes(kind)), true, "聖地の Summary：今の候補の種類は、どれも「件数だけ」か「題を書く」のどちらかに決まっている");
   assertEqual(result.candidates.length, 3, "聖地の Summary：元の候補（レビュー用のファイルに入る）は変えない");
 }
 

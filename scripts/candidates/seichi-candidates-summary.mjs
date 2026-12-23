@@ -13,32 +13,41 @@ import { describeSeichiAutoCandidates, SEICHI_AUTO_KIND_LABELS } from "./seichiA
 
 // YouTube Data API のデータから作る候補の種類（Summary に題を書かない）
 export const YOUTUBE_API_CANDIDATE_KINDS = Object.freeze(["mv", "youtube"]);
+// Summary に題まで書いてよい種類（YouTube API を使わない情報源だけ：公式 NEWS・公式 SCHEDULE・リポジトリの聖地のデータ）。
+// 【守り】ここに無い種類（seichiAutoCandidates に新しい種類が増えた・名前が変わった）は、題を書かず件数だけにする。
+//   許可した物だけを出す形にしておけば、知らない種類の YouTube の題が Summary（90日残る）に漏れない
+export const SUMMARY_TITLE_KINDS = Object.freeze(["live-venue", "live-schedule", "news-place", "recheck"]);
 
-// Summary 用：YouTube の候補を外し、外した件数を種類ごとに返す
+// Summary 用：題を書いてよい種類だけを残し、外した件数を種類ごとに返す
 export function splitSeichiCandidatesForSummary(result) {
   const candidates = Array.isArray(result?.candidates) ? result.candidates : [];
   const withheld = {};
-  YOUTUBE_API_CANDIDATE_KINDS.forEach((kind) => (withheld[kind] = candidates.filter((row) => row?.kind === kind).length));
-  const kept = candidates.filter((row) => !YOUTUBE_API_CANDIDATE_KINDS.includes(row?.kind));
+  YOUTUBE_API_CANDIDATE_KINDS.forEach((kind) => (withheld[kind] = 0));
+  candidates.forEach((row) => {
+    if (SUMMARY_TITLE_KINDS.includes(row?.kind)) return;
+    const kind = String(row?.kind ?? "不明");
+    withheld[kind] = (withheld[kind] ?? 0) + 1;
+  });
+  const kept = candidates.filter((row) => SUMMARY_TITLE_KINDS.includes(row?.kind));
   return { summaryResult: { ...result, candidates: kept }, withheld };
 }
 
-// Summary に書く Markdown。YouTube の候補の見出しは「○件（題はレビュー用のファイル）」にする
+// Summary に書く Markdown。外した種類の見出しは「○件（題はレビュー用のファイル）」にする
 export function describeSeichiCandidatesSummary(result, { artifactName = "review-candidates", retentionDays = 7 } = {}) {
   const { summaryResult, withheld } = splitSeichiCandidatesForSummary(result);
   let text = describeSeichiAutoCandidates(summaryResult);
   const notes = [];
-  YOUTUBE_API_CANDIDATE_KINDS.forEach((kind) => {
+  Object.entries(withheld).forEach(([kind, count]) => {
+    if (count === 0) return;
     const label = SEICHI_AUTO_KIND_LABELS[kind] ?? kind;
-    const count = withheld[kind];
     const heading = `### ${label}：0件`;
-    const replaced = `### ${label}：${count}件（YouTube のデータなので、題はここに書かない）`;
-    if (count > 0 && text.includes(heading)) text = text.replace(heading, replaced);
-    if (count > 0) notes.push(`${label} ${count}件`);
+    const reason = YOUTUBE_API_CANDIDATE_KINDS.includes(kind) ? "YouTube のデータなので、題はここに書かない" : "新しい種類なので、題はここに書かない";
+    if (text.includes(heading)) text = text.replace(heading, `### ${label}：${count}件（${reason}）`);
+    notes.push(`${label} ${count}件`);
   });
-  // 入力の行の「YouTube 取得の日時」は API のデータの日時ではなく、取得した時刻なので残してよい
+  // 入力の行の「YouTube 取得の日時」は、こちらが取得した時刻（API のデータの中身ではない）なので残してよい
   const footer = notes.length
-    ? `\n> YouTube のデータから作った候補（${notes.join("・")}）の題と根拠は、この実行の成果物「${artifactName}」（${retentionDays}日で消える）にあります。YouTube API の決まりで、30日より長く残る実行の記録には書きません。\n`
+    ? `\n> 次の候補（${notes.join("・")}）の題と根拠は、この実行の成果物「${artifactName}」（${retentionDays}日で消える）にあります。YouTube API の決まりで、30日より長く残る実行の記録には YouTube のデータを書きません。\n`
     : "";
   return `${text}${footer}`;
 }
