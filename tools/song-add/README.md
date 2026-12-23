@@ -27,6 +27,11 @@
    - 売上 `js/data/cdSales.js`（発売後、公表された数が出てから）
    - セトリ `js/data/setlists.js`（ライブで歌われ、確かめた過去の公演だけ。曲 ID つき）
    - 発売前の予告 `js/data/upcomingRelease.js`・年表 `js/data/anniversaryHistory.js` などは、必要なときだけ
+   - 【v461】**公式動画図鑑** `js/data/officialVideos.js`：MV の本編は songs.js の `youtubeUrl` だけでよい（図鑑に同じ動画を書かない）。
+     Dance Practice・FAN CAM・ライブ映像・メイキングなどが公開されたら、投稿したチャンネルが公式か・曲・公演・メンバーを題と説明で確かめてから足す
+     （候補は `node scripts/candidates/official-video-candidates.mjs --youtube-file data/youtube-appearances.json` で出る。自動では足さない）。
+     API で読んだ題・公開日・再生回数は写さない（30日の決まり）
+   - 【v461】**MV メモリアル** `js/data/mvMilestones.js`：公式（＝LOVE 公式 X・レーベルの PR TIMES・公式サイト）が再生回数の節目を発表したら、出典の URL と発表の日を書く。達成の日は公式の文に書いてあるときだけ
 4. **音源**（クイズに出すのに必須）：`assets/audio/local/<曲id>.mp3` に置き、`python dev/generate_audio_metadata.py` で `js/data/audioMetadata.js` を作り直す（手で書かない）。ここに載るまでは、どのクイズにも出ない（曲の一覧に「公式発表済み」の札が出るだけ）。
 5. **歌詞・コール**（任意・あとからでよい）：歌詞のタイミングは `tools/lyrics-pipeline` で `assets/lyrics/local/<曲id>-timing.json` を作る。歌詞の重なりの手作業の除外が要るかは `node tools/lyrics-uniqueness/check-manual-fingerprints.mjs`。コールは本人が `dev/callEditor.html` で作る。
 6. **点検**：`node tools/song-add/check-new-song.mjs <曲id> --local=<個人アーカイブ> --base=master` と `node tools/data-check/run.mjs` で「漏れ」0 件にする。
@@ -36,7 +41,8 @@
    - 関係するテスト（`songAddCheckV456`・`dataCheckV452`・`songDataConsistency`・`songReadiness`・上のテスト）を流す
 8. **配布用データ**：`data-packs/<シングル名>/manifest.json`（`packKind: "incremental"`、`songIds` は新曲だけ）を作り、`cd dev && python generate_full_pack.py` → `python package_zip.py <シングル名>` と `python package_zip.py full`（詳しくは `data-packs/README.md`）。
    **先にアプリ（songs.js に新曲がある版）を公開してから配る**。古いアプリは「songs.js に登録されていない曲」として読み込みを断る。同じ曲の音源・歌詞は内容のハッシュで「新しい・同じ・入れ替え」を自動で決める。
-9. **公開と実機**：CACHE_VERSION を上げて公開 → 実機で、曲の一覧・各モードの出題・歌詞クイズ・センター・CD 図鑑・質問AI（「〇〇のセンターは？」「〇〇はいつ発売？」）・配布用データの読み込みを確かめる。オンライン対戦は、相手も新しい版に更新するまで（音源を使うモード・歌詞クイズ対戦とも）始められない。
+9. **公開と実機**：CACHE_VERSION を上げて公開 → 実機で、曲の一覧・各モードの出題・歌詞クイズ・センター・CD 図鑑・質問AI（「〇〇のセンターは？」「〇〇はいつ発売？」）・配布用データの読み込みを確かめる。
+   【v461】あわせて**公式動画図鑑**（曲から探す→新曲のページに MV が出る・投稿元・公開日）・**MV 台帳**（聖地巡礼の「MV の撮影地」の一覧に新曲がある）・**今日は何の日**（MV の公開日・発売日に新曲の行が出る。`node --input-type=module -e "import('./js/onThisDayData.js')"` が通る）への反映を確かめる。オンライン対戦は、相手も新しい版に更新するまで（音源を使うモード・歌詞クイズ対戦とも）始められない。
 
 ## 変えなくてよい所（自動で反映される）
 - ゲームの全モードの出題（イントロ・ランダム再生・アウトロ・一瞬・タイムアタック・オリジナル問題・1台で対戦・オンライン対戦・パーティー）：songs.js と audioMetadata.js から
