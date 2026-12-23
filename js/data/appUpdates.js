@@ -18,6 +18,33 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    id: "v460-official-videos",
+    version: "v460",
+    date: "2026-12-23",
+    title: "MV・公式動画図鑑",
+    change: "added",
+    description: "＝LOVE の公式 YouTube などで公開されている MV・ダンス・ライブ映像・メイキングを、曲ごとに見られる図鑑を足しました（公式で確かめた動画だけ。公演まるごとの映像は「公演の映像」として分けています）。再生回数は順位にせず、公式が発表した再生回数の節目は、発表の日と出典を付けて残しています。楽曲・歌詞の画面の［MV・公式動画図鑑］や、楽曲一覧の各曲から開けます。",
+    links: [{ label: "MV・公式動画図鑑を開く", target: { kind: "feature", action: { type: "click", selector: "#official-videos-hub-link" } } }],
+  },
+  {
+    id: "v460-on-this-day",
+    version: "v460",
+    date: "2026-12-23",
+    title: "今日はイコラブの何の日？",
+    change: "added",
+    description: "過去の同じ日にあった＝LOVE の出来事（発売日・ライブ・記念日など、日付を確かめられたものだけ）を、ホームの［プレイ履歴］［遊び方］の下に小さく出すようにしました。押すと、その日の一覧と出典へのリンクが見られます。出来事の無い日は何も出しません。",
+    links: [{ label: "今日は何の日を見る", target: { kind: "feature", action: { type: "click", selector: "#home-otd-line" } } }],
+  },
+  {
+    id: "v460-seichi-573",
+    version: "v460",
+    date: "2026-12-23",
+    title: "聖地巡礼に11か所（全部で573か所）",
+    change: "added",
+    description: "東京ドーム公演の開催記念コラボの会場（2027年1月8日〜20日）や GIFT 2026 の会場など、公式の発表で確かめられた11か所を聖地巡礼に足しました。紅白歌合戦（NHKホール）など、前からある場所の新しい登場も足しています。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     id: "v437-seichi-overseas",
     version: "v437",
     date: "2026-12-05",
