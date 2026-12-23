@@ -282,10 +282,15 @@ export function resetOfficialVideoStats() {
   statsState = { state: "idle", data: null };
 }
 
-// 図鑑を開いたときに1回だけ読む（同じ画面の中で何度も読まない）。fetchImpl はテストで差し替える
+// 図鑑を開いたときに読む。fetchImpl はテストで差し替える
+// 読めた（ready）・形が違う（invalid）・期限切れ（expired）のときは、同じ画面の中で読み直さない。
+// 【v460 レビュー #6】読めなかった（error：電波が無いなど）・まだ無い（missing：自動の取得を入れる前）のときは、
+// 次に開いたときに読み直す（前は1回失敗すると、アプリを開き直すまで「準備中」のままだった）。
+const STATS_RETRY_STATES = new Set(["idle", "error", "missing"]);
 let loadingPromise = null;
 export function loadOfficialVideoStats({ fetchImpl = globalThis.fetch, baseUrl = "", now = () => new Date(), force = false } = {}) {
-  if (!force && (statsState.state !== "idle" || loadingPromise)) return loadingPromise ?? Promise.resolve(statsState);
+  if (loadingPromise) return loadingPromise;
+  if (!force && !STATS_RETRY_STATES.has(statsState.state)) return Promise.resolve(statsState);
   statsState = { state: "loading", data: null };
   loadingPromise = (async () => {
     try {

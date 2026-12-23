@@ -159,11 +159,26 @@ async function testStatsLoading() {
   assertEqual(state.state, "missing", "読み込み：ファイルが無い（404）は missing（「準備中」）");
   assertEqual(calls, [["data/official-video-stats.json", "no-cache"]], "読み込み：自分のサイトの JSON だけを読む（YouTube へは行かない）");
   await loadOfficialVideoStats({ fetchImpl: fakeFetch });
-  assertEqual(calls.length, 1, "読み込み：一度読んだら、同じ画面の中で読み直さない");
+  assertEqual(calls.length, 2, "読み込み：まだ無い（missing）ときは、次に開いたときに読み直す（レビュー #6）");
   resetOfficialVideoStats();
   const failed = await loadOfficialVideoStats({ fetchImpl: async () => { throw new TypeError("offline"); } });
   assertEqual(failed.state, "error", "読み込み：通信できないときは error（数字は出さない）");
   assertEqual(mvViewCount("tokubechu-shite"), null, "読み込み：失敗しても 0 にしない");
+  // 【レビュー #6】初めて開いたときに電波が無くても、次に開いたときに読み直して数字が出る
+  const fetchedAt = new Date(Date.now() - 3600e3).toISOString();
+  const good = { schema: 1, source: "youtube-data-api-v3", fetchedAt, expiresAt: new Date(Date.parse(fetchedAt) + 30 * DAY).toISOString(), videos: { F3P8vcZkIh4: { viewCount: "42", fetchedAt } }, unavailable: [] };
+  let goodCalls = 0;
+  const goodFetch = async () => { goodCalls += 1; return { ok: true, status: 200, json: async () => good }; };
+  const retried = await loadOfficialVideoStats({ fetchImpl: goodFetch });
+  assertEqual([retried.state, mvViewCount("tokubechu-shite")?.count], ["ready", 42], "読み込み：error の後に開き直すと読み直す（レビュー #6）");
+  await loadOfficialVideoStats({ fetchImpl: goodFetch });
+  assertEqual(goodCalls, 1, "読み込み：読めた後は、同じ画面の中で読み直さない");
+  // 読んでいる途中に2回目が来ても、通信は1回
+  resetOfficialVideoStats();
+  let slowCalls = 0;
+  const slowFetch = async () => { slowCalls += 1; await new Promise((resolve) => setTimeout(resolve, 5)); return { ok: true, status: 200, json: async () => good }; };
+  await Promise.all([loadOfficialVideoStats({ fetchImpl: slowFetch }), loadOfficialVideoStats({ fetchImpl: slowFetch })]);
+  assertEqual(slowCalls, 1, "読み込み：読んでいる途中の2回目は、同じ読み込みを待つ");
   resetOfficialVideoStats();
 }
 
@@ -200,6 +215,12 @@ function testStatsCore() {
   // 非公開になった
   const priv = buildVideoStats({ wantedIds: ["F3P8vcZkIh4"], items: [{ id: "F3P8vcZkIh4", status: { privacyStatus: "private" }, statistics: { viewCount: "600" } }], previous: first.data, now: t2 });
   assertEqual([priv.data, priv.report.unavailable], [null, 1], "取得：非公開になった動画は数字を捨てる");
+  // 【レビュー S1】限定公開の公式動画：数字は持たず、「非公開・削除の可能性」（unavailable）にも入れない
+  const unlisted = buildVideoStats({ wantedIds: ["F3P8vcZkIh4", "17NBPoc78oM"], items: [
+    { id: "F3P8vcZkIh4", status: { privacyStatus: "unlisted" }, statistics: { viewCount: "600" } },
+    { id: "17NBPoc78oM", status: { privacyStatus: "public" }, statistics: { viewCount: "900" } },
+  ], previous: first.data, now: t2 });
+  assertEqual([Object.keys(unlisted.data.videos), unlisted.data.unavailable, unlisted.report.unlisted, unlisted.report.unavailable], [["17NBPoc78oM"], [], 1, 0], "取得：限定公開は数えず、見られない動画の印も付けない");
   // 毎日の履歴を持たない：1本に1つの数字だけ
   const next = buildVideoStats({ wantedIds: ["F3P8vcZkIh4"], items: [{ id: "F3P8vcZkIh4", status: { privacyStatus: "public" }, statistics: { viewCount: "700" } }], previous: first.data, now: t2 });
   assertEqual(next.data.videos.F3P8vcZkIh4, { viewCount: "700", fetchedAt: t2.toISOString() }, "取得：持つのは最後の1つの数字だけ（履歴を残さない）");
@@ -247,8 +268,21 @@ async function testScreen() {
   const screen = await import("../js/officialVideosScreen.js");
   const { hasVisibleOverlay } = await import("../js/scrollLock.js");
   resetOfficialVideoStats();
+  // 【レビュー S4】CSS が届くまで待つ：時間切れでも開く（届かない CSS の偽物の document で確かめる）
+  const fakeLink = { addEventListener() {} };
+  const fakeDoc = { getElementById: () => null, createElement: () => fakeLink, head: { append() {} } };
+  assertEqual(await screen.ensureOfficialVideosStyles(fakeDoc, { timeoutMs: 10 }), "timeout", "画面：CSS が届かなくても、時間切れで開く");
+  let loadHandler = null;
+  const fakeDoc2 = { getElementById: () => null, createElement: () => ({ addEventListener: (type, fn) => { if (type === "load") loadHandler = fn; } }), head: { append() {} } };
+  const waiting = screen.ensureOfficialVideosStyles(fakeDoc2, { timeoutMs: 5000 });
+  loadHandler();
+  assertEqual(await waiting, "loaded", "画面：CSS の load を待つ");
   const overlay = screen.openOfficialVideosPanel({ baseUrl: "./__no_such_dir__/" });
+  const firstOpen = !document.getElementById("official-videos-style")?.sheet;
+  if (firstOpen) assertEqual(overlay.hidden, true, "画面：CSS が届くまでは見せない（見た目の無い画面を一瞬出さない）");
+  await screen.waitOfficialVideosPanelShown();
   assertEqual(overlay.classList.contains("modal-overlay") && !overlay.hidden, true, "画面：.modal-overlay として開く（背景の固定の対象）");
+  assertEqual(getComputedStyle(overlay).zIndex, "60", "画面：見せたときには css/officialVideos.css が当たっている");
   assertEqual(overlay.querySelectorAll(".ovd-song-button").length, SONGS.length, "画面：曲から探す＝全曲");
   assertEqual(overlay.querySelector(".ovd-back").hidden, true, "画面：一覧では［‹ 一覧へ］を出さない");
   overlay.querySelector('.ovd-song-button[data-song-id="tokubechu-shite"]').click();

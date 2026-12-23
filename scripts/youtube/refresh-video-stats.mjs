@@ -95,7 +95,7 @@ if (!force && isRecentEnough(previous, now)) {
 if (fetchError) console.log(`新しい数字は取らない：${fetchError}`);
 
 const { data, report } = buildVideoStats({ wantedIds, items, previous, now, fetchError });
-console.log(`結果：新しく取れた ${report.fresh}・前の数字を残した ${report.keptPrevious}・30日を過ぎて捨てた ${report.droppedExpired}・返ってこない ${report.unavailable}・数字なし ${report.hiddenCount}`);
+console.log(`結果：新しく取れた ${report.fresh}・前の数字を残した ${report.keptPrevious}・30日を過ぎて捨てた ${report.droppedExpired}・返ってこない ${report.unavailable}・数字なし ${report.hiddenCount}・限定公開（数えない） ${report.unlisted}`);
 if (report.suspicious.length) console.log(`前より大きく減った（使わなかった）：${report.suspicious.map((entry) => entry.id).join(", ")}`);
 
 let ok = false;
