@@ -128,6 +128,9 @@ export function openOfficialVideosPanel(opts = {}) {
   //   一覧へ戻る・タブを変えると消える（v461\link10\NOTES.md §3）
   state.focusVideoId = state.songId && opts.focusVideoId ? opts.focusVideoId : null;
   state.focusLiveId = state.tab === "shows" && opts.liveId ? opts.liveId : null;
+  // 【v461 link10 の B-3】外（楽曲一覧・メンバーのページ・ライブ履歴）から曲のページを直接開いたときは、端末の「戻る」1回で図鑑を閉じて元の画面へ。
+  //   画面の［‹ 一覧へ］はそのまま一覧へ戻る。一覧から選んで開いた曲のページは、今までどおり「戻る」で一覧へ
+  state.directSongId = state.songId;
   render();
   const token = ++openToken;
   const show = () => {
@@ -190,6 +193,7 @@ function buildOverlay() {
     stopEmbeds();
     state.songId = null;
     state.focusVideoId = null;
+    state.directSongId = null;
     render();
     overlay.querySelector(".ovd-body").scrollTop = state.listScroll;
   });
@@ -242,7 +246,10 @@ function render({ keepScroll = false } = {}) {
   updateOfflineNotice();
   const body = overlay.querySelector(".ovd-body");
   const scroll = body.scrollTop;
-  overlay.querySelector(".ovd-back").hidden = !state.songId;
+  const backButton = overlay.querySelector(".ovd-back");
+  backButton.hidden = !state.songId;
+  // 端末の「戻る」（js/appHistory.js）は ID が -close で終わるボタンを押す。直接開いた曲のページでは［‹ 一覧へ］をその対象から外し、［×］が押されるようにする
+  backButton.id = state.songId && state.songId === state.directSongId ? "ovd-back-to-list" : "ovd-back-to-list-close";
   overlay.querySelector(".ovd-title").textContent = state.songId ? SONG_BY_ID.get(state.songId).title : "MV・公式動画図鑑";
   body.replaceChildren(state.songId ? renderSongPage(state.songId) : renderTop());
   if (keepScroll) body.scrollTop = scroll;

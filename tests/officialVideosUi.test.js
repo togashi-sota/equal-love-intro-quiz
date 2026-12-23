@@ -181,9 +181,12 @@ async function testFocus(screen) {
   assertEqual([focused.length, focused[0]?.dataset.videoId], [1, target.id], "行き先：曲のページでその動画にふち");
   const bodyTop = overlay.querySelector(".ovd-body").getBoundingClientRect().top;
   assertEqual(Math.abs(focused[0].getBoundingClientRect().top - bodyTop) < 4, true, "行き先：その動画の所へ送る");
+  // 端末の「戻る」は ID が -close で終わるボタンを先に押す（js/appHistory.js）。直接開いた曲のページでは［×］が押される（link10 の B-3）
+  assertEqual([overlay.querySelector('[id$="-close"]')?.id ?? null, overlay.querySelector("#ovd-close-button") !== null], [null, true], "戻る：外から直接開いた曲のページでは、端末の戻るで図鑑を閉じる");
   overlay.querySelector(".ovd-back").click();
   overlay.querySelector('.ovd-song-button[data-song-id="kono-sora-ga-trigger"]').click();
   assertEqual(overlay.querySelectorAll(".is-focus").length, 0, "行き先：一覧へ戻ると印は消える");
+  assertEqual(overlay.querySelector('[id$="-close"]')?.id, "ovd-back-to-list-close", "戻る：一覧から選んだ曲のページでは、端末の戻るで一覧へ（今までどおり）");
   screen.closeOfficialVideosPanel();
   const shows = screen.openOfficialVideosPanel({ baseUrl: "./__no_such_dir__/", embedUrl: () => "about:blank", thumbnailUrl: (id) => `./__no_such_dir__/${id}.jpg`, tab: "shows", liveId: "live-6th-anniversary" });
   await screen.waitOfficialVideosPanelShown();

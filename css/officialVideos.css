@@ -566,6 +566,7 @@
   outline: 2px solid #e0a3c4;
   outline-offset: 2px;
   border-radius: 12px;
+  scroll-margin-top: 8px; /* 送ったときに、ふちが上の端で切れない */
 }
 
 /* スマホの縦（サムネイルが 130〜150px の小さな枠）：札の曲名は1行（下の「▶ 再生」と重ねない） */
