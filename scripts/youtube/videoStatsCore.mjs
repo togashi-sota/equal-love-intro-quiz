@@ -54,7 +54,7 @@ function toJapanDate(iso) {
 export function buildVideoStats({ wantedIds, items, previous, now, fetchError = null }) {
   const nowIso = now.toISOString();
   const kept = usablePreviousEntries(previous, now);
-  const report = { fresh: 0, keptPrevious: 0, droppedExpired: 0, unavailable: 0, suspicious: [], hiddenCount: 0, fetchError };
+  const report = { fresh: 0, keptPrevious: 0, droppedExpired: 0, unavailable: 0, unlisted: 0, suspicious: [], hiddenCount: 0, fetchError };
   const previousCount = previous?.videos ? Object.keys(previous.videos).length : 0;
   report.droppedExpired = Math.max(0, previousCount - Object.keys(kept).length);
   const videos = {};
@@ -72,7 +72,13 @@ export function buildVideoStats({ wantedIds, items, previous, now, fetchError = 
     const returned = new Map(items.filter((item) => VIDEO_ID_PATTERN.test(item?.id ?? "")).map((item) => [item.id, item]));
     wantedIds.forEach((id) => {
       const item = returned.get(id);
-      if (!item || (item.status?.privacyStatus && item.status.privacyStatus !== "public")) {
+      const privacy = item?.status?.privacyStatus;
+      if (item && privacy === "unlisted") {
+        // 【v460 レビュー S1】限定公開の公式動画：見られるので「非公開・削除の可能性」とは出さない。数字は持たない（公開の動画だけ数える）
+        report.unlisted += 1;
+        return;
+      }
+      if (!item || (privacy && privacy !== "public")) {
         // 返ってこない・公開でない：数字は持たない（消された・非公開の可能性）。いつからかを残す
         unavailable.push({ id, since: previousUnavailable.get(id) ?? nowIso });
         report.unavailable += 1;

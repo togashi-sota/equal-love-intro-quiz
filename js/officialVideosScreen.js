@@ -35,6 +35,8 @@ import {
 import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
 
 const STYLE_ID = "official-videos-style";
+// 見た目の CSS を待つ長さの上限（電波が悪くても、これを過ぎたら開く。ふだんは数十ミリ秒で届く）
+export const OFFICIAL_VIDEOS_STYLE_WAIT_MS = 1500;
 const PLAYBACK_KEY = "officialVideos";
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const FILTER_KINDS = ["mv", "dance-practice", "dance", "live", "singing", "making", "other"];
@@ -45,13 +47,32 @@ let options = {};
 let lastFocus = null;
 let stopperRegistered = false;
 
-export function ensureOfficialVideosStyles(doc = document) {
-  if (doc.getElementById(STYLE_ID)) return;
+// 【v460 レビュー S4】CSS を足すだけだと、初めて開いたときに見た目の無い画面が一瞬出ることがあった。
+// CSS の load（か error・時間切れ）を待つ Promise を返す。結果：「loaded」「error」「timeout」「present」（前からあった）
+const stylePromises = new WeakMap();
+export function ensureOfficialVideosStyles(doc = document, { timeoutMs = OFFICIAL_VIDEOS_STYLE_WAIT_MS } = {}) {
+  if (stylePromises.has(doc)) return stylePromises.get(doc);
+  if (doc.getElementById(STYLE_ID)) {
+    const present = Promise.resolve("present");
+    stylePromises.set(doc, present);
+    return present;
+  }
   const link = doc.createElement("link");
   link.id = STYLE_ID;
   link.rel = "stylesheet";
   link.href = new URL("../css/officialVideos.css", import.meta.url).href;
+  const promise = new Promise((resolve) => {
+    const timer = setTimeout(() => resolve("timeout"), timeoutMs);
+    const done = (result) => {
+      clearTimeout(timer);
+      resolve(result);
+    };
+    link.addEventListener("load", () => done("loaded"), { once: true });
+    link.addEventListener("error", () => done("error"), { once: true });
+  });
+  stylePromises.set(doc, promise);
   doc.head.append(link);
+  return promise;
 }
 
 function el(tag, className, text) {
@@ -77,9 +98,17 @@ function stopEmbeds() {
 // ---- 開く・閉じる ----
 
 // opts：{ songId（その曲のページを開く）, tab（"songs"｜"shows"｜"memorial"）, playClickSound, playBackSound }
+// 中身はすぐ作るが、見せるのは CSS が届いてから（waitOfficialVideosPanelShown() で待てる）
+let openToken = 0;
+let stylesReady = false;
+let shownPromise = Promise.resolve(null);
+export function waitOfficialVideosPanelShown() {
+  return shownPromise;
+}
+
 export function openOfficialVideosPanel(opts = {}) {
   options = opts;
-  ensureOfficialVideosStyles();
+  const styles = ensureOfficialVideosStyles();
   if (!stopperRegistered) {
     stopperRegistered = true;
     registerPlaybackStopper(PLAYBACK_KEY, () => stopEmbeds());
@@ -87,19 +116,38 @@ export function openOfficialVideosPanel(opts = {}) {
   if (!overlay) buildOverlay();
   lastFocus = document.activeElement;
   state = { tab: opts.tab ?? "songs", kind: null, query: "", songId: opts.songId && SONG_BY_ID.has(opts.songId) ? opts.songId : null, listScroll: 0 };
-  overlay.hidden = false;
   render();
-  overlay.querySelector(".ovd-body").scrollTop = 0;
-  overlay.querySelector("#ovd-close-button").focus({ preventScroll: true });
-  // 再生回数（自動の取得）を1回だけ読む。読めたら今の表示を描き直す
-  loadOfficialVideoStats({ baseUrl: opts.baseUrl ?? "" }).then(() => {
-    if (overlay && !overlay.hidden) render({ keepScroll: true });
-  });
+  const token = ++openToken;
+  const show = () => {
+    if (token !== openToken || !overlay) return null; // 待っている間に閉じられた・開き直された
+    overlay.hidden = false;
+    overlay.querySelector(".ovd-body").scrollTop = 0;
+    overlay.querySelector("#ovd-close-button").focus({ preventScroll: true });
+    // 再生回数（自動の取得）を読む（前に読めなかったときは、開くたびに読み直す）。読めたら今の表示を描き直す
+    loadOfficialVideoStats({ baseUrl: opts.baseUrl ?? "" }).then(() => {
+      if (overlay && !overlay.hidden) render({ keepScroll: true });
+    });
+    return overlay;
+  };
+  if (stylesReady) shownPromise = Promise.resolve(show());
+  else {
+    shownPromise = styles.then(() => {
+      stylesReady = true;
+      return show();
+    });
+  }
   return overlay;
 }
 
 export function closeOfficialVideosPanel() {
-  if (!overlay || overlay.hidden) return false;
+  if (!overlay) return false;
+  if (overlay.hidden) {
+    // CSS を待っている間に閉じた：開くのをやめる
+    const wasPending = openToken > 0 && !stylesReady;
+    openToken += 1;
+    return wasPending;
+  }
+  openToken += 1;
   stopEmbeds();
   overlay.hidden = true;
   lastFocus?.focus?.({ preventScroll: true });
