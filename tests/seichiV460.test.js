@@ -100,9 +100,9 @@ function runToolTests() {
   const recheck = findRecheckCandidates({ spots: [{ spotId: "a", name: "A", lastChecked: "2026-01-01", closed: null }, { spotId: "b", name: "B", lastChecked: "2026-12-01", closed: "closed" }, { spotId: "c", name: "C", lastChecked: "2026-12-01", closed: null }], today: "2026-12-23", recheckDays: 180 });
   assertEqual(recheck.map((row) => row.spotId), ["a", "b"], "見直し：最後に確かめてから 180 日より前・閉館の印がある場所だけ");
   assertEqual(
-    facilityLinksOf([{ spotId: "a", name: "A", sources: [{ url: "https://x.com/foo/status/1" }, { url: "https://equal-love.jp/news/detail/1", kind: "official" }, { url: "https://example.jp/access/", kind: "facility" }] }]).map((link) => link.url),
+    facilityLinksOf([{ spotId: "a", name: "A", sources: [{ url: "https://x.com/foo/status/1" }, { url: "https://equallove-2017.blog.jp/archives/1.html" }, { url: "https://equal-love.jp/news/detail/1", kind: "official" }, { url: "https://example.jp/access/", kind: "facility" }] }]).map((link) => link.url),
     ["https://example.jp/access/"],
-    "リンクの見直しは施設のページだけ（X・＝LOVE 公式は見ない）",
+    "リンクの見直しは施設のページだけ（X・＝LOVE 公式・ファンのブログは見ない）",
   );
 
   // 本物の固定データで：候補を作っても聖地のデータは変わらない・すべて未確認（pending）・人の判断のある候補は出ない

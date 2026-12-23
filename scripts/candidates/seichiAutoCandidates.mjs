@@ -235,7 +235,8 @@ export function findRecheckCandidates({ spots = [], today, recheckDays = 180 }) 
 }
 
 // 施設のリンクの見直しに使う URL（施設・公式の情報源だけ。SNS・動画・＝LOVE 公式・百科事典は除く）
-const LINK_CHECK_SKIP = /equal-love\.jp|youtube\.com|youtu\.be|x\.com|twitter\.com|instagram\.com|tiktok\.com|wikipedia\.org|wikimedia\.org|datazoo\.jp|archive\.org/i;
+// 【v460 の初回の結果から】ファンのブログ・報道・カード会社の紹介ページも施設のページではないので外す（種類の無い古い情報源に混ざっていた）
+const LINK_CHECK_SKIP = /equal-love\.jp|youtube\.com|youtu\.be|x\.com|twitter\.com|instagram\.com|tiktok\.com|wikipedia\.org|wikimedia\.org|datazoo\.jp|archive\.org|blog\.jp|ameblo\.jp|hatenablog|livedoor|mantan-web\.jp|natalie\.mu|oricon\.co\.jp|news\.yahoo|eposcard/i;
 export function facilityLinksOf(spots = []) {
   return spots.flatMap((spot) =>
     (spot.sources ?? [])
@@ -362,7 +363,8 @@ if (isMain) {
         const response = await fetch(link.url, { method: "GET", redirect: "follow", headers: { "User-Agent": "seichi-link-check (manual)" }, signal: AbortSignal.timeout(15000) });
         status = response.status;
       } catch (error) {
-        status = `通信エラー（${error?.name ?? "error"}）`;
+        // Node の取得は、証明書の形などで普通のブラウザ・curl なら開けるページでも失敗することがある（v460 の初回：15 件中 6 件は curl で開けた）
+        status = `通信エラー（${error?.name ?? "error"}。ブラウザで開けることもある）`;
       }
       if (typeof status !== "number" || status >= 400) {
         result.candidates.push({
