@@ -401,6 +401,7 @@ import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onO
 // 【2026-11-24新設】＝LOVEカレンダー
 import { initCalendarScreen, openCalendar, renderCalendar } from "./calendarScreen.js";
 import { initHomeCalendar, refreshHomeCalendar, takeHomeCalendarLayoutShift } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
+import { initHomeOnThisDay, refreshHomeOnThisDay } from "./onThisDayHome.js"; // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（出来事のデータは中で import() して後から読む）
 import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
 import { setHomeInfoMetaText } from "./homeInfoMeta.js"; // 【2026-12-19 v458 ui8】札の小さな説明を言葉の境目で折る
 import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
@@ -7352,6 +7353,27 @@ document.addEventListener("visibilitychange", () => {
 // 【2026-12-07 v442 fix-home M4】ホームへ戻ったときにも描き直す（ホームを見ている間に読み終えた1行は、ここで出す。js/calendarHome.js）
 onScreenChange((screenName) => {
   if (screenName === "start") refreshHomeCalendar({ trackShift: true });
+});
+// 【2026-12-23 v460 otd9】今日はイコラブの何の日？：イントロクイズの下の1行と、一覧のシート（js/onThisDayHome.js）。
+// 行き先（曲・作品・ライブ・メンバー・カレンダー）は全体検索と同じ openSearchTarget。日本時間の日付が変わったら、ホームへ戻ったときに描き直す
+initHomeOnThisDay(
+  {
+    line: document.getElementById("home-otd-line"),
+    when: document.getElementById("home-otd-when"),
+    title: document.getElementById("home-otd-title"),
+    more: document.getElementById("home-otd-more"),
+    dialog: document.getElementById("otd-dialog"),
+  },
+  {
+    onClickSound: playClickSound,
+    onOpenTarget: (target) => openSearchTarget(target, { silent: true }),
+  }
+);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshHomeOnThisDay();
+});
+onScreenChange((screenName) => {
+  if (screenName === "start") refreshHomeOnThisDay();
 });
 document.getElementById("calendar-back-button").addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);

@@ -89,6 +89,8 @@
   <link rel="stylesheet" href="css/homeMembers.css">
   <!-- 【2026-12-15 v451 guide】ホームの「はじめての方へ」・ホームの長さの見直し（狭い画面の＝LOVE のカード・目次の続きの印） -->
   <link rel="stylesheet" href="css/firstRunGuide.css">
+  <!-- 【2026-12-23 v460 otd9】今日はイコラブの何の日？（ホームの1行・一覧のシート） -->
+  <link rel="stylesheet" href="css/onThisDay.css">
   <!-- 【2026-10-30新設・リニューアル第3〜5段階】新しいライブコール（はじめに→曲一覧→曲のページ→コール表／ライブコール／カラオケ） -->
   <link rel="stylesheet" href="css/liveCall.css">
   <link rel="stylesheet" href="css/karaokeStage.css">
@@ -467,6 +469,8 @@
       <!-- 【2026-12-04新設】アプリのお知らせ（js/appUpdatesPanel.js・データは js/data/appUpdates.js・appNews.js）。＝LOVE 公式の NEWS とは別物。
            【2026-12-07 v442】入口は、プロフィールの右上の小さなベル（#app-updates-home-link。未読があるときだけ印。既読でも開ける）。下の行は使わない -->
       <dialog id="app-updates-dialog" class="app-updates-dialog" aria-labelledby="app-updates-title"></dialog>
+      <!-- 【2026-12-23 v460 otd9】今日はイコラブの何の日？の一覧（js/onThisDayHome.js が中身を作る） -->
+      <dialog id="otd-dialog" class="otd-dialog" aria-labelledby="otd-dialog-title"></dialog>
 
       <!-- 必要なときだけの案内（js/homeScreen.js の buildHomeDataAlert）：音源が1曲も無い／バックアップに書き込めていない。
            問題なく遊べるときは何も出さない（「最新版です」とは言わない。端末だけでは判定できないため）。押すとデータの箱へ。 -->
@@ -552,6 +556,15 @@
           <nav class="home-intro-links" aria-label="記録と使い方">
             <button class="home-intro-link" type="button" data-home-action="history"><svg class="hi" aria-hidden="true"><use href="#hi-history"/></svg><span>プレイ履歴</span></button>
             <button class="home-intro-link" type="button" data-home-action="guides"><svg class="hi" aria-hidden="true"><use href="#hi-help"/></svg><span>遊び方・機能ガイド</span></button>
+            <!-- 【2026-12-23 v460 otd9】今日はイコラブの何の日？（js/onThisDayHome.js）。過去の同じ日の出来事の代表1件。押すと一覧のシート（#otd-dialog）。
+                 ［スタート］より下に置く（スタートの位置を変えない）。去年までの出来事が無い日は出さない（hidden のまま） -->
+            <button id="home-otd-line" class="home-otd" type="button" hidden>
+              <span class="home-otd-tag">今日は何の日</span>
+              <span class="home-otd-when" id="home-otd-when"></span>
+              <span class="home-otd-title" id="home-otd-title"></span>
+              <span class="home-otd-more" id="home-otd-more"></span>
+              <span class="home-chevron" aria-hidden="true">›</span>
+            </button>
           </nav>
           <!-- 【2026-12-15 v451 guide】はじめての方へ（js/firstRunGuide.js が中身を作る）。初めて開いた端末だけ・［あとで］［スキップ］で閉じる。
                初回登録は必須にしない（本人の判断）。既存の人には出ない。ガイドの「はじめての人へ」からもう一度出せる。
