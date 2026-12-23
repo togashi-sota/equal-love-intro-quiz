@@ -12,7 +12,10 @@ export const VIDEO_STATS_SCHEMA = 1;
 export const VIDEO_STATS_MAX_AGE_DAYS = 30;
 export const VIDEO_STATS_OUTPUT = "data/official-video-stats.json";
 // 1回の自動の更新で何度も取らない（push が続いた日など）。前の取得からこの時間がたっていなければ API を呼ばない
-export const VIDEO_STATS_MIN_INTERVAL_HOURS = 6;
+// 【v461 wf10】6時間 → 12時間。v460 の説明の「1日2回まで」を、コードでも守るため（6時間だと push が続く日は1日4回まで取りえた）。
+//   毎日 03:06 ごろの合図で1回取り、その日の push は12時間を過ぎた分だけ取り直す → 24時間で最大2回（1回 約6ユニット）。
+//   規約（III.E.4.e）の「今の数に合わせる努力」は、毎日1回の取り直しで満たす
+export const VIDEO_STATS_MIN_INTERVAL_HOURS = 12;
 // 前より大きく減った数字は、取り違えの恐れがあるので使わない（前の数字を残し、知らせる）
 export const VIDEO_STATS_SUSPICIOUS_DROP_RATIO = 0.5;
 const DAY_MS = 24 * 60 * 60 * 1000;

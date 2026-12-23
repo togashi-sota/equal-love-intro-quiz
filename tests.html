@@ -229,6 +229,8 @@
     import { runOfficialVideosTests } from "./tests/officialVideos.test.js";
     // 【2026-12-23 v461 mvdata10】公式動画の数え方・項目・確認候補の判定・MV メモリアルの項目
     import { runOfficialVideoCatalogV461Tests } from "./tests/officialVideoCatalogV461.test.js";
+    // 【2026-12-23新設・v461 wf10】MV の再生回数の自動更新（取得の回数・失敗・古い数字・オフライン・端末に残さない・ワークフローの約束）
+    import { runVideoStatsV461Tests } from "./tests/videoStatsV461.test.js";
     // 【2026-11-03 R11-B】出演者の判定の直し
     import { runYoutubeR11JudgmentTests } from "./tests/youtubeR11Judgment.test.js";
     // 【2026-11-03 R12】サムネイルに登場・本人の確認の取り込み
@@ -795,6 +797,7 @@
     await runYoutubeAutomationTests();
     await runOfficialVideosTests();
     await runOfficialVideoCatalogV461Tests();
+    await runVideoStatsV461Tests();
     await runYoutubeR11JudgmentTests();
     await runYoutubeR12ThumbnailTests();
     await runOfficialNewsTests();

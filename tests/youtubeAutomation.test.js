@@ -204,7 +204,14 @@ async function runPipelineFilesTests() {
   assertEqual(/permissions:\s*\n\s*contents: read\n/.test(workflow) && !/contents:\s*write/.test(workflow), true, "公開のワークフロー：リポジトリは読むだけ（contents: read）");
   assertEqual(/git (push|commit|add)\b/.test(workflow), false, "公開のワークフロー：git にコミット・push しない");
   assertEqual(workflow.includes("pull_request_target"), false, "公開のワークフロー：フォークからの PR でキーを使わない");
-  assertEqual(workflow.includes("YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}") && (workflow.match(/secrets\./g) ?? []).length === 1, true, "公開のワークフロー：キーは Secrets から環境変数で1か所だけ渡す");
+  // 【v461 wf10】再生回数の手順にも同じキーを渡す（本人の許可 2026-12-23）。仕事全体の env にはせず、要る2つの手順にだけ渡す
+  const secretLines = workflow.split("\n").filter((line) => line.includes("secrets."));
+  const secretSteps = workflow.split("\n      - name: ").slice(1).filter((step) => step.includes("secrets.")).map((step) => step.split("\n")[0]);
+  assertEqual(
+    [secretLines.map((line) => line.trim()), secretSteps],
+    [["YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}", "YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}"], ["YouTube のデータを作る", "MV・公式動画図鑑の再生回数を作る"]],
+    "公開のワークフロー：キーは Secrets から環境変数で、要る2つの手順にだけ渡す（v461：再生回数の手順を足した）"
+  );
   assertEqual(workflow.includes("git diff --exit-code") && workflow.includes("data/youtube-appearances.json$"), true, "公開のワークフロー：YouTube のデータ以外が変わっていたら止める");
   assertEqual(workflow.includes('cron: "23 18 * * *"'), true, "公開のワークフロー：毎日の定期実行（2026-11-09 本人の依頼で毎日に）");
   assertEqual(/workflow_dispatch:/.test(workflow) && /schedule:/.test(workflow) && /push:\s*\n\s*branches:\s*\n\s*- master/.test(workflow), true, "公開のワークフロー：push・外からの合図・予備の定期実行");

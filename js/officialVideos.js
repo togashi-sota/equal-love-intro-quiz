@@ -32,6 +32,9 @@ export const OFFICIAL_VIDEO_SCOPES = Object.freeze(["song", "multi", "medley", "
 export const OFFICIAL_VIDEO_STATS_PATH = "data/official-video-stats.json";
 export const OFFICIAL_VIDEO_STATS_SCHEMA = 1;
 export const OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS = 30;
+// 【v461 wf10】取得からこの日数を過ぎた数字は、日時を添えたうえで「最新の数ではありません」と添える（30日を過ぎたら出さない）。
+// ふだんは毎日1回取り直すので、3日たっているのは自動の取得が2回以上続けて止まったとき
+export const OFFICIAL_VIDEO_STATS_STALE_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 
@@ -262,7 +265,10 @@ export function validateOfficialVideoStats(data, { now = new Date() } = {}) {
   return { ok: errors.length === 0, errors: errors.slice(0, 20) };
 }
 
-// 読み込んだ状態（画面・質問AI で共有する）。state：idle｜loading｜ready｜missing｜expired｜invalid｜error
+// 読み込んだ状態（画面・質問AI で共有する）。state：idle｜loading｜ready｜missing｜expired｜invalid｜error｜offline（v461：電波が無い）
+// 【v461 wf10・端末内の保存】読んだ数字はこの変数（メモリ）にだけ置く。localStorage・IndexedDB には書かない。
+//   Service Worker の箱にも入れない（sw.js：network-only）。HTTP キャッシュにも残さない（cache: "no-store"）。
+//   YouTube API の決まり（統計は30日を超えて保存しない）を、端末の中でも守るため
 let statsState = { state: "idle", data: null };
 
 export function getOfficialVideoStatsState() {
@@ -290,7 +296,7 @@ export function resetOfficialVideoStats() {
 // 読めた（ready）・形が違う（invalid）・期限切れ（expired）のときは、同じ画面の中で読み直さない。
 // 【v460 レビュー #6】読めなかった（error：電波が無いなど）・まだ無い（missing：自動の取得を入れる前）のときは、
 // 次に開いたときに読み直す（前は1回失敗すると、アプリを開き直すまで「準備中」のままだった）。
-const STATS_RETRY_STATES = new Set(["idle", "error", "missing"]);
+const STATS_RETRY_STATES = new Set(["idle", "error", "missing", "offline"]);
 let loadingPromise = null;
 export function loadOfficialVideoStats({ fetchImpl = globalThis.fetch, baseUrl = "", now = () => new Date(), force = false } = {}) {
   if (loadingPromise) return loadingPromise;
@@ -298,12 +304,14 @@ export function loadOfficialVideoStats({ fetchImpl = globalThis.fetch, baseUrl =
   statsState = { state: "loading", data: null };
   loadingPromise = (async () => {
     try {
-      const response = await fetchImpl(`${baseUrl}${OFFICIAL_VIDEO_STATS_PATH}`, { cache: "no-cache" });
+      // 【v461 wf10】no-cache → no-store：ブラウザの HTTP キャッシュにも写しを残さない（端末に30日を超えて残さない）
+      const response = await fetchImpl(`${baseUrl}${OFFICIAL_VIDEO_STATS_PATH}`, { cache: "no-store" });
       if (response.status === 404) return (statsState = { state: "missing", data: null });
       if (!response.ok) return (statsState = { state: "error", data: null });
       return setOfficialVideoStats(await response.json(), { now: now() });
     } catch (error) {
-      return (statsState = { state: "error", data: null });
+      // 【v461 wf10】電波が無いときは offline（「オフラインのため表示していません」）。それ以外の失敗は error
+      return (statsState = { state: globalThis.navigator?.onLine === false ? "offline" : "error", data: null });
     } finally {
       loadingPromise = null;
     }
@@ -340,6 +348,54 @@ export function isVideoReportedUnavailable(videoId) {
   return (statsState.data.unavailable ?? []).some((entry) => entry?.id === videoId);
 }
 
+// 取りに行ったが返ってこなかった日（最初にそうなった日時の ISO）か null
+export function videoUnavailableSince(videoId) {
+  if (!isVideoReportedUnavailable(videoId)) return null;
+  const since = statsState.data.unavailable.find((entry) => entry?.id === videoId)?.since;
+  return Number.isFinite(Date.parse(since ?? "")) ? since : null;
+}
+
+// 【v461 wf10】数字が古い（STALE_DAYS を過ぎた）か。古い数字も30日までは日時を添えて出すが、最新とは言わない
+export function isViewCountStale(result, { now = new Date() } = {}) {
+  const time = Date.parse(result?.fetchedAt ?? "");
+  return Number.isFinite(time) && now.getTime() - time >= OFFICIAL_VIDEO_STATS_STALE_DAYS * DAY_MS;
+}
+
+// 【v461 wf10】画面の「再生回数」の1行の決まり（画面の作りは officialVideosScreen.js。ここは言葉だけ）
+//   戻り値：{ status, text（太字の所）, note（小さく添える所。無ければ ""） }
+//   status：fresh｜stale｜unavailable｜noCount｜loading｜offline｜error｜expired｜pending
+//   決まり：0回と出さない／取得の日時をいつも添える／古い数字は「最新の数ではありません」／見られない動画は数字を出さない
+export function describeVideoViewCount(videoId, { now = new Date() } = {}) {
+  const state = statsState.state;
+  if (state === "ready" && isVideoReportedUnavailable(videoId)) {
+    const since = formatFetchedAtJst(videoUnavailableSince(videoId));
+    return { status: "unavailable", text: "再生回数は出していません（YouTube で公開されていません）", note: since ? `（${since} の自動の確認から。非公開・削除の可能性）` : "（非公開・削除の可能性）" };
+  }
+  const result = videoViewCount(videoId, { now });
+  if (result) {
+    const when = `${formatFetchedAtJst(result.fetchedAt)} 時点・YouTube`;
+    if (isViewCountStale(result, { now })) {
+      return { status: "stale", text: `再生回数 ${result.count.toLocaleString("ja-JP")}回`, note: `（${when}。自動の取得が止まっているため、最新の数ではありません）` };
+    }
+    return { status: "fresh", text: `再生回数 ${result.count.toLocaleString("ja-JP")}回`, note: `（${when}）` };
+  }
+  switch (state) {
+    case "ready":
+      return { status: "noCount", text: "再生回数は取得できていません", note: "" };
+    case "loading":
+      return { status: "loading", text: "再生回数を読み込み中…", note: "" };
+    case "offline":
+      return { status: "offline", text: "オフラインのため、再生回数は表示していません", note: "" };
+    case "error":
+    case "invalid":
+      return { status: "error", text: "再生回数を読み込めませんでした（あとで開き直すと読み直します）", note: "" };
+    case "expired":
+      return { status: "expired", text: "再生回数は、自動の取得が止まっているため表示していません", note: "" };
+    default:
+      return { status: "pending", text: "再生回数は準備中", note: "" };
+  }
+}
+
 // 「12,345,678回（2026年12月23日 時点・YouTube）」の形。日時は日本時間
 export function formatViewCount(result) {
   if (!result) return null;
@@ -354,14 +410,22 @@ export function formatFetchedAtJst(iso) {
 }
 
 // 今の状態の説明（画面の「再生回数」の欄に出す1行）
-export function describeStatsState(state = statsState) {
+export function describeStatsState(state = statsState, { now = new Date() } = {}) {
   switch (state.state) {
-    case "ready":
-      return `再生回数は YouTube から自動で取得しています（最後の取得：${formatFetchedAtJst(state.data.fetchedAt)}）`;
+    case "ready": {
+      const base = `再生回数は YouTube から自動で取得しています（最後の取得：${formatFetchedAtJst(state.data.fetchedAt)}）`;
+      // 【v461 wf10】ファイル全体の最後の取得が古い＝自動の取得が止まっている
+      return isViewCountStale({ fetchedAt: state.data.fetchedAt }, { now }) ? `${base}。自動の取得が止まっているため、最新の数ではありません` : base;
+    }
     case "expired":
       return "再生回数の自動の取得が止まっているため、表示していません";
     case "loading":
       return "再生回数を読み込み中…";
+    case "offline":
+      return "オフラインのため、再生回数は表示していません（電波のある所で開き直すと読み直します）";
+    case "error":
+    case "invalid":
+      return "再生回数を読み込めませんでした（あとで開き直すと読み直します）";
     default:
       return "再生回数は準備中です（自動で取得する仕組みの準備ができたら表示します）";
   }

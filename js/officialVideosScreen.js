@@ -27,6 +27,7 @@ import {
   videoPublishedOn,
   mainMvVideoId,
   isVideoReportedUnavailable,
+  describeVideoViewCount,
   formatFetchedAtJst,
   youtubeWatchUrl,
   youtubeEmbedUrl,
@@ -439,7 +440,8 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   const publishedOn = videoPublishedOn(video.id);
   if (publishedOn) text.append(el("span", "ovd-video-date", `公開：${formatDate(publishedOn)}`));
   if (video.isMainMv) text.append(buildViewCountLine(video.id));
-  if (isVideoReportedUnavailable(video.id)) text.append(el("span", "ovd-video-warn", "最後の確認で見られませんでした（非公開・削除の可能性）"));
+  // 【v461 wf10】本編の MV は再生回数の行で「公開されていません」と出すので、ここは本編の MV 以外だけ（同じことを2回出さない）
+  else if (isVideoReportedUnavailable(video.id)) text.append(el("span", "ovd-video-warn", "最後の自動の確認で、YouTube で公開されていませんでした（非公開・削除の可能性）"));
   const link = el("a", "ovd-open", "YouTube で見る");
   link.href = youtubeWatchUrl(video.id);
   link.target = "_blank";
@@ -453,16 +455,19 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   return item;
 }
 
+// 【v461 wf10】言葉の決まりは officialVideos.js の describeVideoViewCount（0回と出さない・取得の日時・古い数字・見られない動画・オフライン）
 function buildViewCountLine(videoId) {
   const line = el("span", "ovd-views");
-  const result = videoViewCount(videoId);
-  if (result) {
-    line.append(el("b", null, `再生回数 ${result.count.toLocaleString("ja-JP")}回`));
-    line.append(el("small", null, `（${formatFetchedAtJst(result.fetchedAt)} 時点・YouTube）`));
+  const view = describeVideoViewCount(videoId);
+  line.dataset.viewStatus = view.status;
+  if (view.status === "fresh" || view.status === "stale") {
+    line.append(el("b", null, view.text));
+    line.append(el("small", null, view.note));
+    if (view.status === "stale") line.classList.add("is-stale");
   } else {
-    const stats = getOfficialVideoStatsState();
     line.classList.add("is-pending");
-    line.textContent = stats.state === "loading" ? "再生回数を読み込み中…" : "再生回数は準備中";
+    line.append(document.createTextNode(view.text));
+    if (view.note) line.append(el("small", null, view.note));
   }
   return line;
 }

@@ -37,6 +37,15 @@
 #   configure-pages v6・upload-pages-artifact v5〈中で upload-artifact v7〉・deploy-pages v5）。
 #   download-artifact v8（ハッシュの不一致を既定で失敗にする）以降・checkout v6 以降は、変わる所が多いので今回は選ばない
 # - 版を上げるときは、この SHA を書きかえる（Dependabot を使うなら .github/dependabot.yml。手順は本番適用の手順書）
+# 【v461 wf10・2026-12-23 本人の許可】MV・公式動画図鑑の再生回数と、聖地の確認待ちの候補を、毎日の更新に足した（必要な範囲だけ）
+# - 再生回数：scripts/youtube/refresh-video-stats.mjs（videos.list・1回 約6ユニット。前の取得から12時間以内なら API を呼ばない＝24時間で最大2回）。
+#   data/official-video-stats.json を Pages の公開物にだけ入れる（git に入れない）。持つのは最後の1つの数字だけ・取得から30日で捨てる。
+#   取れなかった回は前の数字を前の日時のまま残す（0 にしない）。この手順が失敗しても、ほかの更新・公開は止めない
+# - YouTube API のデータ（統計・題・公開日）は30日を超えて残さない（開発者ポリシー III.E.4）：
+#   実行の記録（Summary・ログ）には数だけを書く。成果物は Pages 用 1日・聖地の候補 7日で消える
+# - 聖地の候補：scripts/candidates/seichiAutoCandidates.mjs（同じ実行で取ったデータと固定データだけを読む。外へは行かない）。
+#   聖地のデータには書かない・公開しない（確定は人）。失敗したら前の形（最新情報の題だけ）で並べる
+# - 公式動画図鑑・MV メモリアルの確認候補（mvdata10）も同じ形：Summary には件数だけ、本文は7日で消えるレビュー用の成果物 review-candidates
 name: Deploy to GitHub Pages
 
 on:
@@ -179,6 +188,26 @@ jobs:
             --trigger "$TRIGGER" \
             --previous-url "https://togashi-sota.github.io/equal-love-intro-quiz/data/youtube-appearances.json" \
             --report "$RUNNER_TEMP/youtube-issue.md"
+
+      # 【v461 wf10】MV・公式動画図鑑の再生回数（YouTube Data API v3 の videos.list。1回 約6ユニット。無料の枠 10,000/日 の 0.1% 未満）
+      # - 前の取得から12時間以内なら API を呼ばず、公開中の数字をそのまま使う（24時間で最大2回）
+      # - 取れなかった回は、前の数字を前の取得の日時のまま残す（0 は書かない・新しく見せない）。30日を過ぎた数字は捨てる
+      # - キーは Secrets から環境変数で渡すだけ（引数・ログに出さない）。ログと Summary には数だけ（動画の題・再生回数は書かない）
+      # - この手順が失敗しても、ほかの更新・公開は止めない。形の検査に通らないファイルは消す（アプリは数字を出さず「準備中」と出す）
+      - name: MV・公式動画図鑑の再生回数を作る
+        id: videostats
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: |
+          OUT=data/official-video-stats.json
+          node scripts/youtube/refresh-video-stats.mjs --previous-url "$SITE/$OUT" \
+            || { rm -f "$OUT"; echo "MV・公式動画図鑑の再生回数の手順が途中で終わった（ほかの更新・公開は続ける。アプリは数字を出さない）" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          # 書き出した後の検査（取得の側とアプリの側の両方の決まり）。通らなければ公開物に入れない
+          if [ -f "$OUT" ] && ! node -e 'Promise.all([import("./scripts/youtube/videoStatsCore.mjs"),import("./js/officialVideos.js")]).then(([core,app])=>{const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));const now=new Date();process.exit(core.checkVideoStatsOutput(d,{now}).ok&&app.validateOfficialVideoStats(d,{now}).ok?0:1)}).catch(()=>process.exit(1))' "$OUT"; then
+            rm -f "$OUT"; echo "再生回数のデータが検査に通らないので、公開物に入れない" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       # 【2026-11-03追加・R11 D】ここから＝LOVE 最新情報（YouTube の手順とは独立。失敗してもほかの手順は続ける）
       - name: ＝LOVE 最新情報のデータを作る
@@ -326,16 +355,63 @@ jobs:
       # 【v442 候補】聖地の候補（公式の最新情報の題だけから。場所の決まった公開の出来事：リリースイベント・コラボカフェ・1日店長など）を
       # 実行のまとめ（Summary）に並べるだけ。聖地のデータには書かない・公開しない・Issue にも書かない（人が確かめて apply-edits で足す）。
       # SNS（X・Instagram・TikTok）の投稿は読まない。失敗してもほかを止めない
+      # 【v461 wf10】v460 seichi9 の「まとめ版」（scripts/candidates/seichiAutoCandidates.mjs）に置きかえた：最新情報の題に加えて、
+      # 新しい MV・聖地に無いライブ会場・公式 SCHEDULE の出来事・公式 YouTube のロケらしい動画・登録済みの場所の見直し（日付から）。
+      # - 読むのは同じ実行ですでに取ったデータと、リポジトリの固定データ・人の判断（tools/seichi/candidate-decisions.json）だけ（--check-links は付けない＝外へ行かない）
+      # - 書き出しは $RUNNER_TEMP と Summary だけ（js/ には書けない作り）。確定・公開はしない
+      # - YouTube のデータから作った候補は、Summary には件数だけ（題はレビュー用の成果物 review-candidates に。7日で消える）
+      # - 新しい手順が失敗したら、前の形（snsPlaceCandidates：最新情報の題だけ）で並べる
       - name: 聖地の候補をまとめに並べる（確認待ち・公開しない）
+        id: seichi
         if: always() && vars.AUTO_FEED != 'off'
         continue-on-error: true
         run: |
-          [ -s data/official-news.json ] || exit 0
-          {
-            echo "### 聖地の候補（未確認・公式の最新情報の題から）"
-            echo ""
-            node scripts/candidates/snsPlaceCandidates.mjs --news-file data/official-news.json --decisions data/review/decisions.json --days 120 | sed 's/^/    /'
-          } >> "$GITHUB_STEP_SUMMARY"
+          DIR="$RUNNER_TEMP/seichi-candidates"
+          mkdir -p "$DIR"
+          if node scripts/candidates/seichiAutoCandidates.mjs --news-file data/official-news.json --calendar-file data/official-schedule.json --youtube-file data/youtube-appearances.json --decisions data/review/decisions.json --out "$DIR/seichi-candidates.json" --markdown "$DIR/seichi-candidates.md" \
+            && node scripts/candidates/seichi-candidates-summary.mjs --in "$DIR/seichi-candidates.json" --summary "$GITHUB_STEP_SUMMARY"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            rm -rf "$DIR"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "聖地の候補のまとめ版が作れなかったので、前の形（最新情報の題だけ）で並べる" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ -s data/official-news.json ] || exit 0
+            {
+              echo "### 聖地の候補（未確認・公式の最新情報の題から）"
+              echo ""
+              node scripts/candidates/snsPlaceCandidates.mjs --news-file data/official-news.json --decisions data/review/decisions.json --days 120 | sed 's/^/    /'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # 【v461 wf10】公式動画図鑑・MV メモリアルの確認候補（mvdata10 の scripts/candidates/official-video-candidates.mjs。通信しない・0ユニット）。
+      # - 図鑑・メモリアルのデータには書かない（確定は人）。スクリプトがまだ無い版では何もしない
+      # - 候補の文には YouTube のデータの題が入るので、Issue（消えずに残る）には書かない。Summary には件数だけ、本文はレビュー用の成果物（7日で消える）
+      - name: 公式動画図鑑・MV メモリアルの確認候補を並べる（確認待ち・公開しない）
+        id: videocandidates
+        if: always() && vars.AUTO_FEED != 'off'
+        continue-on-error: true
+        env:
+          VIDEO_CANDIDATES_SCRIPT: scripts/candidates/official-video-candidates.mjs
+        run: |
+          [ -f "$VIDEO_CANDIDATES_SCRIPT" ] || { echo "公式動画の確認候補の手順は、この版にはまだ無い"; exit 0; }
+          DIR="$RUNNER_TEMP/official-video-candidates"
+          mkdir -p "$DIR"
+          # 画面の記録に出るのは件数の1行だけ（スクリプトの決まり）。それを Summary にも残す
+          node "$VIDEO_CANDIDATES_SCRIPT" --youtube-file data/youtube-appearances.json --news-file data/official-news.json --out "$DIR/official-video-candidates.md" | sed 's/^/公式動画図鑑・MV メモリアル：/' >> "$GITHUB_STEP_SUMMARY"
+
+      # 【v461 wf10】確認候補のレビュー用ファイル（聖地・公式動画。題・根拠のリンクつき）。人が Actions の画面から開く。
+      # 7日で消える（YouTube のデータの30日より短く）。無ければ何もしない
+      - name: 確認候補のレビュー用ファイルを残す（7日で消える）
+        if: always() && vars.AUTO_FEED != 'off'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: review-candidates
+          path: |
+            ${{ runner.temp }}/seichi-candidates
+            ${{ runner.temp }}/official-video-candidates
+          retention-days: 7
+          if-no-files-found: ignore
 
       # 【2026-12-04 v437】索引が作れなかった日（手順が途中で落ちた等）は、公開中の索引をそのまま入れ直す（形が正しいときだけ。期限の切れた MV はアプリが出さない）
       # 【v438】AUTO_FEED=off のときは入れ直さない（索引を公開から外す）
@@ -408,11 +484,11 @@ jobs:
       - name: 自動の更新が YouTube のデータ以外を変えていないか確かめる
         # git で管理しているファイルは1つも変わっていないこと（data/youtube-appearances.json は .gitignore 済み）。
         # 無視されているファイルのうち新しくできてよいのは data/youtube-appearances.json と data/official-news.json（2026-11-03 R11 D）・
-        # data/official-schedule.json（2026-11-24）・data/auto-feed.json（2026-12-04 v437）だけ
+        # data/official-schedule.json（2026-11-24）・data/auto-feed.json（2026-12-04 v437）・data/official-video-stats.json（2026-12-23 v461）だけ
         run: |
           git diff --exit-code
           test -z "$(git status --porcelain)"
-          EXTRA=$(git status --porcelain --ignored | grep -v '^!! data/$' | grep -v '^!! data/youtube-appearances.json$' | grep -v '^!! data/official-news.json$' | grep -v '^!! data/official-schedule.json$' | grep -v '^!! data/auto-feed.json$' || true)
+          EXTRA=$(git status --porcelain --ignored | grep -v '^!! data/$' | grep -v '^!! data/youtube-appearances.json$' | grep -v '^!! data/official-news.json$' | grep -v '^!! data/official-schedule.json$' | grep -v '^!! data/auto-feed.json$' | grep -v '^!! data/official-video-stats.json$' || true)
           if [ -n "$EXTRA" ]; then echo "想定外のファイル：$EXTRA"; exit 1; fi
 
       # 【v438】Issue は題の完全一致で探す（gh の検索の揺れ・反映の遅れで、別の Issue に書いたり2つ作ったりしない）
@@ -543,6 +619,8 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: .
+          # 【v461 wf10】公開物には YouTube API のデータ（再生回数など）が入るので、成果物は1日で消す（今の既定も1日。既定が変わっても延びないように書く）
+          retention-days: 1
 
   deploy:
     needs: build
