@@ -152,7 +152,9 @@ function runLiveHubScreenTests() {
   const history = openLiveHubScreen({ view: "history", liveId: "live-2nd-anniversary" });
   const liveCard = container.querySelector('[data-view="history"] [data-live-id="live-2nd-anniversary"]');
   assertEqual([history.focusSelector, liveCard !== null], ['[data-live-id="live-2nd-anniversary"]', true], "C: 過去のライブの該当カードを開ける");
-  assertEqual([...liveCard.querySelectorAll(".live-hub-chip")].map((chip) => chip.textContent), ["セットリスト", "ライブ映像"], "C: 公演カードから、セットリスト・ライブ映像へ");
+  // 【v461 link10】公式の YouTube の映像のボタン（[data-official-videos-live]）は、入口の部品を読み終えてから足す（tests/officialVideoLinks.test.js で確かめる）。
+  // ここでは前からあるボタン（セットリスト・Blu-ray／DVD のライブ映像）だけを見る
+  assertEqual([...liveCard.querySelectorAll(".live-hub-chip:not([data-official-videos-live])")].map((chip) => chip.textContent), ["セットリスト", "ライブ映像"], "C: 公演カードから、セットリスト・ライブ映像へ");
   assertEqual(container.querySelectorAll('[data-view="history"] [data-live-id]').length, LIVE_EVENTS.length, "C: ライブ履歴の公演をすべて載せる");
   // 【2026-12-06 v439】メンバーのソロ公演：＝LOVE の公演と別の見出しの下に、札で区別して出す（data-live-id は付けない＝公演の数に入れない）
   const soloCards = [...container.querySelectorAll('[data-view="history"] .live-hub-live-card.is-member-solo')];

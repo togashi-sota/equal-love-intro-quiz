@@ -111,13 +111,13 @@ export function buildMemberOfficialVideosBox(memberId) {
   if (guide.focusVideos.length) {
     box.appendChild(el("p", "member-ovl-heading", "本人が中心の動画（Dance Focus・FAN CAM・ソロ Ver. など）"));
     const list = el("ol", "member-center-list member-ovl-list is-focus");
-    guide.focusVideos.forEach(({ video, song, songTitles, kindLabel }) => {
+    guide.focusVideos.forEach(({ video, song, songTitles, kindLabel, otherMembers }) => {
       list.appendChild(
         buildRow({
           title: songTitles.join("・"),
           ariaLabel: `${songTitles.join("・")}の「${video.label}」を MV・公式動画図鑑で見る`,
           tags: [buildTag(kindLabel)],
-          meta: video.label,
+          meta: otherMembers.length ? `${video.label}・一緒に：${otherMembers.join("・")}` : video.label,
           onOpen: () => open({ songId: song.id, focusVideoId: video.id }),
           dataset: { videoId: video.id },
         }),
@@ -128,7 +128,7 @@ export function buildMemberOfficialVideosBox(memberId) {
 
   if (guide.centerSongs.length) {
     const details = el("details", "member-activity-history member-center-more member-ovl-centers");
-    const summary = el("summary", null, `センター曲の公式動画（${guide.centerSongs.length}曲）`);
+    const summary = el("summary", null, "センター曲の公式動画を見る");
     details.appendChild(summary);
     const list = el("ol", "member-center-list member-ovl-list is-center");
     guide.centerSongs.forEach(({ song, shapeLabel, estimated, videos, kindLabels }) => {
@@ -139,7 +139,7 @@ export function buildMemberOfficialVideosBox(memberId) {
           title: song.title,
           ariaLabel: `${song.title}の公式動画（${videos.length}本）を MV・公式動画図鑑で見る`,
           tags,
-          meta: `${kindLabels.join("・")}（${videos.length}本）`,
+          meta: kindLabels.join("・"), // 本数は曲のページで（ここは種類だけ）
           onOpen: () => open({ songId: song.id }),
           dataset: { songId: song.id },
         }),

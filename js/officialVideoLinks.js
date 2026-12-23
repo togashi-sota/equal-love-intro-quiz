@@ -11,6 +11,9 @@
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
 import { OFFICIAL_VIDEO_SHOWS } from "./data/officialVideos.js";
+// 細かい形（variant：FAN CAM・Dance Focus・ソロ Ver. など）の名前は、v461 で mvdata10 が足す OFFICIAL_VIDEO_VARIANTS（v461\mvdata10\SCHEMA.md）。
+// まだ無い版でも読み込みが失敗しないよう、名前空間で読む（無い名前を普通に import すると、ファイルごと読めなくなる）
+import * as officialVideoData from "./data/officialVideos.js";
 import { OFFICIAL_VIDEO_KINDS, officialVideosForLive, officialVideosForMember, officialVideosForSong } from "./officialVideos.js";
 import { summarizeMemberCenters, CENTER_SHAPE_LABELS, CENTER_ESTIMATE_MARK } from "./centerChart.js";
 
@@ -25,6 +28,10 @@ const SONG_ORDER = new Map(
 
 const kindOrder = (kind) => OFFICIAL_VIDEO_KINDS[kind]?.order ?? 99;
 export const kindLabel = (kind) => OFFICIAL_VIDEO_KINDS[kind]?.label ?? "そのほか";
+// 動画の札：細かい形の名前（FAN CAM など）があればそれ、無ければ種類の名前（ダンス映像 など）
+export function videoTagLabel(video) {
+  return officialVideoData.OFFICIAL_VIDEO_VARIANTS?.[video.variant]?.label ?? kindLabel(video.kind);
+}
 
 // 動画の種類の名前を、種類の順に重ならないように並べる（「MV・Dance Practice・ライブ映像」）
 export function describeKinds(videos) {
@@ -65,23 +72,25 @@ export function liveOfficialVideoNote(summary) {
 // ---- メンバーのページ → 本人が中心の動画・センター曲の動画 ----
 
 // メンバーの公式動画のまとめ。戻り値：{ memberId, memberName, focusVideos, centerSongs, focusCount, centerSongCount } か null（どちらも無い）
-//   focusVideos：その人に寄った映像（Dance Focus・FAN CAM・ソロ Ver.・オフショットなど。データの memberIds がその人1人のもの）。
-//     [{ video, song（先頭の曲）, songTitles, kindLabel }]。曲の発売順 → 種類の順
+//   focusVideos：その人が中心の映像（Dance Focus・FAN CAM・ソロ Ver.・オフショット・少人数の歌唱など。データの memberIds にその人がいるもの。
+//     全員の映像には memberIds を付けない決まり＝SCHEMA.md）。[{ video, song（先頭の曲）, songTitles, kindLabel（札）, otherMembers }]。曲の発売順 → 種類の順
 //   centerSongs：その人のセンター曲のうち、公式動画が1本以上ある曲（発売順）。
 //     [{ song, shapeLabel（単独センター／Wセンター／複数センター）, estimated（［推定］）, videos, kindLabels }]
-// 複数人の映像（memberIds が2人以上）は「本人が中心」とは言えないので入れない（今のデータには無い）。
+// 人ごとの本数は画面に出さない（人を比べない。SCHEMA.md）。数はテスト・点検のためだけに返す。
 export function memberOfficialVideoGuide(memberId, { songs = SONGS } = {}) {
   const member = MEMBER_BY_ID.get(memberId);
   if (!member) return null;
   const focusVideos = officialVideosForMember(memberId)
-    .filter((video) => video.memberIds.length === 1 && video.scope !== "digest")
+    .filter((video) => video.scope !== "digest")
     .map((video) => {
       const songIdsInApp = video.songIds.filter((id) => SONG_BY_ID.has(id));
       return {
         video,
         song: SONG_BY_ID.get(songIdsInApp[0]) ?? null,
         songTitles: songIdsInApp.map((id) => SONG_BY_ID.get(id).title),
-        kindLabel: kindLabel(video.kind),
+        kindLabel: videoTagLabel(video),
+        // 少人数の映像：一緒に中心になっている人（名前は members.js から）
+        otherMembers: video.memberIds.filter((id) => id !== memberId).map((id) => MEMBER_BY_ID.get(id)?.name).filter(Boolean),
       };
     })
     .filter((entry) => entry.song) // 図鑑の曲のページで見られるもの（曲がアプリにある）だけ
@@ -104,12 +113,12 @@ export function memberOfficialVideoGuide(memberId, { songs = SONGS } = {}) {
   return { memberId, memberName: member.name, focusVideos, centerSongs, focusCount: focusVideos.length, centerSongCount: centerSongs.length };
 }
 
-// たたんだ欄の見出し（「本人が中心の動画 3本・センター曲の動画 5曲」）
+// 欄の下の説明の書き出し（本数は書かない＝人を比べない）。「本人が中心の動画と、センター曲の動画です」
 export function memberOfficialVideoSummaryText(guide) {
   const parts = [];
-  if (guide.focusCount) parts.push(`本人が中心の動画 ${guide.focusCount}本`);
-  if (guide.centerSongCount) parts.push(`センター曲の動画 ${guide.centerSongCount}曲`);
-  return parts.join("・");
+  if (guide.focusCount) parts.push("本人が中心の動画");
+  if (guide.centerSongCount) parts.push("センター曲の動画");
+  return `${parts.join("と、")}です`;
 }
 
 export { CENTER_ESTIMATE_MARK };

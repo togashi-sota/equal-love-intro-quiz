@@ -10,7 +10,8 @@ import { OFFICIAL_VIDEO_SHOWS } from "../js/data/officialVideos.js";
 import { officialVideosForLive, officialVideosForMember } from "../js/officialVideos.js";
 import { summarizeMemberCenters, centerEstimateMark } from "../js/centerChart.js";
 import { listMemberSoloConcerts } from "../js/liveSetlistStats.js";
-import { liveOfficialVideoSummary, liveIdsWithOfficialVideos, memberOfficialVideoGuide, memberOfficialVideoSummaryText, describeKinds } from "../js/officialVideoLinks.js";
+import { liveOfficialVideoSummary, liveIdsWithOfficialVideos, memberOfficialVideoGuide, memberOfficialVideoSummaryText, describeKinds, videoTagLabel } from "../js/officialVideoLinks.js";
+import * as officialVideoData from "../js/data/officialVideos.js";
 import { decorateLiveCards, buildLiveOfficialVideoButton, buildMemberOfficialVideosBox, setOfficialVideoOpenerForTest } from "../js/officialVideoLinksView.js";
 import { initLiveHubScreen, openLiveHubScreen } from "../js/liveHubScreen.js";
 import { buildMemberOfficialVideosSlot } from "../js/membersScreen.js";
@@ -58,6 +59,10 @@ function runLiveModelTests() {
   // ダイジェストと曲ごとの映像の数
   assertEqual(yokohama.digestCount + yokohama.songClipCount, yokohama.total, "A: ダイジェスト＋曲ごとの映像＝本数");
   assertEqual(describeKinds([{ kind: "live" }, { kind: "mv" }, { kind: "live" }]), ["MV", "ライブ映像"], "A: 種類の名前は種類の順に1回ずつ");
+  // 札：細かい形（variant。v461 mvdata10 が足す OFFICIAL_VIDEO_VARIANTS）があればその名前、無い版・知らない形は種類の名前
+  const variants = officialVideoData.OFFICIAL_VIDEO_VARIANTS;
+  const fancamLabel = variants?.fancam?.label ?? "ダンス映像";
+  assertEqual([videoTagLabel({ kind: "dance", variant: "fancam" }), videoTagLabel({ kind: "dance", variant: "no-such-variant" }), videoTagLabel({ kind: "live" })], [fancamLabel, "ダンス映像", "ライブ映像"], "A: 動画の札（細かい形 → 種類）");
 }
 
 function runMemberModelTests() {
@@ -70,9 +75,10 @@ function runMemberModelTests() {
       assertEqual(officialVideosForMember(member.id).length, 0, `B: ${label}：まとめが無いのは動画が無いときだけ`);
       return;
     }
-    // 本人が中心の動画：データの memberIds がその人1人だけのもの。図鑑の officialVideosForMember と数がそろう
-    assertEqual(guide.focusVideos.every(({ video }) => video.memberIds.length === 1 && video.memberIds[0] === member.id), true, `B: ${label}：本人が中心の動画は、その人1人に寄った映像だけ`);
-    assertEqual(guide.focusCount, officialVideosForMember(member.id).filter((video) => video.memberIds.length === 1 && video.songIds.some((id) => SONG_BY_ID.has(id))).length, `B: ${label}：本人が中心の動画の数は図鑑のデータと同じ`);
+    // 本人が中心の動画：データの memberIds にその人がいるもの（全員の映像には memberIds を付けない決まり）。図鑑の officialVideosForMember と数がそろう
+    assertEqual(guide.focusVideos.every(({ video }) => video.memberIds.includes(member.id)), true, `B: ${label}：本人が中心の動画は、memberIds にその人がいる映像だけ`);
+    assertEqual(guide.focusCount, officialVideosForMember(member.id).filter((video) => video.scope !== "digest" && video.songIds.some((id) => SONG_BY_ID.has(id))).length, `B: ${label}：本人が中心の動画の数は図鑑のデータと同じ`);
+    assertEqual(guide.focusVideos.every(({ otherMembers }) => !otherMembers.includes(member.name)), true, `B: ${label}：「一緒に」に本人を入れない`);
     const order = guide.focusVideos.map(({ song }) => song.releaseDate);
     assertEqual(order.every((date, index) => index === 0 || order[index - 1] <= date), true, `B: ${label}：本人が中心の動画は曲の発売順（再生回数の順ではない）`);
     // センター曲：summarizeMemberCenters（発売当時・ソロ曲と「全員」は数えない）のうち、動画がある曲だけ。並びも同じ
@@ -88,7 +94,8 @@ function runMemberModelTests() {
   // 今のデータ：10人とも「この空がトリガー」の Dance Focus がある（mvdata10 が動画を足しても崩れない形で確かめる）
   assertEqual(ACTIVE_MEMBERS.every((member) => memberOfficialVideoGuide(member.id)?.focusVideos.some(({ song }) => song.id === "kono-sora-ga-trigger")), true, "B: 今のメンバー全員に、本人が中心の動画がある");
   const sasaki = memberOfficialVideoGuide("sasaki-maika");
-  assertEqual(memberOfficialVideoSummaryText(sasaki), `本人が中心の動画 ${sasaki.focusCount}本・センター曲の動画 ${sasaki.centerSongCount}曲`, "B: たたんだ欄の見出しの文");
+  assertEqual(memberOfficialVideoSummaryText(sasaki), "本人が中心の動画と、センター曲の動画です", "B: 説明の文（本数は書かない＝人を比べない）");
+  assertEqual(memberOfficialVideoSummaryText({ focusCount: 0, centerSongCount: 2 }), "センター曲の動画です", "B: センター曲だけの人の説明");
   // 卒業したメンバー：本人が中心の動画は無く、センター曲の動画だけ
   const satake = memberOfficialVideoGuide("satake-nonno");
   assertEqual([satake?.focusCount, (satake?.centerSongCount ?? 0) >= 1], [0, true], "B: 卒業したメンバーはセンター曲の動画だけ");
@@ -159,7 +166,7 @@ function runViewTests() {
     const satakeBox = buildMemberOfficialVideosBox("satake-nonno");
     assertEqual([satakeBox.querySelector(".member-ovl-list.is-focus"), satakeBox.querySelector(".member-ovl-centers").open], [null, true], "D: 本人が中心の動画が無い人は、センター曲の欄を開いておく");
     assertEqual(buildMemberOfficialVideosBox("nobody"), null, "D: 動画の無いメンバーは欄を作らない");
-    assertEqual(box.textContent.includes("再生回数") || box.textContent.includes("位"), false, "D: 再生回数・順位を出さない");
+    assertEqual(box.textContent.includes("再生回数") || box.textContent.includes("位") || /\d+本|\d+曲/.test(box.textContent), false, "D: 再生回数・順位・人ごとの本数を出さない");
   } finally {
     setOfficialVideoOpenerForTest(null);
   }
