@@ -326,7 +326,9 @@
   font-size: 0.68rem;
   font-weight: 700;
   color: #b0306a;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .ovd-thumb-fallback-title {
@@ -566,10 +568,26 @@
   border-radius: 12px;
 }
 
-/* 幅の狭い端末（SE 320px）：サムネイルを上、文を下に */
+/* スマホの縦（サムネイルが 130〜150px の小さな枠）：札の曲名は1行（下の「▶ 再生」と重ねない） */
+@media (max-width: 520px) {
+  .ovd-thumb-fallback-title {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* 幅の狭い端末（SE 320px）：【v461】v460 はサムネイルを横いっぱいにして、1画面に1本しか見えなかった。
+   サムネイル 128px（決まりの 120px 以上）と文の2列にして、何本かを見比べられるようにする。再生中は横いっぱい（上の :has） */
 @media (max-width: 360px) {
   .ovd-video {
-    grid-template-columns: 1fr;
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 8px;
+    padding: 6px;
+  }
+  .ovd-video-text {
+    font-size: 0.74rem;
+  }
+  .ovd-open {
+    padding: 0 10px;
   }
   .ovd-tab {
     font-size: 0.76rem;

@@ -470,10 +470,10 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   const thumb = el("button", "ovd-thumb");
   thumb.type = "button";
   thumb.setAttribute("aria-label", `${officialVideoFallbackTitle(video)}の${video.label}を、ここで再生する（YouTube）`);
-  // 読めなかったときの札（はじめから下に敷いておき、画像が読めたら画像で隠れる）
+  // 読めなかったときの札（はじめから下に敷いておき、画像が読めたら画像で隠れる）。種類はいちばん細かい札（例「FAN CAM」）1つだけ（小さな枠で1行に収める）
   const fallback = el("span", "ovd-thumb-fallback");
   fallback.setAttribute("aria-hidden", "true");
-  fallback.append(el("span", "ovd-thumb-fallback-kind", badges.join("・")), el("span", "ovd-thumb-fallback-title", officialVideoFallbackTitle(video)));
+  fallback.append(el("span", "ovd-thumb-fallback-kind", badges[badges.length - 1]), el("span", "ovd-thumb-fallback-title", officialVideoFallbackTitle(video)));
   const img = el("img", "ovd-thumb-img");
   img.alt = "";
   img.width = 320;

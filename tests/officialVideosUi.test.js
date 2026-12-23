@@ -102,6 +102,10 @@ async function testThumbnails(screen) {
   await waitFor(() => okThumb.classList.contains("is-loaded"));
   assertEqual(okThumb.classList.contains("is-loaded") && !okThumb.classList.contains("is-noimage"), true, "サムネイル：読めたら画像を出す");
   screen.closeOfficialVideosPanel();
+  // 札は枠の中に収まる（下の「▶ 再生」と重ならない）
+  const fallbackBox = first.querySelector(".ovd-thumb-fallback-title").getBoundingClientRect();
+  const playBox = first.querySelector(".ovd-play").getBoundingClientRect();
+  assertEqual(fallbackBox.bottom <= playBox.top + 1, true, `サムネイル：札の曲名と「▶ 再生」が重ならない（${Math.round(fallbackBox.bottom)}・${Math.round(playBox.top)}）`);
   // 3) YouTube が「動画が無い」ときに返す小さな灰色の画像（幅120）→ 札に切り替える
   overlay = await openSong(screen, "tokubechu-shite", { thumbnailUrl: () => GRAY_PLACEHOLDER });
   const grayThumb = overlay.querySelector(".ovd-thumb");
