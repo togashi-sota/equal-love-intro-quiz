@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "note": "聖地の確認待ちの候補（scripts/candidates/seichiAutoCandidates.mjs）への人の判断。id は候補の id をそのまま写す。decision：registered＝聖地に足した／rejected＝場所ではない・載せない場所／on-hold＝調べたが今は決められない。判断のある候補は次から一覧に出さない。アプリは読まない（開発用）",
+  "decisions": [
+    { "id": "seichi-auto-youtube-4-L2EJosY1s", "decision": "rejected", "reason": "ロケバスの車内のトーク。場所の話ではない", "decidedOn": "2026-12-23" },
+    { "id": "seichi-auto-youtube-CQ1EvlgCv9o", "decision": "rejected", "reason": "廃墟でのホラー企画。立ち入りが安全・許可されている場所と言えないので載せない", "decidedOn": "2026-12-23" },
+    { "id": "seichi-auto-youtube-Rr19JP-FZek", "decision": "rejected", "reason": "美容室（メンバーの通う店になりうる）。行きつけの場所は載せない決まり", "decidedOn": "2026-12-23" },
+    { "id": "seichi-auto-venue-台場特設会場hotstage", "decision": "registered", "reason": "TIF 2017 の会場。聖地では tokyo-idol-festival-odaiba-aomi-area（お台場・青海周辺エリア）にまとめている（liveId が無い公演のため名前で当たらない）", "decidedOn": "2026-12-23" },
+    { "id": "seichi-place-equal-love-news-12576", "decision": "rejected", "reason": "LINE MUSIC の配信キャンペーン。場所の話ではない", "decidedOn": "2026-12-23" },
+    { "id": "seichi-place-equal-love-news-12508", "decision": "rejected", "reason": "AOKI のキャンペーンキャラクターの就任。場所の決まった出来事は告知に無い（店頭の広告は全国の店）", "decidedOn": "2026-12-23" }
+  ]
+}
