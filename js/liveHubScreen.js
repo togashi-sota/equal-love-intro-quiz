@@ -16,6 +16,7 @@
 //
 // データ：js/data/liveHistory.js（公演カード）、js/data/setlists.js（セットリスト・映像商品）。
 // 計算と文の組み立て：js/liveSetlistStats.js。セットリストの行・映像カードの部品：js/setlistView.js。
+import { describeLiveEventStatus, describeLiveVideoStatus, todayInJapan } from "./releaseStatus.js";
 import { SONGS } from "./data/songs.js";
 import { LIVE_EVENTS, LIVE_STATUS } from "./data/liveHistory.js";
 // 【2026-12-04追加】公式で発表されたライブ（自動取得・確かめ済みの記録とは別）
@@ -118,9 +119,7 @@ function externalLink(className, text, url) {
   return link;
 }
 
-function todayInJapan() {
-  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Tokyo" });
-}
+// 日本時間の今日は共通の部品（js/releaseStatus.js）で決める
 
 function formatDateRange(startDate, endDate) {
   if (!startDate) return "日付未確認";
@@ -254,14 +253,24 @@ function buildLiveTags(event, today) {
   tags.appendChild(el("span", "live-event-tag", LIVE_TYPE_LABELS[event.type] ?? event.type));
   if (event.isAnniversary) tags.appendChild(el("span", "live-event-tag is-anniversary", "周年記念"));
   if (event.isGraduation) tags.appendChild(el("span", "live-event-tag is-graduation", "卒業公演"));
-  if (event.status === LIVE_STATUS.ANNOUNCED) {
-    const lastDay = event.endDate ?? event.startDate;
-    const passed = typeof lastDay === "string" && lastDay < today;
-    tags.appendChild(el("span", `live-event-tag ${passed ? "is-date-passed" : "is-announced"}`, passed ? "日程終了" : "開催予定"));
+  // 【v460 auto9】日付の判定は共通の部品（js/releaseStatus.js）。開催日の当日は「本日開催」、複数日の途中は「開催期間中」、
+  // 延期・中止（status: postponed／cancelled）は「開催延期」「開催中止」。日程を過ぎた「開催予定」は今までどおり「日程終了」
+  // （開催されたと決めるのは、人が公式の記録で確かめて held にしたときだけ）
+  const eventStatus = describeLiveEventStatus(event, today);
+  if (eventStatus.phase === "postponed" || eventStatus.phase === "cancelled") {
+    tags.appendChild(el("span", `live-event-tag is-${eventStatus.phase}`, eventStatus.label));
+  } else if (event.status === LIVE_STATUS.ANNOUNCED) {
+    if (eventStatus.isToday) tags.appendChild(el("span", "live-event-tag is-today", eventStatus.label));
+    else {
+      const passed = eventStatus.isPast;
+      tags.appendChild(el("span", `live-event-tag ${passed ? "is-date-passed" : "is-announced"}`, passed ? "日程終了" : "開催予定"));
+    }
   }
   if (event.blurayReleased) tags.appendChild(el("span", "live-event-tag is-video-available", "映像作品あり"));
   else if (typeof event.videoReleaseDate === "string") {
-    tags.appendChild(el("span", "live-event-tag is-video-upcoming", event.videoReleaseDate > today ? "映像化決定（発売予定）" : "映像化決定"));
+    const videoStatus = describeLiveVideoStatus(event, today);
+    const videoLabel = videoStatus.isUpcoming ? "映像化決定（発売予定）" : videoStatus.isToday ? "映像化決定（本日発売）" : "映像化決定";
+    tags.appendChild(el("span", `live-event-tag ${videoStatus.isToday ? "is-today" : "is-video-upcoming"}`, videoLabel));
   }
   return tags;
 }

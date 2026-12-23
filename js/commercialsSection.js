@@ -2,6 +2,7 @@
 // データは js/data/commercials.js（1作品＝1件、出演者は memberIds／＝LOVE名義の案件は isGroup＋groupParticipation）。
 // 個人ページは STAGE／VOICE と同じカード（.activity-card .stage-voice-card）、
 // ＝LOVEについてはドラマ・舞台・アニメ主題歌と同じカード（.sister-group-card）で見た目を揃えている。
+import { describeDateStatus } from "./releaseStatus.js";
 import { COMMERCIALS, GROUP_PARTICIPATION } from "./data/commercials.js";
 import { MEMBERS } from "./data/members.js";
 import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
@@ -72,9 +73,9 @@ export function formatCommercialPeriod(cm, today = getTodayInJapanForCommercials
 // 「2026年10月27日」形式。今日より先の日付なら「〜開始予定」を付ける（放送・公開前に「出演済み」と見せないため）。
 export function formatCommercialDate(dateText, today = getTodayInJapanForCommercials()) {
   if (typeof dateText !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateText)) return "";
-  const [year, month, day] = dateText.split("-").map(Number);
-  const label = `${year}年${month}月${day}日`;
-  return dateText > today ? `${label}開始予定` : label;
+  // 【v460 auto9】日付の判定は共通の部品（js/releaseStatus.js）。当日は「本日開始（2026年10月27日）」、後は日付だけ（放送中とは書かない）
+  const status = describeDateStatus({ date: dateText, kind: "start" }, today);
+  return status.isPast ? status.dateText : status.text;
 }
 
 // 共演者の表示（同じ作品に出ている他のメンバー＋メンバー以外の共演者）

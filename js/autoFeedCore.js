@@ -24,7 +24,7 @@
 // - ありえない日付（結成より前・3年より先）は入れない
 import { releaseTitleKey } from "./officialNewsCore.js";
 import { buildAutoLiveGroups, findNewMvVideos, knownMvVideoIds } from "./autoLiveMv.js";
-import { autoCheckKey, autoLiveKey, autoMvKey, autoNewsKey, autoReleaseKey, autoSongKey, isAutoFeedKey } from "./autoFeedKeys.js";
+import { autoCheckKey, autoLiveKey, autoMvKey, autoNewsKey, autoReleaseKey, autoSongKey, isAutoFeedKey, shortKey } from "./autoFeedKeys.js";
 import { fromStoredCalendarData, validateCalendarData } from "./calendarCore.js";
 import { validateOfficialNewsData } from "./officialNewsData.js";
 import { validateYoutubePublishedData, youtubeDataExpiry } from "./youtubeAppearanceData.js";
@@ -331,8 +331,15 @@ export function buildNewsItems({ newsCandidates = [], kindLabels = {}, suggestio
     });
 }
 
+// 点検の印に使える形（英数字と - _ . だけ・60文字まで）にそろえる
+function safeCheckId(id) {
+  return String(id ?? "").replace(/[^A-Za-z0-9_.-]/g, "-").slice(0, 60) || "unknown";
+}
 // 固定データの更新漏れの点検（外へはアクセスしない。今日の日付と固定データを比べるだけ）
-export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], upcomingRelease = null, today }) {
+// 【v460 auto9 追加】liveVideos（setlists.js の LIVE_VIDEO_PRODUCTS）・historyEvents（historyEvents.js）・anniversaryEvents（anniversaryHistory.js）も点検する。
+//   画面の言い方は日付で自動に変わる（js/releaseStatus.js）ので、ここは「データの status を人が直す時期が来た」ことを知らせるだけ。
+//   発売日・開催日を過ぎたことは発売・開催の証拠ではないので、固定データは書き換えない（人が公式で確かめてから直す）。
+export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], upcomingRelease = null, liveVideos = [], historyEvents = [], anniversaryEvents = [], today }) {
   const checks = [];
   liveEvents
     .filter((event) => event?.status === "announced" && isIsoDate(event.endDate ?? event.startDate) && (event.endDate ?? event.startDate) < today)
@@ -370,6 +377,86 @@ export function buildFreshnessChecks({ liveEvents = [], memberActivities = [], u
         fetchedAt: null,
         todo: "公式で始まったか確かめて、memberActivities.js の status を直す",
         links: activity.memberId ? [link("member", "メンバーのページを見る", { memberId: activity.memberId })] : [],
+      })
+    );
+  // ライブ映像：status が upcoming のまま発売日を迎えた（当日から知らせる。発売日の当日に直せるように）
+  liveVideos
+    .filter((video) => video?.status === "upcoming" && isIsoDate(video.releaseDate) && video.releaseDate <= today)
+    .forEach((video) =>
+      checks.push({
+        key: autoCheckKey("live-video-released", safeCheckId(video.id)),
+        kind: "check",
+        title: `「${video.title}」の発売日を迎えた（ライブ映像のデータはまだ「発売予定」）`,
+        date: video.releaseDate,
+        state: ITEM_STATE.NEEDS_UPDATE,
+        review: REVIEW.PENDING,
+        memberIds: [],
+        songIds: [],
+        detail: { file: "js/data/setlists.js", id: video.id },
+        source: { label: "アプリのライブ映像（setlists.js の LIVE_VIDEO_PRODUCTS）", url: video.sourceUrl ?? null },
+        fetchedAt: null,
+        todo: "公式で発売を確かめて、setlists.js の status を released に直す（延期・中止なら postponed／cancelled と statusAnnouncement を書く）。公式配信（streaming）も見直す",
+        links: [link("liveHistory", "ライブ履歴で見る")],
+      })
+    );
+  // ライブ履歴：映像の発売日（videoReleaseDate）を迎えたのに、blurayReleased がまだ false
+  liveEvents
+    .filter((event) => event && !event.blurayReleased && isIsoDate(event.videoReleaseDate) && event.videoReleaseDate <= today)
+    .forEach((event) =>
+      checks.push({
+        key: autoCheckKey("live-video-date", safeCheckId(event.id)),
+        kind: "check",
+        title: `「${event.title}」の映像の発売日を迎えた（ライブ履歴はまだ「映像化決定」）`,
+        date: event.videoReleaseDate,
+        state: ITEM_STATE.NEEDS_UPDATE,
+        review: REVIEW.PENDING,
+        memberIds: [],
+        songIds: [],
+        detail: { file: "js/data/liveHistory.js", id: event.id },
+        source: { label: "アプリのライブ履歴（liveHistory.js）", url: null },
+        fetchedAt: null,
+        todo: "公式で発売を確かめて、liveHistory.js の blurayReleased を true にする（productLinks の題も見直す）",
+        links: [link("liveHistory", "ライブ履歴で見る")],
+      })
+    );
+  // 年表：「予定」の出来事の日付を過ぎた
+  historyEvents
+    .filter((event) => event?.status === "scheduled" && isIsoDate(event.date) && event.date < today)
+    .forEach((event) =>
+      checks.push({
+        key: autoCheckKey("history-past", safeCheckId(`${event.date}-${shortKey(event.title)}`)),
+        kind: "check",
+        title: `年表の「${event.title}」の日付を過ぎた（まだ「予定」）`,
+        date: event.date,
+        state: ITEM_STATE.NEEDS_UPDATE,
+        review: REVIEW.PENDING,
+        memberIds: [],
+        songIds: [],
+        detail: { file: "js/data/historyEvents.js", id: null },
+        source: { label: "アプリの年表（historyEvents.js）", url: null },
+        fetchedAt: null,
+        todo: "公式の記録で確かめて、status を外し、題の「（〜予定）」を直す",
+        links: [],
+      })
+    );
+  // 周年の歩み：announced の出来事の最後の日を過ぎた
+  anniversaryEvents
+    .filter((event) => event?.status === "announced" && isIsoDate(event.endDate ?? event.date) && (event.endDate ?? event.date) < today)
+    .forEach((event) =>
+      checks.push({
+        key: autoCheckKey("anniversary-past", safeCheckId(event.id)),
+        kind: "check",
+        title: `周年の歩みの「${event.title}」の日付を過ぎた（まだ「開催予定」）`,
+        date: event.endDate ?? event.date,
+        state: ITEM_STATE.NEEDS_UPDATE,
+        review: REVIEW.PENDING,
+        memberIds: [],
+        songIds: [],
+        detail: { file: "js/data/anniversaryHistory.js", id: event.id },
+        source: { label: "アプリの周年の歩み（anniversaryHistory.js）", url: null },
+        fetchedAt: null,
+        todo: "公式の記録で確かめて、status を held にし、題・説明の「（開催予定）」を直す",
+        links: [],
       })
     );
   const releaseDate = upcomingRelease?.releaseDate ?? upcomingRelease?.date ?? null;
@@ -521,7 +608,17 @@ export function buildAutoFeed({ newsData = null, calendarData = null, youtubeDat
     warnings.push("YouTube のデータが無い・正しくない：MV の項目は期限（30日）内のものだけ前の索引から引き継ぐ");
     parts.push(...itemsOfKinds(previousValid, ["mv"], now));
   }
-  parts.push(...buildFreshnessChecks({ liveEvents: fixed.liveEvents ?? [], memberActivities: fixed.memberActivities ?? [], upcomingRelease: fixed.upcomingRelease ?? null, today }));
+  parts.push(
+    ...buildFreshnessChecks({
+      liveEvents: fixed.liveEvents ?? [],
+      memberActivities: fixed.memberActivities ?? [],
+      upcomingRelease: fixed.upcomingRelease ?? null,
+      liveVideos: fixed.liveVideos ?? [],
+      historyEvents: fixed.historyEvents ?? [],
+      anniversaryEvents: fixed.anniversaryEvents ?? [],
+      today,
+    })
+  );
 
   // 重なり（同じ印）は1件に。ありえない日付は入れない
   const byKey = new Map();

@@ -4,6 +4,7 @@
 // membersScreen.js から呼ばれる想定で、membersScreen.js 側は import するだけにして
 // 画面全体のコードが膨らまないようにしている（循環importを避けるため、このファイルは
 // membersScreen.js を import しない）。
+import { describeScheduledLabel } from "./releaseStatus.js";
 import { MEMBERS } from "./data/members.js";
 import { STAGE_PRODUCTIONS, VOICE_APPEARANCES } from "./data/memberStageVoice.js";
 import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
@@ -104,7 +105,8 @@ export function buildStageVoiceCard({ work, cast }, memberId, kind) {
 
   const category = work.categoryOverrides?.[memberId] ?? work.category;
   card.appendChild(buildTag(category, "activity-card-type"));
-  card.appendChild(buildTag(work.yearLabel, "stage-voice-year"));
+  // 【v460 auto9】「2027年1月7日から放送予定」のような期間の文は、日付で言い直す（当日「本日から放送」、後は日付だけ）
+  card.appendChild(buildTag(describeScheduledLabel(work.yearLabel).text, "stage-voice-year"));
 
   const title = document.createElement("p");
   title.className = "activity-card-title";
@@ -226,7 +228,7 @@ function buildGroupStageCard(work) {
 
   const period = document.createElement("p");
   period.className = "sister-group-reading";
-  period.textContent = `${work.yearLabel} ／ ${work.groupStage.dateText}`;
+  period.textContent = `${describeScheduledLabel(work.yearLabel).text} ／ ${work.groupStage.dateText}`;
   card.appendChild(period);
 
   const venue = document.createElement("p");

@@ -581,6 +581,21 @@
   background: #fbedd9;
 }
 
+/* 【v460 auto9】日付で変わる札（js/releaseStatus.js）：当日・延期・中止 */
+.live-video-tag.is-today,
+.live-event-tag.is-today {
+  color: #fff;
+  background: #c2417a;
+}
+
+.live-video-tag.is-postponed,
+.live-video-tag.is-cancelled,
+.live-event-tag.is-postponed,
+.live-event-tag.is-cancelled {
+  color: #8a1f1f;
+  background: #fbe3e3;
+}
+
 .live-video-card-title {
   margin: 0 0 6px;
   font-size: 0.86rem;

@@ -12033,6 +12033,12 @@ body[data-screen="liveCallModePlayer"] .game-frame {
   color: var(--color-danger);
 }
 
+/* 【v460 auto9】予定の当日（js/releaseStatus.js の describeScheduledTitle） */
+.timeline-status.is-today {
+  color: #c2417a;
+  font-weight: 800;
+}
+
 /* 予定の出来事は丸を中抜きにして、実績（塗りつぶし）と見分ける */
 .timeline-item.is-scheduled::before {
   background: var(--color-surface);

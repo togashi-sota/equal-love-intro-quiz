@@ -1511,7 +1511,10 @@ export const UNVERIFIED_SETLIST_PERFORMANCES = [
 ];
 
 // ライブ映像商品（Blu-ray／DVD）。「ライブで披露した」と「映像に収録されている」は別の事実なので分けて持つ。
-//   status    : "released"（発売済み）／"upcoming"（発売予定）
+//   status    : "released"（発売済み）／"upcoming"（発売予定）／"postponed"（延期）／"cancelled"（中止）
+//               【2026-12-23 v460 auto9】画面の言い方は status ではなく日付で決める（js/releaseStatus.js）。
+//               upcoming のまま発売日を過ぎても「2026年12月23日発売」と日付だけを言う。延期・中止のときは
+//               statusAnnouncement: { text, url }（公式の発表）と、決まっていれば newReleaseDate も書く
 //   productCodes / sourceUrl : 従来の表示用（形態・品番の文と、公式の情報ページ）。editions が無い画面向けに残す
 //   editions  : 【2026-10-28追加】形態ごとの { label, format, productCode, url }。url は公式ディスコグラフィーの商品ページ
 //   streaming : 【2026-10-28追加】公式の「映像」配信 { status: available／none／unknown, note, sourceUrl }。
@@ -1821,7 +1824,8 @@ export const LIVE_VIDEO_PRODUCTS = [
       { label: "TYPE-D 初回仕様限定盤 DAY1", format: "DVD", productCode: "VVBL-235", url: null },
       { label: "TYPE-E 初回仕様限定盤 DAY2", format: "DVD", productCode: "VVBL-236", url: null },
     ],
-    streaming: { status: "unknown", note: "発売前", sourceUrl: null },
+    // 【2026-12-23 v460 auto9】note の「発売前」は日付を過ぎると古くなるので外した（配信は今も未確認）
+    streaming: { status: "unknown", note: null, sourceUrl: null },
     coverage: [
       { performanceId: "perf-stadium-beyond-kyun-day1", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "love-song-ni-osowareru", "umi-to-lemon-tea", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "love"] },
       { performanceId: "perf-stadium-beyond-kyun-day2", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "egao-no-recipe", "love", "start"] },
