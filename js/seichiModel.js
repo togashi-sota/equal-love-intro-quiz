@@ -170,6 +170,8 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       latestDate: spotAppearances.find((item) => item.date)?.date ?? null,
       // 【v461 seichi10】いちばん新しく「アプリのデータに入った日」（場所か登場の addedOn の新しい方。無ければ null＝日付を作らない）
       latestAddedOn: latestAddedOnOf(spot, spotAppearances),
+      // 同じ日に2つの版が出たとき（例：12/23 の v460 と v461）に新しい版を先にするための版の番号（無ければ 0）
+      latestAddedIn: latestAddedInOf(spot, spotAppearances),
       search: { partial, exact: new Set(exact) },
     });
   });
@@ -191,6 +193,11 @@ export function latestAddedOnOf(spot, appearances = []) {
     .filter((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))
     .sort()
     .at(-1) ?? null;
+}
+
+// 【v461 seichi10】場所と登場の addedIn（vNNN）のうち新しい版の番号。無ければ 0
+export function latestAddedInOf(spot, appearances = []) {
+  return Math.max(0, ...[spot?.addedIn, ...appearances.map((item) => item?.addedIn)].map((value) => Number(/^v(\d+)$/.exec(String(value ?? ""))?.[1] ?? 0)));
 }
 
 // その区分に入るか（appearances を絞ってから呼ぶと「そのメンバーの」区分になる）
@@ -412,7 +419,7 @@ export function sortSeichiEntries(entries, sort = "north", origin = null) {
   }
   // 【v461 seichi10】最近追加した順：場所か登場が新しくアプリのデータに入った日の新しい順。日付の無い場所は後ろ（北から）
   if (sort === "added") {
-    return list.sort((a, b) => String(b.latestAddedOn ?? "").localeCompare(String(a.latestAddedOn ?? "")) || byNorth(a, b));
+    return list.sort((a, b) => String(b.latestAddedOn ?? "").localeCompare(String(a.latestAddedOn ?? "")) || (b.latestAddedIn ?? 0) - (a.latestAddedIn ?? 0) || byNorth(a, b));
   }
   return list.sort(byNorth);
 }

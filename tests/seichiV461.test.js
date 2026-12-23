@@ -16,7 +16,7 @@ import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { validateSeichiData, formatSeichiDate, SEICHI_SECTIONS, appearanceInSection } from "../js/seichiSchema.js";
-import { buildSeichiIndex, filterSeichiEntries, sanitizeSeichiFilters, latestAddedOnOf, DEFAULT_SEICHI_FILTERS } from "../js/seichiModel.js";
+import { buildSeichiIndex, filterSeichiEntries, sanitizeSeichiFilters, latestAddedOnOf, latestAddedInOf, DEFAULT_SEICHI_FILTERS } from "../js/seichiModel.js";
 import { describeScheduledTitle } from "../js/releaseStatus.js";
 import {
   buildSeichiAutoCandidates,
@@ -74,9 +74,12 @@ function runAddedDateTests() {
   assertEqual(added.length, filterSeichiEntries(index, DEFAULT_SEICHI_FILTERS).length, "最近追加した順：数は北からと同じ（並びだけが変わる）");
   assertEqual(added.slice(0, 32).every((entry) => entry.latestAddedOn === TODAY), true, "最近追加した順：先頭に今日足した場所・登場のある場所");
   assertEqual(added.every((entry, i) => i === 0 || String(added[i - 1].latestAddedOn) >= String(entry.latestAddedOn)), true, "最近追加した順：日付の新しい順");
+  // 同じ日（12/23）は新しい版（v461）が先：先頭の 13 か所は今回足した場所
+  assertEqual(added.slice(0, 13).map((entry) => entry.id).sort(), [...NEW_IDS].sort(), "最近追加した順：同じ日は新しい版（v461）の場所が先");
   // 既存の場所に新しい登場を足したときも先頭に来る（紅白の NHKホールは場所は古いが登場は v460）
   assertEqual(index.byId.get("nhk-hall")?.latestAddedOn, TODAY, "NHKホール：場所は前からあるが、紅白の登場を足した日で並ぶ");
   assertEqual([latestAddedOnOf({ addedOn: "2026-12-05" }, [{ addedOn: "2026-12-15" }, {}]), latestAddedOnOf({}, [])], ["2026-12-15", null], "latestAddedOnOf：新しい方・無ければ null（日付を作らない）");
+  assertEqual([latestAddedInOf({ addedIn: "v449" }, [{ addedIn: "v461" }]), latestAddedInOf({}, [])], [461, 0], "latestAddedInOf：新しい版の番号・無ければ 0");
   assertEqual([sanitizeSeichiFilters({ sort: "added" }).sort, sanitizeSeichiFilters({ sort: "near" }).sort], ["added", "north"], "保存された並び：最近追加した順は戻す・近い順は戻さない（今まで通り）");
 
   // 最近の追加の控え：データと同じ（作り直し忘れの見張り）・新しい版が先頭・placeTypes
