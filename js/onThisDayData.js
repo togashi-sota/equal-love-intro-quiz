@@ -351,11 +351,12 @@ export function getOtdIndex(todayIso = jstDateParts().iso) {
 }
 
 // 質問AI・画面から使う入口。month・day はその日の月日（1〜12・1〜31）。year は「今の年」（既定は日本時間の今年）。
-// 返す形：{ month, day, year, today: [...今年のその日], past: [...去年まで・新しい順], representative }
+// 返す形：{ month, day, year, isToday, today: [...今年のその日], past: [...去年まで・新しい順], representative }
+// 今日（日本時間）ではない日を引いたときは、言い方が「N年前の12月25日」「今年の12月25日」になる（「今日」と言わない）
 // 出来事の形：{ date, year, kind, kindLabel, detail, title, status, target, yearsAgo, yearsAgoLabel, note, sources }
 export function eventsOnDay(month, day, { year, now = new Date() } = {}) {
   const today = jstDateParts(now);
-  const result = eventsOnDayFromIndex(getOtdIndex(today.iso), month, day, { year: Number.isInteger(year) ? year : today.year });
+  const result = eventsOnDayFromIndex(getOtdIndex(today.iso), month, day, { year: Number.isInteger(year) ? year : today.year, todayMd: today.md });
   return { ...result, representative: pickRepresentativeEvent(result.past) };
 }
 
