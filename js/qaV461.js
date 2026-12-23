@@ -275,10 +275,11 @@ export function todayReleaseExtras(rawText, base, today) {
     ...songs.map((song) => `アプリの楽曲の記録：${describeStatusForQa(quote(song.title), { date: song.releaseDate, kind: "release" }, today).answer}`),
     ...lives.map((event) => {
       const status = describeLiveVideoStatus(event, today);
-      return `アプリのライブ履歴：${quote(event.title)}の映像商品（Blu-ray・DVD）は、${status ? status.sentence : "発売日が登録されています。"}${event.blurayReleased ? "" : "（発売を確かめた記録はまだありません）"}`;
+      // 公演名はそのまま（題に「」が入っているので、もう一度かっこで包まない）
+      return `アプリのライブ履歴：${event.title}の映像商品（Blu-ray・DVD）は、${status ? status.sentence : "発売日が登録されています。"}${event.blurayReleased ? "" : "（発売を確かめた記録はまだありません）"}`;
     }),
   ];
-  const links = [...lives.map((event) => ({ label: `ライブ履歴で${quote(event.title)}を見る`, target: { kind: "liveHub", view: "history", liveId: event.id } })), ...songs.map((song) => ({ label: `楽曲一覧で${quote(song.title)}を見る`, target: { kind: "song", songId: song.id } }))];
+  const links = [...lives.map((event) => ({ label: `ライブ履歴で${event.title}を見る`, target: { kind: "liveHub", view: "history", liveId: event.id } })), ...songs.map((song) => ({ label: `楽曲一覧で${quote(song.title)}を見る`, target: { kind: "song", songId: song.id } }))];
   // カレンダーで見つからなかった（読めない・載っていない）ときの答えの文：アプリの記録の1行目
   const lead = `${lines[0].replace(/^アプリの(楽曲の記録|ライブ履歴)：/, "")}${lines.length > 1 ? `（ほか${lines.length - 1}件）` : ""}`;
   return { details: lines, links, lead };
