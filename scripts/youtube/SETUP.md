@@ -75,6 +75,7 @@ GitHub Actions（このリポジトリ）
 | GitHub の Issue「YouTube 出演図鑑の自動更新：確認が必要です」 | 取得・検査に失敗した／説明欄の出演者の表記が前と変わった動画がある | 本文の「結果」を読む。キーの問題なら 1 をやり直す。表記の変化なら、動画を見て `js/data/youtubeVerifiedJudgments.js` に書く（Claude に頼んでよい。キーは渡さない） |
 | Apps Script のメール「Your script has recently failed…」 | GitHub への合図が通らない／前の週の更新が止まっている | メールの中の理由を読む。「HTTP 401／403」ならトークンが消えた・権限が足りない → 2 と 3-4 をやり直す |
 | アプリに「YouTube の情報の更新が止まっています」 | 30日以上、更新できていない | 上の2つの通知を確かめる。GitHub の［Actions］→「Deploy to GitHub Pages」→［Run workflow］で手でも動かせる |
+| MV・公式動画図鑑に「自動の取得が止まっているため、最新の数ではありません」 | 再生回数を3日以上取り直せていない（30日を過ぎると数字を出さない） | ［Actions］の実行のまとめ（Summary）の「MV・公式動画図鑑の再生回数：…」の行を見る。「取得に失敗」が続くならキー・割り当て（Quota）を確かめる（2026-12-23 v461 で追加。キーは出演図鑑と同じ `YOUTUBE_API_KEY`） |
 
 ## キーが漏れたかもしれないとき
 - Google Cloud Console →［API とサービス］→［認証情報］→ そのキーを削除 → 新しいキーを作る（API の制限：YouTube Data API v3 だけ）→ 1 で Secret を上書き
