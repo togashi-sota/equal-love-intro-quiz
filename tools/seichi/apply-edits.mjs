@@ -4,7 +4,8 @@
 // 使い方（リポジトリの一番上で）：
 //   node tools/seichi/apply-edits.mjs --edits <判断の表の JSON> [--check]
 //     --check … 書き直さずに、直す件数・エラーだけを出す（先にこれで確かめる）
-//   書き直したあと：node tools/seichi/build-search-summary.mjs → node tools/seichi/validate.mjs → 全体テスト
+//   書き直したあと：node tools/seichi/build-search-summary.mjs → node tools/qa/build-seichi-traits.mjs →
+//                   node tools/seichi/build-recent-additions.mjs（【v461】最近の追加の控え）→ node tools/seichi/validate.mjs → 関係するテスト
 //
 // 判断の表の形（どの項目も省略可）：
 //   {
@@ -85,12 +86,15 @@ function applyOne(list, idKey, edit, label) {
 for (const spot of edits.addSpots ?? []) {
   if (spots.some((item) => item.spotId === spot.spotId)) fail(`spotId が既存とぶつかります：${spot.spotId}`);
   if (spot.status === "unverified") fail(`スポット ${spot.spotId} は未確認（unverified）です。入れません`);
+  // 【v461 seichi10】新しく足す場所には、その回の addedOn（アプリのデータに入った日）と addedIn（版）を書く（最近追加した順・質問AI の控えに使う）
+  if (!spot.addedOn || !spot.addedIn) fail(`スポット ${spot.spotId} に addedOn・addedIn がありません（その回の日付と版を書いてください）`);
   spots.push(clone(spot));
   changed.spots.add(spot.spotId);
 }
 for (const item of edits.addAppearances ?? []) {
   if (appearances.some((existing) => existing.appearanceId === item.appearanceId)) fail(`appearanceId が既存とぶつかります：${item.appearanceId}`);
   if (item.status === "unverified") fail(`登場 ${item.appearanceId} は未確認（unverified）です。入れません`);
+  if (!item.addedOn || !item.addedIn) fail(`登場 ${item.appearanceId} に addedOn・addedIn がありません（その回の日付と版を書いてください）`);
   appearances.push(clone(item));
   changed.appearances.add(item.appearanceId);
 }
@@ -184,4 +188,4 @@ if (removedSpotIds.length) {
     console.log(`場所の写真の行を外しました：${dropped.join("・")}（画像のファイルは残す）`);
   }
 }
-console.log("書き直しました。続けて：node tools/seichi/build-search-summary.mjs → node tools/seichi/validate.mjs → 全体テスト");
+console.log("書き直しました。続けて：node tools/seichi/build-search-summary.mjs → node tools/qa/build-seichi-traits.mjs → node tools/seichi/build-recent-additions.mjs → node tools/seichi/validate.mjs → 関係するテスト");

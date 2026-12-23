@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "note": "聖地の「この日を過ぎたら見直す」控え（scripts/candidates/seichiAutoCandidates.mjs の watch）。from の日から確認待ちの候補に出る。見直したら candidate-decisions.json に同じ id で判断を書くと出なくなる。id は seichi-watch- で始める。アプリは読まない（開発用）",
+  "items": [
+    {
+      "id": "seichi-watch-colorful-town-gifu-collab-2027",
+      "title": "カラフルタウン岐阜の東京ドーム公演 開催記念コラボの詳細（12/25 ごろ公開の予定）",
+      "from": "2026-12-25",
+      "urls": ["https://www.colorfultown.jp/", "https://mitsui-shopping-park.com/mop/special/2612_equal-love/"],
+      "note": "2026-12-23 は詳細ページが未公開（中身なし）で入れていない。施設名つきの内容が出たら、ほかの三井の施設と同じ形（collab-shop・featured・endDate 2027-01-20）で足す"
+    },
+    {
+      "id": "seichi-watch-mitsui-photospot-place-2027",
+      "title": "三井のコラボのフォトスポットの場所（各施設のイベントページで「後日ご案内」）",
+      "from": "2027-01-05",
+      "urls": ["https://mitsui-shopping-park.com/mop/special/2612_equal-love/"],
+      "note": "場所が出たら、21 施設の登場の scene に「○階 ○○」を足すか決める（無理に足さない）"
+    },
+    {
+      "id": "seichi-watch-tsuburenai-mise-2026-12-27",
+      "title": "TBS「坂上&指原のつぶれない店」2026-12-27（大谷映美里・VTR出演）の店",
+      "from": "2026-12-28",
+      "urls": ["https://equal-love.jp/schedule/detail/12415"],
+      "note": "放送のあと、番組の公式・放送記録で店の名前と大谷さんが行ったかを確かめる。支店が決まらない・私的な場所なら足さない"
+    }
+  ]
+}

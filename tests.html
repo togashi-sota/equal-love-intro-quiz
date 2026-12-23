@@ -285,6 +285,7 @@
     import { runSeichiV451Tests } from "./tests/seichiV451.test.js"; // 【v451 seichi2】聖地：ゼロイチの川越氷川神社（推定）・#オルガン坂生徒会は生出演ではない・制作のエピソード（公式ブログの裏話・インタビュー）
     import { runQaV460Tests } from "./tests/qaV460.test.js"; // 【v460 qa9】質問AI：発売・開催の言い方（日付だけで発売済み・開催済みと言わない）・MV の再生回数・公式動画・何の日・最近追加した聖地
     import { runSeichiV460Tests } from "./tests/seichiV460.test.js"; // 【v460 seichi9】聖地の確認待ちの候補をまとめて見つける手順（候補だけ・データは変えない）・東京ドーム開催記念コラボの施設・GIFT・ラブ!!Jリーグ・紅白・渋谷の直筆POP
+    import { runSeichiV461Tests } from "./tests/seichiV461.test.js"; // 【v461 seichi10】聖地の追加の日（addedOn・addedIn）・最近追加した順・最近の追加の控え・コラボの残りの施設・推定のロケ地・候補の道具の改善
     import { runSeichiFeaturesV442Tests } from "./tests/seichiFeaturesV442.test.js"; // 【v442 seichi-features】おまかせ（質問AI と共通の選び方）・詳細の作品・メンバー・写真の3行・推しメンを先頭に・ふり返りの年・月ごと・思い出アルバムへの入口
     import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runFiltersV444Tests } from "./tests/filtersV444.test.js"; // 【v444 filters】聖地の種類の複数選択・SNS は投稿へのリンクで絞る・MV・写真集の撮影地・動画の無い作品の帯
@@ -1101,6 +1102,7 @@
     await runSeichiV450Tests();
     await runSeichiV451Tests();
     await runSeichiV460Tests();
+    await runSeichiV461Tests();
     await runQaV460Tests();
     await runSeichiSnsV440Tests();
     await runFiltersV444Tests();

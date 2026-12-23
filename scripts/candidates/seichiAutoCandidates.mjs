@@ -22,15 +22,28 @@
 //   youtube      … 公式 YouTube・出演図鑑の動画で、題にロケ・旅などの言葉があり、聖地の登場にまだつながっていないもの
 //   news-place   … 公式の最新情報の題に、場所の決まった公開の出来事の言葉があるもの（snsPlaceCandidates.mjs と同じ決まり）
 //   recheck      … 登録済みの場所で、閉館・移転の印がある・最後に確かめてから日がたった、など見直しが要るもの
+//   past-schedule… 【v461】題に「予定」とある登場で、その日（期間のあるものは終わりの日）を過ぎたもの → 開催の記録・中止・延期を人が確かめ、題を直す
+//                  （画面は js/releaseStatus.js の決まりで「日程を過ぎました」と出し、開催済みとは言わない。データの題だけが古くなる）
+//   watch        … 【v461】人が「この日を過ぎたら見直す」と書いた控え（tools/seichi/candidate-watch.json）。詳細が後日公開のコラボ・放送のあとに店を調べる回など
+//   data         … 【v461】データの点検：場所・登場に addedOn（アプリのデータに入った日）・addedIn（版）が無いもの（足すときの書き忘れ）
+//
+// 【v461 seichi10】毎日の自動更新（.github/workflows の聖地の候補の手順。組み込みは wf10）から呼ぶときの決まり：
+//   ・入力：同じ実行ですでに取った data/official-news.json・data/official-schedule.json・data/youtube-appearances.json（無ければ渡さない）
+//     と、リポジトリの固定データだけ。外へは行かない（--check-links は付けない）
+//   ・出力：--out（JSON・schema 2）と --markdown（人が読む一覧・Summary 用。種類ごとに --max-per-kind 件まで）。どちらも $RUNNER_TEMP などの js/ の外へ
+//   ・終了コード：入力の JSON が壊れていても 0（その入力を「読めない」として inputs.missing に書く）。手順の書き間違いだけ 1
+//   ・聖地のデータ・Pages・Issue には書かない（候補は review: "pending" のまま。確定と公開は人が判断の表でする）
 //
 // 使い方（リポジトリの一番上で）：
 //   node scripts/candidates/seichiAutoCandidates.mjs --news-file <official-news.json> --calendar-file <official-schedule.json>
 //        --youtube-file <youtube-appearances.json> [--decisions data/review/decisions.json] [--today YYYY-MM-DD]
-//        [--recheck-days 180] [--out <候補.json>] [--markdown <候補.md>] [--check-links <最大件数>]
+//        [--recheck-days 180] [--out <候補.json>] [--markdown <候補.md>] [--max-per-kind 30] [--watch tools/seichi/candidate-watch.json]
+//        [--check-links <最大件数>]（手元だけ）
 
 import { buildSnsPlaceCandidates } from "./snsPlaceCandidates.mjs";
 
-export const SEICHI_AUTO_CANDIDATES_SCHEMA = 1;
+// 【v461】2：past-schedule・watch・data の種類、inputs.missing、recent（最近の追加の数）、リンクの見直しの signal を足した
+export const SEICHI_AUTO_CANDIDATES_SCHEMA = 2;
 export const SEICHI_AUTO_CANDIDATE_NOTE = "聖地の確認待ちの候補（自動で見つけたもの。未確認・聖地のデータには入れていない）";
 
 export const SEICHI_AUTO_KIND_LABELS = Object.freeze({
@@ -40,6 +53,9 @@ export const SEICHI_AUTO_KIND_LABELS = Object.freeze({
   youtube: "公式 YouTube のロケらしい動画",
   "news-place": "公式の最新情報（場所の決まった出来事）",
   recheck: "登録済みの場所の見直し",
+  "past-schedule": "予定だった登場の日を過ぎたもの",
+  watch: "見直しの控え（日付を過ぎたもの）",
+  data: "データの点検（追加日の書き忘れ）",
 });
 
 // 人がすること（候補の種類ごと）。Issue・まとめにそのまま出せる短い文
@@ -50,6 +66,9 @@ export const SEICHI_AUTO_TODO = Object.freeze({
   youtube: "動画の説明欄・公式の発表・お店の公式の発表で場所の名前を確かめる（支店まで決まらない・私的な場所なら足さない）",
   "news-place": "お知らせの本文で会場・期間を確かめ、施設の公式ページと照合してから足す",
   recheck: "施設の公式ページで営業・名前・場所を確かめ、closed・facilityState・lastChecked を人が直す（リンク切れだけで閉店と決めない）",
+  "past-schedule": "公式の発表・ライブ履歴で開催・中止・延期を確かめ、題の「予定」を直す（開催の記録が無ければ「開催済み」と書かない）",
+  watch: "控えに書いた URL を開いて確かめる。足すなら判断の表で、足さないなら candidate-decisions.json に理由を書く",
+  data: "その回の日付（addedOn）と版（addedIn）を判断の表で足す（古い場所の日付は git の履歴で分かるときだけ。tools/seichi/added-dates-from-git.mjs）",
 });
 
 const normalize = (text) =>
@@ -212,13 +231,16 @@ export function findYoutubeCandidates({ videos = [], appearances = [] }) {
 }
 
 // 5) 登録済みの場所の見直し：閉館・移転・名前が変わった印がある／最後に確かめてから recheckDays 日より前
-export function findRecheckCandidates({ spots = [], today, recheckDays = 180 }) {
+// 【v461】閉館などの印のある場所は、確かめてから stateRecheckDays 日（既定 90 日）を過ぎたときだけ出す
+//   （前は毎日 14 件が並び、本当に見直しが要るものが埋もれた。休館中・名前の変更は変わりうるので、数か月ごとに見れば足りる）
+export function findRecheckCandidates({ spots = [], today, recheckDays = 180, stateRecheckDays = 90 }) {
   return spots
     .map((spot) => {
       const reasons = [];
-      if (spot.closed) reasons.push(`閉館・移転などの印（closed: ${spot.closed}）`);
-      if (spot.facilityState) reasons.push(`施設の今の状態の印（facilityState）`);
       const age = spot.lastChecked ? daysBetween(spot.lastChecked, today) : null;
+      const stateDue = age === null || age > stateRecheckDays;
+      if (spot.closed && stateDue) reasons.push(`閉館・移転などの印（closed: ${spot.closed}）`);
+      if (spot.facilityState && stateDue) reasons.push(`施設の今の状態の印（facilityState）`);
       if (age === null) reasons.push("最後に確かめた日が無い");
       else if (age > recheckDays) reasons.push(`最後に確かめてから ${age} 日`);
       return { spot, reasons };
@@ -233,6 +255,78 @@ export function findRecheckCandidates({ spots = [], today, recheckDays = 180 }) 
       reasons,
       evidence: (spot.sources ?? []).filter((source) => source?.url).slice(0, 2).map((source) => ({ label: source.label ?? "情報源", url: source.url })),
     }));
+}
+
+// 6)【v461】題に「（…予定）」とある登場で、その日（終わりの日）を過ぎたもの。日の分かる登場だけ（年・月だけのものは見ない）
+//   括弧の中の「予定」だけを見る（動画の題の「爆買い予定」などはデータの書き方ではないので見ない）。種類は予定を書く登場だけ
+const PLANNED_TITLE = /[（(][^）)]*予定[^）)]*[）)]/;
+const PLANNED_KINDS = new Set(["live", "event", "collab", "exhibition", "tv", "radio"]);
+export function findPastScheduleCandidates({ appearances = [], spots = [], liveEvents = [], today }) {
+  const nameById = new Map(spots.map((spot) => [spot.spotId, spot.name]));
+  // 最終日は、登場の endDate か、つながるライブ（liveId）の endDate（画面の js/seichiScreen.js と同じ考え方。2日公演の1日目で出さない）
+  const liveEndById = new Map(liveEvents.map((event) => [event.id, event.endDate ?? null]));
+  return appearances
+    .filter((item) => PLANNED_KINDS.has(item?.kind) && PLANNED_TITLE.test(String(item?.title ?? "")) && (item.datePrecision ?? "day") === "day")
+    .map((item) => ({ item, last: [item.endDate, liveEndById.get(item.liveId), item.date].find((value) => /^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) ?? null }))
+    .filter(({ last }) => typeof last === "string" && /^\d{4}-\d{2}-\d{2}$/.test(last) && last < today)
+    .map(({ item, last }) => ({
+      id: `seichi-auto-past-${item.appearanceId}`,
+      kind: "past-schedule",
+      title: `${nameById.get(item.spotId) ?? item.spotId}：${item.title}`,
+      date: last,
+      spotId: item.spotId,
+      appearanceId: item.appearanceId,
+      reasons: [`${last} を過ぎた（題に「予定」がある）`],
+      evidence: [item.url, ...(item.sources ?? []).map((source) => source?.url)].filter(Boolean).filter((url, index, list) => list.indexOf(url) === index).slice(0, 2).map((url) => ({ label: "登場の情報源", url })),
+    }));
+}
+
+// 7)【v461】人が書いた見直しの控え：{ id, title, from（この日から出す）, url, note }。from の日を過ぎたものだけ出す
+export function findWatchCandidates({ watch = null, today }) {
+  const rows = Array.isArray(watch?.items) ? watch.items : Array.isArray(watch) ? watch : [];
+  return rows
+    .filter((row) => typeof row?.id === "string" && row.id.startsWith("seichi-watch-") && typeof row.from === "string" && row.from <= today)
+    .map((row) => ({
+      id: row.id,
+      kind: "watch",
+      title: String(row.title ?? row.id),
+      date: row.from,
+      reasons: row.note ? [String(row.note)] : [],
+      evidence: (Array.isArray(row.urls) ? row.urls : [row.url]).filter((url) => typeof url === "string" && /^https:\/\//.test(url)).map((url) => ({ label: "見直す先", url })),
+    }));
+}
+
+// 8)【v461】データの点検：addedOn・addedIn の無い場所・登場（1件の候補にまとめる。古いデータは git の履歴で全部埋めてある）
+export function findDataCandidates({ spots = [], appearances = [] }) {
+  const missingSpots = spots.filter((spot) => !spot.addedOn || !spot.addedIn).map((spot) => spot.spotId);
+  const missingAppearances = appearances.filter((item) => !item.addedOn || !item.addedIn).map((item) => item.appearanceId);
+  if (missingSpots.length + missingAppearances.length === 0) return [];
+  return [{
+    id: `seichi-auto-data-added-${missingSpots.length}-${missingAppearances.length}`,
+    kind: "data",
+    title: `追加日（addedOn・addedIn）の無い場所 ${missingSpots.length} か所・登場 ${missingAppearances.length} 件`,
+    date: null,
+    reasons: [...missingSpots.slice(0, 5), ...missingAppearances.slice(0, 5)],
+    evidence: [],
+  }];
+}
+
+// 最近の追加（候補ではなく、まとめの1行に出す数）：いちばん新しい addedIn の版と、その版の場所・登場の数
+export function recentAdditionsInfo({ spots = [], appearances = [] }) {
+  const number = (version) => Number(String(version ?? "").replace(/^v/, "")) || 0;
+  const latest = [...spots, ...appearances].map((item) => item.addedIn).filter(Boolean).sort((a, b) => number(b) - number(a))[0] ?? null;
+  if (!latest) return null;
+  const inLatest = (item) => item.addedIn === latest;
+  const dates = [...spots, ...appearances].filter(inLatest).map((item) => item.addedOn).filter(Boolean).sort();
+  return { version: latest, addedOn: dates.at(-1) ?? null, spots: spots.filter(inLatest).length, appearances: appearances.filter(inLatest).length };
+}
+
+// 施設のリンクの見直しの結果の強さ（v461：前回の 18 件は、ほとんどが取得の拒否・一時的な失敗・ドメインの設定の壊れで、閉店は 0 件だった）
+//   strong … 404・410（ページが無い）・ドメインが無い（ENOTFOUND）→ 人が施設・地図で営業を確かめる
+//   weak   … 403・429（機械の取得を拒否）・5xx・通信エラー → ブラウザで開けることが多い。閉店の印にしない
+export function linkSignalOf(status) {
+  if (status === 404 || status === 410 || status === "ENOTFOUND") return "strong";
+  return "weak";
 }
 
 // 施設のリンクの見直しに使う URL（施設・公式の情報源だけ。SNS・動画・＝LOVE 公式・百科事典は除く）
@@ -256,7 +350,7 @@ function decidedIds(decisions) {
 }
 
 // まとめて作る。fixed：{ songs, mvLedger, liveEvents, setlistPerformances, spots, appearances }（アプリの固定データ。読むだけ）
-export function buildSeichiAutoCandidates({ newsData = null, calendarData = null, youtubeData = null, fixed = {}, decisions = null, today, recheckDays = 180 }) {
+export function buildSeichiAutoCandidates({ newsData = null, calendarData = null, youtubeData = null, fixed = {}, decisions = null, watch = null, today, recheckDays = 180, missingInputs = [] }) {
   const { songs = [], mvLedger = [], liveEvents = [], setlistPerformances = [], spots = [], appearances = [] } = fixed;
   const officialVideos = Array.isArray(youtubeData?.officialChannel?.videos) ? youtubeData.officialChannel.videos : [];
   const allVideos = [...officialVideos, ...(Array.isArray(youtubeData?.videos) ? youtubeData.videos : [])];
@@ -277,6 +371,9 @@ export function buildSeichiAutoCandidates({ newsData = null, calendarData = null
         }))
       : [],
     recheck: findRecheckCandidates({ spots, today, recheckDays }),
+    "past-schedule": findPastScheduleCandidates({ appearances, spots, liveEvents, today }),
+    watch: findWatchCandidates({ watch, today }),
+    data: findDataCandidates({ spots, appearances }),
   };
   const decided = decidedIds(decisions);
   const candidates = Object.entries(groups).flatMap(([kind, rows]) =>
@@ -295,7 +392,10 @@ export function buildSeichiAutoCandidates({ newsData = null, calendarData = null
       youtubeFetchedAt: youtubeData?.fetchedAt ?? null,
       spots: spots.length,
       appearances: appearances.length,
+      // 【v461】渡されなかった・読めなかった入力（0件と取り違えないため。まとめに「入力なし」と出す）
+      missing: [...missingInputs],
     },
+    recent: recentAdditionsInfo({ spots, appearances }),
     counts,
     skippedByDecision: Object.values(groups).flat().filter((row) => decided.has(row.id)).length,
     candidates,
@@ -303,18 +403,22 @@ export function buildSeichiAutoCandidates({ newsData = null, calendarData = null
 }
 
 // 人が読む一覧（Markdown）。recheck は件数が多いので先頭の数件だけ
-export function describeSeichiAutoCandidates(result, { recheckLimit = 15 } = {}) {
+export function describeSeichiAutoCandidates(result, { recheckLimit = 15, maxPerKind = 30 } = {}) {
   const lines = [`## 聖地の確認待ちの候補（${result.generatedOn}・未確認・聖地のデータには入れていない）`, ""];
   lines.push(`入力：最新情報 ${result.inputs.newsFetchedAt ?? "なし"}／SCHEDULE ${result.inputs.calendarFetchedAt ?? "なし"}／YouTube ${result.inputs.youtubeFetchedAt ?? "なし"}／聖地 ${result.inputs.spots} か所・登場 ${result.inputs.appearances} 件`, "");
+  // 【v461】入力が無いときは「0件」ではなく「調べていない」と分かるように
+  if ((result.inputs.missing ?? []).length > 0) lines.push(`読めなかった入力（その種類の候補は調べていない）：${result.inputs.missing.join("・")}`, "");
+  if (result.recent) lines.push(`最近の追加（データ）：${result.recent.version}（${result.recent.addedOn ?? "日付なし"}）場所 ${result.recent.spots} か所・登場 ${result.recent.appearances} 件`, "");
   for (const [kind, label] of Object.entries(SEICHI_AUTO_KIND_LABELS)) {
     const rows = result.candidates.filter((row) => row.kind === kind);
     lines.push(`### ${label}：${rows.length}件`, `人がすること：${SEICHI_AUTO_TODO[kind]}`, "");
-    rows.slice(0, kind === "recheck" ? recheckLimit : rows.length).forEach((row) => {
+    const limit = kind === "recheck" ? Math.min(recheckLimit, maxPerKind) : maxPerKind;
+    rows.slice(0, limit).forEach((row) => {
       const extra = row.reasons ? `（${row.reasons.join("・")}）` : row.words ? `［${row.words.join("・")}］` : "";
       lines.push(`- ${row.date ?? "日付なし"} ${row.title}${extra}`);
       row.evidence.forEach((item) => lines.push(`  - 根拠：${item.label} ${item.url}`));
     });
-    if (kind === "recheck" && rows.length > recheckLimit) lines.push(`- …ほか ${rows.length - recheckLimit} 件（JSON に全部）`);
+    if (rows.length > limit) lines.push(`- …ほか ${rows.length - limit} 件（JSON に全部）`);
     lines.push("");
   }
   return `${lines.join("\n")}\n`;
@@ -333,7 +437,24 @@ if (isMain) {
     const index = process.argv.indexOf(name);
     return index >= 0 ? process.argv[index + 1] : null;
   };
-  const readJson = async (file) => (file && existsSync(file) ? JSON.parse(await readFile(file, "utf8")) : null);
+  // 【v461】読めない入力（無い・壊れた JSON）は null にして、名前を missing に残す（手順を止めない）
+  const missingInputs = [];
+  const readJson = async (file, name = null) => {
+    if (!file) {
+      if (name) missingInputs.push(`${name}（渡されていない）`);
+      return null;
+    }
+    if (!existsSync(file)) {
+      if (name) missingInputs.push(`${name}（ファイルが無い）`);
+      return null;
+    }
+    try {
+      return JSON.parse(await readFile(file, "utf8"));
+    } catch {
+      if (name) missingInputs.push(`${name}（JSON が読めない）`);
+      return null;
+    }
+  };
   const repo = (relative) => new URL(`../../${relative}`, import.meta.url).href;
   const [{ SONGS }, { SEICHI_MV_LEDGER }, { LIVE_EVENTS }, { SETLIST_PERFORMANCES }, { SEICHI_SPOTS }, { SEICHI_APPEARANCES }] = await Promise.all([
     import(repo("js/data/songs.js")),
@@ -345,9 +466,11 @@ if (isMain) {
   ]);
   const today = arg("--today") ?? new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const result = buildSeichiAutoCandidates({
-    newsData: await readJson(arg("--news-file")),
-    calendarData: await readJson(arg("--calendar-file")),
-    youtubeData: await readJson(arg("--youtube-file")),
+    newsData: await readJson(arg("--news-file"), "最新情報"),
+    calendarData: await readJson(arg("--calendar-file"), "SCHEDULE"),
+    youtubeData: await readJson(arg("--youtube-file"), "YouTube"),
+    watch: await readJson(arg("--watch") ?? path.join(repoRoot, "tools", "seichi", "candidate-watch.json")),
+    missingInputs,
     decisions: [await readJson(arg("--decisions")), await readJson(arg("--seichi-decisions") ?? path.join(repoRoot, "tools", "seichi", "candidate-decisions.json"))].filter(Boolean),
     fixed: { songs: SONGS, mvLedger: SEICHI_MV_LEDGER, liveEvents: LIVE_EVENTS, setlistPerformances: SETLIST_PERFORMANCES, spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES },
     today,
@@ -360,14 +483,21 @@ if (isMain) {
     const links = facilityLinksOf(SEICHI_SPOTS).slice(0, linkLimit);
     for (const link of links) {
       let status = null;
-      try {
-        const response = await fetch(link.url, { method: "GET", redirect: "follow", headers: { "User-Agent": "seichi-link-check (manual)" }, signal: AbortSignal.timeout(15000) });
-        status = response.status;
-      } catch (error) {
-        // Node の取得は、証明書の形などで普通のブラウザ・curl なら開けるページでも失敗することがある（v460 の初回：15 件中 6 件は curl で開けた）
-        status = `通信エラー（${error?.name ?? "error"}。ブラウザで開けることもある）`;
+      // 【v461】通信エラーは 5 秒あけて1回だけ取り直す（前回、一時的な失敗が多かった）。名乗り（User-Agent）は変えない（取得の拒否を回り込まない）
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const response = await fetch(link.url, { method: "GET", redirect: "follow", headers: { "User-Agent": "seichi-link-check (manual)" }, signal: AbortSignal.timeout(15000) });
+          status = response.status;
+          break;
+        } catch (error) {
+          // Node の取得は、証明書の形などで普通のブラウザ・curl なら開けるページでも失敗することがある（v460 の初回：15 件中 6 件は curl で開けた）
+          const code = error?.cause?.code ?? error?.code ?? "";
+          status = code === "ENOTFOUND" ? "ENOTFOUND" : `通信エラー（${code || error?.name || "error"}。ブラウザで開けることもある）`;
+          if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 5000));
+        }
       }
       if (typeof status !== "number" || status >= 400) {
+        const signal = linkSignalOf(status);
         result.candidates.push({
           id: `seichi-auto-link-${link.spotId}`,
           kind: "recheck",
@@ -375,7 +505,8 @@ if (isMain) {
           title: link.name,
           date: null,
           spotId: link.spotId,
-          reasons: [`施設のページが開けない（${status}）。閉店・移転とは限らない`],
+          reasons: [`施設のページが開けない（${status === "ENOTFOUND" ? "ドメインが引けない" : status}）。${signal === "strong" ? "ページが無い：営業を施設・地図で確かめる" : "取得の拒否・一時的な失敗のことが多い"}。閉店・移転とは限らない`],
+          signal,
           evidence: [{ label: link.label || "施設のページ", url: link.url }],
           review: "pending",
           todo: SEICHI_AUTO_TODO.recheck,
@@ -396,7 +527,8 @@ if (isMain) {
   const out = guard(arg("--out"));
   const markdown = guard(arg("--markdown"));
   if (out) await writeFile(out, `${JSON.stringify(result, null, 2)}\n`, "utf8");
-  if (markdown) await writeFile(markdown, describeSeichiAutoCandidates(result), "utf8");
+  const maxPerKind = Number(arg("--max-per-kind") ?? 30);
+  if (markdown) await writeFile(markdown, describeSeichiAutoCandidates(result, { maxPerKind }), "utf8");
   console.log(`聖地の確認待ちの候補 ${result.candidates.length}件：` + Object.entries(result.counts).map(([kind, count]) => `${SEICHI_AUTO_KIND_LABELS[kind]} ${count}`).join("／"));
-  if (!out && !markdown) process.stdout.write(describeSeichiAutoCandidates(result));
+  if (!out && !markdown) process.stdout.write(describeSeichiAutoCandidates(result, { maxPerKind }));
 }

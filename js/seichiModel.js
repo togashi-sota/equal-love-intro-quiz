@@ -168,6 +168,10 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       countryName,
       wideArea: isWideAreaSpot(spot),
       latestDate: spotAppearances.find((item) => item.date)?.date ?? null,
+      // 【v461 seichi10】いちばん新しく「アプリのデータに入った日」（場所か登場の addedOn の新しい方。無ければ null＝日付を作らない）
+      latestAddedOn: latestAddedOnOf(spot, spotAppearances),
+      // 同じ日に2つの版が出たとき（例：12/23 の v460 と v461）に新しい版を先にするための版の番号（無ければ 0）
+      latestAddedIn: latestAddedInOf(spot, spotAppearances),
       search: { partial, exact: new Set(exact) },
     });
   });
@@ -181,6 +185,19 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
     membersById,
     livesById,
   };
+}
+
+// 【v461 seichi10】場所と、その場所の登場の addedOn（アプリのデータに入った日・YYYY-MM-DD）のうち新しい方。どれにも無ければ null
+export function latestAddedOnOf(spot, appearances = []) {
+  return [spot?.addedOn, ...appearances.map((item) => item?.addedOn)]
+    .filter((value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value))
+    .sort()
+    .at(-1) ?? null;
+}
+
+// 【v461 seichi10】場所と登場の addedIn（vNNN）のうち新しい版の番号。無ければ 0
+export function latestAddedInOf(spot, appearances = []) {
+  return Math.max(0, ...[spot?.addedIn, ...appearances.map((item) => item?.addedIn)].map((value) => Number(/^v(\d+)$/.exec(String(value ?? ""))?.[1] ?? 0)));
 }
 
 // その区分に入るか（appearances を絞ってから呼ぶと「そのメンバーの」区分になる）
@@ -289,7 +306,7 @@ export const DEFAULT_SEICHI_FILTERS = Object.freeze({
   region: "",
   state: "all", // all ／ wish（行きたい）／ visited（巡礼済み）／ unvisited（未訪問）
   status: "all", // all ／ confirmed ／ fan-probable
-  sort: "north", // north（北から）／ new（新しい作品から）／ near（近い順：origin が要る）
+  sort: "north", // north（北から）／ new（新しい作品から）／ added（【v461】最近追加した順）／ near（近い順：origin が要る）
   // 【2026-12-03 UX v2】「作品から探す」で選んだ作品（workKeyOf の値）。保存はしない（その場の絞り込みだけ）
   workKey: "",
   // 【2026-12-03 UX v2】MV 図鑑の「この作品の撮影地を地図で見る」：決まった場所だけ（spotIds）と、その説明（帯に出す）。保存はしない
@@ -328,7 +345,7 @@ export function sanitizeSeichiFilters(raw, { memberIds = [] } = {}) {
     state: pick("state", ["all", "wish", "visited", "unvisited"]),
     status: pick("status", ["all", "confirmed", "fan-probable"]),
     // 近い順は、現在地をその場で取ったときだけ（保存しない）。保存された値からは戻さない
-    sort: pick("sort", ["north", "new"]),
+    sort: pick("sort", ["north", "new", "added"]),
     // 作品・場所の組の絞り込みは保存された値からは戻さない（開き直したら、いつも全部から）
     workKey: "",
     spotIds: [],
@@ -399,6 +416,10 @@ export function sortSeichiEntries(entries, sort = "north", origin = null) {
   }
   if (sort === "new") {
     return list.sort((a, b) => String(b.latestDate ?? "").localeCompare(String(a.latestDate ?? "")) || byNorth(a, b));
+  }
+  // 【v461 seichi10】最近追加した順：場所か登場が新しくアプリのデータに入った日の新しい順。日付の無い場所は後ろ（北から）
+  if (sort === "added") {
+    return list.sort((a, b) => String(b.latestAddedOn ?? "").localeCompare(String(a.latestAddedOn ?? "")) || (b.latestAddedIn ?? 0) - (a.latestAddedIn ?? 0) || byNorth(a, b));
   }
   return list.sort(byNorth);
 }

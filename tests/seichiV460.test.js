@@ -97,8 +97,12 @@ function runToolTests() {
     [true, 0, 0],
     "公式 YouTube：出かけた先の言葉があるものだけ（ライブ映像・ゲーム実況は外す）",
   );
-  const recheck = findRecheckCandidates({ spots: [{ spotId: "a", name: "A", lastChecked: "2026-01-01", closed: null }, { spotId: "b", name: "B", lastChecked: "2026-12-01", closed: "closed" }, { spotId: "c", name: "C", lastChecked: "2026-12-01", closed: null }], today: "2026-12-23", recheckDays: 180 });
-  assertEqual(recheck.map((row) => row.spotId), ["a", "b"], "見直し：最後に確かめてから 180 日より前・閉館の印がある場所だけ");
+  // 【v461 seichi10】閉館の印のある場所は、確かめてから 90 日を過ぎたときだけ出す（毎日 14 件が並んで本当の見直しが埋もれたため。本人の依頼【7】の候補の道具の改善）。
+  //   b（閉館の印・確かめたのは 2026-12-01）は 12/23 には出ず、90 日を過ぎた 2027-03-10 に出る
+  const recheckSpots = [{ spotId: "a", name: "A", lastChecked: "2026-01-01", closed: null }, { spotId: "b", name: "B", lastChecked: "2026-12-01", closed: "closed" }, { spotId: "c", name: "C", lastChecked: "2026-12-01", closed: null }];
+  const recheck = findRecheckCandidates({ spots: recheckSpots, today: "2026-12-23", recheckDays: 180 });
+  assertEqual(recheck.map((row) => row.spotId), ["a"], "見直し：最後に確かめてから 180 日より前の場所（閉館の印は 90 日たつまで出さない）");
+  assertEqual(findRecheckCandidates({ spots: recheckSpots, today: "2027-03-10", recheckDays: 180 }).map((row) => row.spotId), ["a", "b"], "見直し：閉館の印のある場所は確かめてから 90 日を過ぎたら出す");
   assertEqual(
     facilityLinksOf([{ spotId: "a", name: "A", sources: [{ url: "https://x.com/foo/status/1" }, { url: "https://equallove-2017.blog.jp/archives/1.html" }, { url: "https://equal-love.jp/news/detail/1", kind: "official" }, { url: "https://example.jp/access/", kind: "facility" }] }]).map((link) => link.url),
     ["https://example.jp/access/"],
@@ -161,8 +165,8 @@ function runDataTests() {
   const collabs = SEICHI_APPEARANCES.filter((item) => /--tokyo-dome-collab-2027$/.test(item.appearanceId));
   assertEqual(
     [collabs.length, collabs.every((item) => item.kind === "collab" && item.date === "2027-01-08" && item.memberIds.length === 0 && /2027-01-08〜01-20/.test(item.scene) && /来場は書かれていない/.test(item.evidence))],
-    [13, true],
-    "コラボの登場 13件（新しい 11＋木更津・ららぽーと豊洲）：2027-01-08 から・メンバーの来場とは書かない",
+    [21, true],
+    "コラボの登場 21件（v460 の新しい 11＋木更津・ららぽーと豊洲、v461 seichi10 で残りの施設 8 を足した）：2027-01-08 から・メンバーの来場とは書かない",
   );
   assertEqual(isUpcomingAppearance(collabs[0], "2026-12-23"), true, "コラボはまだ始まっていない予定として扱う（日付で表示が変わる）");
 

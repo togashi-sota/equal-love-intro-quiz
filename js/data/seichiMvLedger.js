@@ -10,6 +10,8 @@
 // mv            : "official"＝公式 YouTube に MV がある／"none"＝MV が無い（根拠のあるときだけ）／"unknown"＝分からない・公式 YouTube に無い
 // locationResearch : "found"＝データに入れた撮影地がある／"partial"＝一部の場面だけ／"not-found"＝調べたが分からない／"not-applicable"＝実写の撮影地が無い（アニメなど）・MV が無い
 // note          : 利用者に見せてよい短い文（推測を事実のように書かない）
+// 【v461 seichi10（2026-12-23）】koi-hajimemashita を not-found → partial に（冒頭 0:13 ごろのビルの外観＝みなとみらいグランドセントラルタワー。ファンのロケ地ブログの推定。
+//   スタジオ・屋上・式場の場面は載せない）。ほかの曲の locationResearch は変えていない（動画の項目は mvdata10 の持ち分なので触っていない）
 export const SEICHI_MV_LEDGER_CHECKED_AT = "2026-12-03";
 
 export const SEICHI_MV_LEDGER = [
@@ -693,9 +695,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
     "publishedAt": "2026-08-14",
-    "locationResearch": "not-found",
-    "checkedAt": "2026-12-04",
-    "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
+    "locationResearch": "partial",
+    "checkedAt": "2026-12-23",
+    "note": "一部の場面の撮影地だけを載せています（冒頭のビルの外観）。ファンの調査による推定の撮影地です（公式の発表はありません）。ほかの場面はスタジオ・屋上で、一般の人は入れないので載せていません"
   },
   {
     "songId": "natsunagori-summer-tune",

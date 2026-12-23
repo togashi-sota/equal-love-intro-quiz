@@ -6,8 +6,10 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 573 件（確認済み 396・ファン調査による推定 177。うち海外 24）／
+// 【件数】スポット 586 件（確認済み 406・ファン調査による推定 180。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v461 seichi10：東京ドーム公演の開催記念コラボの残り（8か所）・東京ドームシティのコラボ・アクアシティお台場の上映会（予定）・公式 YouTube と MV のロケ地（推定 3か所）・登場の公開日と URL の直し・施設のリンクの見直し）。既存の spotId・appearanceId は変えていない。
+// 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・場所・登場の addedOn（アプリのデータに入った日）を git の履歴から入れる（v461 seichi10））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：東京ドーム開催記念コラボ（三井 13 施設）・TOKYO DREAM PARK の GIFT・エディオンピースウイング広島・紅白・渋谷の直筆POP）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v451 seichi2：ゼロイチ（2021-05-15）の川越氷川神社（推定））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・晴レルヤの注意書きの重なりを直す）。既存の spotId・appearanceId は変えていない。
@@ -91,7 +93,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hokkai-kitayell",
@@ -126,7 +130,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "old-temiya-line",
@@ -160,7 +166,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "otaru-canal",
@@ -200,7 +208,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "chitose-outlet-mall-rera",
@@ -247,7 +257,9 @@ export const SEICHI_SPOTS = [
           "kind": "press"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tomakomai-civic-hall",
@@ -296,7 +308,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.city.tomakomai.hokkaido.jp/shisei/sonota/shiminhoru/open.html"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "es-con-field-hokkaido",
@@ -332,7 +346,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "sendai-sunplaza-hall",
@@ -371,7 +387,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "rensa-sendai",
@@ -405,7 +423,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "xebio-arena-sendai",
@@ -440,7 +460,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "latov-iwaki",
@@ -478,7 +500,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "held-at",
     "secondaryScopes": [
       "featured"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hayate-cycle-yotsukura",
@@ -517,7 +541,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "asaka-history-museum",
@@ -568,7 +594,9 @@ export const SEICHI_SPOTS = [
           "url": "https://anrekihaku.or.jp/news/1693.html"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fun-eat-makers-okuma",
@@ -603,7 +631,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "shokujidokoro-ikedaya-okuma",
@@ -638,7 +668,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "baum-house-yonomori",
@@ -678,7 +710,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tougei-no-mori-obori",
@@ -721,7 +755,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "michi-no-eki-namie",
@@ -759,7 +795,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fukuso-shokuhin-odaka",
@@ -798,7 +836,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fukushima-prefectural-cultural-center",
@@ -833,7 +873,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hitachi-seaside-park",
@@ -871,7 +913,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yuki-across",
@@ -906,7 +950,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "otajiri-coast",
@@ -946,7 +992,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "utsunomiya-zoo",
@@ -983,7 +1031,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "filmed-at-facility",
     "secondaryScopes": [
       "visited"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "wakatake-no-mori-wakayama-farm",
@@ -1017,7 +1067,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "oya-history-museum",
@@ -1053,7 +1105,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tochigi-prefectural-cultural-center",
@@ -1088,7 +1142,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tempyo-no-oka-park",
@@ -1123,7 +1179,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "imoya-kaneki",
@@ -1158,7 +1216,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "nasu-animal-kingdom",
@@ -1200,7 +1260,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "filmed-at-facility",
     "secondaryScopes": [
       "visited"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "nasu-highland-park",
@@ -1235,7 +1297,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "nikko-okaki-kobo",
@@ -1273,7 +1337,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "ichikai-shibazakura-park",
@@ -1308,7 +1374,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "motegi-showakan",
@@ -1350,7 +1418,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "showa-furusato-mura",
@@ -1393,7 +1463,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "mentai-park-gunma",
@@ -1432,7 +1504,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "lockhart-castle",
@@ -1467,7 +1541,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "royal-chester-maebashi",
@@ -1506,7 +1582,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "gunma-safari-park",
@@ -1545,7 +1623,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "saitama-city-hall",
@@ -1579,7 +1659,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "anniversaire-omiya",
@@ -1622,7 +1704,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "cafe-cervin-omiya",
@@ -1653,7 +1737,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "saitama-city-museum",
@@ -1687,7 +1773,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "marumaru-higashinihon",
@@ -1722,7 +1810,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "omiya-sonic-city",
@@ -1757,7 +1847,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "saitama-super-arena",
@@ -1796,7 +1888,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "saitama-city-cultural-center",
@@ -1839,7 +1933,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "omiya-bonsai-art-museum",
@@ -1880,7 +1976,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "visited",
     "secondaryScopes": [
       "featured"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "shimin-no-mori-risu-no-ie",
@@ -1918,7 +2016,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "seikouen-bonsai",
@@ -1953,7 +2053,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "bonsai-restaurant-omiya",
@@ -1992,7 +2094,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "aeon-laketown",
@@ -2026,7 +2130,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "koshigaya-golf-club",
@@ -2065,7 +2171,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "boat-race-toda",
@@ -2100,7 +2208,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tokorozawa-shinmeisha",
@@ -2139,7 +2249,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "taito-beach",
@@ -2179,7 +2291,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "mori-no-hall-21",
@@ -2218,7 +2332,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "festival-walk-soga",
@@ -2257,7 +2373,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "soga-sports-park",
@@ -2291,7 +2409,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "zozo-marine-stadium",
@@ -2327,7 +2447,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "makuhari-event-hall",
@@ -2368,7 +2490,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "lala-arena-tokyo-bay",
@@ -2407,7 +2531,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "sodegaura-seaside-park",
@@ -2446,7 +2572,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "haraoka-pier",
@@ -2486,7 +2614,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kazusaminato-beach",
@@ -2525,7 +2655,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "mitsui-outlet-park-kisarazu",
@@ -2560,7 +2692,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "boat-race-edogawa",
@@ -2595,7 +2729,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "toyota-arena-tokyo",
@@ -2630,7 +2766,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "zepp-divercity-tokyo",
@@ -2665,7 +2803,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "zepp-tokyo",
@@ -2723,7 +2863,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.zepp.co.jp/news/zepp-tokyo/4901/"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tokyo-teleport-station",
@@ -2762,7 +2904,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "ariake-arena",
@@ -2805,7 +2949,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "akasaka-sauna",
@@ -2846,7 +2992,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "filmed-at-facility",
-    "visitCondition": "reservation"
+    "visitCondition": "reservation",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fcg-building-odaiba",
@@ -2880,7 +3028,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tokyo-tower",
@@ -2914,7 +3064,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "shinagawa-stellar-ball",
@@ -2955,7 +3107,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "held-at",
-    "lodgingUse": "venue"
+    "lodgingUse": "venue",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "roppongi-hills",
@@ -2989,7 +3143,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tokyo-idol-festival-odaiba-aomi-area",
@@ -3028,7 +3184,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "line-cube-shibuya",
@@ -3063,7 +3221,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "miyashita-park",
@@ -3102,7 +3262,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "shibuya-109",
@@ -3137,7 +3299,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "balconiwa-sendagaya",
@@ -3175,7 +3339,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "adores-shibuya",
@@ -3214,7 +3380,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "ishigamaya-goku-burger",
@@ -3252,7 +3420,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "laforet-harajuku",
@@ -3287,7 +3457,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yoyogi-national-gymnasium",
@@ -3330,7 +3502,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "harajuku-takeshita-dori",
@@ -3371,7 +3545,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "filmed-in-area",
     "secondaryScopes": [
       "filmed-at-facility"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "neko-cafe-mocha-shibuya-koen-dori",
@@ -3411,7 +3587,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "rose-muse-lumine-est-shinjuku",
@@ -3446,7 +3624,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "sushiro-shinjuku-nishiguchi",
@@ -3484,7 +3664,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "donki-shin-okubo-ekimae",
@@ -3522,7 +3704,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kurukuru-wanko",
@@ -3560,7 +3744,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "japan-national-stadium",
@@ -3609,7 +3795,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "held-at",
     "secondaryScopes": [
       "filmed-at-facility"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "shinjuku-copa-bowl",
@@ -3658,7 +3846,9 @@ export const SEICHI_SPOTS = [
           "url": "https://copa-shinjuku.com/"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "showa-womens-university-hitomi-memorial-hall",
@@ -3694,7 +3884,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yakiniku-king-komazawa-koen",
@@ -3732,7 +3924,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "active-akiba-batting-center",
@@ -3770,7 +3964,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "palace-side-building",
@@ -3813,7 +4009,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hibiya-open-air-concert-hall",
@@ -3864,7 +4062,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.kensetsu.metro.tokyo.lg.jp/park/tokyo_kouen/hibiyakouensaiseiseibi"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "nippon-budokan",
@@ -3903,7 +4103,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "sanrio-puroland",
@@ -3937,7 +4139,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "asakusa-hoppy-dori",
@@ -3971,7 +4175,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tenkubashi-station",
@@ -4010,7 +4216,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "nakano-sunplaza",
@@ -4063,7 +4271,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.city.tokyo-nakano.lg.jp/kusei/kousou/bunyabetsu/machizukuri/nakanoeki/nakano4/nakano4/nakanoshinkitaguchi.html"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "musashino-forest-sport-plaza",
@@ -4098,7 +4308,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "theater-h",
@@ -4135,7 +4347,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tennozu-ginga-theater",
@@ -4191,7 +4405,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "held-at",
     "secondaryScopes": [
       "fan-estimate"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "boat-race-tamagawa",
@@ -4226,7 +4442,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fuchu-keiba-seimon-mae-station",
@@ -4262,7 +4480,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tokyo-dome-city-hall",
@@ -4323,7 +4543,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.tokyo-dome.co.jp/tdc-hall/"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tokyo-dome",
@@ -4377,7 +4599,9 @@ export const SEICHI_SPOTS = [
     "secondaryScopes": [
       "filmed-in-area",
       "fan-estimate"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "laqua-tokyo-dome-city",
@@ -4418,7 +4642,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "filmed-at-facility",
     "secondaryScopes": [
       "held-at"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "ikebukuro-p-parco",
@@ -4453,7 +4679,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "sunshine-aquarium",
@@ -4487,7 +4715,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "seibu-ikebukuro",
@@ -4522,7 +4752,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yakiton-daio-akabane",
@@ -4557,7 +4789,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "akabane-motsuyaki-nonki",
@@ -4592,7 +4826,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "sumida-aquarium",
@@ -4626,7 +4862,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "jingisukan-fujiya-nakameguro",
@@ -4666,7 +4904,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yokohama-arena",
@@ -4701,7 +4941,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "k-arena-yokohama",
@@ -4742,7 +4984,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "pacifico-yokohama-national-convention-hall",
@@ -4785,7 +5029,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "pia-arena-mm",
@@ -4825,7 +5071,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yokohama-stadium",
@@ -4876,7 +5124,9 @@ export const SEICHI_SPOTS = [
     "secondaryScopes": [
       "filmed-at-facility",
       "featured"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yokohama-chinatown",
@@ -4910,7 +5160,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "culttz-kawasaki",
@@ -4949,7 +5201,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "niigata-terrsa",
@@ -4984,7 +5238,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kawaguchiko-music-forest",
@@ -5019,7 +5275,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fuji-q-highland",
@@ -5054,7 +5312,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fujiq-highland-conifer-forest",
@@ -5107,7 +5367,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "izukogen-station",
@@ -5147,7 +5409,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "boat-race-hamanako",
@@ -5191,7 +5455,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "filmed-at-facility",
     "secondaryScopes": [
       "held-at"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "gotemba-premium-outlets",
@@ -5235,7 +5501,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fujisan-messe",
@@ -5274,7 +5542,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "aichi-sky-expo",
@@ -5309,7 +5579,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kanko-noen-hana-hiroba",
@@ -5347,7 +5619,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "aichi-prefectural-gymnasium",
@@ -5396,7 +5670,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.pref.aichi.jp/press-release/taikukan-heikan.html"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "nagoya-civic-assembly-hall",
@@ -5435,7 +5711,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "zepp-nagoya",
@@ -5474,7 +5752,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "vantelin-dome-nagoya",
@@ -5509,7 +5789,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "nagoya-congress-center",
@@ -5544,7 +5826,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "ig-arena",
@@ -5583,7 +5867,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "boat-race-biwako",
@@ -5621,7 +5907,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "filmed-at-facility",
     "secondaryScopes": [
       "fan-estimate"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "omigyu-kanekichi",
@@ -5659,7 +5947,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "orix-theater",
@@ -5698,7 +5988,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "bigcat-osaka",
@@ -5732,7 +6024,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "osaka-jo-hall",
@@ -5767,7 +6061,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "zepp-namba",
@@ -5802,7 +6098,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kobe-world-memorial-hall",
@@ -5841,7 +6139,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kure-renga-dori",
@@ -5870,7 +6170,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kure-museum-tetsunokujira",
@@ -5903,7 +6205,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hiroshima-sunplaza-hall",
@@ -5938,7 +6242,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "alice-garden-hiroshima",
@@ -5976,7 +6282,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "orizuru-tower",
@@ -6009,7 +6317,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hiroshima-prefectural-cultural-arts-hall",
@@ -6044,7 +6354,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hiroshima-hondori",
@@ -6079,7 +6391,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "mazda-stadium",
@@ -6134,7 +6448,9 @@ export const SEICHI_SPOTS = [
     "secondaryScopes": [
       "filmed-at-facility",
       "featured"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hiroshima-ujina-port",
@@ -6167,7 +6483,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "hiroshima-station-minamoa",
@@ -6200,7 +6518,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "miyajima-itsukushima",
@@ -6234,7 +6554,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "mirai-shin-no-oka",
@@ -6268,7 +6590,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "tsunoshima-ohashi",
@@ -6312,7 +6636,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "shunan-cultural-hall",
@@ -6347,7 +6673,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fukuoka-tower",
@@ -6380,7 +6708,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "boss-e-zo-fukuoka",
@@ -6413,7 +6743,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "drum-logos-fukuoka",
@@ -6451,7 +6783,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "boat-race-fukuoka",
@@ -6486,7 +6820,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "fukuoka-civic-hall",
@@ -6537,7 +6873,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.city.fukuoka.lg.jp/shisei/mayor/interviews/20240902sichoteireikaiken.html"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "marine-messe-fukuoka",
@@ -6572,7 +6910,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "kitakyushu-soleil-hall",
@@ -6607,7 +6947,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "amu-plaza-oita",
@@ -6644,7 +6986,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "held-at",
     "secondaryScopes": [
       "featured"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "okinawa-convention-center",
@@ -6679,7 +7023,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "daisekirinzan",
@@ -6721,7 +7067,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "naha-cultural-arts-theater-nahart",
@@ -6756,7 +7104,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v428"
   },
   {
     "spotId": "yamanashi-eiwa-university",
@@ -6790,7 +7140,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "cafe-meursault-asakusa",
@@ -6837,7 +7189,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "books-cafe-bousingot-sendagi",
@@ -6885,7 +7239,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "konan-ryokusui-park",
@@ -6932,7 +7288,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "otaru-sakaimachi-dori",
@@ -6992,7 +7350,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "kotakizawa-campground",
@@ -7036,7 +7396,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "fan-estimate",
-    "lodgingUse": "outdoor-area"
+    "lodgingUse": "outdoor-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "restaurant-monnalisa-ebisu",
@@ -7079,7 +7441,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "koriyama-culture-park",
@@ -7123,7 +7487,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "shibuya-station-east-exit-footbridge",
@@ -7166,7 +7532,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "keisei-arakawa-bridge-riverside",
@@ -7220,7 +7588,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.keisei.co.jp/cms/files/keisei/MASTER/0110/lf2Q7lX2.pdf"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "ikebukuro-ohashi",
@@ -7266,7 +7636,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "doigahama-beach",
@@ -7318,7 +7690,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "yumesakinami-park",
@@ -7370,7 +7744,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "tsunoshima-lighthouse-park",
@@ -7417,7 +7793,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "makizaki-kaze-no-koen",
@@ -7469,7 +7847,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "hotel-nishinagato-resort",
@@ -7508,7 +7888,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-03",
     "confirmScope": "filmed-at-facility",
-    "lodgingUse": "filming-facility"
+    "lodgingUse": "filming-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "former-tsunoshima-schools",
@@ -7549,7 +7931,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "harumibashi-park-toyosu-park",
@@ -7597,7 +7981,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "iwaki-akaoni",
@@ -7637,7 +8023,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "koenji-yakiton-nagara",
@@ -7677,7 +8065,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "koenji-manma-jiima",
@@ -7721,7 +8111,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "numazuko-kaisho-zero-ueno",
@@ -7761,7 +8153,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "hareruya-shinbashi",
@@ -7802,7 +8196,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "fukuenya-shinbashi",
@@ -7843,7 +8239,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "asakusa-kaminarimon-nakamise",
@@ -7877,7 +8275,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "yomiuriland",
@@ -7911,7 +8311,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "ikazuchi-kitamatsudo-honten",
@@ -7954,7 +8356,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "edomondo-nakano",
@@ -7997,7 +8401,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "moko-tanmen-nakamoto-kamiitabashi",
@@ -8036,7 +8442,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "hankyu-umeda-main-store",
@@ -8073,7 +8481,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "visited",
     "secondaryScopes": [
       "featured"
-    ]
+    ],
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "showa-kinen-park",
@@ -8107,7 +8517,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "omicho-market",
@@ -8142,7 +8554,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "umihotaru-pa",
@@ -8176,7 +8590,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "karuizawa-prince-shopping-plaza",
@@ -8210,7 +8626,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "kiyomizu-dera",
@@ -8244,7 +8662,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "yasaka-koshindo",
@@ -8278,7 +8698,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "nishiki-market",
@@ -8313,7 +8735,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "universal-studios-japan",
@@ -8347,7 +8771,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "gigo-shinjuku-kabukicho",
@@ -8389,7 +8815,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "noborock-shibuya",
@@ -8428,7 +8856,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "tokyo-skytree-town",
@@ -8462,7 +8892,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "hamarikyu-gardens",
@@ -8496,7 +8928,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "tsukiji-uogashi",
@@ -8530,7 +8964,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "ginowan-stadium",
@@ -8572,7 +9008,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "shibuya-modi",
@@ -8614,7 +9052,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "okonomimura-hiroshima",
@@ -8657,7 +9097,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "enoshima-aquarium",
@@ -8691,7 +9133,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "myojinyu-minamiyukigaya",
@@ -8739,7 +9183,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "konno-hachimangu",
@@ -8778,7 +9224,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "yoyogi-nohbutai",
@@ -8821,7 +9269,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "tokyo-budokan-ayase",
@@ -8860,7 +9310,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "fujun-kissa-dope-ueno-okachimachi",
@@ -8911,7 +9363,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "toyosu-gururi-park",
@@ -8958,7 +9412,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "tamagawa-sengen-jinja",
@@ -8997,7 +9453,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "makuhari-messe-mall",
@@ -9049,7 +9507,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "motoyasu-bridge",
@@ -9088,7 +9548,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "shimanami-beach-innoshima",
@@ -9130,7 +9592,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "shinko-chuo-hiroba",
@@ -9173,7 +9637,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "tomigaya-hodokyo",
@@ -9211,7 +9677,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "saigo-bashi-shibuya",
@@ -9250,7 +9718,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "nakagawa-station-plaza",
@@ -9293,7 +9763,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "ariake-kita-ryokudo-park",
@@ -9336,7 +9808,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "tokyo-disneysea",
@@ -9380,7 +9854,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-03",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-03",
+    "addedIn": "v429"
   },
   {
     "spotId": "nihon-univ-cst-funabashi-campus",
@@ -9421,7 +9897,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "koei-veritas-school",
@@ -9454,7 +9932,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "kait-hiroba",
@@ -9483,7 +9963,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "king-seimen-oji",
@@ -9526,7 +10008,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "ramen-maikagura-chitosefunabashi",
@@ -9569,7 +10053,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "kokyo-run-course",
@@ -9607,7 +10093,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "shuzenji-onsen",
@@ -9645,7 +10133,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "brave-point-odaiba",
@@ -9691,7 +10181,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "hitachinaka-kaihin-railway-minato-line",
@@ -9737,7 +10229,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "maxell-aqua-park-shinagawa",
@@ -9783,7 +10277,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "pacific-drive-in-shichirigahama",
@@ -9822,7 +10318,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "tokyo-garden-theater",
@@ -9860,7 +10358,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "nhk-hall",
@@ -9898,7 +10398,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "hiroshima-international-conference-center",
@@ -9932,7 +10434,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-04",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "edion-peace-wing-hiroshima",
@@ -9984,7 +10488,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-04",
+    "addedIn": "v436"
   },
   {
     "spotId": "gotemba-shimin-kaikan",
@@ -10031,7 +10537,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "kato-gakuen-gotemba-campus",
@@ -10064,7 +10572,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "pier2-art-center",
@@ -10111,7 +10621,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "syntrend-creative-park",
@@ -10158,7 +10670,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "taipei-101",
@@ -10205,7 +10719,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "paris-nord-villepinte",
@@ -10248,7 +10764,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "eiffel-tower",
@@ -10287,7 +10805,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "paris-city",
@@ -10325,7 +10845,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "shanghai-cross-border-procurement-center",
@@ -10372,7 +10894,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "shanghai-disney-resort",
@@ -10411,7 +10935,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "george-r-brown-convention-center",
@@ -10453,7 +10979,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "space-center-houston",
@@ -10499,7 +11027,9 @@ export const SEICHI_SPOTS = [
     "confirmScope": "filmed-at-facility",
     "secondaryScopes": [
       "visited"
-    ]
+    ],
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "rakkan-ramen-houston-heights",
@@ -10542,7 +11072,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "houston-city",
@@ -10580,7 +11112,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "misari-boat-racing-park",
@@ -10626,8 +11160,10 @@ export const SEICHI_SPOTS = [
         "url": "https://www.wikidata.org/wiki/Q492166"
       }
     ],
-    "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-at-facility"
+    "lastChecked": "2026-12-23",
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "myeongdong",
@@ -10664,7 +11200,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "seoul-city",
@@ -10705,7 +11243,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "south-korea",
@@ -10742,7 +11282,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "cebu-island",
@@ -10780,7 +11322,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "mactan-island",
@@ -10819,7 +11363,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "nalusuan-island",
@@ -10862,7 +11408,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "filmed-in-area"
+    "confirmScope": "filmed-in-area",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "caohagan-island",
@@ -10910,7 +11458,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-05",
     "confirmScope": "filmed-in-area",
-    "visitCondition": "reservation"
+    "visitCondition": "reservation",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "mactan-cebu-international-airport",
@@ -10956,7 +11506,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-05",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-05",
+    "addedIn": "v437"
   },
   {
     "spotId": "sugbo-mercado",
@@ -11007,7 +11559,9 @@ export const SEICHI_SPOTS = [
           "url": "https://www.tiktok.com/@sugbomercado/video/7658667225582325000"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-05",
+    "addedIn": "v438"
   },
   {
     "spotId": "sweets-paradise-solado-harajuku",
@@ -11045,7 +11599,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "sweets-paradise-shinjuku-higashiguchi",
@@ -11091,7 +11647,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "sweets-paradise-sendai-parco",
@@ -11133,7 +11691,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "sweets-paradise-hiroshima-parco",
@@ -11175,7 +11735,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "collabo-index-ikebukuro",
@@ -11213,7 +11775,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "702-cafe-diner-namba-parks",
@@ -11247,7 +11811,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "cinnamoroll-cafe-shinjuku",
@@ -11285,7 +11851,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "hep-five",
@@ -11331,7 +11899,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "season-and-co-links-umeda",
@@ -11373,7 +11943,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "karaoke-tetsujin-shinjuku-ooguard",
@@ -11418,8 +11990,10 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E8%A5%BF%E6%96%B0%E5%AE%BF1-3-2%20%E3%83%A8%E3%83%89%E3%83%90%E3%82%B7%E5%A4%A7%E3%82%AC%E3%83%BC%E3%83%89%E3%83%93%E3%83%AB"
       }
     ],
-    "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "hanamaru-udon-akihabara-showadori",
@@ -11461,7 +12035,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "aeon-mall-makuhari-shintoshin",
@@ -11503,7 +12079,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "twin21-atrium",
@@ -11552,7 +12130,9 @@ export const SEICHI_SPOTS = [
           "url": "https://ja.wikipedia.org/wiki/ツイン21"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "aeon-mall-kisogawa",
@@ -11590,7 +12170,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "abeno-qs-mall",
@@ -11628,7 +12210,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "seven-park-ario-kashiwa",
@@ -11670,7 +12254,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "airport-walk-nagoya",
@@ -11712,7 +12298,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "ueno-park-outdoor-stage",
@@ -11750,7 +12338,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "matsushita-imp-hall",
@@ -11796,7 +12386,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "diver-city-tokyo-plaza",
@@ -11834,7 +12426,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "jr-hakata-city-kyushu-hall",
@@ -11876,7 +12470,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "ebeans-sendai",
@@ -11914,7 +12510,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "kuzuha-mall",
@@ -11952,7 +12550,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "aeon-mall-hiroshima-gion",
@@ -11990,7 +12590,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "coach-and-four-munchen-ohashi",
@@ -12028,7 +12630,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "lalaport-nagoya-minato-aquls",
@@ -12070,7 +12674,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "scala-espacio",
@@ -12104,7 +12710,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "shinagawa-the-grand-hall",
@@ -12142,7 +12750,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "yodobashi-umeda-hall",
@@ -12180,7 +12790,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "chunichi-hall-and-conference",
@@ -12214,7 +12826,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "aeon-mall-odaka",
@@ -12248,7 +12862,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "sunrise-building-osaka",
@@ -12282,7 +12898,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "youme-town-minami-yukuhashi",
@@ -12320,7 +12938,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "laguna-ten-bosch-lagunasia",
@@ -12366,7 +12986,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "yokohama-red-brick-warehouse",
@@ -12408,7 +13030,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "musashino-civic-cultural-hall",
@@ -12446,7 +13070,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "koto-culture-center",
@@ -12484,7 +13110,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "zendentsu-hall",
@@ -12522,7 +13150,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "hamarikyu-asahi-hall",
@@ -12560,7 +13190,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "tower-records-shibuya",
@@ -12602,7 +13234,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "shibuya-tsutaya",
@@ -12640,7 +13274,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "jr-shinanomachi-station",
@@ -12682,7 +13318,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "jr-sendagaya-station",
@@ -12724,7 +13362,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "jr-ebisu-station",
@@ -12766,7 +13406,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "unagi-nakamuraya-urawa",
@@ -12800,7 +13442,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "first-airlines",
@@ -12835,7 +13479,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-06",
     "confirmScope": "filmed-at-facility",
-    "visitCondition": "reservation"
+    "visitCondition": "reservation",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "yamato-museum",
@@ -12884,7 +13530,9 @@ export const SEICHI_SPOTS = [
           "url": "https://ja.wikipedia.org/wiki/大和ミュージアム"
         }
       ]
-    }
+    },
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "onozaki-yacchaba-taira",
@@ -12926,7 +13574,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "saiharu-shoten",
@@ -12964,7 +13614,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "hamadori-sakura-mall-tomioka",
@@ -13002,7 +13654,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "glory-surf",
@@ -13044,7 +13698,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "platto-at-hirono",
@@ -13082,7 +13738,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "yonomori-station",
@@ -13120,7 +13778,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "kusano-jinja-namie",
@@ -13162,7 +13822,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "aquamarine-fukushima",
@@ -13204,7 +13866,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "michinoeki-iwaki-lalamew",
@@ -13246,7 +13910,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "visited"
+    "confirmScope": "visited",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "lucua-osaka",
@@ -13280,7 +13946,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "nagoya-parco",
@@ -13314,7 +13982,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-06",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-06",
+    "addedIn": "v439"
   },
   {
     "spotId": "mamiana-park",
@@ -13357,7 +14027,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "nakayoshi-shokudo",
@@ -13395,7 +14067,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "yotsukaido-bunka-center",
@@ -13443,7 +14117,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "florist-fujimi",
@@ -13481,7 +14157,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "spbs-honten",
@@ -13524,7 +14202,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "ladybugs-flower-shop",
@@ -13562,7 +14242,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hachiman-bashi-yoyogi",
@@ -13600,7 +14282,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "miraikan-taimei",
@@ -13643,7 +14327,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kissa-kishido-yotsuya",
@@ -13681,7 +14367,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "bar-tambi-ebisu",
@@ -13719,7 +14407,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "shibuya-bowling",
@@ -13757,7 +14447,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "tokyo-heliport",
@@ -13795,7 +14487,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "symphony-cruise-hinode",
@@ -13833,7 +14527,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "sapporo-jogai-ichiba",
@@ -13866,7 +14562,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "sapporo-hitsujigaoka",
@@ -13899,7 +14597,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "fushimi-inari-sapporo",
@@ -13932,7 +14632,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "shiroi-koibito-park",
@@ -13965,7 +14667,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "okami-soup-sapporo",
@@ -13998,7 +14702,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "rojiura-cafe-sapporo",
@@ -14031,7 +14737,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kawagoe-kanetsuki-dori",
@@ -14064,7 +14772,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kawagoe-kashiya-yokocho",
@@ -14097,7 +14807,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "rika-wafuku-kawagoe",
@@ -14130,7 +14842,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "seibuen-yuenchi",
@@ -14173,7 +14887,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "funasei-kitashinagawa",
@@ -14206,7 +14922,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "watashi-no-inaka-yato-kobo",
@@ -14239,7 +14957,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "matayoshi-coffee-farm",
@@ -14277,7 +14997,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "senrigan-komaba",
@@ -14315,7 +15037,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "poppoya-suidobashi",
@@ -14348,7 +15072,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "misokin-ikebukuro",
@@ -14386,7 +15112,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "shiba-park",
@@ -14419,7 +15147,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "setapan-setagaya",
@@ -14457,7 +15187,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "murasaki-mura",
@@ -14495,7 +15227,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "mission-beach-onna",
@@ -14533,7 +15267,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "sakuta-beach",
@@ -14581,7 +15317,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "cafe-shozo-kuroiso",
@@ -14619,7 +15357,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "good-news-neighbors",
@@ -14657,7 +15397,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "mashiko-tsukamoto",
@@ -14700,7 +15442,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "michinoeki-takanezawa",
@@ -14733,7 +15477,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "nasu-fishland",
@@ -14776,7 +15522,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "izu-panorama-park",
@@ -14814,7 +15562,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "leisure-center-yanagawa-shuzenji",
@@ -14852,7 +15602,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "naminoue-gu",
@@ -14899,7 +15651,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "nosoko-dake",
@@ -14946,7 +15700,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hamburg-to-hambagu-shibuya",
@@ -14988,7 +15744,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "entsuji-zaka",
@@ -15031,7 +15789,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "motosuka-beach",
@@ -15069,7 +15829,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "country-lake-systems",
@@ -15102,7 +15864,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "houtou-kenkyujo",
@@ -15135,7 +15899,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "tobu-world-square",
@@ -15168,7 +15934,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "nikko-yumoto-ski",
@@ -15201,7 +15969,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hasedera-kamakura",
@@ -15234,7 +16004,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kuzuharaoka-jinja",
@@ -15267,7 +16039,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hongakuji-ebisudo",
@@ -15300,7 +16074,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "shirakobato-suijo-park",
@@ -15333,7 +16109,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "arc-de-triomphe-paris",
@@ -15370,7 +16148,9 @@ export const SEICHI_SPOTS = [
     "localName": "Arc de Triomphe de l'Étoile",
     "country": "FR",
     "countryName": "フランス",
-    "placeLevel": "facility"
+    "placeLevel": "facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "himaneki-hiroba-ondo",
@@ -15403,7 +16183,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "iruka-kaigan-etajima",
@@ -15436,7 +16218,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "minatomachi-coffee-kure",
@@ -15469,7 +16253,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "ujina-hatoba-park",
@@ -15507,7 +16293,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "motoujina-park",
@@ -15545,7 +16333,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "miyuki-sabo-ujina",
@@ -15583,7 +16373,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "ozekiyama-park-miyoshi",
@@ -15621,7 +16413,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "mochinoeki-miyoshi",
@@ -15659,7 +16453,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "senkoji-peak-onomichi",
@@ -15697,7 +16493,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "onomichi-hondori",
@@ -15735,7 +16533,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "jikoji-ishidan-onomichi",
@@ -15773,7 +16573,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "andu-onomichi",
@@ -15811,7 +16613,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hattendo-village",
@@ -15849,7 +16653,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "buttsuji-mihara",
@@ -15887,7 +16693,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "oshima-jinja-mihara",
@@ -15925,7 +16733,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "sunami-kaihin-park",
@@ -15963,7 +16773,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "fudekageyama-observatory",
@@ -16001,7 +16813,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "aioi-bashi-hiroshima",
@@ -16034,7 +16848,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "ujina-bashi",
@@ -16067,7 +16883,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "archive-coffee-roasters",
@@ -16100,7 +16918,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "irifuneyama-park",
@@ -16133,7 +16953,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "rekishi-no-mieru-oka",
@@ -16166,7 +16988,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "rengatei-kure",
@@ -16199,7 +17023,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hiroshima-letter-monument",
@@ -16232,7 +17058,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hashimotocho-itsukushima-jinja",
@@ -16265,7 +17093,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kyobashigawa-promenade",
@@ -16298,7 +17128,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "tea-garden-pulpul",
@@ -16331,7 +17163,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "neutralworks-hibiya",
@@ -16364,7 +17198,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "asushoku-kanda",
@@ -16397,7 +17233,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "futaba-super-zero-mill",
@@ -16439,7 +17277,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "yumoto-station-iwaki",
@@ -16477,7 +17317,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "playful-fishing-haneda",
@@ -16515,7 +17357,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kamakura-komachi-dori",
@@ -16548,7 +17392,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "tokyo-station-marunouchi-plaza",
@@ -16581,7 +17427,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "tamagawa-daishibashi-ryokuchi",
@@ -16614,7 +17462,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "jingu-gaien-nanshiki-fountain",
@@ -16647,7 +17497,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "tokyo-torch-park",
@@ -16680,7 +17532,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "shinminato-kittokito",
@@ -16713,7 +17567,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hanayoriuo-toyama",
@@ -16746,7 +17602,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "katsuissen-norbesa",
@@ -16779,7 +17637,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "fuchu-ichigogari",
@@ -16812,7 +17672,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "yakiniku-tetsu-ikebukuro",
@@ -16845,7 +17707,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kurosawa-gakki-ikebukuro",
@@ -16878,7 +17742,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "minowa-hodokyo",
@@ -16911,7 +17777,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "shinsen-station-front",
@@ -16944,7 +17812,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "higashigoken-park",
@@ -16977,7 +17847,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "momozonogawa-ryokudo",
@@ -17010,7 +17882,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hisui-kaigan",
@@ -17057,7 +17931,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "geo-pal-itoigawa",
@@ -17104,7 +17980,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "kurohime-food-store",
@@ -17151,7 +18029,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "oshokujidokoro-ose",
@@ -17198,7 +18078,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "nou-beach",
@@ -17245,7 +18127,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "marine-dream-nou",
@@ -17292,7 +18176,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "okakin-kashiten",
@@ -17339,7 +18225,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "tanaka-shuzo-tanihama",
@@ -17386,7 +18274,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "gunchan-naoetsu",
@@ -17433,7 +18323,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "chiba-monorail-chiba-station",
@@ -17469,7 +18361,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "lalaport-toyosu",
@@ -17510,7 +18404,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hankyu-nishinomiya-gardens",
@@ -17551,7 +18447,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "coach-and-four-wakabadai",
@@ -17597,7 +18495,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "coach-and-four-asahikawa",
@@ -17633,7 +18533,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "hmv-books-hakata",
@@ -17669,7 +18571,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "oita-shukusai-hiroba",
@@ -17705,7 +18609,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "aruaru-city",
@@ -17746,7 +18652,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "sunshine-sakae",
@@ -17782,7 +18690,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "lumine-the-yoshimoto",
@@ -17818,7 +18728,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "lalaport-tokyo-bay",
@@ -17854,7 +18766,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "marmot-village-tokyo",
@@ -17895,7 +18809,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "sumida-sangyo-kaikan",
@@ -17926,7 +18842,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v440"
   },
   {
     "spotId": "mashiko-kottomura",
@@ -17979,7 +18897,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "moegi-jonaizaka",
@@ -18032,7 +18952,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "cafe-novel-mashiko",
@@ -18085,7 +19007,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "unko-museum-tokyo",
@@ -18138,7 +19062,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "asahiro-nou",
@@ -18186,7 +19112,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "naminoue-beach",
@@ -18229,7 +19157,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "gushichan-hama",
@@ -18267,7 +19197,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "gatabaru-higata",
@@ -18305,7 +19237,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "soriya-hatchobori",
@@ -18348,7 +19282,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "buc-ees-texas-city",
@@ -18395,7 +19331,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-07",
     "confirmScope": "fan-estimate",
-    "placeLevel": "facility"
+    "placeLevel": "facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "modis-shibuya",
@@ -18433,7 +19371,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "haneda-jinja",
@@ -18466,7 +19406,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "etta-jazz-cafe",
@@ -18504,7 +19446,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "kure-bijutsukan-dori",
@@ -18537,7 +19481,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "shurijo-park",
@@ -18585,7 +19531,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "nexus-farm-okuma",
@@ -18627,7 +19575,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "mekiri-zaka",
@@ -18665,7 +19615,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "igarashi-river-shoei-bridge",
@@ -18708,7 +19660,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "ex-theater-roppongi",
@@ -18745,7 +19699,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "tokyo-dream-park",
@@ -18782,7 +19738,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "kenmin-kyosai-mirai-hall",
@@ -18819,7 +19777,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "fm-fukuoka-studio",
@@ -18856,7 +19816,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "maruya-shoten-nakaminato",
@@ -18893,7 +19855,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "godaime-tsunezo",
@@ -18930,7 +19894,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "nakaminato-osakana-ichiba",
@@ -18967,7 +19933,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "yamasa-nakaminato",
@@ -19004,7 +19972,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "ribisco-hitachinaka",
@@ -19041,7 +20011,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "kashikobo-sakaba",
@@ -19078,7 +20050,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "ajirushi-hitachinaka",
@@ -19115,7 +20089,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "kantojo-hitachinaka",
@@ -19152,7 +20128,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "hoshiimo-jinja",
@@ -19189,7 +20167,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "cafe-kuil-ajigaura",
@@ -19226,7 +20206,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "ajigaura-onsen-nozomi",
@@ -19263,7 +20245,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "gettoku-hanten-itoigawa",
@@ -19315,7 +20299,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "bentenwa-nou",
@@ -19357,7 +20343,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "dining-cafe-r8-arimagawa",
@@ -19414,7 +20402,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "expo-park-shimonohiroba",
@@ -19451,7 +20441,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "royal-garden-cafe-aoyama",
@@ -19489,7 +20481,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "murakami-bokujo-chitose",
@@ -19537,7 +20531,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "shin-miura-hakata",
@@ -19585,7 +20581,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "yasaka-jinja-kyoto",
@@ -19623,7 +20621,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "okabeya-kiyomizu",
@@ -19666,7 +20666,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "hiroshima-yume-plaza",
@@ -19709,7 +20711,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "sakura-terrace-ujiie",
@@ -19747,7 +20751,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "photomatic-shibuya-dogenzaka",
@@ -19779,7 +20785,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "tsubakiya-coffee-shinjuku-higashi",
@@ -19817,7 +20825,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "cool-japan-park-osaka-tt-hall",
@@ -19854,7 +20864,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "design-hall-nagoya",
@@ -19921,7 +20933,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "manos-sangenjaya",
@@ -19968,7 +20982,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "happy-end-beans-sangenjaya",
@@ -20010,7 +21026,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "mekarauroko-sangenjaya",
@@ -20052,7 +21070,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "karasuma-hanto-shibafu",
@@ -20084,7 +21104,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "yoani-live-station",
@@ -20156,7 +21178,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "shinagawa-intercity-hall",
@@ -20193,7 +21217,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "takeshiba-new-pier-hall",
@@ -20225,7 +21251,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "yamano-hall",
@@ -20262,7 +21290,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "hulic-hall-tokyo",
@@ -20299,7 +21329,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v441"
   },
   {
     "spotId": "dojima-river-forum",
@@ -20341,7 +21373,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%A0%82%E5%B3%B6%E3%83%AA%E3%83%90%E3%83%BC%E3%83%95%E3%82%A9%E3%83%BC%E3%83%A9%E3%83%A0",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "belluna-dome",
@@ -20378,7 +21412,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%83%99%E3%83%AB%E3%83%BC%E3%83%8A%E3%83%89%E3%83%BC%E3%83%A0",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "noevir-stadium-kobe",
@@ -20415,7 +21451,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E3%83%8E%E3%82%A8%E3%83%93%E3%82%A2%E3%82%B9%E3%82%BF%E3%82%B8%E3%82%A2%E3%83%A0%E7%A5%9E%E6%88%B8",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "glion-arena-kobe",
@@ -20452,7 +21490,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/GLION%20ARENA%20KOBE",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "kyocera-dome-osaka",
@@ -20489,7 +21529,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E4%BA%AC%E3%82%BB%E3%83%A9%E3%83%89%E3%83%BC%E3%83%A0%E5%A4%A7%E9%98%AA",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "iwate-apio",
@@ -20525,7 +21567,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%B2%A9%E6%89%8B%E7%94%A3%E6%A5%AD%E6%96%87%E5%8C%96%E3%82%BB%E3%83%B3%E3%82%BF%E3%83%BC",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "shinjuku-wald-9",
@@ -20561,7 +21605,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%96%B0%E5%AE%BF%E3%83%90%E3%83%AB%E3%83%889",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "hbg-hall-hiroshima",
@@ -20598,7 +21644,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%BA%83%E5%B3%B6%E6%96%87%E5%8C%96%E5%AD%A6%E5%9C%92HBG%E3%83%9B%E3%83%BC%E3%83%AB",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "nissan-global-hq-gallery",
@@ -20634,7 +21682,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E6%97%A5%E7%94%A3%E3%82%B0%E3%83%AD%E3%83%BC%E3%83%90%E3%83%AB%E6%9C%AC%E7%A4%BE",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "rakuten-mobile-park-miyagi",
@@ -20671,7 +21721,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E5%AE%AE%E5%9F%8E%E7%90%83%E5%A0%B4",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "toyosu-pit",
@@ -20708,7 +21760,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E8%B1%8A%E6%B4%B2PIT",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "tachikawa-stage-garden",
@@ -20745,7 +21799,9 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/TACHIKAWA%20STAGE%20GARDEN",
         "kind": "other"
       }
-    ]
+    ],
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "united-cinema-toyosu",
@@ -20781,7 +21837,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-07",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-07",
+    "addedIn": "v442"
   },
   {
     "spotId": "tomiyama-iwai-community-center",
@@ -20828,7 +21886,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-08",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-08",
+    "addedIn": "v443"
   },
   {
     "spotId": "farmasea-garden-uraga",
@@ -20871,7 +21931,9 @@ export const SEICHI_SPOTS = [
     ],
     "lastChecked": "2026-12-08",
     "confirmScope": "fan-estimate",
-    "visitCondition": "reservation"
+    "visitCondition": "reservation",
+    "addedOn": "2026-12-08",
+    "addedIn": "v443"
   },
   {
     "spotId": "kirarina-keio-kichijoji",
@@ -20918,7 +21980,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-11",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "spotId": "sakaechika-crystal-hiroba",
@@ -20965,7 +22029,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-11",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "spotId": "solaria-plaza-love-fm-studio",
@@ -21006,7 +22072,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-11",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "spotId": "tenjin-kirameki-dori-studio",
@@ -21053,7 +22121,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-11",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "spotId": "yourelm-yachiyodai",
@@ -21095,7 +22165,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-11",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-11",
+    "addedIn": "v445"
   },
   {
     "spotId": "shunkoen-kamata",
@@ -21137,13 +22209,15 @@ export const SEICHI_SPOTS = [
         "kind": "press"
       },
       {
-        "label": "春香園 蒲田店 公式（アクセス）",
-        "url": "https://syunkouen.owst.jp/map",
-        "kind": "facility"
+        "label": "ホットペッパーグルメ 春香園 蒲田店（店舗情報。2026-12-23 に営業中の表示を確認）",
+        "url": "https://www.hotpepper.jp/strJ000724194/",
+        "kind": "map"
       }
     ],
-    "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "lastChecked": "2026-12-23",
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "panda-sumibi-kushiyaki-kamata",
@@ -21191,7 +22265,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "hokaen-kamata",
@@ -21239,7 +22315,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "taiwan-sabou-e-one-omiya",
@@ -21287,7 +22365,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "pacifico-yokohama-exhibition-hall",
@@ -21324,7 +22404,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "held-at"
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "bakery-restaurant-c-shibuya-mark-city",
@@ -21376,7 +22458,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "tsutaya-bookstore-marunouchi",
@@ -21418,7 +22502,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "toyosuna-park",
@@ -21465,7 +22551,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "imoka-gakugeidaigaku",
@@ -21508,7 +22596,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "cafe-512-grill-roppongi",
@@ -21551,7 +22641,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "bic-camera-yurakucho",
@@ -21603,7 +22695,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "alpen-outdoors-flagship-kashiwa",
@@ -21649,8 +22743,10 @@ export const SEICHI_SPOTS = [
         "kind": "facility"
       }
     ],
-    "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "lastChecked": "2026-12-23",
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "onishi-nikuten-honten",
@@ -21703,7 +22799,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "kamo-to-negi-eato-lumine-shinjuku",
@@ -21745,7 +22843,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "rake-tokyo-butaman-eato-lumine-shinjuku",
@@ -21782,7 +22882,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "thai-ryori-kenkyujo-ecute-akabane-minami",
@@ -21824,7 +22926,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "yaoshichi-kitasenju",
@@ -21867,7 +22971,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "hareruya-nishiogikubo",
@@ -21905,7 +23011,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "asakusa-tsurujiro",
@@ -21942,13 +23050,15 @@ export const SEICHI_SPOTS = [
         "kind": "official"
       },
       {
-        "label": "浅草 つる次郎 公式",
-        "url": "https://tsurujirou-asakusa.com/",
+        "label": "浅草 つる次郎 公式（本店。2026-12-23 に営業の案内を確認）",
+        "url": "https://tsurujirou.com/store/honten.html",
         "kind": "facility"
       }
     ],
-    "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "lastChecked": "2026-12-23",
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "asakusa-kinefuku",
@@ -21985,13 +23095,15 @@ export const SEICHI_SPOTS = [
         "kind": "official"
       },
       {
-        "label": "浅草 杵福 公式",
-        "url": "https://kinefuku-asakusa.com/",
-        "kind": "facility"
+        "label": "食べログ 浅草 杵福（店舗情報。2026-12-23 に閉店・移転の表示なしを確認）",
+        "url": "https://tabelog.com/tokyo/A1311/A131102/13293095/",
+        "kind": "map"
       }
     ],
-    "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "lastChecked": "2026-12-23",
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "iriya-plus-cafe-custom-souko",
@@ -22034,7 +23146,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "shisen-hashoku-asakusa",
@@ -22072,7 +23186,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "asakusa-hirayama",
@@ -22115,7 +23231,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "hontosaya-asakusa",
@@ -22153,7 +23271,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "frites-bruges-asakusa",
@@ -22196,7 +23316,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "edo-niku-kappo-sasaya-asakusa",
@@ -22239,7 +23361,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "filmed-at-facility"
+    "confirmScope": "filmed-at-facility",
+    "addedOn": "2026-12-15",
+    "addedIn": "v449"
   },
   {
     "spotId": "kawagoe-hikawa-shrine",
@@ -22281,7 +23405,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-15",
-    "confirmScope": "fan-estimate"
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-15",
+    "addedIn": "v450"
   },
   {
     "spotId": "mitsui-outlet-park-sapporo-kitahiroshima",
@@ -22322,7 +23448,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "mitsui-outlet-park-sendai-port",
@@ -22363,7 +23491,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "mitsui-outlet-park-makuhari",
@@ -22404,7 +23534,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "mitsui-outlet-park-yokohama-bayside",
@@ -22445,7 +23577,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "mitsui-outlet-park-hokuriku-oyabe",
@@ -22486,7 +23620,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "mitsui-outlet-park-jazz-dream-nagashima",
@@ -22527,7 +23663,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "mitsui-outlet-park-osaka-kadoma",
@@ -22568,7 +23706,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "mitsui-outlet-park-marinpia-kobe",
@@ -22609,7 +23749,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "lalaport-anjo",
@@ -22650,7 +23792,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "lalaport-fukuoka",
@@ -22691,7 +23835,9 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
   },
   {
     "spotId": "lalaport-fujimi",
@@ -22732,6 +23878,532 @@ export const SEICHI_SPOTS = [
       }
     ],
     "lastChecked": "2026-12-23",
-    "confirmScope": "featured"
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v460"
+  },
+  {
+    "spotId": "mitsui-outlet-park-iruma",
+    "name": "三井アウトレットパーク 入間",
+    "prefecture": "埼玉県",
+    "city": "入間市",
+    "address": "埼玉県入間市宮寺3169-1",
+    "lat": 35.8115,
+    "lng": 139.379,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（宮寺3169番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 入間 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/iruma/event/3701752.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 入間 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/iruma/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-tama-minami-osawa",
+    "name": "三井アウトレットパーク 多摩南大沢",
+    "prefecture": "東京都",
+    "city": "八王子市",
+    "address": "東京都八王子市南大沢1-600",
+    "lat": 35.6156,
+    "lng": 139.3795,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（南大沢一丁目600番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 多摩南大沢 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/tama/event/3701765.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 多摩南大沢 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/tama/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-okazaki",
+    "name": "三井アウトレットパーク 岡崎",
+    "prefecture": "愛知県",
+    "city": "岡崎市",
+    "address": "愛知県岡崎市舞木町字金森200",
+    "lat": 34.901,
+    "lng": 137.2502,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映）。メンバーの来場は書かれていない。座標はOpenStreetMap の施設（国土地理院の住所検索は字までのため）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 岡崎 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映）",
+        "url": "https://mitsui-shopping-park.com/mop/okazaki/event/3701826.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 岡崎 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/okazaki/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-shiga-ryuo",
+    "name": "三井アウトレットパーク 滋賀竜王",
+    "prefecture": "滋賀県",
+    "city": "蒲生郡竜王町",
+    "address": "滋賀県蒲生郡竜王町大字薬師字砂山1178-694",
+    "lat": 35.0583,
+    "lng": 136.099,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標はOpenStreetMap の施設（国土地理院の住所検索は大字までのため）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 滋賀竜王 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/shiga/event/3701952.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 滋賀竜王 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/shiga/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-kurashiki",
+    "name": "三井アウトレットパーク 倉敷",
+    "prefecture": "岡山県",
+    "city": "倉敷市",
+    "address": "岡山県倉敷市寿町12-3",
+    "lat": 34.604,
+    "lng": 133.7612,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・館内装飾（施設のページ。特設ページの館内装飾の一覧には無い））。メンバーの来場は書かれていない。座標は国土地理院の住所検索（寿町12番）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 倉敷 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・館内装飾（施設のページ。特設ページの館内装飾の一覧には無い））",
+        "url": "https://mitsui-shopping-park.com/mop/kurashiki/event/3702075.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 倉敷 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/kurashiki/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "stellar-town-omiya",
+    "name": "ステラタウン（大宮）",
+    "prefecture": "埼玉県",
+    "city": "さいたま市北区",
+    "address": "埼玉県さいたま市北区宮原町1-854-1",
+    "lat": 35.9327,
+    "lng": 139.6224,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（宮原町一丁目854番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "ステラタウン（大宮） イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://www.stellartown.com/stellar/event/3702239.html",
+        "kind": "facility"
+      },
+      {
+        "label": "ステラタウン（大宮） 公式（所在地）",
+        "url": "https://www.stellartown.com/stellar/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "lovela-bandai",
+    "name": "ラブラ万代・ラブラ2（新潟）",
+    "prefecture": "新潟県",
+    "city": "新潟市中央区",
+    "address": "新潟県新潟市中央区万代1-5-1（ラブラ2 は万代1-4-8）",
+    "lat": 37.9173,
+    "lng": 139.0563,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映（ノベルティの引き換えはラブラ2 の2階））。メンバーの来場は書かれていない。座標は国土地理院の住所検索（万代一丁目5番。ラブラ万代の位置）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "ラブラ万代・ラブラ2（新潟） イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映（ノベルティの引き換えはラブラ2 の2階））",
+        "url": "https://mitsui-shopping-park.com/lovela-bandai/event/3702242.html",
+        "kind": "facility"
+      },
+      {
+        "label": "ラブラ万代・ラブラ2（新潟） 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/lovela-bandai/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "tressa-yokohama",
+    "name": "トレッサ横浜",
+    "prefecture": "神奈川県",
+    "city": "横浜市港北区",
+    "address": "神奈川県横浜市港北区師岡町700",
+    "lat": 35.5242,
+    "lng": 139.6455,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（師岡町700番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "トレッサ横浜 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映）",
+        "url": "https://www.tressa-yokohama.jp/event/item_eventnews.jsp?id=785",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "tokyo-dome-city-collab",
+    "name": "東京ドームシティ（コラボの店舗・セントラルパーク）",
+    "prefecture": "東京都",
+    "city": "文京区",
+    "address": "東京都文京区後楽1-3-61（東京ドームシティ）",
+    "lat": 35.705,
+    "lng": 139.7526,
+    "precision": "area",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ（2027-01-06〜01-21）。東京ドームシティの対象店舗のコラボメニューと、セントラルパークのイルミネーションツリーとのコラボ（01-18〜01-21）。メンバーの来場は書かれていない。座標は OpenStreetMap の東京ドームシティの範囲（店は複数あるので広い範囲）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月6日〜1月21日の期間限定（ツリーは1月18日〜21日）。メンバーの来場はありません（公式に書かれていない）。対象店舗とメニューは東京ドームシティの公式ページで確かめてください",
+      "公演の日（1月19日・20日）はとても混みます。通路で立ち止まらず、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-23 東京ドーム公演の開催記念 東京ドームシティコラボ：期間 2027-01-06〜01-21）",
+        "url": "https://equal-love.jp/news/detail/12580",
+        "kind": "official"
+      },
+      {
+        "label": "東京ドームシティ公式（＝LOVE コラボ：対象店舗のコラボメニュー・WONDER SNOW TREE）",
+        "url": "https://www.tokyo-dome.co.jp/event/equal-love2027",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "united-cinema-aquacity-odaiba",
+    "name": "ユナイテッド・シネマ アクアシティお台場",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区台場1-7-1 アクアシティお台場",
+    "lat": 35.6278,
+    "lng": 139.7735,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 SCHEDULE に会場名（スクリーン1）と出演者。これから開催の予定（2027-01-10）。座標は OpenStreetMap のアクアシティお台場（国土地理院の住所検索は台場一丁目7番まで）",
+    "visit": "ok",
+    "cautions": [
+      "上映会の日は、チケットを持った人だけが入れます。ほかの日も映画館のルールに従い、館内で撮影しないでください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2027-01-10 TVアニメ『ガチャを回して仲間を増やす 最強の美少女軍団を作り上げろ』キャスト舞台挨拶付き先行上映会：会場・出演 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/12390",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "purikura-land-noa-harajuku",
+    "name": "プリクラLAND NOA（原宿・竹下通り）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神宮前1-17-5 地下1階",
+    "lat": 35.6714,
+    "lng": 139.7037,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い",
+    "visit": "ok",
+    "cautions": [
+      "プリクラの店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "店の中は撮影のルールに従い、ほかの人が写り込まないようにしてください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（原宿ロケ#4 プリクラ）",
+        "url": "https://miruwz7.blog.jp/archives/25143031.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "国土地理院 住所検索（神宮前一丁目17番5号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E7%A5%9E%E5%AE%AE%E5%89%8D1-17-5",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "tokyo-station-granroof",
+    "name": "東京駅八重洲口 グランルーフ（歩行者デッキ）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区丸の内1-9-1（東京駅 八重洲南口側）",
+    "lat": 35.6803,
+    "lng": 139.7682,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い。座標は OpenStreetMap のグランルーフ",
+    "visit": "ok",
+    "cautions": [
+      "駅の歩行者デッキ（通路）です。立ち止まって通行の妨げにならないように",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（しょこりさんぽ 東京散歩）",
+        "url": "https://miruwz7.blog.jp/archives/29975984.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "minatomirai-grand-central-tower",
+    "name": "みなとみらいグランドセントラルタワー（外観）",
+    "prefecture": "神奈川県",
+    "city": "横浜市西区",
+    "address": "神奈川県横浜市西区みなとみらい4-6-2",
+    "lat": 35.4585,
+    "lng": 139.6287,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが MV の 0:13 ごろの画面とこのビルを並べている（公式の発表・撮影協力の表示は無い）。ほかの場面はスタジオ・屋上で、一般の人は入れないので載せない。座標は国土地理院の住所検索（みなとみらい四丁目6番2号）",
+    "visit": "outside-only",
+    "cautions": [
+      "オフィスビルです。見るのは道路・歩道から外観だけ。敷地・屋上に入らない",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "働いている人・ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（恋、はじめました。MV）",
+        "url": "https://miruwz7.blog.jp/archives/30682613.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
   }
 ];

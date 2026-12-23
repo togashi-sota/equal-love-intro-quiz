@@ -1,19 +1,56 @@
-// 聖地巡礼に「最近足した場所・登場」の控え（2026-12-23 v460 qa9 新設）。人が書く小さなデータ。
+// 聖地巡礼に「最近足した場所・登場」の控え（2026-12-23 v460 qa9 新設。v461 seichi10 から tools/seichi/build-recent-additions.mjs が作る。手で直さない）。
 //
 // 【何のためか】
-// 質問AI の「最近追加された聖地は？」に答えるため。聖地のデータ（js/data/seichiSpots.js・seichiAppearances.js）には
-// 「足した日」の項目が無く、古い場所の足した日は記録に残っていない。そこで、日付が分かる回の分だけをここに書く。
-//   - 古い場所の日付は作らない（推測で足した日を書かない）。ここに無い場所は「足した日の記録が無い」として扱う。
-//   - addedOn は「アプリのデータに足した日」（作業の日）。公開の日・公式の発表の日ではない。
-//   - version はその回のアプリの版の名前（公開前でも、その回の名前を書く）。
-// 【足し方】新しい回の分を、配列の先頭に1件足す。spotIds は seichiSpots.js の id、appearances は seichiAppearances.js の appearanceId と題
-//   （題は質問AI がデータ本体を読まずに答えるための写し。tests/qaV460.test.js でデータ本体と同じかを確かめる）。
+// 質問AI の「最近追加された聖地は？」に答えるため（聖地のデータ本体を読まずに答える。軽さのため）。
+// 【元のデータ】場所（js/data/seichiSpots.js）・登場（js/data/seichiAppearances.js）の addedOn・addedIn。
+//   - addedOn は「アプリのデータに入った日」（本線に入った日・日本時間）。公式の発表の日・メンバーが訪れた日・公開の日ではない。
+//   - addedIn はその場所・登場が初めて公開された版。v460 より前の分は git の本線の履歴（tools/seichi/added-dates-from-git.mjs）で調べた。
+//   - addedOn・addedIn の無いものは入れない（足した日を推測で作らない）。
+// 【形】新しい版が先頭。spotIds はその版で新しく入った場所、appearances はすでにあった場所に足した登場（題は質問AI 用の写し）。
+//   placeTypes：場所ごとに collab（期間限定のコラボ・展示。メンバーの来場とは限らない）／upcoming（これから開催の予定）／other（それ以外）。
+//   期間限定のコラボ・これからの会場を「メンバーが訪れた聖地」と言わないために使う。
+// 【作り直し方】データを直したら：node tools/seichi/build-recent-additions.mjs（tests/seichiV461.test.js がデータと同じかを確かめる）
 export const SEICHI_RECENT_ADDITIONS = Object.freeze([
+  Object.freeze({
+    version: "v461",
+    addedOn: "2026-12-23",
+    note: "東京ドーム公演の開催記念コラボの残りの施設（三井アウトレットパーク・ステラタウン・ラブラ万代・トレッサ横浜）と東京ドームシティのコラボ、公式 YouTube・MV のロケ地（ファンの調査による推定）など。v461 seichi10 の追加調査",
+    spotIds: Object.freeze([
+      "mitsui-outlet-park-iruma",
+      "mitsui-outlet-park-tama-minami-osawa",
+      "mitsui-outlet-park-okazaki",
+      "mitsui-outlet-park-shiga-ryuo",
+      "mitsui-outlet-park-kurashiki",
+      "stellar-town-omiya",
+      "lovela-bandai",
+      "tressa-yokohama",
+      "tokyo-dome-city-collab",
+      "united-cinema-aquacity-odaiba",
+      "purikura-land-noa-harajuku",
+      "tokyo-station-granroof",
+      "minatomirai-grand-central-tower",
+    ]),
+    appearances: Object.freeze([]),
+    placeTypes: Object.freeze({
+      "mitsui-outlet-park-iruma": "collab",
+      "mitsui-outlet-park-tama-minami-osawa": "collab",
+      "mitsui-outlet-park-okazaki": "collab",
+      "mitsui-outlet-park-shiga-ryuo": "collab",
+      "mitsui-outlet-park-kurashiki": "collab",
+      "stellar-town-omiya": "collab",
+      "lovela-bandai": "collab",
+      "tressa-yokohama": "collab",
+      "tokyo-dome-city-collab": "collab",
+      "united-cinema-aquacity-odaiba": "upcoming",
+      "purikura-land-noa-harajuku": "other",
+      "tokyo-station-granroof": "other",
+      "minatomirai-grand-central-tower": "other",
+    }),
+  }),
   Object.freeze({
     version: "v460",
     addedOn: "2026-12-23",
     note: "東京ドーム公演の開催記念コラボの会場（三井アウトレットパーク・ららぽーと）など。v460 seichi9 の追加調査",
-    // 新しい場所（11か所）
     spotIds: Object.freeze([
       "mitsui-outlet-park-sapporo-kitahiroshima",
       "mitsui-outlet-park-sendai-port",
@@ -27,7 +64,6 @@ export const SEICHI_RECENT_ADDITIONS = Object.freeze([
       "lalaport-fukuoka",
       "lalaport-fujimi",
     ]),
-    // すでにある場所に足した登場（新しい場所の登場は spotIds で数えるので、ここには書かない）
     appearances: Object.freeze([
       Object.freeze({ id: "mitsui-outlet-park-kisarazu--tokyo-dome-collab-2027", spotId: "mitsui-outlet-park-kisarazu", title: "東京ドーム公演 開催記念" }),
       Object.freeze({ id: "lalaport-toyosu--tokyo-dome-collab-2027", spotId: "lalaport-toyosu", title: "東京ドーム公演 開催記念" }),
@@ -38,5 +74,115 @@ export const SEICHI_RECENT_ADDITIONS = Object.freeze([
       Object.freeze({ id: "shibuya-tsutaya--beyond-kyun-pop-2026", spotId: "shibuya-tsutaya", title: "映像作品『STADIUM LIVE「Beyond \"KYUN\"♡」』発売記念 直筆POPパネル展示" }),
       Object.freeze({ id: "tower-records-shibuya--beyond-kyun-pop-2026", spotId: "tower-records-shibuya", title: "映像作品『STADIUM LIVE「Beyond \"KYUN\"♡」』発売記念 直筆POPパネル展示" }),
     ]),
+    placeTypes: Object.freeze({
+      "mitsui-outlet-park-sapporo-kitahiroshima": "collab",
+      "mitsui-outlet-park-sendai-port": "collab",
+      "mitsui-outlet-park-makuhari": "collab",
+      "mitsui-outlet-park-yokohama-bayside": "collab",
+      "mitsui-outlet-park-hokuriku-oyabe": "collab",
+      "mitsui-outlet-park-jazz-dream-nagashima": "collab",
+      "mitsui-outlet-park-osaka-kadoma": "collab",
+      "mitsui-outlet-park-marinpia-kobe": "collab",
+      "lalaport-anjo": "collab",
+      "lalaport-fukuoka": "collab",
+      "lalaport-fujimi": "collab",
+      "mitsui-outlet-park-kisarazu": "collab",
+      "lalaport-toyosu": "collab",
+      "tokyo-dream-park": "other",
+      "edion-peace-wing-hiroshima": "other",
+      "nhk-hall": "upcoming",
+      "shibuya-modi": "collab",
+      "shibuya-tsutaya": "collab",
+      "tower-records-shibuya": "collab",
+    }),
+  }),
+  Object.freeze({
+    version: "v450",
+    addedOn: "2026-12-15",
+    note: "新しい場所 1か所・すでにある場所に足した登場 0件",
+    spotIds: Object.freeze([
+      "kawagoe-hikawa-shrine",
+    ]),
+    appearances: Object.freeze([]),
+    placeTypes: Object.freeze({
+      "kawagoe-hikawa-shrine": "other",
+    }),
+  }),
+  Object.freeze({
+    version: "v449",
+    addedOn: "2026-12-15",
+    note: "新しい場所 26か所・すでにある場所に足した登場 10件",
+    spotIds: Object.freeze([
+      "shunkoen-kamata",
+      "panda-sumibi-kushiyaki-kamata",
+      "hokaen-kamata",
+      "taiwan-sabou-e-one-omiya",
+      "pacifico-yokohama-exhibition-hall",
+      "bakery-restaurant-c-shibuya-mark-city",
+      "tsutaya-bookstore-marunouchi",
+      "toyosuna-park",
+      "imoka-gakugeidaigaku",
+      "cafe-512-grill-roppongi",
+      "bic-camera-yurakucho",
+      "alpen-outdoors-flagship-kashiwa",
+      "onishi-nikuten-honten",
+      "kamo-to-negi-eato-lumine-shinjuku",
+      "rake-tokyo-butaman-eato-lumine-shinjuku",
+      "thai-ryori-kenkyujo-ecute-akabane-minami",
+      "yaoshichi-kitasenju",
+      "hareruya-nishiogikubo",
+      "asakusa-tsurujiro",
+      "asakusa-kinefuku",
+      "iriya-plus-cafe-custom-souko",
+      "shisen-hashoku-asakusa",
+      "asakusa-hirayama",
+      "hontosaya-asakusa",
+      "frites-bruges-asakusa",
+      "edo-niku-kappo-sasaya-asakusa",
+    ]),
+    appearances: Object.freeze([
+      Object.freeze({ id: "tokyo-disneysea--donani-2026-05-30", spotId: "tokyo-disneysea", title: "関西テレビ・フジテレビ系「土曜はナニする！？」25周年！東京ディズニーシーを大満喫SP" }),
+      Object.freeze({ id: "k-arena-yokohama--central-fest-2026", spotId: "k-arena-yokohama", title: "CENTRAL MUSIC & ENTERTAINMENT FESTIVAL 2026（初日・CENTRAL STAGE に出演）" }),
+      Object.freeze({ id: "tokyo-idol-festival-odaiba-aomi-area--tif-2025", spotId: "tokyo-idol-festival-odaiba-aomi-area", title: "TOKYO IDOL FESTIVAL 2025 supported by にしたんクリニック（3日目）" }),
+      Object.freeze({ id: "tokyo-idol-festival-odaiba-aomi-area--tif-2026", spotId: "tokyo-idol-festival-odaiba-aomi-area", title: "TOKYO IDOL FESTIVAL 2026 supported by にしたんクリニック（2日目）" }),
+      Object.freeze({ id: "tokyo-dome--mtv-vmaj-2026", spotId: "tokyo-dome", title: "MTV VMAJ 2026（LIVE ACT として出演）" }),
+      Object.freeze({ id: "tokyo-idol-festival-odaiba-aomi-area--tif-2018", spotId: "tokyo-idol-festival-odaiba-aomi-area", title: "TOKYO IDOL FESTIVAL 2018（3日間とも出演）" }),
+      Object.freeze({ id: "tokyo-idol-festival-odaiba-aomi-area--tif-2019", spotId: "tokyo-idol-festival-odaiba-aomi-area", title: "TOKYO IDOL FESTIVAL 2019（HOT STAGE ほか）" }),
+      Object.freeze({ id: "tokyo-idol-festival-odaiba-aomi-area--tif-2021", spotId: "tokyo-idol-festival-odaiba-aomi-area", title: "TOKYO IDOL FESTIVAL 2021（3日目・HOT STAGE）" }),
+      Object.freeze({ id: "tokyo-idol-festival-odaiba-aomi-area--tif-2022", spotId: "tokyo-idol-festival-odaiba-aomi-area", title: "TOKYO IDOL FESTIVAL 2022（2日目・HOT STAGE のトリ）" }),
+      Object.freeze({ id: "tokyo-idol-festival-odaiba-aomi-area--tif-2023", spotId: "tokyo-idol-festival-odaiba-aomi-area", title: "TOKYO IDOL FESTIVAL 2023（3日目・HOT STAGE）" }),
+    ]),
+    placeTypes: Object.freeze({
+      "shunkoen-kamata": "other",
+      "panda-sumibi-kushiyaki-kamata": "other",
+      "hokaen-kamata": "other",
+      "taiwan-sabou-e-one-omiya": "other",
+      "pacifico-yokohama-exhibition-hall": "other",
+      "bakery-restaurant-c-shibuya-mark-city": "other",
+      "tsutaya-bookstore-marunouchi": "other",
+      "toyosuna-park": "other",
+      "imoka-gakugeidaigaku": "other",
+      "cafe-512-grill-roppongi": "other",
+      "bic-camera-yurakucho": "other",
+      "alpen-outdoors-flagship-kashiwa": "other",
+      "onishi-nikuten-honten": "other",
+      "kamo-to-negi-eato-lumine-shinjuku": "other",
+      "rake-tokyo-butaman-eato-lumine-shinjuku": "other",
+      "thai-ryori-kenkyujo-ecute-akabane-minami": "other",
+      "yaoshichi-kitasenju": "other",
+      "hareruya-nishiogikubo": "other",
+      "asakusa-tsurujiro": "other",
+      "asakusa-kinefuku": "other",
+      "iriya-plus-cafe-custom-souko": "other",
+      "shisen-hashoku-asakusa": "other",
+      "asakusa-hirayama": "other",
+      "hontosaya-asakusa": "other",
+      "frites-bruges-asakusa": "other",
+      "edo-niku-kappo-sasaya-asakusa": "other",
+      "tokyo-disneysea": "other",
+      "k-arena-yokohama": "other",
+      "tokyo-idol-festival-odaiba-aomi-area": "other",
+      "tokyo-dome": "other",
+    }),
   }),
 ]);
