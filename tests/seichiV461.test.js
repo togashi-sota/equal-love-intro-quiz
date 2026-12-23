@@ -1,0 +1,198 @@
+// 【2026-12-23 v461 seichi10】聖地巡礼の自動更新と追加調査（本人の依頼【7】）のテスト
+// 記録：C:\EqualLove-ai-lab\v461\seichi10\NOTES.md
+// ・場所・登場の addedOn（アプリのデータに入った日）・addedIn（初めて公開された版）：git の本線の履歴から入れた。今回足したものだけが今日の日付
+// ・最近追加した順（一覧の並びの選択肢）・最近の追加の控え（js/data/seichiRecentAdditions.js。データから作る）
+// ・足した場所：東京ドーム公演の開催記念コラボの残りの施設（8か所）・東京ドームシティのコラボ・アクアシティお台場の上映会（予定）・
+//   公式 YouTube と MV のロケ地（ファンの調査による推定 3か所）
+// ・期間限定のコラボ・これからの会場・メンバーが行った場所を混ぜない
+// ・確認待ちの候補の道具（scripts/candidates/seichiAutoCandidates.mjs）の改善：予定を過ぎた登場・見直しの控え・データの点検・読めない入力
+import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
+import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
+import { SEICHI_RECENT_ADDITIONS } from "../js/data/seichiRecentAdditions.js";
+import { SEICHI_SEARCH_SPOTS } from "../js/data/seichiSearchSummary.js";
+import { QA_SEICHI_TRAITS_TEXT } from "../js/data/qaSeichiTraits.js";
+import { SEICHI_MV_LEDGER } from "../js/data/seichiMvLedger.js";
+import { SONGS } from "../js/data/songs.js";
+import { MEMBERS } from "../js/data/members.js";
+import { LIVE_EVENTS } from "../js/data/liveHistory.js";
+import { validateSeichiData, formatSeichiDate, SEICHI_SECTIONS, appearanceInSection } from "../js/seichiSchema.js";
+import { buildSeichiIndex, filterSeichiEntries, sanitizeSeichiFilters, latestAddedOnOf, DEFAULT_SEICHI_FILTERS } from "../js/seichiModel.js";
+import { describeScheduledTitle } from "../js/releaseStatus.js";
+import {
+  buildSeichiAutoCandidates,
+  describeSeichiAutoCandidates,
+  findPastScheduleCandidates,
+  findWatchCandidates,
+  findDataCandidates,
+  findRecheckCandidates,
+  linkSignalOf,
+  recentAdditionsInfo,
+  SEICHI_AUTO_CANDIDATES_SCHEMA,
+  SEICHI_AUTO_KIND_LABELS,
+} from "../scripts/candidates/seichiAutoCandidates.mjs";
+import { assertEqual } from "./test-utils.js";
+
+const spot = (id) => SEICHI_SPOTS.find((item) => item.spotId === id);
+const app = (id) => SEICHI_APPEARANCES.find((item) => item.appearanceId === id);
+const TODAY = "2026-12-23";
+
+const COLLAB_IDS = [
+  "mitsui-outlet-park-iruma", "mitsui-outlet-park-tama-minami-osawa", "mitsui-outlet-park-okazaki", "mitsui-outlet-park-shiga-ryuo",
+  "mitsui-outlet-park-kurashiki", "stellar-town-omiya", "lovela-bandai", "tressa-yokohama",
+];
+const NEW_IDS = [...COLLAB_IDS, "tokyo-dome-city-collab", "united-cinema-aquacity-odaiba", "purikura-land-noa-harajuku", "tokyo-station-granroof", "minatomirai-grand-central-tower"];
+// 都道府県ごとのおおよその範囲（座標の打ち間違いを見つける）
+const PREF_BOX = {
+  埼玉県: [35.7, 36.3, 138.7, 139.95], 東京都: [35.5, 35.9, 139.0, 139.95], 愛知県: [34.5, 35.5, 136.6, 137.9], 滋賀県: [34.8, 35.7, 135.7, 136.5],
+  岡山県: [34.3, 35.4, 133.2, 134.5], 新潟県: [36.7, 38.6, 137.6, 140.0], 神奈川県: [35.1, 35.7, 138.9, 139.8],
+};
+
+function runAddedDateTests() {
+  console.log("--- v461 seichi10 追加の日（addedOn・addedIn）と最近追加した順 ---");
+  assertEqual(validateSeichiData(SEICHI_SPOTS, SEICHI_APPEARANCES).errors, [], "聖地のデータ：検証のエラー 0（addedOn・addedIn の形を含む）");
+  // 全部の場所・登場に日付と版がある（古いものは git の本線の履歴。日付の無いものを作らないために、足すときは apply-edits が止める）
+  assertEqual(SEICHI_SPOTS.filter((item) => !item.addedOn || !item.addedIn).map((item) => item.spotId), [], "全部の場所に addedOn・addedIn がある");
+  assertEqual(SEICHI_APPEARANCES.filter((item) => !item.addedOn || !item.addedIn).map((item) => item.appearanceId), [], "全部の登場に addedOn・addedIn がある");
+  // 聖地巡礼が入った日（2026-12-03・v428）より前の日付は無い・今日より後の日付も無い（捏造の見張り）
+  const dates = [...SEICHI_SPOTS, ...SEICHI_APPEARANCES].map((item) => item.addedOn);
+  assertEqual([dates.every((date) => date >= "2026-12-03"), dates.every((date) => date <= TODAY)], [true, true], "addedOn は 2026-12-03〜今日の間");
+  // 今日の日付は今回（v461）と前の回（v460：同じ日に統合）のものだけ。古い場所に今日の日付を入れていない
+  const todays = SEICHI_SPOTS.filter((item) => item.addedOn === TODAY);
+  assertEqual(todays.every((item) => ["v460", "v461"].includes(item.addedIn)), true, "今日の日付の場所は v460・v461 で足したものだけ");
+  assertEqual(SEICHI_SPOTS.filter((item) => item.addedIn === "v461").map((item) => item.spotId).sort(), [...NEW_IDS].sort(), "v461 の場所は今回足した 13 か所だけ");
+  assertEqual([spot("mt-moiwa")?.addedOn, spot("mt-moiwa")?.addedIn], ["2026-12-03", "v428"], "最初からある場所（藻岩山）は 2026-12-03・v428（git の最初の版）");
+  assertEqual([spot("lalaport-fukuoka")?.addedOn, spot("lalaport-fukuoka")?.addedIn], ["2026-12-23", "v460"], "v460 で足した場所（ららぽーと福岡）は 2026-12-23・v460");
+  assertEqual([spot("kawagoe-hikawa-shrine")?.addedIn, app("nhk-hall--kouhaku-77-2026")?.addedIn], ["v450", "v460"], "v451 seichi2 の川越氷川神社は v450 で公開・紅白の登場は v460");
+  // 検証：片方だけ・形の違いはエラー
+  const base = { ...spot("mt-moiwa") };
+  const errorsOf = (patch) => validateSeichiData([{ ...base, ...patch }], []).errors.filter((text) => /added/.test(text)).length;
+  assertEqual([errorsOf({}), errorsOf({ addedIn: undefined }), errorsOf({ addedOn: "2026/12/23" }), errorsOf({ addedIn: "460" }), errorsOf({ addedOn: undefined, addedIn: undefined })], [0, 1, 1, 1, 0], "検証：addedOn・addedIn は組で・日付と版の形");
+
+  // 最近追加した順
+  const index = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, lives: LIVE_EVENTS });
+  const added = filterSeichiEntries(index, { ...DEFAULT_SEICHI_FILTERS, sort: "added" });
+  assertEqual(added.length, filterSeichiEntries(index, DEFAULT_SEICHI_FILTERS).length, "最近追加した順：数は北からと同じ（並びだけが変わる）");
+  assertEqual(added.slice(0, 32).every((entry) => entry.latestAddedOn === TODAY), true, "最近追加した順：先頭に今日足した場所・登場のある場所");
+  assertEqual(added.every((entry, i) => i === 0 || String(added[i - 1].latestAddedOn) >= String(entry.latestAddedOn)), true, "最近追加した順：日付の新しい順");
+  // 既存の場所に新しい登場を足したときも先頭に来る（紅白の NHKホールは場所は古いが登場は v460）
+  assertEqual(index.byId.get("nhk-hall")?.latestAddedOn, TODAY, "NHKホール：場所は前からあるが、紅白の登場を足した日で並ぶ");
+  assertEqual([latestAddedOnOf({ addedOn: "2026-12-05" }, [{ addedOn: "2026-12-15" }, {}]), latestAddedOnOf({}, [])], ["2026-12-15", null], "latestAddedOnOf：新しい方・無ければ null（日付を作らない）");
+  assertEqual([sanitizeSeichiFilters({ sort: "added" }).sort, sanitizeSeichiFilters({ sort: "near" }).sort], ["added", "north"], "保存された並び：最近追加した順は戻す・近い順は戻さない（今まで通り）");
+
+  // 最近の追加の控え：データと同じ（作り直し忘れの見張り）・新しい版が先頭・placeTypes
+  assertEqual(SEICHI_RECENT_ADDITIONS.map((group) => group.version), ["v461", "v460", "v450", "v449"], "控え：新しい版から 4 回分");
+  SEICHI_RECENT_ADDITIONS.forEach((group) => {
+    const spots = SEICHI_SPOTS.filter((item) => item.addedIn === group.version).map((item) => item.spotId);
+    assertEqual(group.spotIds, spots, `控え ${group.version}：新しい場所がデータと同じ`);
+    const onExisting = SEICHI_APPEARANCES.filter((item) => item.addedIn === group.version && !spots.includes(item.spotId)).map((item) => [item.appearanceId, item.spotId, item.title]);
+    assertEqual(group.appearances.map((item) => [item.id, item.spotId, item.title]), onExisting, `控え ${group.version}：すでにある場所に足した登場がデータと同じ`);
+  });
+  const v461 = SEICHI_RECENT_ADDITIONS[0];
+  assertEqual([...COLLAB_IDS, "tokyo-dome-city-collab"].every((id) => v461.placeTypes[id] === "collab"), true, "控え：コラボの施設は collab（メンバーが訪れた場所と混ぜない）");
+  assertEqual([v461.placeTypes["united-cinema-aquacity-odaiba"], v461.placeTypes["purikura-land-noa-harajuku"]], ["upcoming", "other"], "控え：これからの上映会は upcoming・YouTube のロケは other");
+  assertEqual(SEICHI_RECENT_ADDITIONS[1].placeTypes["nhk-hall"], "upcoming", "控え：v460 の紅白（12/31・足した日より後）は upcoming");
+}
+
+function runDataTests() {
+  console.log("--- v461 seichi10 足した場所・直した登場 ---");
+  NEW_IDS.forEach((id) => assertEqual(Boolean(spot(id)), true, `場所 ${id} がある`));
+  // 座標が都道府県の範囲に入る
+  NEW_IDS.forEach((id) => {
+    const item = spot(id);
+    const box = PREF_BOX[item.prefecture];
+    assertEqual(Boolean(box) && item.lat >= box[0] && item.lat <= box[1] && item.lng >= box[2] && item.lng <= box[3], true, `${id}：座標が${item.prefecture}の範囲の中`);
+  });
+  // コラボ：確認済み・featured（展示があることを確かめた）・期間（endDate）つき・メンバーの来場とは書かない
+  [...COLLAB_IDS, "tokyo-dome-city-collab"].forEach((id) => {
+    const item = spot(id);
+    const collab = SEICHI_APPEARANCES.filter((row) => row.spotId === id);
+    assertEqual(
+      [item.status, item.category, item.confirmScope, collab.length, collab[0]?.kind, Boolean(collab[0]?.endDate), collab[0]?.memberIds.length],
+      ["confirmed", "collab-shop", "featured", 1, "collab", true, 0],
+      `${id}：確認済みのコラボの場所（期間つき・メンバーの指定なし）`,
+    );
+    assertEqual([/来場は書かれていない/.test(item.evidence), item.cautions.some((text) => /来場はありません/.test(text))], [true, true], `${id}：メンバーの来場は無いと書く`);
+    assertEqual(item.sources.some((source) => source.kind === "official" && /equal-love\.jp\/news\/detail\/(12569|12580)/.test(source.url)), true, `${id}：＝LOVE 公式のお知らせが情報源`);
+    assertEqual(collab[0].sources.some((source) => source.kind === "facility"), true, `${id}：施設の公式ページ（施設名つきの内容）が情報源`);
+  });
+  // コラボは「コラボ・展示」の区分だけ（「本人SNS・訪問地」「ライブ・イベント」に入れない）
+  const sectionsOf = (item) => SEICHI_SECTIONS.filter((section) => appearanceInSection(section, item)).map((section) => section.id);
+  assertEqual([...COLLAB_IDS, "tokyo-dome-city-collab"].every((id) => JSON.stringify(sectionsOf(SEICHI_APPEARANCES.find((row) => row.spotId === id))) === '["collab"]'), true, "コラボの登場は「コラボ・展示」の区分だけ");
+  // 期間中は「日程を過ぎました」と言わない・始まる前は予定・終わったあとも開催済みとは言わない（js/releaseStatus.js）
+  const collab = app("mitsui-outlet-park-iruma--tokyo-dome-collab-2027");
+  assertEqual(/予定/.test(formatSeichiDate(collab.date, { today: TODAY })), true, "コラボ：始まる前の日付に（予定）");
+  const during = describeScheduledTitle("コラボ（開催予定）", { date: collab.date, endDate: collab.endDate }, "2027-01-15");
+  const after = describeScheduledTitle("コラボ（開催予定）", { date: collab.date, endDate: collab.endDate }, "2027-01-21");
+  assertEqual([during.badge?.className === "is-overdue", after.badge?.className, /開催済み/.test(JSON.stringify(after))], [false, "is-overdue", false], "コラボ：期間中（1/15）は日程を過ぎたと言わない・終わったあと（1/21）も開催済みとは言わない");
+  // これからの会場：日付が先・予定・メンバーが行った場所（visited）とは書かない
+  const odaiba = app("united-cinema-aquacity-odaiba--gacha-anime-2027");
+  assertEqual([odaiba.date > TODAY, odaiba.kind, odaiba.memberIds, spot("united-cinema-aquacity-odaiba").confirmScope], [true, "event", ["noguchi-iori"], "held-at"], "アクアシティお台場：これからの上映会（野口衣織）・会場の確かさ");
+  assertEqual(/予定/.test(formatSeichiDate(odaiba.date, { today: TODAY })), true, "アクアシティお台場：今日の時点で（予定）");
+  assertEqual(NEW_IDS.every((id) => spot(id).confirmScope !== "visited"), true, "今回の場所に「メンバーが訪れた（visited）」は無い");
+  // 推定の3か所：ファンのブログが根拠・注意書きに推定・登場は公式チャンネルの動画
+  [["purikura-land-noa-harajuku", "purikura-land-noa-harajuku--harajuku-loke-4-2020", "tKylvEzJIG0"], ["tokyo-station-granroof", "tokyo-station-granroof--shokori-sanpo-2026", "CEES6m9G268"], ["minatomirai-grand-central-tower", "minatomirai-grand-central-tower--koi-hajimemashita", "ikFaEAlO5N0"]].forEach(([spotId, appearanceId, videoId]) => {
+    const item = spot(spotId);
+    const appearance = app(appearanceId);
+    assertEqual(
+      [item.status, item.confirmScope, item.sources[0].kind, item.cautions.some((text) => /推定/.test(text)), appearance.status, appearance.evidenceKind, appearance.url],
+      ["fan-probable", "fan-estimate", "fan-blog", true, "fan-probable", "fan-research", `https://www.youtube.com/watch?v=${videoId}`],
+      `${spotId}：ファンの調査による推定（注意書き・動画の URL）`,
+    );
+  });
+  assertEqual([spot("minatomirai-grand-central-tower").visit, SEICHI_MV_LEDGER.find((row) => row.songId === "koi-hajimemashita")?.locationResearch], ["outside-only", "partial"], "恋、はじめました。：ビルは外から見るだけ・台帳は一部の場面（partial）");
+  // 直した登場：年だけだった3件に公開日と URL
+  [["kamakura-komachi-dori--fr2-0113", "2023-05-06"], ["yakiniku-tetsu-ikebukuro--fr2-0132", "2023-08-16"], ["tokyo-torch-park--fr2-0117", "2026-05-01"]].forEach(([id, date]) => {
+    const item = app(id);
+    assertEqual([item.date, item.datePrecision, /^https:\/\/www\.youtube\.com\/watch\?v=/.test(item.url ?? ""), item.addedIn], [date, undefined, true, "v440"], `${id}：公開日（日まで）と動画の URL。追加の版は元のまま（v440）`);
+  });
+  // リンクの見直し：開けなくなった公式の URL を替えた・閉店の印は付けていない
+  assertEqual(
+    [spot("asakusa-tsurujiro").sources.some((s) => /tsurujirou-asakusa\.com/.test(s.url)), spot("asakusa-kinefuku").sources.some((s) => /kinefuku-asakusa\.com/.test(s.url)), spot("shunkoen-kamata").sources.some((s) => /owst\.jp/.test(s.url))],
+    [false, false, false],
+    "リンクの見直し：開けない3つの URL を替えた",
+  );
+  assertEqual(["asakusa-tsurujiro", "asakusa-kinefuku", "shunkoen-kamata", "karaoke-tetsujin-shinjuku-ooguard", "alpen-outdoors-flagship-kashiwa", "misari-boat-racing-park"].every((id) => spot(id).closed === null && !spot(id).facilityState && spot(id).lastChecked === TODAY), true, "リンクの見直し：6か所は閉店・移転の印なし・確かめた日を今日に");
+  // 私的な場所を足していない（宿泊・自宅・行きつけの言葉が無い）
+  assertEqual(NEW_IDS.filter((id) => /ホテル|旅館|宿泊|民宿|自宅|実家|行きつけ/.test(`${spot(id).name} ${spot(id).evidence}`)), [], "今回の場所に私的な場所の言葉が無い");
+  // 検索・質問AI の表に入る
+  const searchIds = new Set(SEICHI_SEARCH_SPOTS.map((row) => row[0]));
+  assertEqual([NEW_IDS.every((id) => searchIds.has(id)), NEW_IDS.every((id) => QA_SEICHI_TRAITS_TEXT.includes(`${id}:`))], [true, true], "全体検索の索引・質問AI の特徴表に今回の 13 か所");
+}
+
+function runToolTests() {
+  console.log("--- v461 seichi10 確認待ちの候補の道具（候補だけ・データは変えない） ---");
+  assertEqual(SEICHI_AUTO_CANDIDATES_SCHEMA, 2, "候補の形の版は 2（v461）");
+  // 予定を過ぎた登場：括弧の中の「予定」だけ・予定を書く種類だけ・2日公演の終わりの日で
+  const sample = [
+    { appearanceId: "a--1", spotId: "a", kind: "live", title: "＝LOVE in TOKYO DOME「全ては＝LOVE」（開催予定）", date: "2027-01-19", liveId: "dome" },
+    { appearanceId: "a--2", spotId: "a", kind: "youtube", title: "爆買い予定のみりにゃ", date: "2026-07-12" },
+    { appearanceId: "a--3", spotId: "a", kind: "collab", title: "コラボ（開催予定）", date: "2027-01-08", endDate: "2027-01-20" },
+    { appearanceId: "a--4", spotId: "a", kind: "tv", title: "番組（出演予定）", date: "2026", datePrecision: "year" },
+  ];
+  const past = (today) => findPastScheduleCandidates({ appearances: sample, spots: [{ spotId: "a", name: "A" }], liveEvents: [{ id: "dome", endDate: "2027-01-20" }], today }).map((row) => row.appearanceId);
+  assertEqual([past("2027-01-20"), past("2027-01-21")], [[], ["a--1", "a--3"]], "予定を過ぎた登場：2日公演の2日目・コラボの終わりの日までは出さない・動画の題の「予定」・年だけの日付は見ない");
+  // 実データ：今日はゼロ件（紅白・東京ドームはこれから）・1/21 には2件
+  const realPast = (today) => findPastScheduleCandidates({ appearances: SEICHI_APPEARANCES, spots: SEICHI_SPOTS, liveEvents: LIVE_EVENTS, today }).map((row) => row.appearanceId).sort();
+  assertEqual([realPast(TODAY), realPast("2027-01-21")], [[], ["nhk-hall--kouhaku-77-2026", "tokyo-dome--tokyo-dome-2027"]], "予定を過ぎた登場（実データ）：今日 0件・1/21 に紅白と東京ドーム");
+  // 見直しの控え：from の日から・id は seichi-watch-
+  const watch = { items: [{ id: "seichi-watch-x", title: "X", from: "2026-12-25", url: "https://example.jp/" }, { id: "bad", from: "2026-01-01" }] };
+  assertEqual([findWatchCandidates({ watch, today: "2026-12-24" }).length, findWatchCandidates({ watch, today: "2026-12-25" }).map((row) => row.id)], [0, ["seichi-watch-x"]], "見直しの控え：日付を過ぎたものだけ・決まった id だけ");
+  // データの点検：追加日の無い場所があれば1件
+  assertEqual([findDataCandidates({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES }).length, findDataCandidates({ spots: [{ spotId: "x" }], appearances: [] }).length], [0, 1], "データの点検：今のデータは 0件・書き忘れがあれば1件");
+  // 閉館の印のある場所は 90 日を過ぎてから（毎日 14 件並ばない）
+  const closedSpot = { spotId: "c", name: "C", closed: "closed", lastChecked: "2026-12-03", sources: [] };
+  assertEqual([findRecheckCandidates({ spots: [closedSpot], today: TODAY }).length, findRecheckCandidates({ spots: [closedSpot], today: "2027-03-10" }).length], [0, 1], "見直し：閉館の印は確かめてから 90 日を過ぎたら");
+  assertEqual([linkSignalOf(404), linkSignalOf(410), linkSignalOf("ENOTFOUND"), linkSignalOf(403), linkSignalOf("通信エラー")], ["strong", "strong", "strong", "weak", "weak"], "リンクの見直し：ページが無い・ドメインが無いは強い印、拒否・通信エラーは弱い印");
+  assertEqual(recentAdditionsInfo({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES }), { version: "v461", addedOn: TODAY, spots: 13, appearances: 13 }, "最近の追加の数：v461 の場所 13・登場 13");
+  // まとめ：読めなかった入力を「0件」と取り違えない・種類ごとの件数の上限
+  const result = buildSeichiAutoCandidates({ newsData: null, calendarData: null, youtubeData: null, fixed: { spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, liveEvents: LIVE_EVENTS }, watch, today: "2026-12-25", missingInputs: ["SCHEDULE（ファイルが無い）"] });
+  const text = describeSeichiAutoCandidates(result, { maxPerKind: 1 });
+  assertEqual([result.schema, result.inputs.missing, result.candidates.every((row) => row.review === "pending"), /読めなかった入力.*SCHEDULE/.test(text), /最近の追加（データ）：v461/.test(text)], [2, ["SCHEDULE（ファイルが無い）"], true, true, true], "まとめ：形の版 2・読めない入力の行・最近の追加の行・候補はみな未確認");
+  assertEqual(Object.values(SEICHI_AUTO_KIND_LABELS).every((label) => text.includes(label)), true, "まとめ：新しい種類（予定を過ぎた・控え・点検）の見出しもある");
+}
+
+export async function runSeichiV461Tests() {
+  runAddedDateTests();
+  runDataTests();
+  runToolTests();
+}

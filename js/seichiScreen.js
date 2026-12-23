@@ -1590,6 +1590,8 @@ function renderResultsView(body) {
   put(body, scopeChips({ where: "list" }), chips, h("div", { class: "seichi-result-tools" }, more, toMap));
   renderFilterFields();
 
+  // 【v461 seichi10】最近追加した順のときは、日付の意味を1行で（訪れた日・発表の日と取り違えない）
+  if (ui.filters.sort === "added") put(body, h("p", { class: "seichi-note seichi-added-note", text: "「追加」の日は、この聖地巡礼に場所・作品を載せた日です。メンバーが訪れた日・公式の発表の日ではありません。" }));
   const list = h("div", { class: "seichi-results", id: "seichi-results" });
   put(body, list);
   if (results.length === 0) {
@@ -1739,7 +1741,8 @@ function renderFilterFields() {
       ui.groupBy = value;
       renderSearchBody();
     }),
-    selectField("seichi-filter-sort", "並び", [["north", "北から"], ["new", "新しい作品から"], ...(ui.origin ? [["near", "現在地から近い順"]] : [])], f.sort, update("sort")),
+    // 【v461 seichi10】「最近追加した順」（最近追加された聖地の一覧。新しい入口は作らず、今の並びの選択肢に足す）
+    selectField("seichi-filter-sort", "並び", [["north", "北から"], ["new", "新しい作品から"], ["added", "最近追加した順"], ...(ui.origin ? [["near", "現在地から近い順"]] : [])], f.sort, update("sort")),
   );
   if (f.memberId) {
     put(
@@ -2728,6 +2731,8 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
         { class: "seichi-card-meta" },
         // 【v441】近くの聖地では距離がいちばん大事なので先頭に
         distance ? h("span", { class: "seichi-card-distance", text: distance }) : null,
+        // 【v461 seichi10】最近追加した順のときだけ、アプリのデータに入った日（「12/23 追加」）。日付の無い場所には出さない
+        !distance && ui.filters.sort === "added" && entry.latestAddedOn ? h("span", { class: "seichi-card-distance seichi-card-added", text: addedLabel(entry.latestAddedOn) }) : null,
         h("span", { class: "seichi-card-place", text: placeText(spot) }),
       ),
       representativeWork(shown),
@@ -2768,6 +2773,13 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
     h("span", { class: "seichi-wish-label", text: wished ? "行きたい" : "行きたい" }),
   );
   return h("div", { class: `seichi-card${visited ? " is-visited" : ""}${compact ? " is-compact" : ""}${lean ? " is-lean" : ""}`, dataset: { spotId: spot.spotId } }, open, wishButton);
+}
+
+// 【v461 seichi10】「2026-12-23」→「12/23 追加」（今年でなければ「2025/12/23 追加」）。日本時間の今年で決める
+function addedLabel(date) {
+  const [year, month, day] = String(date).split("-").map(Number);
+  const thisYear = Number(new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 4));
+  return `${year === thisYear ? "" : `${year}/`}${month}/${day} 追加`;
 }
 
 function snsBadge(entry) {
