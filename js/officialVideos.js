@@ -215,7 +215,7 @@ export function officialVideoBadges(video) {
 
 // 公演の開催日。ライブ履歴にある公演（liveId）はライブ履歴の日を読む（同じ日を2か所に書かない）。
 // ライブ履歴に無い公演は、公演のデータに書いた日（mvdata10 が足す startDate／endDate）だけ。どちらも無ければ null
-// ※ mvdata10 が js/officialVideoCounts.js に同じ働きの officialVideoShowDates を置く予定（統合のときに1つにする）
+// ※ js/officialVideoCounts.js からも、この関数をそのまま渡している（v461 統合で1つにした）
 export function officialVideoShowDates(showKey) {
   const show = OFFICIAL_VIDEO_SHOWS[showKey];
   if (!show) return null;

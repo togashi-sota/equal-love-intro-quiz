@@ -44,15 +44,8 @@ export function countOfficialVideoCatalog({ songs = SONGS, catalog = OFFICIAL_VI
 }
 
 // 【画面・link10・otd10 から呼ぶ】公演の開催日。{ startDate, endDate, source } か null
-//   liveId のある公演はライブ履歴（js/data/liveHistory.js）の日を読む（同じ日を2か所に書かない）。無い公演だけ OFFICIAL_VIDEO_SHOWS の日
-export function officialVideoShowDates(showKey) {
-  const show = OFFICIAL_VIDEO_SHOWS[showKey];
-  if (!show) return null;
-  const live = show.liveId ? LIVE_BY_ID.get(show.liveId) : null;
-  if (live?.startDate) return { startDate: live.startDate, endDate: live.endDate ?? live.startDate, source: "liveHistory" };
-  if (show.startDate) return { startDate: show.startDate, endDate: show.endDate ?? show.startDate, source: "shows" };
-  return null;
-}
+// v461 統合：同じ働きの関数が js/officialVideos.js にあったので、そちらを1つの元にして、ここからはそのまま渡す
+export { officialVideoShowDates } from "./officialVideos.js";
 
 // 「2025年9月27日〜28日」の形（同じ日なら1日だけ）。日が無ければ null
 export function formatShowDates(dates) {
