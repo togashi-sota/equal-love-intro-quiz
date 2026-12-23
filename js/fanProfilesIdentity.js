@@ -243,9 +243,21 @@ export function annotateSameNameProfiles(profiles) {
     const key = normalizeDisplayNameForCompare(p.displayName);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   });
+  // 【2026-12-23 v460 friends9】同じ名前のほかのカードの印（UID末尾4文字）も持たせる（詳しい画面の説明に使う）
+  const suffixesByKey = new Map();
+  list.forEach((p) => {
+    if (!isCounted(p)) return;
+    const key = normalizeDisplayNameForCompare(p.displayName);
+    if (!suffixesByKey.has(key)) suffixesByKey.set(key, []);
+    suffixesByKey.get(key).push(shortUidSuffix(p.uid));
+  });
   return list.map((p) => {
     const key = normalizeDisplayNameForCompare(p.displayName);
-    if (isCounted(p) && (counts.get(key) ?? 0) >= 2) return { ...p, sameNameSuffix: shortUidSuffix(p.uid) };
+    if (isCounted(p) && (counts.get(key) ?? 0) >= 2) {
+      const own = shortUidSuffix(p.uid);
+      const others = (suffixesByKey.get(key) ?? []).filter((suffix, index, all) => suffix !== own && all.indexOf(suffix) === index);
+      return { ...p, sameNameSuffix: own, sameNameOtherSuffixes: others };
+    }
     return p;
   });
 }
@@ -265,8 +277,11 @@ export function buildProfileIdentityNote(profile, { myUid = null } = {}) {
     return `#${shortUidSuffix(profile.uid)}・#${shortUidSuffix(profile.unverifiedSameAsUid)} の以前のIDかもしれません（未確認）`;
   }
   const isMe = myUid !== null && profile.uid === myUid;
+  // 【2026-12-23 v460 friends9・本人の実機報告（ぜんた）】以前は「同じ名前の別プレイヤー」と書いていたが、
+  // この印は「同じ名前のカードが2枚以上あり、同じ人だと確かめる証拠が無い」ときに付く。別の人だと確かめたわけではない
+  // （同じ人がIDを失って作り直した場合も、古いカードに本人キーが無ければここに来る）。分かっていることだけを書く。
   if (profile.sameNameSuffix) {
-    return isMe ? `#${profile.sameNameSuffix}（あなた）・同じ名前の別プレイヤーがいます` : `#${profile.sameNameSuffix}・同じ名前の別プレイヤー`;
+    return isMe ? `#${profile.sameNameSuffix}（あなた）・同じ名前のカードがほかにもあります` : `#${profile.sameNameSuffix}・同じ名前のカードがほかにもあります`;
   }
   // 【2026-10-31】自分のカードの下に「以前のIDらしいカード」があるときは、どちらが今の自分かを示す
   if (isMe && Array.isArray(profile.unverifiedOldUids) && profile.unverifiedOldUids.length > 0) {
@@ -320,4 +335,46 @@ export function describeAdminDeleteTarget(profile, { myUid = null, myKnownOldUid
     return { allowed: false, reason: "今のあなた自身の公開プロフィールは、ここからは削除できません（公開設定をOFFにしてください）", kind: "me", lines };
   }
   return { allowed: true, reason: null, kind: profile.duplicateOfUid || (myKnownOldUids ?? []).includes(profile.uid) ? "my-old" : "other", lines };
+}
+
+// ---------------------------------------------------------------------------
+// 【2026-12-23 v460 friends9・本人の実機報告（ぜんたのカードだけ形が違い、「#SGz1・同じ名／前の別プレイヤー」と
+//  言葉の途中で折り返していた）】
+// 一覧のカードでは、補足の行を足さず、名前の横に短い印（#SGz1）だけを付ける（ほかの人と同じ3行の形のまま）。
+// 説明の文は、カードを押した詳しい画面に出す（buildProfileIdentityDetail）。
+// ---------------------------------------------------------------------------
+
+// 名前の横に付ける短い印（純粋関数）。null なら付けない。
+//   同じ名前のカードが複数ある … 「#SGz1」／自分なら「#1111・あなた」
+//   自分のカードの下に「以前のIDらしいカード」がある … 「#Gr72・あなた」
+// 以前のID（未確認・確認済み）のカードは、今までどおり札＋補足の行で見せる（点線の枠と合わせて、別物と分かるように）。
+export function buildProfileIdentityTag(profile, { myUid = null } = {}) {
+  if (!profile || profile.duplicateOfUid || profile.unverifiedSameAsUid) return null;
+  const isMe = myUid !== null && profile.uid === myUid;
+  if (profile.sameNameSuffix) return isMe ? `#${profile.sameNameSuffix}・あなた` : `#${profile.sameNameSuffix}`;
+  if (isMe && Array.isArray(profile.unverifiedOldUids) && profile.unverifiedOldUids.length > 0) return `#${shortUidSuffix(profile.uid)}・あなた`;
+  return null;
+}
+
+// 印の読み上げ・長押しの説明（純粋関数）。
+export function buildProfileIdentityTagLabel(profile, { myUid = null } = {}) {
+  const tag = buildProfileIdentityTag(profile, { myUid });
+  if (!tag) return null;
+  if (profile.sameNameSuffix) return `ID の末尾 ${profile.sameNameSuffix}。同じ名前のカードがほかにもあります`;
+  return `あなたの今のID（末尾 ${shortUidSuffix(profile.uid)}）`;
+}
+
+// 詳しい画面に出す説明（純粋関数）。null なら出さない。
+// 名前が同じでも同じ人かどうかはアプリでは確かめられないこと、ID の末尾で見分けることを、そのまま書く。
+export function buildProfileIdentityDetail(profile, { myUid = null } = {}) {
+  if (!profile) return null;
+  const isMe = myUid !== null && profile.uid === myUid;
+  if (profile.sameNameSuffix) {
+    const others = Array.isArray(profile.sameNameOtherSuffixes) && profile.sameNameOtherSuffixes.length > 0
+      ? `（${profile.sameNameOtherSuffixes.map((suffix) => `#${suffix}`).join("・")}）`
+      : "";
+    const who = isMe ? `あなた（#${profile.sameNameSuffix}）` : `このカード（#${profile.sameNameSuffix}）`;
+    return `${who}と同じ名前のカードがほかにもあります${others}。名前が同じでも、同じ人かどうかはアプリでは確かめられません。ID の末尾で見分けてください。`;
+  }
+  return buildProfileIdentityNote(profile, { myUid });
 }

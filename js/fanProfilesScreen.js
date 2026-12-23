@@ -34,6 +34,7 @@ import {
   buildAchievementCountText,
   buildFriendAchievementSummary,
   sortProfiles,
+  buildProfileDetailIdentityBlock,
 } from "./fanProfileCard.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { describeSharedDataStatus } from "./dataStatusShare.js";
@@ -497,6 +498,13 @@ function openDetailModal(profile) {
   elements.detailName.textContent = profile.displayName;
   const oshiMember = profile.oshiMemberId ? getMemberById(members, profile.oshiMemberId) : null;
   elements.detailOshi.textContent = oshiMember ? `推し：${oshiMember.name}` : "推し：未設定";
+  // 【2026-12-23 v460 friends9】オンライン状態のくわしい意味・同じ名前のカード・カードの更新日（一覧では短い形だけ）
+  //   見出し（アバター・名前・［称号一覧］の横並び）を狭めないよう、見出しのすぐ下に置く。開くたびに作り直す。
+  const detailHeader = elements.detailOshi.closest(".fan-profile-detail-header") ?? elements.detailOshi;
+  detailHeader.parentElement?.querySelectorAll(":scope > .fan-profile-detail-identity").forEach((node) => node.remove());
+  detailHeader.after(
+    buildProfileDetailIdentityBlock(profile, { presenceEntry: latestPresenceByUid[profile.uid] ?? null, nowMs: getPresenceNowMs(), myUid })
+  );
   elements.detailSwatch.innerHTML = "";
   elements.detailSwatch.appendChild(
     buildOshiSwatch(members, profile.oshiMemberId, resolveProfileDisplayBadgeState(profile))

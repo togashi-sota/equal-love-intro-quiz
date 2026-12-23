@@ -546,8 +546,10 @@ function runFriendListTests() {
     assertEqual(collapsed.profiles.length, 4, "F3: 名前が同じでも identityKey が違えば3人とも表示");
     const annotated = annotateSameNameProfiles(collapsed.profiles);
     assertEqual(annotated.map((p) => p.sameNameSuffix ?? null), ["1111", "2222", "3333", null], "F3: 同じ名前のカードにだけUID末尾4文字の印");
-    assertEqual(buildProfileIdentityNote(annotated[0], { myUid: "aaaa-1111" }), "#1111（あなた）・同じ名前の別プレイヤーがいます", "F3: 自分のカードの補足");
-    assertEqual(buildProfileIdentityNote(annotated[1], { myUid: "aaaa-1111" }), "#2222・同じ名前の別プレイヤー", "F3: 他人のカードの補足");
+    // 【2026-12-23 v460 friends9】文言を「同じ名前のカードがほかにもあります」に変えた（別の人だと確かめたわけではないため）。確かめる中身（印・誰に付くか）は同じ
+    assertEqual(buildProfileIdentityNote(annotated[0], { myUid: "aaaa-1111" }), "#1111（あなた）・同じ名前のカードがほかにもあります", "F3: 自分のカードの補足");
+    // 【2026-12-23 v460 friends9】文言を「同じ名前のカードがほかにもあります」に変えた（別の人だと確かめたわけではないため）。確かめる中身（印・誰に付くか）は同じ
+    assertEqual(buildProfileIdentityNote(annotated[1], { myUid: "aaaa-1111" }), "#2222・同じ名前のカードがほかにもあります", "F3: 他人のカードの補足");
     assertEqual(buildProfileIdentityNote(annotated[3]), null, "F3: 名前が重ならなければ補足なし");
     assertEqual(
       annotateSameNameProfiles([profile("x1", "ガシオ "), profile("x2", "ｶﾞｼｵ"), profile("x3", "ガシオ"), profile("x4", "がしお")]).map((p) => p.sameNameSuffix ?? null),
