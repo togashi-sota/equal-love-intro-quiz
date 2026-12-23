@@ -254,3 +254,7 @@ summary.account-recovery-title {
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+
+.fan-profile-card-meta-title {
+  white-space: nowrap;
+}

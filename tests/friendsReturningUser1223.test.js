@@ -196,6 +196,9 @@ function runTitleAndRingTests() {
   // 代表称号はエース以上・マスター・＝LOVE の称号だけ（2026-08-29 の本人指示）。ビギナー・チャレンジャーだけなら数だけ
   assertEqual(buildRepresentativeLabel(newProfile), null, "E1: ビギナー・チャレンジャーだけの人は、称号名を出さない（仕様。データの欠けではない）");
   assertEqual(buildRepresentativeLabel({ ...newProfile, unlockedAchievementIds: [...newProfile.unlockedAchievementIds, "intro_ace"] }), "イントロエース", "E2: エースを取れば称号名が出る");
+  const aceCard = buildProfileCard({ ...newProfile, unlockedAchievementIds: [...newProfile.unlockedAchievementIds, "intro_ace"] }, MEMBERS, null, { presenceEntry: null, myUid: VIEWER_UID, nowMs: NOW });
+  const meta = cardOf(aceCard).querySelector(".fan-profile-card-meta");
+  assertEqual([meta.textContent, meta.querySelector(".fan-profile-card-meta-title")?.textContent], ["称号 4個・イントロエース", "イントロエース"], "E2b: 称号名はひとかたまり（途中で折り返さない）。文字は今までと同じ");
   // 輪（勲章）はイントロマスター以上の3つだけ（js/oshiBadge.js の4段階）
   const plain = buildProfileCard(newProfile, MEMBERS, null, { presenceEntry: zombiePresence, myUid: VIEWER_UID, nowMs: NOW });
   assertEqual(cardOf(plain).querySelector(".fan-profile-swatch [class*='oshi-badge-layer']"), null, "E3: イントロマスター未満は輪なし（仕様）");

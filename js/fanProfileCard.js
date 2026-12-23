@@ -232,7 +232,11 @@ export function buildProfileCard(profile, members, onSelect, options = {}) {
   if (representative) {
     metaLine.appendChild(document.createTextNode("・"));
     metaLine.appendChild(document.createElement("wbr"));
-    metaLine.appendChild(document.createTextNode(representative));
+    // 称号名はひとかたまり（「＝／LOVEマスター」のように記号と英字の間でも折り返さない。どの称号名も9文字以内）
+    const titleName = document.createElement("span");
+    titleName.className = "fan-profile-card-meta-title";
+    titleName.textContent = representative;
+    metaLine.appendChild(titleName);
   }
   body.appendChild(metaLine);
 
