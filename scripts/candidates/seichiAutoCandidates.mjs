@@ -93,12 +93,13 @@ export function linkedSeichiRefs(appearances = []) {
 }
 
 // 1) 新しい MV。ショート動画（題に # が並ぶ告知）・メンバー紹介・踊ってみた系の版は MV の本編と見なさない
-const MV_TITLE = /(?:【\s*MV|\bMV\s*(?:full|フル)\b|MUSIC\s*VIDEO|ミュージックビデオ)/i;
+const MV_TITLE = /(?:【\s*MV|[』」]\s*MV\b|\bMV\s*(?:full|フル)\b|MUSIC\s*VIDEO|ミュージックビデオ)/i; // 【v460 統合】「』MV」の形も本編の印（autoLiveMv.js とそろえた）
 const MV_NOT_MAIN = /#|ver\.|version|メンバー紹介|dance|practice|making|360|position|one-take|teaser|ティザー|予告|short/i;
 
+// 【v460 統合】公式 MV の「【YouTube ver.】」は本編なので、別の版（ver.）の判定の前に外して見る（js/autoLiveMv.js の isMvTitle とそろえた）
 export function isMainMvTitle(title) {
   const text = String(title ?? "").normalize("NFKC");
-  return MV_TITLE.test(text) && !MV_NOT_MAIN.test(text);
+  return MV_TITLE.test(text) && !MV_NOT_MAIN.test(text.replace(/YouTube\s*ver\.?/gi, ""));
 }
 
 export function findMvCandidates({ videos = [], songs = [], mvLedger = [], appearances = [] }) {
