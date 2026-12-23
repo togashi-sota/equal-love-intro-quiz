@@ -219,6 +219,8 @@ export function listMilestoneSongs() {
 }
 
 export function formatMilestoneViews(views) {
+  // 【v460 統合】1億以上の区切りは「1億回」「1.5億回」と書く（「10,000万回」と書かない。質問AI の言い方とそろえる）
+  if (views >= 100_000_000 && views % 10_000_000 === 0) return `${(views / 100_000_000).toLocaleString("ja-JP")}億回`;
   if (views >= 10_000 && views % 10_000 === 0) return `${(views / 10_000).toLocaleString("ja-JP")}万回`;
   return `${Number(views).toLocaleString("ja-JP")}回`;
 }
