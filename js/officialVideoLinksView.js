@@ -45,8 +45,11 @@ function open(options) {
 export function buildLiveOfficialVideoButton(liveId, { className = "live-hub-chip", label = null } = {}) {
   const summary = liveOfficialVideoSummary(liveId);
   if (!summary) return null;
-  const button = el("button", `${className} is-official-youtube`, label ?? liveOfficialVideoButtonLabel(summary));
+  const button = el("button", `${className} is-official-youtube`);
   button.type = "button";
+  const mark = el("span", "ovl-play-mark", "▶");
+  mark.setAttribute("aria-hidden", "true");
+  button.append(mark, document.createTextNode(label ?? liveOfficialVideoButtonLabel(summary)));
   button.dataset.officialVideosLive = liveId;
   // 何が入っているか（ダイジェストか曲ごとの映像か）は、読み上げと長押しの説明で伝える（ボタンの文字は短くする）
   const note = liveOfficialVideoNote(summary);
@@ -117,7 +120,8 @@ export function buildMemberOfficialVideosBox(memberId) {
           title: songTitles.join("・"),
           ariaLabel: `${songTitles.join("・")}の「${video.label}」を MV・公式動画図鑑で見る`,
           tags: [buildTag(kindLabel)],
-          meta: otherMembers.length ? `${video.label}・一緒に：${otherMembers.join("・")}` : video.label,
+          // 少人数の映像で、短い名前にほかの人の名前が無いときだけ「一緒に：〇〇」を添える（同じ名前を2回書かない）
+          meta: otherMembers.some((name) => !video.label.includes(name)) ? `${video.label}・一緒に：${otherMembers.join("・")}` : video.label,
           onOpen: () => open({ songId: song.id, focusVideoId: video.id }),
           dataset: { videoId: video.id },
         }),

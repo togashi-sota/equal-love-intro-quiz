@@ -144,7 +144,8 @@ function runViewTests() {
     const firstCard = root.querySelector('[data-live-id="live-1st-concert"]');
     assertEqual(firstCard.firstElementChild.classList.contains("live-hub-chip-row") && firstCard.lastElementChild.classList.contains("live-hub-more"), true, "D: ボタンの列が無いカードは「詳しく見る」の前に列を作る");
     const sixth = liveOfficialVideoSummary("live-6th-anniversary");
-    assertEqual(buttons[0].textContent, `YouTube の公式映像（${sixth.total}本）`, "D: ボタンの文字に本数");
+    assertEqual(buttons[0].textContent, `▶YouTube の公式映像（${sixth.total}本）`, "D: ボタンの文字に本数（▶ は読み上げない印）");
+    assertEqual(buttons[0].querySelector(".ovl-play-mark")?.getAttribute("aria-hidden"), "true", "D: ▶ の印は読み上げない");
     assertEqual(buttons[0].getAttribute("aria-label").includes("MV・公式動画図鑑"), true, "D: 読み上げで行き先が分かる");
     buttons[0].click();
     assertEqual(opened.pop(), { tab: "shows", liveId: "live-6th-anniversary" }, "D: 押すと図鑑の「公演から探す」をその公演で開く");
