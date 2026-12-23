@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 573 件（確認済み 396・ファン調査による推定 177。うち海外 24）／
+// 【件数】スポット 586 件（確認済み 406・ファン調査による推定 180。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v461 seichi10：東京ドーム公演の開催記念コラボの残り（8か所）・東京ドームシティのコラボ・アクアシティお台場の上映会（予定）・公式 YouTube と MV のロケ地（推定 3か所）・登場の公開日と URL の直し・施設のリンクの見直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・場所・登場の addedOn（アプリのデータに入った日）を git の履歴から入れる（v461 seichi10））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：東京ドーム開催記念コラボ（三井 13 施設）・TOKYO DREAM PARK の GIFT・エディオンピースウイング広島・紅白・渋谷の直筆POP）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-15）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v451 seichi2：ゼロイチ（2021-05-15）の川越氷川神社（推定））。既存の spotId・appearanceId は変えていない。
@@ -11159,7 +11160,7 @@ export const SEICHI_SPOTS = [
         "url": "https://www.wikidata.org/wiki/Q492166"
       }
     ],
-    "lastChecked": "2026-12-05",
+    "lastChecked": "2026-12-23",
     "confirmScope": "filmed-at-facility",
     "addedOn": "2026-12-05",
     "addedIn": "v437"
@@ -11989,7 +11990,7 @@ export const SEICHI_SPOTS = [
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E8%A5%BF%E6%96%B0%E5%AE%BF1-3-2%20%E3%83%A8%E3%83%89%E3%83%90%E3%82%B7%E5%A4%A7%E3%82%AC%E3%83%BC%E3%83%89%E3%83%93%E3%83%AB"
       }
     ],
-    "lastChecked": "2026-12-06",
+    "lastChecked": "2026-12-23",
     "confirmScope": "featured",
     "addedOn": "2026-12-06",
     "addedIn": "v439"
@@ -22208,12 +22209,12 @@ export const SEICHI_SPOTS = [
         "kind": "press"
       },
       {
-        "label": "春香園 蒲田店 公式（アクセス）",
-        "url": "https://syunkouen.owst.jp/map",
-        "kind": "facility"
+        "label": "ホットペッパーグルメ 春香園 蒲田店（店舗情報。2026-12-23 に営業中の表示を確認）",
+        "url": "https://www.hotpepper.jp/strJ000724194/",
+        "kind": "map"
       }
     ],
-    "lastChecked": "2026-12-15",
+    "lastChecked": "2026-12-23",
     "confirmScope": "filmed-at-facility",
     "addedOn": "2026-12-15",
     "addedIn": "v449"
@@ -22742,7 +22743,7 @@ export const SEICHI_SPOTS = [
         "kind": "facility"
       }
     ],
-    "lastChecked": "2026-12-15",
+    "lastChecked": "2026-12-23",
     "confirmScope": "filmed-at-facility",
     "addedOn": "2026-12-15",
     "addedIn": "v449"
@@ -23049,12 +23050,12 @@ export const SEICHI_SPOTS = [
         "kind": "official"
       },
       {
-        "label": "浅草 つる次郎 公式",
-        "url": "https://tsurujirou-asakusa.com/",
+        "label": "浅草 つる次郎 公式（本店。2026-12-23 に営業の案内を確認）",
+        "url": "https://tsurujirou.com/store/honten.html",
         "kind": "facility"
       }
     ],
-    "lastChecked": "2026-12-15",
+    "lastChecked": "2026-12-23",
     "confirmScope": "filmed-at-facility",
     "addedOn": "2026-12-15",
     "addedIn": "v449"
@@ -23094,12 +23095,12 @@ export const SEICHI_SPOTS = [
         "kind": "official"
       },
       {
-        "label": "浅草 杵福 公式",
-        "url": "https://kinefuku-asakusa.com/",
-        "kind": "facility"
+        "label": "食べログ 浅草 杵福（店舗情報。2026-12-23 に閉店・移転の表示なしを確認）",
+        "url": "https://tabelog.com/tokyo/A1311/A131102/13293095/",
+        "kind": "map"
       }
     ],
-    "lastChecked": "2026-12-15",
+    "lastChecked": "2026-12-23",
     "confirmScope": "filmed-at-facility",
     "addedOn": "2026-12-15",
     "addedIn": "v449"
@@ -23880,5 +23881,529 @@ export const SEICHI_SPOTS = [
     "confirmScope": "featured",
     "addedOn": "2026-12-23",
     "addedIn": "v460"
+  },
+  {
+    "spotId": "mitsui-outlet-park-iruma",
+    "name": "三井アウトレットパーク 入間",
+    "prefecture": "埼玉県",
+    "city": "入間市",
+    "address": "埼玉県入間市宮寺3169-1",
+    "lat": 35.8115,
+    "lng": 139.379,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（宮寺3169番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 入間 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/iruma/event/3701752.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 入間 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/iruma/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-tama-minami-osawa",
+    "name": "三井アウトレットパーク 多摩南大沢",
+    "prefecture": "東京都",
+    "city": "八王子市",
+    "address": "東京都八王子市南大沢1-600",
+    "lat": 35.6156,
+    "lng": 139.3795,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（南大沢一丁目600番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 多摩南大沢 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/tama/event/3701765.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 多摩南大沢 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/tama/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-okazaki",
+    "name": "三井アウトレットパーク 岡崎",
+    "prefecture": "愛知県",
+    "city": "岡崎市",
+    "address": "愛知県岡崎市舞木町字金森200",
+    "lat": 34.901,
+    "lng": 137.2502,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映）。メンバーの来場は書かれていない。座標はOpenStreetMap の施設（国土地理院の住所検索は字までのため）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 岡崎 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映）",
+        "url": "https://mitsui-shopping-park.com/mop/okazaki/event/3701826.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 岡崎 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/okazaki/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-shiga-ryuo",
+    "name": "三井アウトレットパーク 滋賀竜王",
+    "prefecture": "滋賀県",
+    "city": "蒲生郡竜王町",
+    "address": "滋賀県蒲生郡竜王町大字薬師字砂山1178-694",
+    "lat": 35.0583,
+    "lng": 136.099,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標はOpenStreetMap の施設（国土地理院の住所検索は大字までのため）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 滋賀竜王 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/shiga/event/3701952.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 滋賀竜王 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/shiga/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "mitsui-outlet-park-kurashiki",
+    "name": "三井アウトレットパーク 倉敷",
+    "prefecture": "岡山県",
+    "city": "倉敷市",
+    "address": "岡山県倉敷市寿町12-3",
+    "lat": 34.604,
+    "lng": 133.7612,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・館内装飾（施設のページ。特設ページの館内装飾の一覧には無い））。メンバーの来場は書かれていない。座標は国土地理院の住所検索（寿町12番）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 倉敷 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・館内装飾（施設のページ。特設ページの館内装飾の一覧には無い））",
+        "url": "https://mitsui-shopping-park.com/mop/kurashiki/event/3702075.html",
+        "kind": "facility"
+      },
+      {
+        "label": "三井アウトレットパーク 倉敷 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/mop/kurashiki/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "stellar-town-omiya",
+    "name": "ステラタウン（大宮）",
+    "prefecture": "埼玉県",
+    "city": "さいたま市北区",
+    "address": "埼玉県さいたま市北区宮原町1-854-1",
+    "lat": 35.9327,
+    "lng": 139.6224,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（宮原町一丁目854番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "ステラタウン（大宮） イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://www.stellartown.com/stellar/event/3702239.html",
+        "kind": "facility"
+      },
+      {
+        "label": "ステラタウン（大宮） 公式（所在地）",
+        "url": "https://www.stellartown.com/stellar/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "lovela-bandai",
+    "name": "ラブラ万代・ラブラ2（新潟）",
+    "prefecture": "新潟県",
+    "city": "新潟市中央区",
+    "address": "新潟県新潟市中央区万代1-5-1（ラブラ2 は万代1-4-8）",
+    "lat": 37.9173,
+    "lng": 139.0563,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映（ノベルティの引き換えはラブラ2 の2階））。メンバーの来場は書かれていない。座標は国土地理院の住所検索（万代一丁目5番。ラブラ万代の位置）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "ラブラ万代・ラブラ2（新潟） イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映（ノベルティの引き換えはラブラ2 の2階））",
+        "url": "https://mitsui-shopping-park.com/lovela-bandai/event/3702242.html",
+        "kind": "facility"
+      },
+      {
+        "label": "ラブラ万代・ラブラ2（新潟） 公式（所在地）",
+        "url": "https://mitsui-shopping-park.com/lovela-bandai/access/",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "tressa-yokohama",
+    "name": "トレッサ横浜",
+    "prefecture": "神奈川県",
+    "city": "横浜市港北区",
+    "address": "神奈川県横浜市港北区師岡町700",
+    "lat": 35.5242,
+    "lng": 139.6455,
+    "precision": "facility",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ企画の実施施設で、施設のイベントページに施設名つきで内容がある（2027-01-08〜01-20、フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映）。メンバーの来場は書かれていない。座標は国土地理院の住所検索（師岡町700番地）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月8日〜1月20日の期間限定。メンバーの来場はありません（公式に書かれていない）。施設ごとに内容が違うので、施設のイベントページで確かめてください",
+      "フォトスポットの場所は施設のイベントページで後日案内（2026-12-23 時点で未掲載）",
+      "営業時間・撮影のルールは施設に従い、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "トレッサ横浜 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映）",
+        "url": "https://www.tressa-yokohama.jp/event/item_eventnews.jsp?id=785",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "tokyo-dome-city-collab",
+    "name": "東京ドームシティ（コラボの店舗・セントラルパーク）",
+    "prefecture": "東京都",
+    "city": "文京区",
+    "address": "東京都文京区後楽1-3-61（東京ドームシティ）",
+    "lat": 35.705,
+    "lng": 139.7526,
+    "precision": "area",
+    "category": "collab-shop",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式のコラボ（2027-01-06〜01-21）。東京ドームシティの対象店舗のコラボメニューと、セントラルパークのイルミネーションツリーとのコラボ（01-18〜01-21）。メンバーの来場は書かれていない。座標は OpenStreetMap の東京ドームシティの範囲（店は複数あるので広い範囲）",
+    "visit": "ok",
+    "cautions": [
+      "コラボは2027年1月6日〜1月21日の期間限定（ツリーは1月18日〜21日）。メンバーの来場はありません（公式に書かれていない）。対象店舗とメニューは東京ドームシティの公式ページで確かめてください",
+      "公演の日（1月19日・20日）はとても混みます。通路で立ち止まらず、ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-23 東京ドーム公演の開催記念 東京ドームシティコラボ：期間 2027-01-06〜01-21）",
+        "url": "https://equal-love.jp/news/detail/12580",
+        "kind": "official"
+      },
+      {
+        "label": "東京ドームシティ公式（＝LOVE コラボ：対象店舗のコラボメニュー・WONDER SNOW TREE）",
+        "url": "https://www.tokyo-dome.co.jp/event/equal-love2027",
+        "kind": "facility"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "united-cinema-aquacity-odaiba",
+    "name": "ユナイテッド・シネマ アクアシティお台場",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区台場1-7-1 アクアシティお台場",
+    "lat": 35.6278,
+    "lng": 139.7735,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "公式 SCHEDULE に会場名（スクリーン1）と出演者。これから開催の予定（2027-01-10）。座標は OpenStreetMap のアクアシティお台場（国土地理院の住所検索は台場一丁目7番まで）",
+    "visit": "ok",
+    "cautions": [
+      "上映会の日は、チケットを持った人だけが入れます。ほかの日も映画館のルールに従い、館内で撮影しないでください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2027-01-10 TVアニメ『ガチャを回して仲間を増やす 最強の美少女軍団を作り上げろ』キャスト舞台挨拶付き先行上映会：会場・出演 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/12390",
+        "kind": "official"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "purikura-land-noa-harajuku",
+    "name": "プリクラLAND NOA（原宿・竹下通り）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区神宮前1-17-5 地下1階",
+    "lat": 35.6714,
+    "lng": 139.7037,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い",
+    "visit": "ok",
+    "cautions": [
+      "プリクラの店",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "店の中は撮影のルールに従い、ほかの人が写り込まないようにしてください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（原宿ロケ#4 プリクラ）",
+        "url": "https://miruwz7.blog.jp/archives/25143031.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "国土地理院 住所検索（神宮前一丁目17番5号）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E7%A5%9E%E5%AE%AE%E5%89%8D1-17-5",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "tokyo-station-granroof",
+    "name": "東京駅八重洲口 グランルーフ（歩行者デッキ）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区丸の内1-9-1（東京駅 八重洲南口側）",
+    "lat": 35.6803,
+    "lng": 139.7682,
+    "precision": "facility",
+    "category": "youtube-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い。座標は OpenStreetMap のグランルーフ",
+    "visit": "ok",
+    "cautions": [
+      "駅の歩行者デッキ（通路）です。立ち止まって通行の妨げにならないように",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（しょこりさんぽ 東京散歩）",
+        "url": "https://miruwz7.blog.jp/archives/29975984.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "spotId": "minatomirai-grand-central-tower",
+    "name": "みなとみらいグランドセントラルタワー（外観）",
+    "prefecture": "神奈川県",
+    "city": "横浜市西区",
+    "address": "神奈川県横浜市西区みなとみらい4-6-2",
+    "lat": 35.4585,
+    "lng": 139.6287,
+    "precision": "facility",
+    "category": "mv-location",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログが MV の 0:13 ごろの画面とこのビルを並べている（公式の発表・撮影協力の表示は無い）。ほかの場面はスタジオ・屋上で、一般の人は入れないので載せない。座標は国土地理院の住所検索（みなとみらい四丁目6番2号）",
+    "visit": "outside-only",
+    "cautions": [
+      "オフィスビルです。見るのは道路・歩道から外観だけ。敷地・屋上に入らない",
+      "ファンの調査による推定です（公式の確認はありません）",
+      "働いている人・ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（恋、はじめました。MV）",
+        "url": "https://miruwz7.blog.jp/archives/30682613.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "lastChecked": "2026-12-23",
+    "confirmScope": "fan-estimate",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
   }
 ];

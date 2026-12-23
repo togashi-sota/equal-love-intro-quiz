@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 769 件（tv 146・youtube 130・event 122・live 114・mv 100・collab 50・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【件数】登場 782 件（tv 146・youtube 132・event 123・live 114・mv 101・collab 59・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v461 seichi10：東京ドーム公演の開催記念コラボの残り（8か所）・東京ドームシティのコラボ・アクアシティお台場の上映会（予定）・公式 YouTube と MV のロケ地（推定 3か所）・登場の公開日と URL の直し・施設のリンクの見直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・場所・登場の addedOn（アプリのデータに入った日）を git の履歴から入れる（v461 seichi10））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：コラボの題を短く）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：東京ドーム開催記念コラボ（三井 13 施設）・TOKYO DREAM PARK の GIFT・エディオンピースウイング広島・紅白・渋谷の直筆POP）。既存の spotId・appearanceId は変えていない。
@@ -17163,14 +17164,13 @@ export const SEICHI_APPEARANCES = [
     "spotId": "kamakura-komachi-dori",
     "kind": "youtube",
     "title": "イコノイジョイch「【プライベート】2人で鎌倉に食べ歩き行ってきたよ〜☺︎【#しょこりさの日常】【鎌倉旅#1】」",
-    "date": "2024",
-    "datePrecision": "year",
+    "date": "2023-05-06",
     "songIds": [],
     "memberIds": [
       "takiwaki-shoko"
     ],
     "liveId": null,
-    "url": null,
+    "url": "https://www.youtube.com/watch?v=Evw3lyphfcM",
     "timeSeconds": null,
     "scene": "小町通りの食べ歩き（さくらの夢見屋・鎌倉壱番屋・ともや・からあげ まこちゃん・鎌倉茶々 など。ブログは 3:10〜9:59 の画面）",
     "shotHint": null,
@@ -17279,14 +17279,13 @@ export const SEICHI_APPEARANCES = [
     "spotId": "tokyo-torch-park",
     "kind": "youtube",
     "title": "イコノイジョイch「【前髪どこ】暴風雨の中、しょこりさんぽ🚶二人のこといっぱい話しました！！！【東京散歩】」",
-    "date": "2026",
-    "datePrecision": "year",
+    "date": "2026-05-01",
     "songIds": [],
     "memberIds": [
       "takiwaki-shoko"
     ],
     "liveId": null,
-    "url": null,
+    "url": "https://www.youtube.com/watch?v=CEES6m9G268",
     "timeSeconds": null,
     "scene": "散歩の場面",
     "shotHint": null,
@@ -17453,14 +17452,13 @@ export const SEICHI_APPEARANCES = [
     "spotId": "yakiniku-tetsu-ikebukuro",
     "kind": "youtube",
     "title": "イコノイジョイch「【Vlog】好きなだけお肉を食べて最高すぎました🥩♡【焼肉デート】」",
-    "date": "2024",
-    "datePrecision": "year",
+    "date": "2023-08-16",
     "songIds": [],
     "memberIds": [
       "noguchi-iori"
     ],
     "liveId": null,
-    "url": null,
+    "url": "https://www.youtube.com/watch?v=FfoCq5L1SRg",
     "timeSeconds": null,
     "scene": "焼肉の場面",
     "shotHint": null,
@@ -25127,5 +25125,466 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-23",
     "addedIn": "v460"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-iruma--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-iruma",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 入間 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/iruma/event/3701752.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-tama-minami-osawa--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-tama-minami-osawa",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 多摩南大沢 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/tama/event/3701765.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-okazaki--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-okazaki",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 岡崎 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映）",
+        "url": "https://mitsui-shopping-park.com/mop/okazaki/event/3701826.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-shiga-ryuo--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-shiga-ryuo",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 滋賀竜王 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://mitsui-shopping-park.com/mop/shiga/event/3701952.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "mitsui-outlet-park-kurashiki--tokyo-dome-collab-2027",
+    "spotId": "mitsui-outlet-park-kurashiki",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・館内装飾（施設のページ。特設ページの館内装飾の一覧には無い）（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "三井アウトレットパーク 倉敷 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・館内装飾（施設のページ。特設ページの館内装飾の一覧には無い））",
+        "url": "https://mitsui-shopping-park.com/mop/kurashiki/event/3702075.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "stellar-town-omiya--tokyo-dome-collab-2027",
+    "spotId": "stellar-town-omiya",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "ステラタウン（大宮） イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM）",
+        "url": "https://www.stellartown.com/stellar/event/3702239.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "lovela-bandai--tokyo-dome-collab-2027",
+    "spotId": "lovela-bandai",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映（ノベルティの引き換えはラブラ2 の2階）（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "ラブラ万代・ラブラ2（新潟） イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画の放映（ノベルティの引き換えはラブラ2 の2階））",
+        "url": "https://mitsui-shopping-park.com/lovela-bandai/event/3702242.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "tressa-yokohama--tokyo-dome-collab-2027",
+    "spotId": "tressa-yokohama",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "トレッサ横浜 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映）",
+        "url": "https://www.tressa-yokohama.jp/event/item_eventnews.jsp?id=785",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "tokyo-dome-city-collab--tokyo-dome-2027",
+    "spotId": "tokyo-dome-city-collab",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念 東京ドームシティ",
+    "date": "2027-01-06",
+    "endDate": "2027-01-21",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "対象店舗のコラボメニュー（1品ごとにオリジナルコースター）と、セントラルパークの「＝LOVE × WONDER SNOW TREE」（01-18〜01-21）の予定",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと東京ドームシティの公式ページに期間と内容。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-23 東京ドーム公演の開催記念 東京ドームシティコラボ：期間 2027-01-06〜01-21）",
+        "url": "https://equal-love.jp/news/detail/12580",
+        "kind": "official"
+      },
+      {
+        "label": "東京ドームシティ公式（＝LOVE コラボ：対象店舗のコラボメニュー・WONDER SNOW TREE）",
+        "url": "https://www.tokyo-dome.co.jp/event/equal-love2027",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドームシティのコラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "united-cinema-aquacity-odaiba--gacha-anime-2027",
+    "spotId": "united-cinema-aquacity-odaiba",
+    "kind": "event",
+    "title": "TVアニメ『ガチャを回して仲間を増やす 最強の美少女軍団を作り上げろ』舞台挨拶付き先行上映会",
+    "date": "2027-01-10",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/12390",
+    "timeSeconds": null,
+    "scene": "エステル役の野口衣織が出演する舞台挨拶付きの先行上映会（スクリーン1・1日2回の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式 SCHEDULE に日程・会場・出演",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 SCHEDULE（2027-01-10 TVアニメ『ガチャを回して仲間を増やす 最強の美少女軍団を作り上げろ』キャスト舞台挨拶付き先行上映会：会場・出演 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/12390",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "舞台挨拶付きの先行上映会",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "purikura-land-noa-harajuku--harajuku-loke-4-2020",
+    "spotId": "purikura-land-noa-harajuku",
+    "kind": "youtube",
+    "title": "【プリクラ】「せーの！」でプリを撮って何回揃うのか対決！原宿ロケ#4",
+    "date": "2020-12-09",
+    "songIds": [],
+    "memberIds": [
+      "otoshima-risa",
+      "satake-nonno",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=tKylvEzJIG0",
+    "timeSeconds": null,
+    "scene": "プリクラを撮って、ポーズが何回そろうか対決する場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（原宿ロケ#4 プリクラ）",
+        "url": "https://miruwz7.blog.jp/archives/25143031.html",
+        "kind": "fan-blog"
+      },
+      {
+        "label": "イコノイジョイチャンネル（動画）",
+        "url": "https://www.youtube.com/watch?v=tKylvEzJIG0",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "プリクラ対決",
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "tokyo-station-granroof--shokori-sanpo-2026",
+    "spotId": "tokyo-station-granroof",
+    "kind": "youtube",
+    "title": "イコノイジョイch「【前髪どこ】暴風雨の中、しょこりさんぽ🚶二人のこといっぱい話しました！！！【東京散歩】」",
+    "date": "2026-05-01",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=CEES6m9G268",
+    "timeSeconds": null,
+    "scene": "雨の中の散歩の場面",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（しょこりさんぽ 東京散歩）",
+        "url": "https://miruwz7.blog.jp/archives/29975984.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "sceneTitle": "散歩の場面",
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
+  },
+  {
+    "appearanceId": "minatomirai-grand-central-tower--koi-hajimemashita",
+    "spotId": "minatomirai-grand-central-tower",
+    "kind": "mv",
+    "title": "＝LOVE「恋、はじめました。」MV",
+    "date": "2026-08-14",
+    "songIds": [
+      "koi-hajimemashita"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
+    "timeSeconds": 13,
+    "scene": "冒頭のビルの外観の場面（ファンのロケ地ブログが 0:13 ごろの画面とビルを並べている）",
+    "shotHint": null,
+    "status": "fan-probable",
+    "evidence": "ファンのロケ地ブログ 1 件（場面の画面とビルを並べた調査）。公式の発表は無い",
+    "sources": [
+      {
+        "label": "てゆーか、ロケ地ってどこ？（恋、はじめました。MV）",
+        "url": "https://miruwz7.blog.jp/archives/30682613.html",
+        "kind": "fan-blog"
+      }
+    ],
+    "sceneTitle": "冒頭のビルの外観",
+    "evidenceKind": "fan-research",
+    "addedOn": "2026-12-23",
+    "addedIn": "v461"
   }
 ];
