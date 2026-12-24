@@ -38,3 +38,21 @@ tests.html の `tests/dataCheckV452.test.js` も同じ点検（checks.mjs）を�
 - 対応表は `propagationMap.mjs`。「反映される機能」は手で書くだけでなく、機能の入り口のファイルから import をたどって、本当に入れる先のファイルを読んでいるかを確かめる（`tests/propagationV461.test.js`。読まなくなったら落ちる）。
 - 点検の中身は `propagationChecks.mjs`：放送日を過ぎた音楽番組の回の追加漏れ・図鑑に書いた NEWS を毎日の候補探しが登録済みと数えない所・registered と書いたのに図鑑に無い判断・公式動画図鑑の公演とライブ履歴のつながり・開催済みでセトリも映像も無い公演・ライブ映像の節目の動画。
 - 毎日の候補探しが「登録済み」と数えるデータの並び（`DAILY_REGISTERED_SOURCES`）は scripts/candidates/find-candidates.mjs と同じにしておく。
+
+## 公開前のデータ点検（2026-12-24 v463 audit11）
+公開の前（GitHub Actions の Deploy to GitHub Pages の手順「公開前のデータを点検する」・id: audit）に、git の中のデータを点検する。
+**重大な食い違いだけ公開を止め**、それ以外は Summary に知らせるだけ。外のサイトへは行かない・データは1つも書き換えない。
+
+| コマンド | すること |
+|---|---|
+| `node scripts/checks/pre-publish-audit.mjs` | 手元で公開前の点検を流す（止める理由・知らせるだけ・参考の件数。止める理由があっても終了コードは 0） |
+| `node scripts/checks/pre-publish-audit.mjs --today=2029-12-24` | 「今日」を決めて流す（日がたつだけで止める理由が増えないかを確かめる） |
+| `node scripts/checks/pre-publish-audit-selftest.mjs` | 点検そのものの自己点検（一時フォルダの写しを壊して、止める／止めない／道具が落ちても止めない、を確かめる。数分） |
+
+- 足した点検は `auditChecks.mjs`：公式動画図鑑（動画 ID の形・重なり・曲／メンバー／公演の参照・Topic と MV の食い違い・ライブ映像の公演の日）・MV メモリアル（曲・節目・発表の日・重なり・公式 MV か）・今日は何の日（アプリと同じ関数で出来事を作り、行き先があるか）・雑誌／テレビ／ラジオ／CM の同じ回の重なり・js/data 全体の id の重なり・参照・あり得ない日付・リンクの形。
+- 重さの決まりは `scripts/checks/prePublishAuditCore.mjs` の1か所（`gateOf`）：
+  - 止める（block）：データのファイルが読めない・ID の重なり・参照先が無い・あり得ない日付・開けないリンク・作り直し忘れの索引・checks.mjs と propagationChecks.mjs の error。
+  - 知らせるだけ（warn）：checks.mjs の書き漏れ・途中の状態（`kind: "incomplete"`。音源の前の新曲など）・warn・新曲の反映の漏れ・反映先の対応表・人の判断のファイル（decisions.json）が壊れた。
+  - 点検の道具が途中で終わったときは止めない（Summary と Issue「公開前のデータ点検：点検の道具が途中で終わりました」で知らせる）。
+- checks.mjs に error を足すときは、「アプリが壊れる・はっきり間違った情報を出す」なら `err()`、書き漏れ・途中の状態なら `gap()`（kind incomplete）を使う。日がたつだけで error になる点検は入れない。
+- 止めたときにすることは、Issue「公開前のデータ点検：公開を止めました」の「すること」に書いてある（直す → 手元でこの点検を流す → push。本当の例外だけ KNOWN_EXCEPTIONS に。点検のまちがいで急ぐときは、手動の実行で audit_override に印を付けると、その1回だけ止めずに公開する）。

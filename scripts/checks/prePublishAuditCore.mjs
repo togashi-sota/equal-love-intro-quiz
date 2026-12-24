@@ -232,6 +232,7 @@ export function renderIssueBody(result, { runUrl = "" } = {}) {
       ? "公開を止める重大な食い違いが見つかりましたが、手動の実行の印（audit_override）で、この1回は止めずに公開しました。食い違いは残っています。"
       : "公開の前に git の中のデータを点検し、アプリが壊れるか、はっきり間違った情報を出す食い違いが見つかったので、**公開しませんでした（サイトは前のまま）**。直すまで、定期の更新も公開されません。",
     "",
+    ...(decision.overridden ? [] : ["止めている間は、毎日の更新（YouTube のデータ・最新情報・カレンダー）も公開されません。YouTube のデータには期限があるので、何日も止めたままにしないでください。", ""]),
     `### 止めた理由（${blocks.length}件）`,
   ];
   blocks.slice(0, SUMMARY_LIMITS.block).forEach((item, index) => lines.push(...blockLines(item, index)));
