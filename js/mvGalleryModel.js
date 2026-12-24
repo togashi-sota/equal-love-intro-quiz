@@ -1,0 +1,353 @@
+// 「MV ギャラリー」の中身を組み立てる部品（2026-12-24 v463 mvg11 新設）。DOM に触れない（画面・質問AI・テストから同じ関数を呼ぶ）。
+//
+// 【なぜ作ったか】本人が実機で見て、前の「MV メモリアル」（公式の再生記念を文字で並べただけ）は「使う意味をあまり感じない」。
+//   サムネイル・今の再生回数・最近公開された公式動画・最近の再生記念を、データから毎回計算して見せる（新しい動画・記念が登録されれば、そのまま出る）。
+// 【データの持ち主（ここでは書かない・写さない）】
+//   - 公式 MV の本編：js/data/songs.js の youtubeUrl（js/officialVideos.js の listAllOfficialVideos が isMainMv を付ける）
+//   - そのほかの公式動画：js/data/officialVideos.js／公式の再生記念：js/data/mvMilestones.js
+//   - 今の再生回数・公開日：data/official-video-stats.json（自動の取得。30日の期限。js/officialVideos.js の videoViewCount・officialVideoPublishedOn）
+// 【しないこと】再生回数の順位・人気順・不人気順・メンバーの比べ・点数・報酬。再生回数の履歴・伸び。取れていない数を 0 や「未達成」にすること。
+//   Topic（配信の音源から YouTube が自動で作る動画）やライブ映像を、公式 MV として扱うこと。
+// 受け口の決まり（質問AI 向け）：C:\EqualLove-ai-lab\v463\mvg11\INTERFACE.md
+import { SONGS, CATEGORY } from "./data/songs.js";
+import { MV_MILESTONES } from "./data/mvMilestones.js";
+import {
+  listAllOfficialVideos,
+  mainMvVideoId,
+  officialVideoPublishedOn,
+  officialVideoBadges,
+  officialVideoFallbackTitle,
+  officialVideoThumbnailUrl,
+  youtubeWatchUrl,
+  videoViewCount,
+  isViewCountStale,
+  isVideoReportedUnavailable,
+  getOfficialVideoStatsState,
+  formatMilestoneViews,
+  formatFetchedAtJst,
+} from "./officialVideos.js";
+
+// 発表からこの日数までを「最近の再生記念」とする（2026年の公式の発表の間隔は長くて約2か月。古い発表を最近と見せない）
+export const MV_GALLERY_RECENT_MILESTONE_DAYS = 60;
+// 最初の画面に出す「最近公開された公式動画」の件数（残りは［すべて見る］）
+export const MV_GALLERY_RECENT_VIDEO_LIMIT = 8;
+// 絞り込み「最近公開された MV」の期間（公開からの日数）
+export const MV_GALLERY_RECENT_MV_DAYS = 365;
+// 再生回数の節目の絞り込み。2026-12-24 の公開データの分布（公式 MV 79本：100万以上 69・500万以上 27・1,000万以上 12・2,000万以上 5・3,000万以上 2・5,000万以上 1）から、
+// 1本だけになる 5,000万は入れない（2本以上になったら足す）。公式が発表してきた節目（1,000万・2,000万・3,000万）とも合う
+export const MV_GALLERY_VIEW_STEPS = Object.freeze([1_000_000, 5_000_000, 10_000_000, 20_000_000, 30_000_000]);
+export const MV_GALLERY_SECTIONS = Object.freeze(["recent", "milestones", "all"]);
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
+// 曲の並び（発売日 → songs.js の順）。同じ日に公開された MV の並びに使う
+const SONG_ORDER = new Map(
+  SONGS.map((song, index) => ({ song, index }))
+    .sort((a, b) => String(a.song.releaseDate).localeCompare(String(b.song.releaseDate)) || a.index - b.index)
+    .map(({ song }, order) => [song.id, order])
+);
+
+// ---- 入口の引数 ----
+
+// 図鑑のタブの値を読む。"memorial"（v460〜v462 のリンク）は「再生記念」の別名。
+// "app-navigate" は tab しか渡さないため、"gallery:recent"・"gallery:views-10000000" の形も受ける（INTERFACE.md §1-2）
+export function parseMvGalleryTab(tab, { section = null, minViews = null } = {}) {
+  const text = String(tab ?? "");
+  if (text === "memorial") return { isGallery: true, section: "milestones", minViews: null };
+  const match = text.match(/^gallery(?::(recent|milestones|all|views-(\d+)))?$/);
+  if (!match) return { isGallery: false, section: null, minViews: null };
+  let wantSection = match[1] ? (match[2] ? "all" : match[1]) : section;
+  let wantViews = match[2] ? Number(match[2]) : minViews;
+  if (!MV_GALLERY_SECTIONS.includes(wantSection)) wantSection = null;
+  const step = normalizeViewStep(wantViews);
+  if (step) wantSection = "all";
+  return { isGallery: true, section: wantSection, minViews: step };
+}
+
+// 節目の数に合わせる（いちばん近い下の節目。どれより小さい・数でなければ null）
+export function normalizeViewStep(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return null;
+  const steps = MV_GALLERY_VIEW_STEPS.filter((step) => step <= number);
+  return steps.length ? steps[steps.length - 1] : null;
+}
+
+// ---- 表示の言い方 ----
+
+// 「約5,544万回」（切り捨て。多く見せない）。1万未満はそのまま「9,876回」。数が無ければ null
+export function formatApproxViewCount(count) {
+  const number = Number(count);
+  if (!Number.isFinite(number) || number <= 0) return null;
+  if (number >= 100_000_000) {
+    const oku = Math.floor(number / 100_000_000);
+    const man = Math.floor((number % 100_000_000) / 10_000);
+    return `約${oku.toLocaleString("ja-JP")}億${man ? `${man.toLocaleString("ja-JP")}万` : ""}回`;
+  }
+  if (number >= 10_000) return `約${Math.floor(number / 10_000).toLocaleString("ja-JP")}万回`;
+  return `${Math.floor(number).toLocaleString("ja-JP")}回`;
+}
+
+// 「2026年12月24日」
+export function formatGalleryDate(ymd) {
+  const match = String(ymd ?? "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${Number(match[1])}年${Number(match[2])}月${Number(match[3])}日` : "";
+}
+
+// 日本時間の今日（"YYYY-MM-DD"）
+function todayJst(now) {
+  const jst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  return jst.toISOString().slice(0, 10);
+}
+
+// a から b までの日数（どちらも "YYYY-MM-DD"）。読めなければ null
+function daysBetween(fromYmd, toYmd) {
+  const a = Date.parse(`${fromYmd}T00:00:00Z`);
+  const b = Date.parse(`${toYmd}T00:00:00Z`);
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / DAY_MS) : null;
+}
+
+// ---- 作品・曲の種類（絞り込み用） ----
+
+// 作品の名前：表題曲の single（「18thシングル「とくべチュ、して／恋人以上、好き未満」」）から「収録（Type-A）」などを外したもの
+const WORK_LABELS = (() => {
+  const labels = new Map();
+  SONGS.forEach((song) => {
+    if (!song.workId || !song.single) return;
+    const label = String(song.single).replace(/収録.*$/, "").trim();
+    if (!labels.has(song.workId) || song.category === CATEGORY.TITLE_TRACK) labels.set(song.workId, label);
+  });
+  return labels;
+})();
+
+export function galleryWorkLabel(workId) {
+  return WORK_LABELS.get(workId) ?? "";
+}
+
+// 曲の種類：title（表題曲・アルバムのリード曲）／coupling（シングルの表題曲以外）／album（アルバムの曲）／digital（配信限定）／other
+export function gallerySongRole(song) {
+  const head = String(song?.workId ?? "").split("-")[0];
+  if (song?.category === CATEGORY.TITLE_TRACK) return "title";
+  if (head === "single") return "coupling";
+  if (head === "album") return "album";
+  if (head === "digital") return "digital";
+  return "other";
+}
+
+// ---- すべての MV ----
+
+// 公式 MV（本編）のカード。1曲1本（songs.js の youtubeUrl が公式 MV の曲だけ。振り付け・ライブ・音源の曲は入れない）
+// 並び：公開日の新しい順（同じ日は曲の発売順）。並びに再生回数は使わない
+export function listMvGalleryCards({ now = new Date() } = {}) {
+  const mainById = new Map(listAllOfficialVideos().filter((video) => video.isMainMv).map((video) => [video.id, video]));
+  const milestoneCount = new Map();
+  MV_MILESTONES.forEach((entry) => {
+    if (entry.kind === "mv") milestoneCount.set(entry.songId, (milestoneCount.get(entry.songId) ?? 0) + 1);
+  });
+  const cards = [];
+  SONGS.forEach((song) => {
+    const videoId = mainMvVideoId(song.id);
+    const video = videoId ? mainById.get(videoId) : null;
+    if (!video) return;
+    const result = videoViewCount(videoId, { now });
+    cards.push(
+      Object.freeze({
+        songId: song.id,
+        title: song.title,
+        videoId,
+        thumbnailUrl: officialVideoThumbnailUrl(videoId),
+        watchUrl: youtubeWatchUrl(videoId),
+        publishedOn: officialVideoPublishedOn(video, { now })?.date ?? null,
+        workId: song.workId ?? null,
+        workLabel: galleryWorkLabel(song.workId),
+        role: gallerySongRole(song),
+        views: result ? Object.freeze({ count: result.count, fetchedAt: result.fetchedAt, stale: isViewCountStale(result, { now }) }) : null,
+        viewsText: result ? formatApproxViewCount(result.count) : null,
+        unavailable: isVideoReportedUnavailable(videoId),
+        milestoneCount: milestoneCount.get(song.id) ?? 0,
+      })
+    );
+  });
+  return sortMvGalleryCards(cards, "newest");
+}
+
+// 並び：newest（公開日の新しい順。既定）／oldest（古い順＝ほぼシングルの発売順）。公開日の無いものは最後（発売順）
+export function sortMvGalleryCards(cards, order = "newest") {
+  const sign = order === "oldest" ? 1 : -1;
+  return cards.slice().sort((a, b) => {
+    if (Boolean(a.publishedOn) !== Boolean(b.publishedOn)) return a.publishedOn ? -1 : 1;
+    const byDate = a.publishedOn && b.publishedOn ? a.publishedOn.localeCompare(b.publishedOn) * sign : 0;
+    return byDate || ((SONG_ORDER.get(a.songId) ?? 0) - (SONG_ORDER.get(b.songId) ?? 0)) * sign;
+  });
+}
+
+// 絞り込み。戻り値 { cards, excludedNoCount }。
+// 再生回数の絞り込みでは、数を取れていない MV を「未達成」にせず、含めなかった本数を excludedNoCount で返す（画面と質問AI で添える）
+export function filterMvGalleryCards(cards, filter = { type: "all" }, { favoriteSongIds = [], now = new Date() } = {}) {
+  const type = filter?.type ?? "all";
+  if (type === "views") {
+    const minViews = normalizeViewStep(filter.minViews);
+    if (!minViews) return { cards: cards.slice(), excludedNoCount: 0 };
+    const withCount = cards.filter((card) => card.views);
+    return { cards: withCount.filter((card) => card.views.count >= minViews), excludedNoCount: cards.length - withCount.length };
+  }
+  let picked = cards;
+  if (type === "recent") {
+    const today = todayJst(now);
+    picked = cards.filter((card) => {
+      const days = card.publishedOn ? daysBetween(card.publishedOn, today) : null;
+      return days !== null && days >= 0 && days <= MV_GALLERY_RECENT_MV_DAYS;
+    });
+  } else if (type === "title") picked = cards.filter((card) => card.role === "title");
+  else if (type === "coupling") picked = cards.filter((card) => card.role === "coupling");
+  else if (type === "work") picked = cards.filter((card) => card.workId === filter.workId);
+  else if (type === "favorite") {
+    const favorites = new Set(favoriteSongIds);
+    picked = cards.filter((card) => favorites.has(card.songId));
+  }
+  return { cards: picked.slice(), excludedNoCount: 0 };
+}
+
+// 絞り込みの選択肢（画面の1つの選ぶ欄）。{ value, label, count, group } の配列。count は今のデータで当てはまる本数
+//   value の形："all"・"recent"・"title"・"coupling"・"favorite"・"views:10000000"・"work:single-18"
+export function listMvGalleryFilterOptions(cards, { favoriteSongIds = [], now = new Date() } = {}) {
+  const count = (filter) => filterMvGalleryCards(cards, filter, { favoriteSongIds, now }).cards.length;
+  const options = [
+    { value: "all", label: "すべての MV", count: cards.length, group: "main" },
+    { value: "recent", label: "最近1年に公開", count: count({ type: "recent" }), group: "main" },
+    { value: "title", label: "表題曲", count: count({ type: "title" }), group: "main" },
+    { value: "coupling", label: "カップリング曲", count: count({ type: "coupling" }), group: "main" },
+    { value: "favorite", label: "お気に入り曲", count: count({ type: "favorite" }), group: "main" },
+  ];
+  MV_GALLERY_VIEW_STEPS.forEach((step) => {
+    options.push({ value: `views:${step}`, label: `${formatMilestoneViews(step)}以上`, count: count({ type: "views", minViews: step }), group: "views" });
+  });
+  // 作品は発売の新しい順（ギャラリーの既定の並びと同じ向き）
+  const works = [...new Set(cards.map((card) => card.workId).filter(Boolean))].sort(
+    (a, b) => Math.max(...cards.filter((c) => c.workId === b).map((c) => SONG_ORDER.get(c.songId) ?? 0)) - Math.max(...cards.filter((c) => c.workId === a).map((c) => SONG_ORDER.get(c.songId) ?? 0))
+  );
+  works.forEach((workId) => options.push({ value: `work:${workId}`, label: galleryWorkLabel(workId) || workId, count: count({ type: "work", workId }), group: "work" }));
+  return options;
+}
+
+// 選ぶ欄の value → filter
+export function parseMvGalleryFilterValue(value) {
+  const text = String(value ?? "all");
+  if (text.startsWith("views:")) return { type: "views", minViews: Number(text.slice(6)) };
+  if (text.startsWith("work:")) return { type: "work", workId: text.slice(5) };
+  return ["all", "recent", "title", "coupling", "favorite"].includes(text) ? { type: text } : { type: "all" };
+}
+
+// ---- 最近公開された公式動画（全部の種類） ----
+
+// 公開日を自動の取得から読めているか（false のときは MV 本編の台帳の日だけ＝ほかの種類は日が分からないので出せない）
+export function officialVideoDatesFromStats() {
+  return getOfficialVideoStatsState().state === "ready";
+}
+
+// 動画を押したときの行き先：曲のある動画は曲のページのその動画へ／曲の無い公演の映像は「公演から探す」のその動画へ／
+// どちらでもない（曲につながないメイキング）は YouTube の動画のページ
+function videoTarget(video) {
+  if (video.songIds.length) return Object.freeze({ songId: video.songIds[0], focusVideoId: video.id });
+  if (video.show && ["live", "concert"].includes(video.kind)) return Object.freeze({ tab: "shows", focusVideoId: video.id });
+  return Object.freeze({ url: youtubeWatchUrl(video.id) });
+}
+
+// 公開日の新しい順。limit（件数。省略で全部）・kinds（種類のキーの配列）・mainMvOnly（MV 本編だけ）
+// 入れないもの：公開日の分からない動画、最後の自動の確認で見られなかった動画、Topic の音源（YouTube が自動で作る動画で、公式の投稿ではない）
+export function listRecentOfficialVideos({ limit = null, kinds = null, mainMvOnly = false, now = new Date() } = {}) {
+  const rows = [];
+  listAllOfficialVideos().forEach((video, index) => {
+    if (video.channel === "topic") return;
+    if (mainMvOnly && !video.isMainMv) return;
+    if (kinds && !kinds.includes(video.kind)) return;
+    if (isVideoReportedUnavailable(video.id)) return;
+    const published = officialVideoPublishedOn(video, { now });
+    if (!published) return;
+    rows.push({ video, index, publishedOn: published.date });
+  });
+  rows.sort((a, b) => b.publishedOn.localeCompare(a.publishedOn) || Number(b.video.isMainMv) - Number(a.video.isMainMv) || a.index - b.index);
+  const picked = Number.isFinite(limit) && limit > 0 ? rows.slice(0, limit) : rows;
+  return picked.map(({ video, publishedOn }) => {
+    const badges = officialVideoBadges(video);
+    return Object.freeze({
+      videoId: video.id,
+      kind: video.kind,
+      badges: Object.freeze(badges),
+      kindLabel: badges.join("・"),
+      songIds: video.songIds,
+      title: officialVideoFallbackTitle(video),
+      label: video.label,
+      publishedOn,
+      isMainMv: Boolean(video.isMainMv),
+      thumbnailUrl: officialVideoThumbnailUrl(video.id),
+      watchUrl: youtubeWatchUrl(video.id),
+      target: videoTarget(video),
+    });
+  });
+}
+
+// ---- 再生記念（公式の発表の記録） ----
+
+function toMilestone(entry, today, days) {
+  const age = daysBetween(entry.announcedOn, today);
+  const song = SONG_BY_ID.get(entry.songId);
+  // サムネイル・見る先は、お祝いの対象の動画（ふつうは公式 MV。ライブ映像のお祝いはそのライブ映像）。同じ動画の ID で揃える
+  const videoId = entry.videoId;
+  return Object.freeze({
+    songId: entry.songId,
+    title: song?.title ?? "",
+    videoId,
+    mvVideoId: mainMvVideoId(entry.songId),
+    thumbnailUrl: officialVideoThumbnailUrl(videoId),
+    watchUrl: youtubeWatchUrl(videoId),
+    kind: entry.kind,
+    views: entry.views,
+    viewsLabel: formatMilestoneViews(entry.views),
+    announcedOn: entry.announcedOn,
+    achievedOn: entry.achievedOn ?? null,
+    source: entry.source,
+    officialTiming: entry.officialTiming ?? null,
+    note: entry.note ?? null,
+    isRecent: age !== null && age >= 0 && age <= days,
+    target: Object.freeze({ songId: entry.songId, focusVideoId: videoId }),
+  });
+}
+
+function allMilestones({ now, days }) {
+  const today = todayJst(now);
+  return MV_MILESTONES.filter((entry) => SONG_BY_ID.has(entry.songId))
+    .map((entry, index) => ({ milestone: toMilestone(entry, today, days), index }))
+    .sort((a, b) => b.milestone.announcedOn.localeCompare(a.milestone.announcedOn) || a.index - b.index)
+    .map(({ milestone }) => milestone);
+}
+
+// 最近の再生記念（発表から days 日まで）。発表の新しい順
+export function listRecentMvMilestones({ now = new Date(), days = MV_GALLERY_RECENT_MILESTONE_DAYS } = {}) {
+  return allMilestones({ now, days }).filter((milestone) => milestone.isRecent);
+}
+
+// 過去の再生記念（最近でないもの全部）。発表の新しい順。最近の分と合わせると、記録はいつも全部（今は27件）
+export function listPastMvMilestones({ now = new Date(), days = MV_GALLERY_RECENT_MILESTONE_DAYS } = {}) {
+  return allMilestones({ now, days }).filter((milestone) => !milestone.isRecent);
+}
+
+// ---- 再生回数の1行（ギャラリーの上に1回だけ出す。カードごとに日時を繰り返さない） ----
+// 言い方は js/officialVideos.js の describeVideoViewCount・describeStatsState と同じ決まり（0回と出さない・日時・3日で「最新の数ではありません」・30日で出さない）
+export function describeMvGalleryViewCounts(cards, { now = new Date() } = {}) {
+  const state = getOfficialVideoStatsState();
+  const missing = cards.filter((card) => !card.views).length;
+  if (state.state === "ready") {
+    const when = formatFetchedAtJst(state.data.fetchedAt);
+    const stale = isViewCountStale({ fetchedAt: state.data.fetchedAt }, { now });
+    const base = `再生回数は ${when} 時点・YouTube`;
+    return { status: stale ? "stale" : "fresh", missing, text: stale ? `${base}（自動の取得が止まっているため、最新の数ではありません）` : base };
+  }
+  const texts = {
+    loading: "再生回数を読み込み中…",
+    offline: "オフラインのため、再生回数は表示していません",
+    error: "再生回数を読み込めませんでした（あとで開き直すと読み直します）",
+    invalid: "再生回数を読み込めませんでした（あとで開き直すと読み直します）",
+    expired: "再生回数は、自動の取得が止まっているため表示していません",
+  };
+  return { status: state.state in texts ? state.state : "pending", missing, text: texts[state.state] ?? "再生回数は準備中です" };
+}

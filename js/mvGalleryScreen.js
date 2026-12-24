@@ -1,0 +1,455 @@
+// 「MV ギャラリー」の画面（2026-12-24 v463 mvg11 新設。前の「MV メモリアル」のタブを置きかえた）。
+// MV・公式動画図鑑（js/officialVideosScreen.js）の3つ目のタブの中身だけを作る。ギャラリーを初めて開いたときに import() で読む（起動・図鑑の最初を重くしない）。
+//
+// 【何のための画面か（ほかの2つのタブとの違い）】
+//   曲から探す＝決まった曲の動画を探す／公演から探す＝公演ごとの映像を探す／MV ギャラリー＝サムネイルを眺めて好きな MV に出会う・今の再生回数を見る・
+//   最近公開された公式動画と最近の再生記念を楽しむ（開くたびに中身が変わる）。
+// 【形】（案 B を採った。比べた表は C:\EqualLove-ai-lab\v463\mvg11\NOTES.md）
+//   上：最近公開された公式動画（横に流れる1列・数件）／その下：再生記念（最近のお祝いのカード。無ければ1行）／
+//   中心：すべての MV（サムネイルの一覧。1つの選ぶ欄で絞り込み、もう1つで並び）。
+//   ［すべて見る］［過去の再生記念］は、ギャラリーの中の画面（上の帯の［‹ ギャラリーへ］・端末の戻るで戻る）。
+// 【カードを押すと】既存の曲のページ（その動画の所）へ。詳しい数（正確な再生回数・取得の日時）・公開日・収録作品・過去の再生記念・
+//   Dance Practice・ライブ映像・FAN CAM・歌唱映像・メイキングは、曲のページで見る（同じ詳しい画面を作らない）。
+// 【サムネイル】YouTube の公式の画像（i.ytimg.com）を img で出すだけ。保存しない（Service Worker も素通し）。loading="lazy"。
+//   読めないとき（電波が無い・止められた・動画が無いと返る灰色の小さな画像）は、種類と曲名の札（図鑑の今の札と同じ考え）。
+// 【しないこと】再生回数の順位・人気順・不人気順・メンバーの比べ・報酬。再生回数の履歴・伸び。取れていない数を 0・未達成と出すこと。
+import { getFavoriteSongIds } from "./favoriteSongs.js";
+import { getOfficialVideoStatsState, formatMilestoneViews } from "./officialVideos.js";
+import {
+  MV_GALLERY_RECENT_MILESTONE_DAYS,
+  MV_GALLERY_RECENT_VIDEO_LIMIT,
+  parseMvGalleryTab,
+  listMvGalleryCards,
+  sortMvGalleryCards,
+  filterMvGalleryCards,
+  listMvGalleryFilterOptions,
+  parseMvGalleryFilterValue,
+  listRecentOfficialVideos,
+  officialVideoDatesFromStats,
+  listRecentMvMilestones,
+  listPastMvMilestones,
+  describeMvGalleryViewCounts,
+  formatGalleryDate,
+} from "./mvGalleryModel.js";
+
+const STYLE_ID = "mv-gallery-style";
+const YT_PLACEHOLDER_MAX_WIDTH = 120; // 動画が無いときに i.ytimg.com が返す灰色の画像の幅（mqdefault の本物は 320）
+const RECENT_PAGE_SIZE = 30; // ［すべて見る］の画面で一度に出す本数（多くの画像を一度に作らない）
+const STYLE_WAIT_MS = 1500;
+
+// ---- CSS（初めて開いたときに1回だけ足す。届くまで待つ：見た目の無い画面を一瞬出さない） ----
+const stylePromises = new WeakMap();
+export function ensureMvGalleryStyles(doc = document, { timeoutMs = STYLE_WAIT_MS } = {}) {
+  if (stylePromises.has(doc)) return stylePromises.get(doc);
+  if (doc.getElementById(STYLE_ID)) {
+    const present = Promise.resolve("present");
+    stylePromises.set(doc, present);
+    return present;
+  }
+  const link = doc.createElement("link");
+  link.id = STYLE_ID;
+  link.rel = "stylesheet";
+  link.href = new URL("../css/mvGallery.css", import.meta.url).href;
+  const promise = new Promise((resolve) => {
+    const timer = setTimeout(() => resolve("timeout"), timeoutMs);
+    const done = (result) => {
+      clearTimeout(timer);
+      resolve(result);
+    };
+    link.addEventListener("load", () => done("loaded"), { once: true });
+    link.addEventListener("error", () => done("error"), { once: true });
+  });
+  stylePromises.set(doc, promise);
+  doc.head.append(link);
+  return promise;
+}
+
+// 図鑑が開くたびに作るギャラリーの状態。request は入口の引数（tab・section・minViews）
+export function createMvGalleryState({ tab = "gallery", section = null, minViews = null } = {}) {
+  const request = parseMvGalleryTab(tab, { section, minViews });
+  const state = { view: "top", filter: "all", order: "newest", recentShown: RECENT_PAGE_SIZE, scrollTo: null };
+  if (request.section === "recent") state.view = "recent";
+  else if (request.section === "milestones") state.view = "milestones";
+  else if (request.section === "all") state.scrollTo = "all";
+  if (request.minViews) state.filter = `views:${request.minViews}`;
+  return state;
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = text;
+  return node;
+}
+
+// ---- 描画 ----
+// ctx：{ state（createMvGalleryState）, openTarget(target), changeView(view), playClickSound, thumbnailUrl(videoId), now(), isOnline() }
+export function renderMvGallery(host, ctx) {
+  const now = ctx.now ? ctx.now() : new Date();
+  const view = ctx.state.view;
+  const root = el("div", "mvg");
+  root.dataset.view = view;
+  if (view === "recent") root.append(renderRecentPage(ctx, now));
+  else if (view === "milestones") root.append(renderMilestonesPage(ctx, now));
+  else root.append(...renderTopView(ctx, now));
+  host.replaceChildren(root);
+  return root;
+}
+
+function renderTopView(ctx, now) {
+  return [renderRecentStrip(ctx, now), renderMilestoneSummary(ctx, now), renderAllMvs(ctx, now)];
+}
+
+// ---- 最近公開された公式動画（上の1列） ----
+function renderRecentStrip(ctx, now) {
+  const section = el("section", "mvg-sec mvg-sec--recent");
+  section.dataset.gallerySection = "recent";
+  const videos = listRecentOfficialVideos({ limit: MV_GALLERY_RECENT_VIDEO_LIMIT, now });
+  const head = el("div", "mvg-sec-head");
+  head.append(el("h3", "mvg-sec-title", "最近公開された公式動画"));
+  const more = el("button", "mvg-more", "すべて見る ›");
+  more.type = "button";
+  more.addEventListener("click", () => {
+    ctx.playClickSound?.();
+    ctx.changeView("recent");
+  });
+  head.append(more);
+  section.append(head);
+  if (!videos.length) {
+    section.append(el("p", "mvg-note", "公開日を読み込めていません（電波のある所で開き直すと読み直します）。"));
+    return section;
+  }
+  const strip = el("ul", "mvg-strip");
+  strip.setAttribute("aria-label", "最近公開された公式動画（横に動かせます）");
+  videos.forEach((video) => strip.append(buildRecentCard(video, ctx)));
+  section.append(strip);
+  if (!officialVideoDatesFromStats()) section.append(el("p", "mvg-note", "いまは公開日を読み込めていないため、MV だけを出しています。"));
+  return section;
+}
+
+// ---- 再生記念（最近のお祝い。無ければ1行だけ） ----
+function renderMilestoneSummary(ctx, now) {
+  const section = el("section", "mvg-sec mvg-sec--cele");
+  section.dataset.gallerySection = "milestones";
+  const recent = listRecentMvMilestones({ now });
+  const past = listPastMvMilestones({ now });
+  if (recent.length) {
+    const head = el("div", "mvg-sec-head");
+    head.append(el("h3", "mvg-sec-title", "最近の再生記念"));
+    section.append(head);
+    const list = el("ul", "mvg-cele-list");
+    recent.forEach((milestone) => list.append(buildMilestoneCard(milestone, ctx)));
+    section.append(list);
+  }
+  // 過去の再生記念への入口（最近が無いときは、この1行だけ＝枠を大きくしない）
+  const row = el("button", "mvg-cele-row");
+  row.type = "button";
+  const text = el("span", "mvg-cele-row-text");
+  text.append(el("b", null, recent.length ? "過去の再生記念" : "再生記念"));
+  if (!recent.length) {
+    const latest = past[0];
+    text.append(el("small", null, latest ? `最近${MV_GALLERY_RECENT_MILESTONE_DAYS}日の公式の発表はありません（最後の発表：${formatGalleryDate(latest.announcedOn)}）` : "公式の発表の記録はまだありません"));
+  }
+  row.append(text, el("span", "mvg-cele-row-count", `${past.length}件 ›`));
+  row.setAttribute("aria-label", `過去の再生記念（${past.length}件）を見る`);
+  row.addEventListener("click", () => {
+    ctx.playClickSound?.();
+    ctx.changeView("milestones");
+  });
+  section.append(row);
+  return section;
+}
+
+// ---- すべての MV（ギャラリーの中心） ----
+function renderAllMvs(ctx, now) {
+  const section = el("section", "mvg-sec mvg-sec--all");
+  section.dataset.gallerySection = "all";
+  const favoriteSongIds = safeFavorites();
+  const allCards = listMvGalleryCards({ now });
+  const head = el("div", "mvg-sec-head");
+  const title = el("h3", "mvg-sec-title", "すべての MV");
+  head.append(title);
+  section.append(head);
+
+  // 絞り込み（1つの選ぶ欄）と並び。ボタンを増やさない
+  const tools = el("div", "mvg-tools");
+  const filterSelect = el("select", "mvg-select mvg-filter");
+  filterSelect.setAttribute("aria-label", "MV を絞り込む");
+  const groups = { main: null, views: el("optgroup"), work: el("optgroup") };
+  groups.views.label = "再生回数（取得できた今の数）";
+  groups.work.label = "シングル・アルバム";
+  listMvGalleryFilterOptions(allCards, { favoriteSongIds, now }).forEach((option) => {
+    const node = el("option", null, `${option.label}（${option.count}）`);
+    node.value = option.value;
+    (groups[option.group] ?? filterSelect).append(node);
+  });
+  filterSelect.append(groups.views, groups.work);
+  filterSelect.value = ctx.state.filter;
+  if (filterSelect.value !== ctx.state.filter) {
+    ctx.state.filter = "all";
+    filterSelect.value = "all";
+  }
+  const orderSelect = el("select", "mvg-select mvg-order");
+  orderSelect.setAttribute("aria-label", "並び");
+  [
+    ["newest", "新しい順"],
+    ["oldest", "古い順"],
+  ].forEach(([value, label]) => {
+    const node = el("option", null, label);
+    node.value = value;
+    orderSelect.append(node);
+  });
+  orderSelect.value = ctx.state.order;
+  tools.append(filterSelect, orderSelect);
+  section.append(tools);
+
+  const stats = el("p", "mvg-stats");
+  const notes = el("p", "mvg-note mvg-filter-note");
+  const grid = el("ul", "mvg-grid");
+  section.append(stats, notes, grid);
+
+  const update = () => {
+    const filter = parseMvGalleryFilterValue(ctx.state.filter);
+    const { cards, excludedNoCount } = filterMvGalleryCards(allCards, filter, { favoriteSongIds, now });
+    const sorted = sortMvGalleryCards(cards, ctx.state.order);
+    title.textContent = `すべての MV`;
+    title.append(el("small", "mvg-count", `${sorted.length}本`));
+    const counts = describeMvGalleryViewCounts(allCards, { now });
+    stats.textContent = counts.text;
+    stats.dataset.viewStatus = counts.status;
+    const noteParts = [];
+    if (filter.type === "views") {
+      if (excludedNoCount > 0) noteParts.push(`再生回数を取得できていない ${excludedNoCount}本は含めていません。`);
+      noteParts.push("再生回数は自動で取得した今の数で絞り込んでいます（順位ではありません）。");
+    }
+    notes.textContent = noteParts.join("");
+    notes.hidden = noteParts.length === 0;
+    if (!sorted.length) {
+      grid.replaceChildren(el("li", "mvg-empty", emptyMessage(filter)));
+      return;
+    }
+    grid.replaceChildren(...sorted.map((card) => buildMvCard(card, ctx)));
+  };
+  filterSelect.addEventListener("change", () => {
+    ctx.playClickSound?.();
+    ctx.state.filter = filterSelect.value;
+    update();
+  });
+  orderSelect.addEventListener("change", () => {
+    ctx.playClickSound?.();
+    ctx.state.order = orderSelect.value;
+    update();
+  });
+  update();
+  return section;
+}
+
+function emptyMessage(filter) {
+  if (filter.type === "favorite") return "お気に入りの曲の MV がありません（お気に入りは楽曲一覧で登録できます）。";
+  if (filter.type === "views") {
+    const state = getOfficialVideoStatsState().state;
+    if (state !== "ready") return "再生回数を読み込めていないため、この絞り込みでは出せません。";
+    return "あてはまる MV がありません。";
+  }
+  return "あてはまる MV がありません。";
+}
+
+function safeFavorites() {
+  try {
+    return getFavoriteSongIds();
+  } catch {
+    return [];
+  }
+}
+
+// ---- ［すべて見る］：最近公開された公式動画（全部の種類・新しい順・月ごと） ----
+function renderRecentPage(ctx, now) {
+  const page = el("section", "mvg-page mvg-page--recent");
+  page.dataset.gallerySection = "recent";
+  const videos = listRecentOfficialVideos({ now });
+  page.append(el("h3", "mvg-page-title", `最近公開された公式動画（${videos.length}本）`));
+  page.append(el("p", "mvg-note", officialVideoDatesFromStats() ? "MV・ライブ映像・ダンス映像・歌唱映像・メイキングなど、図鑑の公式動画を公開日の新しい順に並べています。" : "いまは公開日を読み込めていないため、MV だけを出しています（電波のある所で開き直すと、ほかの種類も出ます）。"));
+  const shown = Math.min(videos.length, ctx.state.recentShown);
+  const body = el("div", "mvg-months");
+  let month = null;
+  let list = null;
+  videos.slice(0, shown).forEach((video) => {
+    const key = video.publishedOn.slice(0, 7);
+    if (key !== month) {
+      month = key;
+      body.append(el("h4", "mvg-month", `${Number(key.slice(0, 4))}年${Number(key.slice(5, 7))}月`));
+      list = el("ul", "mvg-grid mvg-grid--recent");
+      body.append(list);
+    }
+    list.append(buildRecentCard(video, ctx));
+  });
+  page.append(body);
+  if (shown < videos.length) {
+    const more = el("button", "mvg-more mvg-more--page", `続きを見る（残り ${videos.length - shown}本）`);
+    more.type = "button";
+    more.addEventListener("click", () => {
+      ctx.playClickSound?.();
+      ctx.state.recentShown += RECENT_PAGE_SIZE;
+      const keep = more.closest(".ovd-body")?.scrollTop ?? null;
+      renderMvGallery(page.closest(".mvg")?.parentElement ?? page.parentElement, ctx);
+      const body2 = document.querySelector(".ovd-body");
+      if (body2 && keep !== null) body2.scrollTop = keep;
+    });
+    page.append(more);
+  }
+  return page;
+}
+
+// ---- 再生記念（最近＋過去。発表の新しい順・年ごと） ----
+function renderMilestonesPage(ctx, now) {
+  const page = el("section", "mvg-page mvg-page--cele");
+  page.dataset.gallerySection = "milestones";
+  const recent = listRecentMvMilestones({ now });
+  const past = listPastMvMilestones({ now });
+  page.append(el("h3", "mvg-page-title", "再生記念"));
+  page.append(el("p", "mvg-note", "公式（＝LOVE 公式 X・レーベルのお知らせ）が発表した節目だけです。日付は発表の日です（達成した日時ではありません）。"));
+  if (recent.length) {
+    page.append(el("h4", "mvg-month", `最近の再生記念（発表から${MV_GALLERY_RECENT_MILESTONE_DAYS}日まで）`));
+    const list = el("ul", "mvg-cele-list");
+    recent.forEach((milestone) => list.append(buildMilestoneCard(milestone, ctx)));
+    page.append(list);
+  } else {
+    page.append(el("p", "mvg-note mvg-note--box", `最近${MV_GALLERY_RECENT_MILESTONE_DAYS}日の公式の発表はありません。`));
+  }
+  let year = null;
+  let list = null;
+  past.forEach((milestone) => {
+    const key = milestone.announcedOn.slice(0, 4);
+    if (key !== year) {
+      year = key;
+      page.append(el("h4", "mvg-month", `過去の再生記念・${Number(key)}年`));
+      list = el("ul", "mvg-cele-list mvg-cele-list--past");
+      page.append(list);
+    }
+    list.append(buildMilestoneCard(milestone, ctx, { past: true }));
+  });
+  return page;
+}
+
+// ---- カード ----
+
+// サムネイル（16:9）。下に「種類・曲名」の札を敷き、画像が読めたら画像で隠す
+function buildThumb(videoId, { kindLabel, title }, ctx) {
+  const box = el("span", "mvg-thumb");
+  const fallback = el("span", "mvg-thumb-fallback");
+  fallback.setAttribute("aria-hidden", "true");
+  fallback.append(el("span", "mvg-thumb-fallback-kind", kindLabel), el("span", "mvg-thumb-fallback-title", title));
+  const img = el("img", "mvg-thumb-img");
+  img.alt = "";
+  img.width = 320;
+  img.height = 180;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.dataset.videoId = videoId;
+  img.addEventListener("load", () => box.classList.add(img.naturalWidth > YT_PLACEHOLDER_MAX_WIDTH ? "is-loaded" : "is-noimage"), { once: true });
+  img.addEventListener("error", () => box.classList.add("is-noimage"), { once: true });
+  img.src = ctx.thumbnailUrl ? ctx.thumbnailUrl(videoId) : `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+  box.append(fallback, img);
+  return box;
+}
+
+// 押すと行き先へ（曲のページのその動画／公演から探すのその動画／YouTube）
+function bindTarget(node, target, ctx) {
+  node.addEventListener("click", (event) => {
+    if (target.url) return; // a 要素の YouTube へのリンク（そのまま開く）
+    event.preventDefault();
+    ctx.playClickSound?.();
+    ctx.openTarget(target);
+  });
+}
+
+function targetNode(target, className) {
+  if (target.url) {
+    const link = el("a", className);
+    link.href = target.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    return link;
+  }
+  const button = el("button", className);
+  button.type = "button";
+  return button;
+}
+
+// すべての MV のカード：サムネイル・曲名・今の再生回数（約○万回。取れていなければ出さない）・公開日
+function buildMvCard(card, ctx) {
+  const item = el("li", "mvg-item");
+  const button = targetNode({ songId: card.songId }, "mvg-card");
+  button.dataset.songId = card.songId;
+  button.dataset.videoId = card.videoId;
+  const viewsLabel = card.viewsText ? `、再生回数${card.viewsText}` : "";
+  button.setAttribute("aria-label", `${card.title}の MV${viewsLabel}。曲のページを開く`);
+  button.append(buildThumb(card.videoId, { kindLabel: "MV", title: card.title }, ctx));
+  const text = el("span", "mvg-card-text");
+  text.append(el("span", "mvg-card-title", card.title));
+  if (card.viewsText) {
+    const views = el("span", "mvg-card-views", card.viewsText);
+    views.dataset.videoId = card.videoId;
+    if (card.views.stale) {
+      views.classList.add("is-stale");
+      views.append(el("small", null, `（${formatGalleryDate(card.views.fetchedAt.slice(0, 10))}ごろの数）`));
+    }
+    text.append(views);
+  } else if (card.unavailable) {
+    text.append(el("span", "mvg-card-warn", "YouTube で公開されていない可能性"));
+  }
+  if (card.publishedOn) text.append(el("span", "mvg-card-date", `${formatGalleryDate(card.publishedOn)} 公開`));
+  button.append(text);
+  bindTarget(button, { songId: card.songId, focusVideoId: card.videoId }, ctx);
+  item.append(button);
+  return item;
+}
+
+// 最近公開のカード：サムネイル・曲名・種類・公開日
+function buildRecentCard(video, ctx) {
+  const item = el("li", "mvg-item");
+  const node = targetNode(video.target, "mvg-card mvg-card--recent");
+  node.dataset.videoId = video.videoId;
+  node.setAttribute("aria-label", `${video.title}の${video.kindLabel}（${formatGalleryDate(video.publishedOn)} 公開）${video.target.url ? "。YouTube で開く" : ""}`);
+  node.append(buildThumb(video.videoId, { kindLabel: video.badges[video.badges.length - 1], title: video.title }, ctx));
+  const text = el("span", "mvg-card-text");
+  // 種類は、いちばん細かい札1つ（例「FAN CAM」「それでは聴いてください」）。全部を並べると小さなカードで2行になるため（全部は aria-label に）
+  text.append(el("span", "mvg-card-kind", video.badges[video.badges.length - 1]));
+  text.append(el("span", "mvg-card-title", video.title));
+  text.append(el("span", "mvg-card-date", `${formatGalleryDate(video.publishedOn)} 公開`));
+  node.append(text);
+  bindTarget(node, video.target, ctx);
+  item.append(node);
+  return item;
+}
+
+// 再生記念のカード：その動画のサムネイル・曲名・お祝い（○万回再生 突破）・発表の日・発表へのリンク・曲のページ（その動画）への入口
+function buildMilestoneCard(milestone, ctx, { past = false } = {}) {
+  const item = el("li", past ? "mvg-cele mvg-cele--past" : "mvg-cele");
+  item.dataset.videoId = milestone.videoId;
+  const main = targetNode(milestone.target, "mvg-cele-main");
+  main.dataset.songId = milestone.songId;
+  main.dataset.videoId = milestone.videoId;
+  const what = `${milestone.kind === "live" ? "ライブ映像" : "MV"} ${milestone.viewsLabel}再生 突破`;
+  main.setAttribute("aria-label", `${milestone.title}の${what}（${formatGalleryDate(milestone.announcedOn)} 公式の発表）。曲のページで見る`);
+  main.append(buildThumb(milestone.videoId, { kindLabel: milestone.kind === "live" ? "ライブ映像" : "MV", title: milestone.title }, ctx));
+  const text = el("span", "mvg-cele-text");
+  text.append(el("span", "mvg-cele-badge", past ? "再生記念" : "最近の再生記念"));
+  text.append(el("b", "mvg-cele-views", what));
+  text.append(el("span", "mvg-cele-title", milestone.title));
+  text.append(el("span", "mvg-cele-date", `${formatGalleryDate(milestone.announcedOn)} 公式の発表`));
+  main.append(text);
+  bindTarget(main, milestone.target, ctx);
+  const source = el("a", "mvg-cele-source", `発表を見る（${milestone.source.label}）`);
+  source.href = milestone.source.url;
+  source.target = "_blank";
+  source.rel = "noopener noreferrer";
+  item.append(main, source);
+  return item;
+}
+
+// 節目の言い方（質問AI と画面で同じ）
+export function describeMilestoneShort(milestone) {
+  return `${milestone.kind === "live" ? "ライブ映像" : "MV"} ${formatMilestoneViews(milestone.views)}再生 突破`;
+}
