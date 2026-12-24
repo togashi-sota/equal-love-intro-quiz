@@ -504,7 +504,9 @@ function openGalleryTarget(target) {
     state.focusVideoId = target.focusVideoId ?? null;
     render();
     body.scrollTop = 0;
-    if (state.focusVideoId) overlay.querySelector(".ovd-body .ovd-video.is-focus")?.scrollIntoView({ block: "start" });
+    // いちばん上の動画（公式 MV）なら送らない（上の「収録作品・発売日」の行が隠れないように）
+    const focus = overlay.querySelector(".ovd-body .ovd-video.is-focus");
+    if (focus && focus !== overlay.querySelector(".ovd-body .ovd-video")) focus.scrollIntoView({ block: "start" });
     return;
   }
   if (target?.tab === "shows") {
