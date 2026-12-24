@@ -84,6 +84,15 @@ function testRequiredSections(doc) {
   assertEqual(Boolean(doc.querySelector('meta[name="viewport"][content*="viewport-fit=cover"]')), true, "見た目：iPhone の時計・ホームバーに合わせる viewport");
 }
 
+// 上の［← アプリに戻る］は画面の上に貼りつける帯の中（途中の見出し〈#youtube〉から開いても、すぐ戻れる。
+// iPhone のホーム画面のアプリにはブラウザの［戻る］が無い）。飛んだ見出しが帯に隠れないよう scroll-padding-top も見る。
+function testStickyBackBar(doc, cssText) {
+  assertEqual(doc.querySelector(".pp-topbar > #pp-back-top") !== null, true, "戻る：上の［アプリに戻る］は .pp-topbar の中");
+  const topbarRule = /\.pp-topbar\s*\{([^}]*)\}/.exec(cssText)?.[1] ?? "";
+  assertEqual([/position:\s*sticky/.test(topbarRule), /top:\s*0/.test(topbarRule)], [true, true], "戻る：帯は画面の上に貼りつく（position: sticky・top: 0）");
+  assertEqual(/scroll-padding-top:/.test(/html\s*\{([^}]*)\}/.exec(cssText)?.[1] ?? ""), true, "戻る：見出しへ飛んだとき帯に隠れない（html の scroll-padding-top）");
+}
+
 function testUrls(doc) {
   const hrefOf = (selector) => doc.querySelector(selector)?.getAttribute("href") ?? null;
   assertEqual(hrefOf("#pp-youtube-terms-link"), "https://www.youtube.com/t/terms", "URL：YouTube 利用規約（III.A.1）");
@@ -176,6 +185,7 @@ export async function runPrivacyPolicyV463Tests() {
   testNoExternalLoads(doc, html, cssText);
   testRequiredSections(doc);
   testUrls(doc);
+  testStickyBackBar(doc, cssText);
   testContent(doc);
   await testEntries();
 }

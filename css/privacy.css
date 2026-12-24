@@ -22,6 +22,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* 目次や入口（#youtube など）で飛んだとき、見出しが上の［アプリに戻る］の帯に隠れない */
+  scroll-padding-top: calc(76px + env(safe-area-inset-top));
 }
 
 body {
@@ -46,6 +48,16 @@ body {
 }
 
 /* ---- アプリへ戻る（上と下。押せる高さ 44px 以上） ---- */
+/* 上のものは画面の上に貼りつける帯の中に置く（ページの左右の余白・時計の所まで帯を広げる） */
+.pp-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: calc(-12px - env(safe-area-inset-top)) calc(-14px - env(safe-area-inset-right)) 0 calc(-14px - env(safe-area-inset-left));
+  padding: calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 8px calc(14px + env(safe-area-inset-left));
+  background: #fff7fa;
+  border-bottom: 1px solid var(--pp-border);
+}
 .pp-back {
   display: inline-flex;
   align-items: center;
