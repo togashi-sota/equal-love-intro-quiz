@@ -233,6 +233,8 @@
     import { runVideoStatsV461Tests } from "./tests/videoStatsV461.test.js";
     // 【v461 mvui10】MV・公式動画図鑑の画面（サムネイル・押したときだけ再生・電波なしの案内・20回開閉）
     import { runOfficialVideosUiTests } from "./tests/officialVideosUi.test.js";
+    // 【v463 mvui11】MV・公式動画図鑑の最後の改善（使い回し27日・再生できない動画の案内・Topic の音源・画面の切り替えで止める・44px）
+    import { runOfficialVideosV463Tests } from "./tests/officialVideosV463.test.js";
     // 【2026-12-23新設・v461 link10】ライブ履歴・メンバーのページから MV・公式動画図鑑への入口
     import { runOfficialVideoLinksTests } from "./tests/officialVideoLinks.test.js";
     // 【2026-11-03 R11-B】出演者の判定の直し
@@ -806,6 +808,7 @@
     await runOfficialVideoCatalogV461Tests();
     await runVideoStatsV461Tests();
     await runOfficialVideosUiTests();
+    await runOfficialVideosV463Tests();
     await runOfficialVideoLinksTests();
     await runYoutubeR11JudgmentTests();
     await runYoutubeR12ThumbnailTests();

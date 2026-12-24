@@ -9,6 +9,8 @@
 // 【v461 mvui10】動画のカードを作り直した（本人：「黒い再生ボタンが並んでいて、どの動画か分かりにくい」）。
 //   サムネイルは YouTube の公式の画像を出すだけ（読めないときは種類と曲名の札）、種類の札・公演の日・メンバー・投稿元・公開日、
 //   電波が無いときの案内、再生回数の読み込みのあとに画面ごと描き直さない（始めた再生が消えていた）。決まりの出どころは v461\mvui10\NOTES.md。
+// 【v463 mvui11】再生できない動画の案内（埋め込みが止められている・日本から見られない・削除や非公開。毎日の自動の確認から）、
+//   Topic の音源の「音源」の札、画面が切り替わったら閉じて再生を止める、押せる所を 44px に。調べた結果は v463\mvui11\NOTES.md。
 import { SONGS } from "./data/songs.js";
 import { OFFICIAL_VIDEOS_VERIFIED_ON } from "./data/officialVideos.js";
 import { MV_MILESTONES_CHECKED_ON } from "./data/mvMilestones.js";
@@ -33,7 +35,9 @@ import {
   describeStatsState,
   videoViewCount,
   mainMvVideoId,
-  isVideoReportedUnavailable,
+  videoPlaybackLimit,
+  describeVideoPlaybackLimit,
+  officialVideoIsTopicAudio,
   describeVideoViewCount,
   formatFetchedAtJst,
   youtubeWatchUrl,
@@ -87,8 +91,8 @@ export function ensureOfficialVideosStyles(doc = document, { timeoutMs = OFFICIA
 }
 
 
-// 見られない動画（本編の MV 以外）の注意。カードを作るときと、統計を読んだあとに入れ替えるときで同じ文を使う
-const UNAVAILABLE_NOTE = "最後の自動の確認で、YouTube で公開されていませんでした（非公開・削除の可能性）";
+// 電波が無いときの案内（再生を押したとき・読み込みが電波の無いまま終わったとき）
+const OFFLINE_PLAY_MESSAGE = "電波が無いため、ここでは再生できません。電波のよい所で、下の［YouTube で開く］を押してください。";
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -105,6 +109,26 @@ function formatDate(ymd) {
 function stopEmbeds() {
   clearEmbedTimer();
   overlay?.querySelectorAll(".ovd-embed.is-playing, .ovd-embed.is-problem").forEach((holder) => resetEmbed(holder));
+}
+
+// 【v463 mvui11・依頼【8】】図鑑を開いている間にアプリの画面が切り替わったら（js/screens.js の showScreen が body の data-screen を変える）、
+//   図鑑を閉じて再生を止める。図鑑はほかの画面の上に重なるシートなので、そのままだと新しい画面の上で動画が鳴り続ける
+//   （例：通知・招待などから別の画面へ移ったとき）。画面の部品（screens.js）を読み込まずに済むよう、body の印の変化だけを見る。
+//   開いている間だけ見る（閉じたら止める）。同じ画面の名前のままの書き直しでは閉じない
+let screenObserver = null;
+function watchScreenChange() {
+  unwatchScreenChange();
+  const body = document.body;
+  if (typeof MutationObserver !== "function" || !body) return;
+  const openedOn = body.dataset.screen ?? "";
+  screenObserver = new MutationObserver(() => {
+    if ((document.body.dataset.screen ?? "") !== openedOn) closeOfficialVideosPanel();
+  });
+  screenObserver.observe(body, { attributes: true, attributeFilter: ["data-screen"] });
+}
+function unwatchScreenChange() {
+  screenObserver?.disconnect();
+  screenObserver = null;
 }
 
 // ---- 開く・閉じる ----
@@ -136,6 +160,7 @@ export function openOfficialVideosPanel(opts = {}) {
   //   画面の［‹ 一覧へ］はそのまま一覧へ戻る。一覧から選んで開いた曲のページは、今までどおり「戻る」で一覧へ
   state.directSongId = state.songId;
   render();
+  watchScreenChange();
   const token = ++openToken;
   const show = () => {
     if (token !== openToken || !overlay) return null; // 待っている間に閉じられた・開き直された
@@ -163,6 +188,7 @@ export function openOfficialVideosPanel(opts = {}) {
 
 export function closeOfficialVideosPanel() {
   if (!overlay) return false;
+  unwatchScreenChange();
   if (overlay.hidden) {
     // CSS を待っている間に閉じた：開くのをやめる
     const wasPending = openToken > 0 && !stylesReady;
@@ -247,6 +273,8 @@ function updateOfflineNotice() {
 }
 
 function render({ keepScroll = false } = {}) {
+  // 描き直す前に再生を止める（タブの切り替えなどで中身を入れ替えると埋め込みは外れるが、読み込みの見張りも一緒に止める）
+  stopEmbeds();
   updateOfflineNotice();
   const body = overlay.querySelector(".ovd-body");
   const scroll = body.scrollTop;
@@ -501,7 +529,9 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
 
   const text = el("div", "ovd-video-text");
   const badgeRow = el("span", "ovd-badges");
-  badges.forEach((label, index) => badgeRow.append(el("span", index === 0 ? "ovd-badge" : "ovd-badge ovd-badge--sub", label)));
+  // 【v463 mvui11】Topic の音源は「音源」の札（色も MV と変える）
+  const audioClass = officialVideoIsTopicAudio(video) ? " ovd-badge--audio" : "";
+  badges.forEach((label, index) => badgeRow.append(el("span", index === 0 ? `ovd-badge${audioClass}` : "ovd-badge ovd-badge--sub", label)));
   text.append(badgeRow);
   // 題名の行。ライブ映像の短い名前が「ライブ映像（この曲）」だけのときは、札と同じ言葉を繰り返さず、
   //   曲のページでは公演名を、公演から探すでは曲名を題名にする（データの名前は変えない。見せ方だけ）
@@ -534,8 +564,9 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
     slot.append(buildViewCountLine(video.id));
     text.append(slot);
   }
-  // 【v461 wf10】本編の MV は再生回数の行で「公開されていません」と出すので、ここは本編の MV 以外だけ（同じことを2回出さない）
-  else if (isVideoReportedUnavailable(video.id)) text.append(el("span", "ovd-video-warn", UNAVAILABLE_NOTE));
+  // 【v463 mvui11】ここで再生できない理由（埋め込みが止められている・日本から見られない・公開されていない）。毎日の自動の確認から
+  const limitNote = cardLimitNote(video);
+  if (limitNote) text.append(el("span", "ovd-video-warn", limitNote));
   const link = el("a", "ovd-open", "YouTube で開く");
   link.href = youtubeWatchUrl(video.id);
   link.target = "_blank";
@@ -547,6 +578,14 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
   text.append(link);
   item.append(embed, text);
   return item;
+}
+
+// カードに添える「ここで再生できない理由」の1行（無ければ null）
+// 【v461 wf10】本編の MV の「公開されていません」は再生回数の行で言うので、ここでは出さない（同じことを2回出さない）
+function cardLimitNote(video) {
+  const limit = videoPlaybackLimit(video.id);
+  if (!limit || (limit.reason === "unavailable" && video.isMainMv)) return null;
+  return describeVideoPlaybackLimit(limit)?.card ?? null;
 }
 
 // 【v461 wf10】言葉の決まりは officialVideos.js の describeVideoViewCount（0回と出さない・取得の日時・古い数字・見られない動画・オフライン）
@@ -585,7 +624,14 @@ function playInline(holder, video) {
   stopEmbeds();
   notifyPlaybackStarting(PLAYBACK_KEY);
   if (!isOnlineNow()) {
-    showEmbedProblem(holder, "電波が無いため、ここでは再生できません。電波のよい所で、下の［YouTube で開く］を押してください。");
+    showEmbedProblem(holder, OFFLINE_PLAY_MESSAGE);
+    return;
+  }
+  // 【v463 mvui11】毎日の自動の確認で「ここでは再生できない」と分かっている動画は、埋め込みを作らずに理由を出す
+  //   （YouTube のプレーヤーの中の「再生できません」より先に、理由と［YouTube で開く］を案内する。外への通信も増えない）
+  const limit = videoPlaybackLimit(video.id);
+  if (limit) {
+    showEmbedProblem(holder, describeVideoPlaybackLimit(limit).message);
     return;
   }
   const frame = document.createElement("iframe");
@@ -594,8 +640,18 @@ function playInline(holder, video) {
   frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
   frame.allowFullscreen = true;
   frame.referrerPolicy = "strict-origin-when-cross-origin";
-  frame.addEventListener("load", () => clearEmbedTimer(), { once: true });
+  frame.addEventListener(
+    "load",
+    () => {
+      clearEmbedTimer();
+      // 【v463 mvui11】読み込みが電波の無いまま終わった（ブラウザの「つながりません」の画面になる）ときは、案内に切り替える
+      if (frame.isConnected && !isOnlineNow()) showEmbedProblem(holder, OFFLINE_PLAY_MESSAGE);
+    },
+    { once: true }
+  );
   holder.classList.add("is-playing");
+  // 【v463 mvui11】再生中のカードは横いっぱい（CSS の :has を使えない古い端末でも 200px 以上の枠にする）
+  holder.closest(".ovd-video")?.classList.add("is-embed-open");
   holder.append(frame);
   clearEmbedTimer();
   embedTimer = setTimeout(() => {
@@ -614,6 +670,8 @@ function showEmbedProblem(holder, message, { keepFrame = false } = {}) {
   if (!keepFrame) holder.querySelector("iframe")?.remove();
   holder.querySelector(".ovd-embed-problem")?.remove();
   holder.classList.add("is-problem");
+  // 【v463 mvui11】案内も横いっぱいの枠に出す（前は SE などで 128px の細い列に長い案内が詰まっていた）
+  holder.closest(".ovd-video")?.classList.add("is-embed-open");
   const box = el("div", "ovd-embed-problem");
   box.setAttribute("role", "status");
   box.append(el("p", null, message));
@@ -628,6 +686,7 @@ function resetEmbed(holder) {
   holder.querySelector("iframe")?.remove();
   holder.querySelector(".ovd-embed-problem")?.remove();
   holder.classList.remove("is-playing", "is-problem");
+  holder.closest(".ovd-video")?.classList.remove("is-embed-open");
 }
 
 // 自動の取得の分（再生回数・公開日・見られない動画の注意・下の説明）だけを入れ替える。カード・再生中の埋め込みはそのまま
@@ -647,11 +706,17 @@ function refreshStatsLines() {
       }
       dateLine.textContent = `公開：${formatDate(published.date)}`;
     } else dateLine?.remove();
-    const warn = item.querySelector(".ovd-video-warn");
-    // 本編の MV は再生回数の行で言うので、ここも本編の MV 以外だけ（v461 統合のレビュー R2：統計を読んだあとに2回出ていた）
-    const showWarn = !video.isMainMv && isVideoReportedUnavailable(video.id);
-    if (showWarn && !warn) text.insertBefore(el("span", "ovd-video-warn", UNAVAILABLE_NOTE), item.querySelector(".ovd-open"));
-    else if (!showWarn) warn?.remove();
+    let warn = item.querySelector(".ovd-video-warn");
+    // 本編の MV の「公開されていません」は再生回数の行で言うので、ここでは出さない（v461 統合のレビュー R2：統計を読んだあとに2回出ていた）
+    // 【v463 mvui11】埋め込みが止められている・日本から見られない動画の1行も、ここで入れ替える
+    const note = cardLimitNote(video);
+    if (note) {
+      if (!warn) {
+        warn = el("span", "ovd-video-warn");
+        text.insertBefore(warn, item.querySelector(".ovd-open"));
+      }
+      warn.textContent = note;
+    } else warn?.remove();
   });
   overlay.querySelectorAll(".ovd-foot-stats").forEach((line) => (line.textContent = describeStatsState(getOfficialVideoStatsState())));
 }
