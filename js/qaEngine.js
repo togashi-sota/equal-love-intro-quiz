@@ -129,6 +129,8 @@ import { answerLiveFact, resolveLiveEvents } from "./qaRecords.js";
 import { answerV460Question, officialLiveVideoNote } from "./qaV460.js";
 // 【v461 qa10】メンバーが中心の公式動画・センター曲の公式動画・公演の公式映像（js/qaV461.js）
 import { answerV461Question, todayReleaseExtras } from "./qaV461.js";
+// 【v463 qa11】MV ギャラリー（最近公開された公式動画・何万回以上の MV・最近の再生記念・曲の MV を見たい）（js/qaV463.js）
+import { answerV463Question } from "./qaV463.js";
 import { answerSetlistRelation, answerPerformanceSetOp, answerPerformanceList, answerSongPositionPerformances, answerSetlistCompare, answerSetlistOnly, clarifySetlistDay } from "./qaSetlistRel.js";
 // 【2026-12-08 v444】並べかえ・メンバーの年齢順・場所の入れかえ（js/qaFollowOps.js）
 import { readDateOrder, isBareOrderRequest, answerOrderedResultSet, answerMemberOrder, readBarePlace, swapPlaceInQuestion, canonicalPlaceMvQuestion, answerMemberSns, answerGroupLinks, rewriteOshiQuestion } from "./qaFollowOps.js";
@@ -5859,7 +5861,9 @@ function answerQuestionLayered(text, options = {}) {
     // 【v461 qa10】先に v461 のつなぎ（メンバーが中心の動画・センター曲の動画・前の答えの公演の公式映像）。当たらなければ v460 の答え
     // 公演は、今の答えが選んだ公演（言い直しで答えたとき）→ 前に選んだ公演の順。ライブ履歴の id が無い公演（曲順の記録だけ）は null
     const contextLiveId = liveShowByKey(base.selectedLiveId ?? contextShowKey)?.liveId ?? null;
-    const v461 = answerV461Question(text, { base, parsed: parseQuestion(text), contextLiveId });
+    // 【v463 qa11】いちばん先に MV ギャラリーの質問（当たらなければ null で、v461・v460 の答え）
+    const v463 = answerV463Question(text, { base, today, parsed: parseQuestion(text) });
+    const v461 = v463 ?? answerV461Question(text, { base, parsed: parseQuestion(text), contextLiveId });
     const v460 = v461 ?? answerV460Question(text, {
       base,
       today,

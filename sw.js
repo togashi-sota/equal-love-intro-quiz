@@ -602,6 +602,7 @@ const APP_SHELL_FILES = [
   "./js/qaWorkAsk.js",
   "./js/qaV460.js", // 【2026-12-23 v460 qa9】質問AI：再生回数・公式動画・何の日・最近追加した聖地
   "./js/qaV461.js", // 【2026-12-23 v461 qa10】質問AI：メンバーが中心の公式動画・センター曲の公式動画・公演の公式映像・今日発売の作品
+  "./js/qaV463.js", // 【2026-12-24 v463 qa11】質問AI：MV ギャラリー（最近公開された公式動画・何万回以上の MV・最近の再生記念・曲の MV を見たい）
   "./js/qaReleaseWords.js", // 【2026-12-23 v460 qa9】質問AI：映像の発売日のあとの言葉（日付で）
   "./js/data/seichiRecentAdditions.js", // 【2026-12-23 v460 qa9】聖地の最近の追加の控え
   "./js/qaActivities.js",

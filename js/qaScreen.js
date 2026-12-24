@@ -8,7 +8,8 @@
 //   ［詳しく見る］（説明の続き）・［根拠を見る］（読み取った条件・情報源・かかった時間）→ 続けて聞く。どこに出すかは js/qaAnswerView.js
 // 文字はすべて textContent で入れる（HTML として解釈しない）。開く先の移動は main.js（openSearchTarget）が行う。
 import { copyText } from "./clipboardCopy.js"; // 【v451 report】コピーの処理は共通の部品へ（「この情報が違うかも」と同じもの）
-import { prepareVideoStatsForQuestion } from "./qaV460.js";
+// 【v463 qa11】MV ギャラリーの質問（最近公開・何万回以上・MV を見たい）も数を読む（js/qaV463.js が js/qaV460.js の準備を呼ぶ）
+import { prepareVideoStatsForQa } from "./qaV463.js";
 import { answerQuestion, prepareQaSearch, prepareCalendarForQuestion, QA_STATUS, formatQaDate, createQaConversation, resetQaConversation } from "./qaEngine.js";
 import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
 import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText, splitAnswerSentences } from "./qaAnswerView.js";
@@ -455,8 +456,8 @@ async function ask(question) {
     }
     // 【2026-11-24追加】予定の質問のときだけ、カレンダーのデータを読み終えるまで待つ
     await prepareCalendarForQuestion(text, { conversation: state.conversation });
-    // 【v460 qa9】再生回数の質問のときだけ、自動で取得した再生回数のファイルを読み終えるまで待つ（最大3秒。読めなければ「準備中」と答える）
-    await prepareVideoStatsForQuestion(text);
+    // 【v460 qa9】再生回数の質問のときだけ、自動で取得した再生回数のファイルを読み終えるまで待つ（最大3秒。読めなければ「取得できていません」と答える）
+    await prepareVideoStatsForQa(text);
     // 【v441】この端末の推しメン・聖地の行きたい・行った記録（id だけ）を、答えを作るときだけ読む（外へ送らない・保存しない：js/qaDeviceContext.js）
     state.answer = answerQuestion(text, { conversation: state.conversation, device: readQaDeviceContext() });
   } finally {
