@@ -19,9 +19,12 @@ export async function runAppUpdatesTests() {
     assertEqual(/^\d{4}-\d{2}-\d{2}$/.test(update.date) && /^v\d+$/.test(update.version) && Boolean(update.title) && (update.links ?? []).length > 0, true, `最近追加：${update.id} は日付・版・題・行き先を持つ`);
     update.links.forEach((link) => {
       const target = link.target;
+      // 【v463】MV・公式動画図鑑のタブ（MVギャラリーなど）は、質問AI と同じ type "officialVideos" で開く（main.js の openSearchFeatureAction）
       const ok = target.kind === "member"
         ? memberIds.has(target.memberId)
-        : target.kind === "feature" && target.action?.type === "click" && html.includes(`id="${target.action.selector.replace(/^#/, "")}"`);
+        : target.kind === "feature" && target.action?.type === "officialVideos"
+          ? typeof target.action.tab === "string" && target.action.tab.length > 0
+          : target.kind === "feature" && target.action?.type === "click" && html.includes(`id="${target.action.selector.replace(/^#/, "")}"`);
       assertEqual(ok, true, `最近追加：${update.id} の「${link.label}」は実在の画面（メンバー・ホームの入口）へ行ける`);
     });
   });

@@ -18,6 +18,52 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v463】公開した日（2026-12-24）で書く
+    id: "v463-mv-gallery",
+    version: "v463",
+    date: "2026-12-24",
+    title: "MVギャラリー：すべての MV を再生回数つきで",
+    change: "changed",
+    description: "MV・公式動画図鑑の「MVメモリアル」を「MVギャラリー」に作り直しました。最近公開された公式動画、公式が発表した再生の節目（再生記念）、すべての MV をサムネイルの一覧で見られます。表題曲・カップリング・作品・お気に入り・再生回数の節目（1,000万回以上など）で絞り込めます。再生回数は取得した時刻つきで、取れていない MV を 0 回として扱ったり、順位を付けたりはしません。カードを押すと、その曲の公式動画のページが開きます。質問AI でも「最近公開されたMVは？」「1,000万回以上再生されているMVは？」のように聞けます。",
+    links: [{ label: "MVギャラリーを開く", target: { kind: "feature", action: { type: "officialVideos", songId: null, tab: "gallery" } } }],
+  },
+  {
+    id: "v463-privacy-policy",
+    version: "v463",
+    date: "2026-12-24",
+    title: "プライバシーポリシー",
+    change: "added",
+    description: "このアプリのプライバシーポリシーを作りました。YouTube API サービスの使い方（再生回数の取り方・保存のしかた）、動画やサムネイルを読み込むときの通信、オンライン機能（Firebase）、端末の中に保存するもの、写真・質問AI・マイク・位置情報の扱い、データの消し方などを書いています。設定・使い方・MV・公式動画図鑑から開けます。",
+    links: [{ label: "プライバシーポリシーを開く", target: { kind: "feature", action: { type: "click", selector: "#settings-privacy-link" } } }],
+  },
+  {
+    id: "v463-video-playback",
+    version: "v463",
+    date: "2026-12-24",
+    title: "公式動画の再生：別の画面へ移ると止まるように",
+    change: "changed",
+    description: "公式動画を再生したまま別の画面へ移ると、動画が裏で流れ続けることがあったのを直しました。ボタンを押しやすい大きさにし、YouTube の「音源」の動画（Topic）には「音源」と出すようにしました。ほかのアプリの中で再生できない動画・日本から見られない動画・電波が無いときは、その理由と［YouTube で開く］を出します。",
+    links: [{ label: "MV・公式動画図鑑を開く", target: { kind: "feature", action: { type: "click", selector: "#official-videos-hub-link" } } }],
+  },
+  {
+    id: "v463-seichi-types",
+    version: "v463",
+    date: "2026-12-24",
+    title: "聖地巡礼：場所の種類が地図で分かるように",
+    change: "changed",
+    description: "聖地巡礼の地図の印に、場所の種類（メンバーが訪れた場所・MV の撮影地・ライブ会場・これからの公演・期間限定のコラボ）を出すようにしました。コラボの施設を「メンバーが訪れた場所」と見まちがえないようにしています。推定の場所には、根拠・はっきりしない理由・位置の細かさを出します。確かな根拠が見つからなかった1か所は候補に戻し、全部で585か所です（行った記録・お気に入りはそのまま残ります）。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
+    id: "v463-member-events",
+    version: "v463",
+    date: "2026-12-24",
+    title: "個人イベントの区別・音楽番組の追加",
+    change: "added",
+    description: "歌の無いサイン会・トークイベントなどを「個人イベント」として、ソロ公演の一覧・数とは分けて載せました。音楽番組の記録に、2026年12月の Venue101・CDTV ライブ！ライブ！（12月14日・21日）を足しました。",
+    links: [{ label: "メンバー一覧を開く", target: { kind: "feature", action: { type: "click", selector: "#members-link" } } }],
+  },
+  {
     // 【2026-12-24 v462】v461 の公開（2026-12-24）で増えた・変わったことを、公開した日で書く（v461 の時点では1件だけで、日付も作った日だった）
     id: "v461-official-video-views",
     version: "v461",
