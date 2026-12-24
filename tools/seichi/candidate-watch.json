@@ -41,7 +41,7 @@
         "https://www.youtube.com/watch?v=ikFaEAlO5N0",
         "https://miruwz7.blog.jp/archives/30682613.html"
       ],
-      "note": "v463 で推定から確認候補（status: unverified・spotId は残す）に戻した。公式の発表・撮影協力の表示・施設や制作会社の撮影実績で場所が分かれば、場所と登場を fan-probable か confirmed に戻す（場面の屋上は一般に入れないので、外観が映る場面があるかも人が確かめる）。分からなければ candidate-decisions.json に on-hold"
+      "note": "v463 で一覧から外し、元の記録を tools/seichi/held-spots.json（確認候補）に移した（spotId は js/data/seichiHeldSpots.js に残し、記録の画面に名前を出す）。公式の発表・撮影協力の表示・施設や制作会社の撮影実績で場所が分かれば、held-spots.json の記録を fan-probable か confirmed にして apply-edits の addSpots・addAppearances で戻し、seichiHeldSpots.js の行を消す（場面の屋上は一般に入れないので、外観が映る場面があるかも人が確かめる）。分からなければ candidate-decisions.json に on-hold"
     }
   ]
 }

@@ -13,7 +13,7 @@
 // 【v461 seichi10（2026-12-23）】koi-hajimemashita を not-found → partial に（冒頭 0:13 ごろのビルの外観＝みなとみらいグランドセントラルタワー。ファンのロケ地ブログの推定。
 //   スタジオ・屋上・式場の場面は載せない）。ほかの曲の locationResearch は変えていない（動画の項目は mvdata10 の持ち分なので触っていない）
 // 【v463 seichi11（2026-12-24）】koi-hajimemashita を partial → not-found に戻した（根拠の見直し：ファンの調査どうしで確かさが食い違い、場面とされる屋上は
-//   一般の人が入れない。みなとみらいグランドセントラルタワーは確認候補〈status: unverified〉にして一覧から外した。C:\EqualLove-ai-lab\v463\seichi11\NOTES.md）
+//   一般の人が入れない。みなとみらいグランドセントラルタワーは一覧から外し、元の記録を tools/seichi/held-spots.json〈確認候補〉に移した。C:\EqualLove-ai-lab\v463\seichi11\NOTES.md）
 export const SEICHI_MV_LEDGER_CHECKED_AT = "2026-12-03";
 
 export const SEICHI_MV_LEDGER = [
