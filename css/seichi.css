@@ -483,6 +483,29 @@
   background: #f08c00;
 }
 
+/* 【v463 seichi11】ピンの中の1文字＝何の場所か（予＝これからの予定・コ＝コラボ・展示・会＝ライブ・イベントの会場・撮＝撮影地・訪＝メンバーが訪れた）。
+   色（確認済み・推定）はそのまま。行きたい・行った（♥・✓）は下の決まりがあとに書いてあるので、そちらが優先される */
+.seichi-pin-wrap.is-role-upcoming .seichi-pin::after,
+.seichi-pin-wrap.is-role-collab .seichi-pin::after,
+.seichi-pin-wrap.is-role-venue .seichi-pin::after,
+.seichi-pin-wrap.is-role-filming .seichi-pin::after,
+.seichi-pin-wrap.is-role-visit .seichi-pin::after {
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+  transform: rotate(45deg);
+}
+.seichi-pin-wrap.is-role-upcoming .seichi-pin::after { content: "予"; }
+.seichi-pin-wrap.is-role-collab .seichi-pin::after { content: "コ"; }
+.seichi-pin-wrap.is-role-venue .seichi-pin::after { content: "会"; }
+.seichi-pin-wrap.is-role-filming .seichi-pin::after { content: "撮"; }
+.seichi-pin-wrap.is-role-visit .seichi-pin::after { content: "訪"; }
+
 /* 【v437】「行きたい」と「行った」は色だけでなく形でも見分ける（前は行きたい #e64980 と ふつうのピンの濃いピンクがほぼ同じ色だった）：
    行きたい＝濃い赤紫に白い ♥、行った＝緑に白い ✓ */
 .seichi-pin-wrap.is-wish .seichi-pin {
@@ -6979,4 +7002,110 @@
   .seichi-work-row .seichi-chevron-icon {
     margin-inline: -2px -4px;
   }
+}
+
+
+/* ===== 【v463 seichi11】何の場所か（場所の種類）・推定の説明・一覧から外した場所の記録 =====
+   種類の札は「枠つき」（確認済み・推定・行った の塗りの札と見分ける）。320px でも横にはみ出さない */
+.seichi-badge--role {
+  background: #fff;
+  border: 1px solid currentColor;
+  padding: 1px 7px;
+}
+.seichi-badge--role-upcoming { color: #a34e00; background: #fff9db; }
+.seichi-badge--role-collab { color: #862e9c; }
+.seichi-badge--role-venue { color: #1864ab; }
+.seichi-badge--role-filming { color: #c92a2a; }
+.seichi-badge--role-visit { color: #2b6a37; }
+.seichi-badge--role-featured { color: #495057; }
+
+/* 地図の下の凡例（ピンの中の字） */
+.seichi-map-legend--roles {
+  margin-top: 4px;
+}
+
+/* ピンのプレビュー：種類の札・推定の精度 */
+.seichi-map-preview-roles {
+  margin-top: 2px;
+}
+.seichi-map-preview-estimate {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--seichi-probable);
+  overflow-wrap: anywhere;
+}
+
+/* 詳しい画面の「この場所の種類」 */
+.seichi-spot-roles {
+  margin: 2px 0;
+  padding: 6px 10px;
+  border: 1px solid #eadfe6;
+  border-radius: 12px;
+  background: #fff;
+  text-align: left;
+}
+.seichi-spot-roles-title {
+  margin: 0 0 4px;
+  color: var(--seichi-sub);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+.seichi-spot-role-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seichi-spot-role {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+.seichi-spot-role-text {
+  color: var(--seichi-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* 推定の説明（根拠・不確かな理由・場所の精度） */
+.seichi-estimate-line {
+  overflow-wrap: anywhere;
+}
+
+/* マイ巡礼：一覧から外した場所の記録（名前と説明だけ。記録は消さない） */
+.seichi-held-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seichi-held-item {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px dashed #ced4da;
+  border-radius: 12px;
+  background: #f8f9fa;
+  text-align: left;
+}
+.seichi-held-name {
+  margin: 0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.seichi-held-line {
+  margin: 0;
+  color: var(--seichi-sub);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.seichi-held-item .seichi-text-button {
+  justify-self: start;
+  min-height: 44px;
 }

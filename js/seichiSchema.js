@@ -747,6 +747,8 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (!Array.isArray(spot.cautions)) errors.push(`${where}：cautions は配列にしてください（無ければ []）`);
     if (!isValidDateText(spot.lastChecked)) errors.push(`${where}：lastChecked は YYYY-MM-DD の日付にしてください`);
     errors.push(...addedProblems(spot, where));
+    // 【v463 seichi11】推定の「不確かな理由」（uncertainty）と、一覧から外した場所の説明（heldNote）。どちらも省略可
+    pushProblems({ errors, warnings }, estimateFieldProblems(spot, where));
     // 【v442】宿泊先は載せない（本人の決定 2026-12-07）。名前が宿泊施設に見える場所は、lodgingUse（何として載せるか）が要る
     pushProblems({ errors, warnings }, lodgingProblems(spot, where));
     const reviewText = `${spot.name ?? ""} ${spot.address ?? ""} ${spot.evidence ?? ""}`;
@@ -879,5 +881,206 @@ export function buildSeichiStats(spots, appearances) {
     appearancesByEvidenceKind: toObject(count(safeAppearances, (item) => item.evidenceKind ?? "(なし)")),
     appearancesByDatePrecision: toObject(count(safeAppearances.filter((item) => item.date), (item) => `${item.datePrecision ?? "day"}${item.dateEstimated ? "・推定" : ""}`)),
     spotsByFacilityState: toObject(count(safeSpots.filter((spot) => spot.facilityState), (spot) => spot.facilityState.status)),
+  };
+}
+
+// ======================================================================
+// 【v463 seichi11】場所の種類（何の場所か）・推定の説明・一覧から外した場所（本人の依頼 2026-12-24【5】）
+// ======================================================================
+// 本人の依頼：「実際にメンバーが訪れた場所・MV などの撮影場所・開催済みのライブ会場・今後の開催予定・期間限定のコラボ施設」を
+//   地図・一覧・詳しい画面で区別する。コラボ店舗を「メンバー本人が訪れた場所」と誤解されないようにする。
+// データの形は変えない（今ある項目 kind・date・endDate・confirmScope・secondaryScopes・evidenceKind から決める。新しい項目は要らない）。
+// 1つの場所が2つ以上に当てはまるときは全部を返す（並びは SEICHI_PLACE_ROLES の順＝誤解されやすい「予定・コラボ」を先に）。
+//
+//   upcoming … これからの予定：live・event・collab・exhibition・tv・radio の登場で、日付が今日より後か、期間の途中のもの
+//   collab   … コラボ・展示の会場：collab・exhibition の登場（メンバーの来訪の記録ではない）
+//   venue    … ライブ・イベントの会場：live・event の登場で、日付を過ぎたもの（中止・延期と記録された公演は数えない）
+//   filming  … MV などの撮影地：mv・drama・ad・photobook の登場（撮影協力の欄に名前があるだけのものも、札で分けて出す）
+//   visit    … メンバーが訪れた場所：番組・動画のロケ（tv・youtube・radio・bonus-video）・本人の投稿（sns）・取材の記事（magazine）、
+//              または場所の確認の範囲が visited（本人の訪問を公式の記録で確かめた）
+//   featured … 取り上げられた場所：上のどれにも当たらない場所（番組・記事で名前が出ただけ・思い出の場所として名前を挙げた など）
+// 場所の確認の範囲が「取り上げられた（featured）」だけの場所は、番組・イベントの登場があっても「訪れた」「会場」と言わない
+//   （例：栃木県の公式の投稿で店名を紹介しただけの店・委嘱式の取材で名前を挙げた公園）
+export const SEICHI_PLACE_ROLES = ["upcoming", "collab", "venue", "filming", "visit", "featured"];
+export const SEICHI_PLACE_ROLE_LABELS = {
+  upcoming: "これからの予定",
+  collab: "コラボ・展示の会場",
+  venue: "ライブ・イベントの会場",
+  filming: "MV などの撮影地",
+  visit: "メンバーが訪れた場所",
+  featured: "取り上げられた場所",
+};
+// カード・地図の札（短く）。upcoming は登場の種類と時期で言い方を変える（seichiPlaceRoleShort）
+export const SEICHI_PLACE_ROLE_SHORT = {
+  upcoming: "開催予定",
+  collab: "コラボ・展示",
+  venue: "ライブ・イベント会場",
+  filming: "撮影地",
+  visit: "訪れた場所",
+  featured: "取り上げられた場所",
+};
+// 地図のピンの中の1文字（色だけに頼らない。地図の下の凡例と同じ字）。featured は印なし（今までの白い丸）
+export const SEICHI_PLACE_ROLE_MARKS = { upcoming: "予", collab: "コ", venue: "会", filming: "撮", visit: "訪", featured: "" };
+// 詳しい画面の1行の説明（どの種類にも、何を確かめたか・何を確かめていないかを書く）
+export const SEICHI_PLACE_ROLE_TEXTS = {
+  upcoming: "これから行われる予定の催し・期間中の企画です。日程・内容は公式の発表で確かめてください。",
+  collab: "コラボ・展示の会場です（メンバーの来訪の記録ではありません）。",
+  venue: "ライブ・イベントが行われた会場です。",
+  filming: "MV・ドラマ・写真集などの撮影に使われた場所です。",
+  visit: "番組・動画のロケ、本人の投稿・取材などで、メンバーが訪れた場所です。",
+  featured: "番組・記事・コラボなどで名前が出た場所です。メンバーがここを訪れた・撮影したとは限りません。",
+};
+const ROLE_FILMING_KINDS = ["mv", "drama", "ad", "photobook"];
+const ROLE_VISIT_KINDS = ["sns", "magazine", "tv", "youtube", "radio", "bonus-video"];
+const ROLE_EVENT_KINDS = ["live", "event"];
+const ROLE_COLLAB_KINDS = ["collab", "exhibition"];
+// 日付が今日より後なら「これからの予定」に入る種類（MV・動画の公開日は予定と言わない）
+const ROLE_SCHEDULED_KINDS = ["live", "event", "collab", "exhibition", "tv", "radio"];
+// 「取り上げられた」だけかを見るときに、メンバーがその場にいたことを表す確認の範囲
+const PRESENT_SCOPES = ["visited", "held-at", "filmed-at-facility", "filmed-in-area", "shot-position", "fan-estimate"];
+
+function scopesOfSpot(spot) {
+  return new Set([spot?.confirmScope, ...(Array.isArray(spot?.secondaryScopes) ? spot.secondaryScopes : [])].filter(Boolean));
+}
+
+// 登場の時期（today は日本時間の YYYY-MM-DD）。upcoming（今日より後）／ongoing（初日〜終わりの日の間）／past／unknown（日付なし）
+//   月・年までの日付は、その月・年が今日より後なら upcoming、同じ月・年なら unknown（予定とも過ぎたとも言わない）
+export function appearancePhase(item, today) {
+  const date = typeof item?.date === "string" ? item.date : "";
+  if (!date || typeof today !== "string" || !isValidDateText(today)) return "unknown";
+  if (!DATE_PATTERN.test(date)) {
+    const head = today.slice(0, date.length);
+    if (date > head) return "upcoming";
+    return date === head ? "unknown" : "past";
+  }
+  const end = typeof item.endDate === "string" && DATE_PATTERN.test(item.endDate) && item.endDate >= date ? item.endDate : date;
+  if (today < date) return "upcoming";
+  if (today <= end) return "ongoing";
+  return "past";
+}
+
+// その場所の種類の一覧。appearances は画面に出してよい登場（その場所の分）。
+// options：{ today（日本時間 YYYY-MM-DD・必須に近い。無ければ予定を判断しない）, livesById（ライブ履歴。中止・延期の公演を会場に数えない） }
+// 返す値：[{ id, label, short, mark, count, estimated, items: [登場], phase（upcoming のとき：upcoming／ongoing）, scheduleWord（開催／出演） }]
+export function seichiPlaceRoles(spot, appearances = [], { today = null, livesById = null } = {}) {
+  if (!spot) return [];
+  const scopes = scopesOfSpot(spot);
+  const featuredOnly = scopes.has("featured") && !PRESENT_SCOPES.some((scope) => scopes.has(scope));
+  const roles = new Map();
+  const add = (id, item = null) => {
+    if (!roles.has(id)) roles.set(id, { id, items: [] });
+    if (item) roles.get(id).items.push(item);
+  };
+  (Array.isArray(appearances) ? appearances : []).forEach((item) => {
+    if (!item || typeof item !== "object") return;
+    const liveStatus = item.liveId && livesById?.get ? livesById.get(item.liveId)?.status : null;
+    if (liveStatus === "cancelled" || liveStatus === "postponed") return;
+    const phase = appearancePhase(item, today);
+    const scheduled = ROLE_SCHEDULED_KINDS.includes(item.kind) && (phase === "upcoming" || phase === "ongoing");
+    if (scheduled) add("upcoming", item);
+    if (ROLE_COLLAB_KINDS.includes(item.kind)) add("collab", item);
+    else if (ROLE_FILMING_KINDS.includes(item.kind)) add("filming", item);
+    else if (ROLE_EVENT_KINDS.includes(item.kind)) {
+      if (!scheduled) add(featuredOnly ? "featured" : "venue", item);
+    } else if (ROLE_VISIT_KINDS.includes(item.kind)) {
+      if (!scheduled) add(featuredOnly ? "featured" : "visit", item);
+    }
+  });
+  // 本人の訪問を公式の記録で確かめた場所（confirmScope・secondaryScopes の visited）。コラボの店でも、この記録があるときだけ「訪れた」
+  if (scopes.has("visited")) add("visit");
+  // 登場が無い・どれにも当たらない場所は、確認の範囲から決める
+  if (roles.size === 0) {
+    if (scopes.has("held-at")) add("venue");
+    else if (scopes.has("filmed-at-facility") || scopes.has("filmed-in-area") || scopes.has("shot-position")) add("filming");
+    else add("featured");
+  }
+  const fanItem = (item) => item?.evidenceKind === "fan-research" || item?.status === "fan-probable";
+  return SEICHI_PLACE_ROLES.filter((id) => roles.has(id)).map((id) => {
+    const { items } = roles.get(id);
+    // 推定：場所そのものが推定か、その種類を支える登場がみなファンの調査（訪問の記録 visited は確認済みの場所なら推定でない）
+    //   登場があればその登場で決める（例：場所は推定でも、公式の発表のあるコラボは推定と言わない）。登場が無ければ場所の確認状態で
+    const fromVisitedScope = id === "visit" && scopes.has("visited") && spot.status === "confirmed";
+    const estimated = fromVisitedScope ? false : items.length > 0 ? items.every(fanItem) : spot.status === "fan-probable";
+    const role = { id, label: SEICHI_PLACE_ROLE_LABELS[id], short: SEICHI_PLACE_ROLE_SHORT[id], mark: SEICHI_PLACE_ROLE_MARKS[id], count: items.length, estimated, items };
+    if (id === "upcoming") {
+      role.phase = items.some((item) => appearancePhase(item, today) === "ongoing") ? "ongoing" : "upcoming";
+      role.scheduleWord = items.every((item) => item.kind === "tv" || item.kind === "radio") ? "出演" : "開催";
+      role.short = role.phase === "ongoing" ? `${role.scheduleWord === "出演" ? "放送" : "開催"}期間中` : `${role.scheduleWord}予定`;
+    }
+    return role;
+  });
+}
+
+// 本人が訪れたことを公式の記録で確かめた場所か（コラボの会場に「訪れた」と出してよいか）
+export function hasOfficialVisit(roles) {
+  return (Array.isArray(roles) ? roles : []).some((role) => role.id === "visit" && !role.estimated);
+}
+
+// ---- 推定の説明：根拠・不確かな理由・場所の精度（推定の 180 か所すべてに同じ形で出す） ----
+// 今ある項目から出す：根拠＝evidence（と情報源の種類）、場所の精度＝precision・placeLevel。
+// 不確かな理由は、書いてある場所（uncertainty・省略可）はそれを、無い場所は情報源の種類から短い文を作る（無理に中身を作らない）
+export const SEICHI_ESTIMATE_PRECISION_LABELS = {
+  exact: "撮影の位置まで",
+  facility: "建物・施設まで（建物の中のどこかは分かりません）",
+  area: "周辺まで（どの店・どの立ち位置かは分かりません）",
+  unknown: "おおよそ（地図にピンを出していません）",
+};
+export const SEICHI_ESTIMATE_PRECISION_SHORT = { exact: "撮影の位置まで", facility: "建物まで", area: "周辺まで", unknown: "おおよそ" };
+export const SEICHI_UNCERTAINTY_MAX = 140;
+export const SEICHI_HELD_NOTE_MAX = 120;
+
+// 場所の精度の段階（exact・facility・area・unknown）。広い範囲（島・都市・国）は unknown（おおよそ）
+export function estimatePrecisionLevel(spot) {
+  if (SEICHI_WIDE_PLACE_LEVELS.includes(spot?.placeLevel)) return "unknown";
+  return SEICHI_PRECISIONS.includes(spot?.precision) ? spot.precision : "unknown";
+}
+
+// 推定の場所の説明。推定（fan-probable）でなければ null
+//   { basis（根拠の文）, uncertainty（不確かな理由）, uncertaintyFrom（"data"＝データに書いた／"derived"＝情報源から作った）,
+//     precision（段階）, precisionLabel（長い言い方）, precisionShort（短い言い方） }
+export function seichiEstimateInfo(spot) {
+  if (!spot || spot.status !== "fan-probable") return null;
+  const precision = estimatePrecisionLevel(spot);
+  const written = typeof spot.uncertainty === "string" && spot.uncertainty.trim() ? spot.uncertainty.trim() : "";
+  const sources = Array.isArray(spot.sources) ? spot.sources : [];
+  const fanOnly = sources.length > 0 && sources.every((source) => isFanSourceKind(source?.kind) || isFanSiteUrl(source?.url));
+  const derived = fanOnly
+    ? "公式の発表・説明欄にこの場所の名前は無く、ファンの調査だけをもとにしています。違う場所の可能性があります。"
+    : "公式の情報で、この場所だと確かめられていません（場所を決めたのはファンの調査です）。違う場所の可能性があります。";
+  return {
+    basis: typeof spot.evidence === "string" ? spot.evidence : "",
+    uncertainty: written || derived,
+    uncertaintyFrom: written ? "data" : "derived",
+    precision,
+    precisionLabel: SEICHI_ESTIMATE_PRECISION_LABELS[precision],
+    precisionShort: SEICHI_ESTIMATE_PRECISION_SHORT[precision],
+  };
+}
+
+// uncertainty（推定の不確かな理由）・heldNote（一覧から外した場所の説明）の形
+function estimateFieldProblems(spot, where) {
+  const errors = [];
+  const warnings = [];
+  if (spot.uncertainty !== undefined) {
+    if (typeof spot.uncertainty !== "string" || spot.uncertainty.trim() === "" || [...spot.uncertainty].length > SEICHI_UNCERTAINTY_MAX) errors.push(`${where}：uncertainty（不確かな理由）は ${SEICHI_UNCERTAINTY_MAX} 字までの文にしてください`);
+    else if (spot.status !== "fan-probable") warnings.push(`${where}：uncertainty（不確かな理由）は推定（fan-probable）の場所に書く項目です`);
+  }
+  if (spot.heldNote !== undefined) {
+    if (typeof spot.heldNote !== "string" || spot.heldNote.trim() === "" || [...spot.heldNote].length > SEICHI_HELD_NOTE_MAX) errors.push(`${where}：heldNote（一覧から外した理由）は ${SEICHI_HELD_NOTE_MAX} 字までの文にしてください`);
+    else if (SEICHI_PUBLIC_STATUSES.includes(spot.status)) errors.push(`${where}：heldNote は一覧から外した場所（status: unverified）だけに書いてください`);
+  }
+  return { errors, warnings };
+}
+
+// 一覧から外した場所（status: unverified）の、記録の画面に出す情報（名前と短い説明だけ。地図・行き方・根拠は出さない）
+//   すでに「行った」「行きたい」に入れた人の記録を壊さないため（spotId は変えず、データにも残す）
+export const SEICHI_HELD_DEFAULT_NOTE = "確認のため、今は聖地の一覧から外しています。行った・行きたいの記録は消していません。";
+export function heldSpotInfo(spot) {
+  if (!spot || typeof spot.spotId !== "string" || SEICHI_PUBLIC_STATUSES.includes(spot.status)) return null;
+  return {
+    spotId: spot.spotId,
+    name: typeof spot.name === "string" && spot.name.trim() ? spot.name : spot.spotId,
+    prefecture: typeof spot.prefecture === "string" ? spot.prefecture : "",
+    note: typeof spot.heldNote === "string" && spot.heldNote.trim() ? spot.heldNote.trim() : SEICHI_HELD_DEFAULT_NOTE,
   };
 }

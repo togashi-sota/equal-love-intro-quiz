@@ -76,10 +76,13 @@ export function loadLeaflet() {
 }
 
 // ピンの見た目（画像ファイルを使わない。CSS で描く。css/seichi.css の .seichi-pin）
-function pinIcon(L, { state = "", number = null, status = "confirmed" } = {}) {
+// 【v463 seichi11】role：何の場所か（upcoming・collab・venue・filming・visit）。ピンの中に1文字（予・コ・会・撮・訪）を出す（CSS の is-role-…）。
+//   行きたい・行った（♥・✓）のピンは、その印を優先する（自分の記録の方が大事なため。種類はピンを押すと下に出る）
+const PIN_ROLES = ["upcoming", "collab", "venue", "filming", "visit"];
+function pinIcon(L, { state = "", number = null, status = "confirmed", role = "" } = {}) {
   const label = number === null ? "" : `<b>${number}</b>`;
   return L.divIcon({
-    className: `seichi-pin-wrap${state ? ` is-${state}` : ""}${status === "fan-probable" ? " is-probable" : ""}`,
+    className: `seichi-pin-wrap${state ? ` is-${state}` : ""}${status === "fan-probable" ? " is-probable" : ""}${PIN_ROLES.includes(role) ? ` is-role-${role}` : ""}`,
     html: `<span class="seichi-pin">${label}</span>`,
     iconSize: [30, 38],
     iconAnchor: [15, 36],
@@ -142,10 +145,11 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
   let selectedId = null;
 
   let spotsKey = "";
-  function setSpots(entries, { stateOf = () => "" } = {}) {
+  // roleOf：【v463 seichi11】ピンの中の字の種類（js/seichiScreen.js pinRoleOf）。渡さなければ字なし（今までどおり）
+  function setSpots(entries, { stateOf = () => "", roleOf = () => "" } = {}) {
     const located = entries.filter((entry) => entry.located);
     // 同じ場所・同じ状態なら作り直さない（作り直すと、動いている途中の地図の動きが古いピンを探して失敗するため）
-    const key = located.map((entry) => `${entry.id}:${stateOf(entry.id)}:${entry.spot.status}`).join("|");
+    const key = located.map((entry) => `${entry.id}:${stateOf(entry.id)}:${entry.spot.status}:${roleOf(entry)}`).join("|");
     if (key === spotsKey) return;
     spotsKey = key;
     cluster.clearLayers();
@@ -153,7 +157,7 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     located
       .forEach((entry) => {
         const marker = L.marker([entry.spot.lat, entry.spot.lng], {
-          icon: pinIcon(L, { state: entry.id === selectedId ? "selected" : stateOf(entry.id), status: entry.spot.status }),
+          icon: pinIcon(L, { state: entry.id === selectedId ? "selected" : stateOf(entry.id), status: entry.spot.status, role: roleOf(entry) }),
           title: entry.spot.name,
           alt: entry.spot.name,
           keyboard: true,
@@ -166,6 +170,7 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
         marker.seichiId = entry.id;
         marker.seichiState = stateOf(entry.id);
         marker.seichiStatus = entry.spot.status;
+        marker.seichiRole = roleOf(entry);
         markers.set(entry.id, marker);
         cluster.addLayer(marker);
       });
@@ -174,10 +179,10 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
   // 選んだピンだけ色を変える
   function setSelected(spotId) {
     const previous = markers.get(selectedId);
-    if (previous) previous.setIcon(pinIcon(L, { state: previous.seichiState, status: previous.seichiStatus }));
+    if (previous) previous.setIcon(pinIcon(L, { state: previous.seichiState, status: previous.seichiStatus, role: previous.seichiRole }));
     selectedId = spotId;
     const current = markers.get(spotId);
-    if (current) current.setIcon(pinIcon(L, { state: "selected", status: current.seichiStatus }));
+    if (current) current.setIcon(pinIcon(L, { state: "selected", status: current.seichiStatus, role: current.seichiRole }));
   }
 
   // 【v437 海外】決まった範囲 [[南, 西], [北, 東]] が入るように動かす（海外の国・地域の表の範囲。その国にピンが無くても動く）

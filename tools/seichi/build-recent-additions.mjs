@@ -9,6 +9,7 @@
 //   ・addedIn（版）ごとにまとめ、新しい版から RECENT_GROUPS 回分だけ書く
 //   ・spotIds：その版で新しく入った場所。appearances：その版で、すでにあった場所に足した登場（新しい場所の登場は spotIds で数える）
 //   ・addedOn・addedIn の無い場所・登場は入れない（日付を作らない）
+//   ・【v463】一覧から外した場所（status: unverified）とその登場は入れない
 //   ・期間限定のコラボ・これから開催の予定・メンバーが行った場所を混ぜないように、場所ごとの「何の場所か」（placeType）を添える
 //     collab＝期間限定のコラボ・展示（メンバーの来場とは限らない）／upcoming＝これから開催の予定（まだ開催していない）／
 //     other＝それ以外（ライブ・撮影・番組など、記録のある出来事）。日付は「今日」ではなく addedOn の日で決める（作り直すまで変わらない）
@@ -42,7 +43,13 @@ export function placeTypeOf(spot, appearances, asOf) {
   return "other";
 }
 
-export function buildRecentAdditions({ spots, appearances, groups = RECENT_GROUPS }) {
+// 【v463 seichi11】画面に出す場所・登場（確認済み・推定）だけを使う。一覧から外した場所（status: unverified）を
+//   質問AI が「最近追加された聖地」として答えないように（spotId はデータに残っているが、一覧・地図・検索には出していない）
+const PUBLIC_STATUSES = ["confirmed", "fan-probable"];
+export function buildRecentAdditions({ spots: allSpots, appearances: allAppearances, groups = RECENT_GROUPS }) {
+  const spots = allSpots.filter((spot) => PUBLIC_STATUSES.includes(spot?.status));
+  const publicSpotIds = new Set(spots.map((spot) => spot.spotId));
+  const appearances = allAppearances.filter((item) => PUBLIC_STATUSES.includes(item?.status) && publicSpotIds.has(item.spotId));
   const spotById = new Map(spots.map((spot) => [spot.spotId, spot]));
   const versions = [...new Set([...spots, ...appearances].map((item) => item.addedIn).filter(Boolean))].sort((a, b) => versionNumber(b) - versionNumber(a)).slice(0, groups);
   return versions.map((version) => {

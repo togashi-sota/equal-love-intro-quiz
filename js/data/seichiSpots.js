@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 586 件（確認済み 406・ファン調査による推定 180。うち海外 24）／
+// 【件数】スポット 586 件（確認済み 406・ファン調査による推定 179。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：推定の3か所の根拠の見直し（2か所は推定のまま根拠・不確かな理由を書き直し、みなとみらいグランドセントラルタワーは確認候補へ）・しょこりさんぽの出演者・握手会のあった店の確認の範囲）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v461 seichi10：東京ドーム公演の開催記念コラボの残り（8か所）・東京ドームシティのコラボ・アクアシティお台場の上映会（予定）・公式 YouTube と MV のロケ地（推定 3か所）・登場の公開日と URL の直し・施設のリンクの見直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・場所・登場の addedOn（アプリのデータに入った日）を git の履歴から入れる（v461 seichi10））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：東京ドーム開催記念コラボ（三井 13 施設）・TOKYO DREAM PARK の GIFT・エディオンピースウイング広島・紅白・渋谷の直筆POP）。既存の spotId・appearanceId は変えていない。
@@ -13236,7 +13237,10 @@ export const SEICHI_SPOTS = [
     "lastChecked": "2026-12-06",
     "confirmScope": "featured",
     "addedOn": "2026-12-06",
-    "addedIn": "v439"
+    "addedIn": "v439",
+    "secondaryScopes": [
+      "held-at"
+    ]
   },
   {
     "spotId": "shibuya-tsutaya",
@@ -13276,7 +13280,10 @@ export const SEICHI_SPOTS = [
     "lastChecked": "2026-12-06",
     "confirmScope": "featured",
     "addedOn": "2026-12-06",
-    "addedIn": "v439"
+    "addedIn": "v439",
+    "secondaryScopes": [
+      "held-at"
+    ]
   },
   {
     "spotId": "jr-shinanomachi-station",
@@ -24313,7 +24320,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い",
+    "evidence": "公式の動画の題（「原宿ロケ#4」「プリクラ」）で、原宿のプリクラの店で撮った回だと分かる。店をプリクラLAND NOA とするのは、ファンのロケ地ブログ1件",
     "visit": "ok",
     "cautions": [
       "プリクラの店",
@@ -24328,15 +24335,26 @@ export const SEICHI_SPOTS = [
         "kind": "fan-blog"
       },
       {
+        "label": "イコノイジョイチャンネル（動画：原宿ロケ#4 プリクラ）",
+        "url": "https://www.youtube.com/watch?v=tKylvEzJIG0",
+        "kind": "official"
+      },
+      {
+        "label": "プリクラランドNOA 公式（店舗案内・アクセス）",
+        "url": "https://www.printclub.jp/access/",
+        "kind": "facility"
+      },
+      {
         "label": "国土地理院 住所検索（神宮前一丁目17番5号）",
         "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E7%A5%9E%E5%AE%AE%E5%89%8D1-17-5",
         "kind": "other"
       }
     ],
-    "lastChecked": "2026-12-23",
+    "lastChecked": "2026-12-24",
     "confirmScope": "fan-estimate",
     "addedOn": "2026-12-23",
-    "addedIn": "v461"
+    "addedIn": "v461",
+    "uncertainty": "公式の動画の題・告知に店の名前は無い。ファンのブログも、どこで店を見分けたかを書いていない。原宿にはほかにもプリクラの店がある"
   },
   {
     "spotId": "tokyo-station-granroof",
@@ -24352,7 +24370,7 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い。座標は OpenStreetMap のグランルーフ",
+    "evidence": "公式の動画（瀧脇笙古・音嶋莉沙の「しょこりさんぽ」、題に「東京散歩」）。歩いた場所をグランルーフの歩行者デッキとするのは、ファンのロケ地ブログ1件（同じブログが挙げる TOKYO TORCH Park も東京駅のそば）。座標は OpenStreetMap のグランルーフ",
     "visit": "ok",
     "cautions": [
       "駅の歩行者デッキ（通路）です。立ち止まって通行の妨げにならないように",
@@ -24365,12 +24383,18 @@ export const SEICHI_SPOTS = [
         "label": "てゆーか、ロケ地ってどこ？（しょこりさんぽ 東京散歩）",
         "url": "https://miruwz7.blog.jp/archives/29975984.html",
         "kind": "fan-blog"
+      },
+      {
+        "label": "イコノイジョイチャンネル（動画：しょこりさんぽ 東京散歩）",
+        "url": "https://www.youtube.com/watch?v=CEES6m9G268",
+        "kind": "official"
       }
     ],
-    "lastChecked": "2026-12-23",
+    "lastChecked": "2026-12-24",
     "confirmScope": "fan-estimate",
     "addedOn": "2026-12-23",
-    "addedIn": "v461"
+    "addedIn": "v461",
+    "uncertainty": "公式の動画の題・説明に場所の名前は無い。ファンのブログも、どの場面か・どこで見分けたかを書いていない。デッキは長さ約230mで、どこで撮ったかも分からない"
   },
   {
     "spotId": "minatomirai-grand-central-tower",
@@ -24385,8 +24409,8 @@ export const SEICHI_SPOTS = [
     "groups": [
       "equal-love"
     ],
-    "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログが MV の 0:13 ごろの画面とこのビルを並べている（公式の発表・撮影協力の表示は無い）。ほかの場面はスタジオ・屋上で、一般の人は入れないので載せない。座標は国土地理院の住所検索（みなとみらい四丁目6番2号）",
+    "status": "unverified",
+    "evidence": "（確認候補・一覧に出さない）ファンのロケ地ブログ1件が MV の 0:13 ごろの画面とこのビルを並べ、ファンの X の投稿は屋上のヘリポートとする。別のファンの MV まとめはビルの名前を「か？」と疑問形で書いている。公式の発表・撮影協力の表示は無い",
     "visit": "outside-only",
     "cautions": [
       "オフィスビルです。見るのは道路・歩道から外観だけ。敷地・屋上に入らない",
@@ -24401,9 +24425,10 @@ export const SEICHI_SPOTS = [
         "kind": "fan-blog"
       }
     ],
-    "lastChecked": "2026-12-23",
+    "lastChecked": "2026-12-24",
     "confirmScope": "fan-estimate",
     "addedOn": "2026-12-23",
-    "addedIn": "v461"
+    "addedIn": "v461",
+    "heldNote": "MV の撮影地とする根拠（ファンの調査）が足りず、場面とされる屋上は一般の人が入れないため、確かめられるまで一覧から外しています。"
   }
 ];

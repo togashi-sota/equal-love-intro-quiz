@@ -12,7 +12,7 @@
 // ・未確認（unverified）のスポット・登場は出さない。ファン調査の推定（fan-probable）は、そうと分かるように出す
 // ・写真再現・巡礼アルバムは、つなぎ口（js/seichiPhotoHooks.js）に登録されるまで「準備中」で押せない
 // ・データの文字は textContent で入れる（innerHTML にデータを入れない）
-import { describeScheduledTitle, hasBeforePhrase, rewriteBeforePhrases, todayInJapan as todayInJapanForStatus } from "./releaseStatus.js";
+import { describeScheduledTitle, hasBeforePhrase, rewriteBeforePhrases, todayInJapan as todayInJapanForStatus, formatStatusRange, formatStatusDate } from "./releaseStatus.js";
 import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "./data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "./data/seichiAppearances.js";
 import { SONGS } from "./data/songs.js";
@@ -52,6 +52,13 @@ import {
   SEICHI_KINDS,
   PREFECTURES,
   REGIONS,
+  // 【v463 seichi11】何の場所か（場所の種類）・推定の説明（根拠・不確かな理由・場所の精度）
+  SEICHI_PLACE_ROLES,
+  SEICHI_PLACE_ROLE_LABELS,
+  SEICHI_PLACE_ROLE_MARKS,
+  SEICHI_PLACE_ROLE_TEXTS,
+  hasOfficialVisit,
+  seichiEstimateInfo,
 } from "./seichiSchema.js";
 import {
   buildSeichiIndex,
@@ -307,6 +314,92 @@ function statusBadge(status) {
   if (status === "fan-probable") return badge("ファン調査による推定", "probable");
   if (status === "confirmed") return badge("確認済み", "confirmed");
   return null;
+}
+
+// ---- 【v463 seichi11】場所の種類（何の場所か）の札と説明（本人の依頼 2026-12-24【5】） ----
+// 種類は js/seichiSchema.js seichiPlaceRoles が索引を作るときに決める（entry.roles。データの形は変えない）。
+// 一覧のカードでは、場所の分類（category）と同じことを言う種類は札にしない（「MV撮影地」の場所に「撮影地」を重ねない）。
+// 分類の字で言えていない種類（飲食店の「メンバーが訪れた」・ライブ会場の「コラボ・展示」・日付で決まる「開催予定」など）だけを札にする
+const CATEGORY_SAME_ROLE = {
+  "mv-location": "filming",
+  "shooting-location": "filming",
+  "photobook-location": "filming",
+  "live-venue": "venue",
+  "event-venue": "venue",
+  "collab-shop": "collab",
+  exhibition: "collab",
+  "youtube-location": "visit",
+  "tv-location": "visit",
+  "sns-place": "visit",
+};
+// 札の短い言い方（「訪れた場所」は利用者の［✓ 行った］と取り違えないように「メンバーが訪れた」と書く）
+const ROLE_BADGE_TEXT = { visit: "メンバーが訪れた", filming: "撮影地", venue: "ライブ・イベント会場", collab: "コラボ・展示", featured: "取り上げられた場所" };
+export function roleBadgeText(role) {
+  return role?.id === "upcoming" ? role.short : ROLE_BADGE_TEXT[role?.id] ?? "";
+}
+function roleBadge(role) {
+  return h("span", { class: `seichi-badge seichi-badge--role seichi-badge--role-${role.id}`, dataset: { role: role.id }, text: roleBadgeText(role) });
+}
+// カードの札（分類と同じ種類は除く・2つまで）。roles は entry.roles
+export function cardRoleList(entry, { max = 2 } = {}) {
+  const same = CATEGORY_SAME_ROLE[entry?.spot?.category];
+  return (entry?.roles ?? []).filter((role) => role.id !== same).slice(0, max);
+}
+function cardRoleBadges(entry, options) {
+  return cardRoleList(entry, options).map(roleBadge);
+}
+// 地図のピンの種類（いちばん前の種類＝予定・コラボを先に。featured は印なし）
+export function pinRoleOf(entry) {
+  const role = (entry?.roles ?? [])[0];
+  return role && SEICHI_PLACE_ROLE_MARKS[role.id] ? role.id : "";
+}
+// 日付の範囲の文（「2027年1月8日〜1月20日」。1日だけなら「2027年1月10日」）
+function roleDateText(items) {
+  const dated = (items ?? []).filter((item) => /^\d{4}-\d{2}-\d{2}$/.test(String(item.date ?? "")));
+  if (dated.length === 0) return "";
+  const first = dated.map((item) => item.date).sort()[0];
+  const last = dated.map((item) => (/^\d{4}-\d{2}-\d{2}$/.test(String(item.endDate ?? "")) ? item.endDate : item.date)).sort().pop();
+  return first === last ? formatStatusDate(first) : formatStatusRange(first, last);
+}
+// 詳しい画面の1行の説明（種類ごと。推定・撮影協力だけ・本人の訪問の記録のあるコラボは言い方を変える）
+export function placeRoleText(role, roles = []) {
+  const base = SEICHI_PLACE_ROLE_TEXTS[role.id] ?? "";
+  const estimated = role.estimated ? "（場所はファンの調査による推定です）" : "";
+  if (role.id === "upcoming") {
+    const date = roleDateText(role.items);
+    const when = role.phase === "ongoing" ? `${date ? `${date}。` : ""}今は期間中です。` : `${date ? `${date}（予定）。` : ""}`;
+    return `${when}${role.scheduleWord === "出演" ? "これから出演する予定の番組です。日程・内容は公式の発表で確かめてください。" : base}`;
+  }
+  if (role.id === "collab") {
+    const ends = (role.items ?? []).map((item) => item.endDate).filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(String(date ?? ""))).sort();
+    const period = ends.length ? `期間限定（${formatStatusDate(ends[ends.length - 1])}まで）。` : "";
+    // 本人の訪問を公式の記録で確かめた場所だけ「訪れた」と言う（コラボの会場というだけでは言わない）
+    return hasOfficialVisit(roles)
+      ? `${period}コラボ・展示の会場です。メンバーが訪れたことは、別の公式の記録で確かめています（下の「この場所で何があったか」）。`
+      : `${period}${base}`;
+  }
+  if (role.id === "filming" && role.items.length > 0 && role.items.every(isUncertainFilming)) return "撮影協力の欄・取材の記事に名前があります（ここで撮影したかは確かめていません）。";
+  return `${base}${estimated}`;
+}
+function placeRolesBlock(entry) {
+  const roles = entry.roles ?? [];
+  if (roles.length === 0) return null;
+  return h(
+    "div",
+    { class: "seichi-spot-roles", id: "seichi-spot-roles", role: "group", "aria-label": "この場所の種類" },
+    h("p", { class: "seichi-spot-roles-title", text: roles.length > 1 ? `この場所の種類（${roles.length}つ）` : "この場所の種類" }),
+    h("ul", { class: "seichi-spot-role-list" }, roles.map((role) => h("li", { class: "seichi-spot-role", dataset: { role: role.id } }, h("span", { class: `seichi-badge seichi-badge--role seichi-badge--role-${role.id}`, text: SEICHI_PLACE_ROLE_LABELS[role.id] }), h("span", { class: "seichi-spot-role-text", text: placeRoleText(role, roles) })))),
+  );
+}
+// 推定の場所の説明（根拠・不確かな理由・場所の精度）の3行。推定でなければ []
+function estimateLines(spot, { lead = true } = {}) {
+  const info = seichiEstimateInfo(spot);
+  if (!info) return [];
+  return [
+    lead ? h("p", { class: "seichi-estimate-line", dataset: { estimate: "basis" } }, h("b", { text: "根拠：" }), info.basis) : null,
+    h("p", { class: "seichi-estimate-line", dataset: { estimate: "uncertainty" } }, h("b", { text: "不確かな理由：" }), info.uncertainty),
+    h("p", { class: "seichi-estimate-line", dataset: { estimate: "precision" } }, h("b", { text: "場所の精度：" }), info.precisionLabel),
+  ].filter(Boolean);
 }
 
 // 【2026-12-03 公開前の直し】「確かめられていること」「まだ確かめられていないこと」（js/seichiSchema.js の SEICHI_CONFIRM_SCOPE_TEXTS）。
@@ -705,6 +798,9 @@ export function listSeichiSpotIds() {
 // works：作品ごとの名前と、公式の動画・投稿へのリンク（再生位置は確かめてあるときだけ timeLabel）
 export function getSeichiSpotSummary(spotId) {
   const entry = ui.index?.byId.get(spotId);
+  // 【v463 seichi11】一覧から外した場所：名前と都道府県だけ（作品・場面の再現は出さない）
+  const held = entry ? null : ui.index?.heldById?.get(spotId);
+  if (held) return { spotId: held.spotId, name: held.name, place: held.prefecture, status: "unverified", held: true, heldNote: held.note, visit: "outside-only", recreatable: false, works: [], memberNames: [] };
   if (!entry) return null;
   const spot = entry.spot;
   return {
@@ -2741,6 +2837,8 @@ function spotCard(entry, { appearances = null, compact = false, distanceText = n
         { class: "seichi-card-badges" },
         // 【v441】場所の種類は札の行の先頭に（所在地の行を1行にする）
         h("span", { class: "seichi-card-category", text: SEICHI_CATEGORY_LABELS[spot.category] }),
+        // 【v463 seichi11】何の場所か（分類の字で言えていない種類だけ・2つまで。例：飲食店の「メンバーが訪れた」・コラボの「開催予定」）
+        ...cardRoleBadges(entry),
         // 【v442 seichi-features】SNS の種類で絞った一覧では、その SNS の投稿があることを札で（「TikTok の投稿」）
         // 【v444 filters】複数の SNS を選んでいるときは、その場所にある分だけ（「X・TikTok の投稿」）
         snsBadge(entry),
@@ -2821,6 +2919,12 @@ function buildMapPanel(panel) {
         ["is-wish", "行きたい"],
         ["is-visited", "行った"],
       ].map(([state, label]) => h("li", {}, h("span", { class: `seichi-pin-wrap ${state}`.trim(), "aria-hidden": "true" }, h("span", { class: "seichi-pin" })), label)),
+    ),
+    // 【v463 seichi11】ピンの中の字＝何の場所か（いちばん前の種類。押すと全部の種類が下に出る）
+    h(
+      "ul",
+      { class: "seichi-map-legend seichi-map-legend--roles", id: "seichi-map-legend-roles", "aria-label": "ピンの中の字の意味" },
+      SEICHI_PLACE_ROLES.filter((id) => SEICHI_PLACE_ROLE_MARKS[id]).map((id) => h("li", {}, h("span", { class: `seichi-pin-wrap is-role-${id}`, "aria-hidden": "true" }, h("span", { class: "seichi-pin" })), SEICHI_PLACE_ROLE_LABELS[id])),
     ),
     h("div", { class: "seichi-map-selected", id: "seichi-map-selected", "aria-live": "polite" }),
     h("div", { class: "seichi-map-unknown", id: "seichi-map-unknown", hidden: true }),
@@ -2904,7 +3008,7 @@ async function renderMapPanel() {
   await ensureMainMap();
   if (ui.map && ui.mapState === "ready") {
     ui.map.refreshSize();
-    ui.map.setSpots(results, { stateOf: (spotId) => (ui.store.isVisited(spotId) ? "visited" : ui.store.isWished(spotId) ? "wish" : "") });
+    ui.map.setSpots(results, { stateOf: (spotId) => (ui.store.isVisited(spotId) ? "visited" : ui.store.isWished(spotId) ? "wish" : ""), roleOf: pinRoleOf });
     const key = JSON.stringify({ ...ui.filters, sort: "" });
     if (ui.pendingNearFit) {
       // 【v438】近くの聖地の一覧から：基準の場所と、近い順の上から8か所が入るように（同じ条件のピンは全部出ている）
@@ -3241,7 +3345,10 @@ function mapPreview(entry) {
       first ? h("p", { class: "seichi-map-preview-work", text: worksLine([first]) + (entry.appearances.length > 1 ? ` ほか${entry.appearances.length - 1}` : "") }) : null,
       // 【v438 E3】今の状態（閉館・建て替え済みなど）を短く
       facilityBadgeText(spot) ? h("p", { class: "seichi-map-preview-facility", text: `今は：${facilityBadgeText(spot)}` }) : null,
+      // 【v463 seichi11】何の場所か（種類はすべて。地図のピンの字と同じ順）と、推定なら場所の精度
+      h("p", { class: "seichi-card-badges seichi-map-preview-roles" }, (entry.roles ?? []).map(roleBadge)),
       h("p", { class: "seichi-card-badges" }, spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), ui.store.isVisited(spot.spotId) ? badge("✓ 行った", "visited") : null),
+      seichiEstimateInfo(spot) ? h("p", { class: "seichi-map-preview-estimate", text: `ファンの調査による推定・場所の精度：${seichiEstimateInfo(spot).precisionShort}` }) : null,
       h(
         "div",
         { class: "seichi-map-preview-actions" },
@@ -3299,6 +3406,43 @@ function mySection({ id, icon, title, role, count }) {
       h("span", { class: `seichi-my-badge seichi-my-badge--${id}` }, iconSvg(icon, "seichi-my-icon")),
       h("div", { class: "seichi-my-head-text" }, h("h3", { class: "seichi-my-title", id: `seichi-my-${id}-title` }, title, count === null || count === undefined ? null : h("small", { class: "seichi-my-count", text: `${count}` })), h("p", { class: "seichi-my-role", text: role })),
     ),
+  );
+}
+
+// 【v463 seichi11】一覧から外した場所の記録（行きたい・行った）。無ければ null
+export function heldRecordIds(index = ui.index, store = ui.store) {
+  const held = index?.heldById;
+  if (!held || held.size === 0 || !store) return [];
+  return [...new Set([...store.wishedSpotIds(), ...store.visitedSpotIds()])].filter((id) => held.has(id));
+}
+function heldRecordsSection() {
+  const ids = heldRecordIds();
+  if (ids.length === 0) return null;
+  const box = mySection({ id: "held", icon: "flag", title: "一覧から外した場所の記録", role: "前に［行きたい］［✓ 行った］に入れた場所で、確認のため今は一覧に出していない場所", count: ids.length });
+  put(box, h("ul", { class: "seichi-held-list", id: "seichi-held-list" }, ids.map((id) => heldRecordItem(ui.index.heldById.get(id)))));
+  return box;
+}
+function heldRecordItem(held) {
+  const visits = ui.store.visitsOf(held.spotId);
+  const wished = ui.store.isWished(held.spotId);
+  return h(
+    "li",
+    { class: "seichi-held-item", dataset: { spotId: held.spotId } },
+    h("p", { class: "seichi-held-name", text: held.name }),
+    h("p", { class: "seichi-held-line", text: [visits.length ? `行った記録：${visits.length}回（最後は ${formatDate(visits[0]?.date)}）` : "", wished ? "行きたい場所に入っています" : ""].filter(Boolean).join("・") }),
+    h("p", { class: "seichi-held-line", text: held.note }),
+    // 行きたいを外すのは本人が押したときだけ（自動では外さない）
+    wished
+      ? h("button", {
+          class: "seichi-text-button",
+          type: "button",
+          text: "行きたい場所から外す",
+          onclick: () => {
+            ui.callbacks.playClickSound?.();
+            ui.store.setWished(held.spotId, false);
+          },
+        })
+      : null,
   );
 }
 
@@ -3604,6 +3748,11 @@ function drawMyPanel(panel) {
     }),
   );
   put(panel, visitedBox);
+
+  // 【v463 seichi11】一覧から外した場所（確認候補に戻した場所）を［行きたい］［✓ 行った］に入れていた人には、名前と記録をここに出す
+  //   （前は一覧から消えるだけで、記録があることも分からなかった。記録は消さない・spotId は変えない）
+  const heldBox = heldRecordsSection();
+  if (heldBox) put(panel, heldBox);
 
   // 【v438】思い出の記録：「思い出を残す」（写真だけ残す・参考写真と比べる・自分だけの聖地を登録）と、自分だけの記録の一覧
   put(
@@ -4841,8 +4990,12 @@ export function spotSummaryWorkText(appearances) {
   // 長い題名は30字で「…」（全部はすぐ下の「この場所で何があったか」）
   const fullTitle = String(first.title ?? "");
   const title = [...fullTitle].length > 30 ? `${[...fullTitle].slice(0, 29).join("")}…` : fullTitle;
-  const named = /[「『]/.test(title) ? `${kind && !title.includes(kind) ? `${kind} ` : ""}${title}` : `${kind}「${title}」`;
-  return `${named}${suffix}${year}${others > 0 ? ` ほか${others}件` : ""}`;
+  // 【v463 seichi11 提案 E】題名に種類の言葉（「コラボカフェ」の「コラボ」など）があれば、前に種類を重ねない
+  const named = /[「『]/.test(title) ? `${kind && !title.includes(kind) ? `${kind} ` : ""}${title}` : kind && title.includes(kind) ? `「${title}」` : `${kind}「${title}」`;
+  // 後ろの言葉（「のコラボ」「の会場」など）も、同じ言葉がもう入っていれば付けない（前は「コラボ「東京ドーム公演 開催記念」のコラボ」と2回出た）
+  const suffixWord = suffix.replace(/^の/, "");
+  const finalSuffix = !uncertain && suffixWord && named.includes(suffixWord) ? "" : suffix;
+  return `${named}${finalSuffix}${year}${others > 0 ? ` ほか${others}件` : ""}`;
 }
 export function spotSummaryMemberText(memberIds, membersById) {
   const members = [...(memberIds ?? [])].map((id) => membersById?.get(id)).filter(Boolean);
@@ -4901,6 +5054,18 @@ export function renderSpotDetail(spotId) {
   container.replaceChildren();
   ui.spotId = spotId;
   if (!entry) {
+    // 【v463 seichi11】一覧から外した場所（共有のリンク・写真の画面から来たとき）：名前と説明・自分の記録の数だけ（地図・行き方・根拠は出さない）
+    const held = ui.index.heldById?.get(spotId);
+    if (held) {
+      const visits = ui.store.visitsOf(spotId);
+      put(
+        container,
+        h("h2", { class: "seichi-spot-title", id: "seichi-spot-title", tabindex: "-1", text: held.name }),
+        h("div", { class: "seichi-banner seichi-banner--warn", role: "note", id: "seichi-spot-held" }, h("b", { text: "今は聖地の一覧に出していない場所です" }), h("p", { text: held.note })),
+        visits.length || ui.store.isWished(spotId) ? h("p", { class: "seichi-note", text: [visits.length ? `あなたの行った記録：${visits.length}回（最後は ${formatDate(visits[0]?.date)}）` : "", ui.store.isWished(spotId) ? "行きたい場所に入っています（マイ巡礼の「一覧から外した場所の記録」から外せます）" : ""].filter(Boolean).join("。") }) : null,
+      );
+      return;
+    }
     put(container, h("p", { class: "seichi-empty", text: "この場所は見つかりませんでした。" }));
     return;
   }
@@ -4982,6 +5147,8 @@ export function renderSpotDetail(spotId) {
     ),
     // 【v442】何の作品・どのメンバー・何の写真か（初見でも分かるように。3行）
     spotSummary(entry, { placePhoto, hasVideo: !placePhoto && Boolean(videos[0]) }),
+    // 【v463 seichi11】何の場所か（訪れた場所・撮影地・ライブ・イベントの会場・これからの予定・コラボ・展示の会場）。2つ以上なら全部
+    placeRolesBlock(entry),
     // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）。島・都市・国までしか分からない場所は「広い範囲の情報」と書く
     overseasPlaceBlock(entry),
     // 【UX v2】確かめた範囲（撮影した施設など）は上の札、訪問できる範囲はこの1行（撮影の場面と訪問できる範囲を分ける。詳しくは下の「根拠・確認の範囲・注意」）
@@ -5060,7 +5227,8 @@ export function renderSpotDetail(spotId) {
         "div",
         { class: "seichi-banner seichi-banner--probable", role: "note" },
         h("b", { text: "ファンの調査による推定・公式の確認はありません" }),
-        h("p", { text: `根拠：${spot.evidence}` }),
+        // 【v463 seichi11】根拠・不確かな理由・場所の精度（推定の 180 か所すべてに同じ形。不確かな理由が書かれていない場所は情報源の種類から短い文）
+        ...estimateLines(spot),
         h("p", { text: "違っている場合があります。現地では施設の決まりに従い、無理に探さないでください。" }),
       ),
     );
@@ -5161,6 +5329,8 @@ export function renderSpotDetail(spotId) {
     { class: "seichi-spot-section seichi-spot-info", id: "seichi-spot-info" },
     h("summary", { class: "seichi-section-title", id: "seichi-spot-info-title", text: "根拠・確認の範囲・注意" }),
     h("p", {}, h("b", { text: "確認状態：" }), `${SEICHI_STATUS_LABELS[spot.status]}（${spot.evidence}）`),
+    // 【v463 seichi11】推定の場所は、不確かな理由と場所の精度もここに（根拠は上の行）
+    ...estimateLines(spot, { lead: false }),
     ...confirmScopeLines(spot),
     h("p", {}, h("b", { text: "訪問：" }), seichiVisitLabel(spot)),
     Array.isArray(spot.cautions) && spot.cautions.length > 0 ? h("ul", { class: "seichi-cautions" }, spot.cautions.map((text) => h("li", { text }))) : null,

@@ -25,6 +25,8 @@ import {
   postsOfAppearance,
   SEICHI_SNS_PLATFORM_FILTERS,
   SEICHI_SNS_PLATFORM_FILTER_LABELS,
+  seichiPlaceRoles,
+  heldSpotInfo,
 } from "./seichiSchema.js";
 // 【v437 海外】海外の場所（国内と同じデータ・同じ画面に入る。CONTRACTS D）
 import { isOverseasSpot, isWideAreaSpot, countryNameOf, countryOf, overseasSearchTerms, isInsideBounds, SEICHI_COUNTRIES, SEICHI_DOMESTIC_COUNTRY, SEICHI_PLACE_LEVEL_LABELS } from "./seichiOverseas.js";
@@ -75,9 +77,13 @@ const SNS_PLATFORM_SEARCH_WORDS = {
   blog: ["ブログ"],
 };
 
-// data：{ spots, appearances, songs, members, profiles, lives }（songs 以下は無くても動く）
-// 戻り値：{ entries（画面に出してよいスポット）, byId, hiddenCount, members, songsById, membersById, livesById }
-export function buildSeichiIndex({ spots = [], appearances = [], songs = [], members = [], profiles = [], lives = [] } = {}) {
+// data：{ spots, appearances, songs, members, profiles, lives, today }（songs 以下は無くても動く）
+//   today：日本時間の今日（YYYY-MM-DD）。場所の種類の「これからの予定」に使う（省略すると今の時刻から）
+// 戻り値：{ entries（画面に出してよいスポット）, byId, hiddenCount, heldById, members, songsById, membersById, livesById }
+//   heldById：【v463 seichi11】一覧から外した場所（status: unverified）の名前と説明だけ（js/seichiSchema.js heldSpotInfo）。
+//   すでに「行った」「行きたい」に入れた人の記録の画面で、場所の名前を出すために使う（地図・一覧・検索には出さない）
+export function buildSeichiIndex({ spots = [], appearances = [], songs = [], members = [], profiles = [], lives = [], today = null } = {}) {
+  const todayText = typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const songsById = new Map(songs.map((song) => [song.id, song]));
   const membersById = new Map(members.map((member) => [member.id, member]));
   const livesById = new Map(lives.map((live) => [live.id, live]));
@@ -93,10 +99,13 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
   });
 
   const entries = [];
+  const heldById = new Map();
   let hiddenCount = 0;
   spots.forEach((spot) => {
     if (!spot || !SEICHI_PUBLIC_STATUSES.includes(spot.status)) {
       hiddenCount += 1;
+      const held = heldSpotInfo(spot);
+      if (held) heldById.set(held.spotId, held);
       return;
     }
     // 登場は新しい順（日付の無いものは後ろ）
@@ -172,6 +181,8 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       latestAddedOn: latestAddedOnOf(spot, spotAppearances),
       // 同じ日に2つの版が出たとき（例：12/23 の v460 と v461）に新しい版を先にするための版の番号（無ければ 0）
       latestAddedIn: latestAddedInOf(spot, spotAppearances),
+      // 【v463 seichi11】何の場所か（訪れた場所・撮影地・ライブ・イベントの会場・これからの予定・コラボ・展示の会場）。1つの場所に2つ以上もある
+      roles: seichiPlaceRoles(spot, spotAppearances, { today: todayText, livesById }),
       search: { partial, exact: new Set(exact) },
     });
   });
@@ -180,6 +191,7 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
     entries,
     byId: new Map(entries.map((entry) => [entry.id, entry])),
     hiddenCount,
+    heldById,
     members,
     songsById,
     membersById,

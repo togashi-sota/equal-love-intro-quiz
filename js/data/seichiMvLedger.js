@@ -12,6 +12,8 @@
 // note          : 利用者に見せてよい短い文（推測を事実のように書かない）
 // 【v461 seichi10（2026-12-23）】koi-hajimemashita を not-found → partial に（冒頭 0:13 ごろのビルの外観＝みなとみらいグランドセントラルタワー。ファンのロケ地ブログの推定。
 //   スタジオ・屋上・式場の場面は載せない）。ほかの曲の locationResearch は変えていない（動画の項目は mvdata10 の持ち分なので触っていない）
+// 【v463 seichi11（2026-12-24）】koi-hajimemashita を partial → not-found に戻した（根拠の見直し：ファンの調査どうしで確かさが食い違い、場面とされる屋上は
+//   一般の人が入れない。みなとみらいグランドセントラルタワーは確認候補〈status: unverified〉にして一覧から外した。C:\EqualLove-ai-lab\v463\seichi11\NOTES.md）
 export const SEICHI_MV_LEDGER_CHECKED_AT = "2026-12-03";
 
 export const SEICHI_MV_LEDGER = [
@@ -695,9 +697,9 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
     "publishedAt": "2026-08-14",
-    "locationResearch": "partial",
-    "checkedAt": "2026-12-23",
-    "note": "一部の場面の撮影地だけを載せています（冒頭のビルの外観）。ファンの調査による推定の撮影地です（公式の発表はありません）。ほかの場面はスタジオ・屋上で、一般の人は入れないので載せていません"
+    "locationResearch": "not-found",
+    "checkedAt": "2026-12-24",
+    "note": "撮影地の候補（みなとみらいのビルの屋上とするファンの調査）はありますが、確かな根拠が無く、屋上は一般の人が入れないため載せていません"
   },
   {
     "songId": "natsunagori-summer-tune",

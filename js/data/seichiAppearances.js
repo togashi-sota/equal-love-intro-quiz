@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 782 件（tv 146・youtube 132・event 123・live 114・mv 101・collab 59・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：推定の3か所の根拠の見直し（2か所は推定のまま根拠・不確かな理由を書き直し、みなとみらいグランドセントラルタワーは確認候補へ）・しょこりさんぽの出演者・握手会のあった店の確認の範囲）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v461 seichi10：東京ドーム公演の開催記念コラボの残り（8か所）・東京ドームシティのコラボ・アクアシティお台場の上映会（予定）・公式 YouTube と MV のロケ地（推定 3か所）・登場の公開日と URL の直し・施設のリンクの見直し）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・場所・登場の addedOn（アプリのデータに入った日）を git の履歴から入れる（v461 seichi10））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v460 seichi9：コラボの題を短く）。既存の spotId・appearanceId は変えていない。
@@ -17282,7 +17283,8 @@ export const SEICHI_APPEARANCES = [
     "date": "2026-05-01",
     "songIds": [],
     "memberIds": [
-      "takiwaki-shoko"
+      "takiwaki-shoko",
+      "otoshima-risa"
     ],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=CEES6m9G268",
@@ -25511,7 +25513,7 @@ export const SEICHI_APPEARANCES = [
     "scene": "プリクラを撮って、ポーズが何回そろうか対決する場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い",
+    "evidence": "公式の動画の題（「原宿ロケ#4」「プリクラ」）で、原宿のプリクラの店で撮った回だと分かる。店の名前はファンのロケ地ブログ1件による（説明欄・告知に店名は無い）",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（原宿ロケ#4 プリクラ）",
@@ -25537,7 +25539,8 @@ export const SEICHI_APPEARANCES = [
     "date": "2026-05-01",
     "songIds": [],
     "memberIds": [
-      "takiwaki-shoko"
+      "takiwaki-shoko",
+      "otoshima-risa"
     ],
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=CEES6m9G268",
@@ -25545,12 +25548,17 @@ export const SEICHI_APPEARANCES = [
     "scene": "雨の中の散歩の場面",
     "shotHint": null,
     "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ1件（動画の画面と照らし合わせ）。動画の説明欄に店名・場所の名前は無い",
+    "evidence": "公式の動画（題に「東京散歩」）。場所の名前はファンのロケ地ブログ1件による（説明欄に場所の名前は無い）",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（しょこりさんぽ 東京散歩）",
         "url": "https://miruwz7.blog.jp/archives/29975984.html",
         "kind": "fan-blog"
+      },
+      {
+        "label": "瀧脇笙古 公式X（しょこりさんぽ 〜暴風雨散歩編〜の告知）",
+        "url": "https://x.com/shoko_takiwaki/status/2050540838946853120",
+        "kind": "member"
       }
     ],
     "sceneTitle": "散歩の場面",
@@ -25571,10 +25579,10 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
     "timeSeconds": 13,
-    "scene": "冒頭のビルの外観の場面（ファンのロケ地ブログが 0:13 ごろの画面とビルを並べている）",
+    "scene": "冒頭の場面（ファンの調査ではビルの屋上のヘリポート。外観が映るかは確かめていない）",
     "shotHint": null,
-    "status": "fan-probable",
-    "evidence": "ファンのロケ地ブログ 1 件（場面の画面とビルを並べた調査）。公式の発表は無い",
+    "status": "unverified",
+    "evidence": "（確認候補）ファンのロケ地ブログ1件・ファンの X の投稿。別のファンのまとめは疑問形。公式の発表は無い",
     "sources": [
       {
         "label": "てゆーか、ロケ地ってどこ？（恋、はじめました。MV）",
