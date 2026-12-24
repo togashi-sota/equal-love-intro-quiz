@@ -53,6 +53,11 @@
 #   日付で変わるもの・書き方の揺れ・人が確かめる候補は Summary に書くだけ。止めたら Issue「公開前のデータ点検：公開を止めました」
 # - 点検の道具が途中で終わったとき（失敗・時間切れ）は止めない。Summary と Issue「公開前のデータ点検：点検の道具が途中で終わりました」で知らせる
 # - 点検がまちがって止めたと分かったときだけ、手動の実行で audit_override に印を付けると、その1回は止めずに公開する
+# 【v463 ytp11・2026-12-24 本人の依頼【1】】YouTube のデータの期限の守り（手順「YouTube のデータの期限の守り」・scripts/youtube/expiryGuard.mjs）
+# - 公開物で前のデータを使い回してよいのは、取得から27日未満まで（実行の抜け・遅れがあっても Pages の上で30日を超えないための余裕）
+# - 公開しない回（deploy=false）が続いても、公開中の YouTube のデータが27日以上なら、外した公開を強制する
+#   （dry_run・古いコード・最新情報やカレンダーの block・公開前の点検の block のときは強制しない。強制できないときは YouTube の Issue で知らせる）
+# - 手動の実行の remove_youtube_data に印：YouTube API のデータを全部外して公開する（やめるとき・止まったとき。block のときは公開しない＝記事を失わない側）
 name: Deploy to GitHub Pages
 
 on:
@@ -84,6 +89,13 @@ on:
       # 外からの合図（Apps Script）はこの入力を送らないので、いつも false
       audit_override:
         description: "公開前のデータ点検で止めずに公開する（点検のまちがいと確かめたときだけ。この1回だけ効く）"
+        required: false
+        type: boolean
+        default: false
+      # 【v463 ytp11】YouTube API のデータ（出演図鑑・再生回数・索引の MV の項目）を全部外して公開する（この1回だけ。次の実行からは今までどおり取り直す）。
+      # 最新情報・カレンダーの前のデータを入れ直せない回（block）は公開しない（記事・予定を失わない側）。外からの合図はこの入力を送らないので、いつも false
+      remove_youtube_data:
+        description: "YouTube のデータを全部外して公開する（やめるとき・止まったとき。この1回だけ効く）"
         required: false
         type: boolean
         default: false
@@ -169,7 +181,8 @@ jobs:
       issues: write
     outputs:
       # 【v444 候補】古いコードの実行（latest.stale）は公開しない
-      deploy: ${{ steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true' }}
+      # 【v463 ytp11】YouTube のデータの期限の守りが「外した公開」を強制した回（ytexpiry.force）も公開する
+      deploy: ${{ (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true' }}
     env:
       EVENT_NAME: ${{ github.event_name }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -568,6 +581,37 @@ jobs:
             echo "stale=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # 【v463 ytp11】YouTube のデータの期限の守り（YouTube API Services 開発者ポリシー III.E.4：取得から30日を超えて残さない）。ほかの手順とは独立。
+      # - 公開する回：この回の公開物から、取得から27日以上の YouTube のデータを外す（手動の remove_youtube_data なら全部外す）。新しい数字・題は作らない
+      # - 公開しない回：公開中の YouTube のデータ（出演図鑑・再生回数・索引の MV の項目）が取得から27日以上なら、外した公開を強制する（force=true）。
+      #   強制しない：dry_run・古いコード（この手順でも master の先頭と比べる）・最新情報／カレンダーの block（入れ直せない＝外すと記事・予定が失われる）・
+      #   公開前の点検の block（steps.audit.outputs.block。空＝点検の手順が無い版なので止めていない扱い）。強制できないときは YouTube の Issue で知らせる（alert=true）
+      # - 判断は scripts/youtube/expiryGuard.mjs（テストあり）。ログ・Summary・Issue には数と日数だけ（題・説明・再生回数は書かない）
+      # - この手順が途中で落ちたら：強制はしない・知らせる（ほかの公開は止めない）
+      - name: YouTube のデータの期限の守り（取得から27日以上は外して公開する）
+        id: ytexpiry
+        continue-on-error: true
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          REMOVE_YOUTUBE_DATA: ${{ inputs.remove_youtube_data }}
+          PUBLISH_DEPLOY: ${{ steps.publish.outputs.deploy }}
+          LATEST_STALE: ${{ steps.latest.outputs.stale }}
+          NEWS_BLOCK: ${{ steps.news_keep.outputs.block }}
+          CALENDAR_BLOCK: ${{ steps.calendar_keep.outputs.block }}
+          AUDIT_BLOCK: ${{ steps.audit.outputs.block }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          # 古いコードかどうか：「古いコードで公開しない」の手順が動いた回はその答え、動かなかった回（公開しない回）はここで同じ比べ方をする
+          STALE="$LATEST_STALE"
+          if [ -z "$STALE" ]; then
+            HEAD_SHA=$(git ls-remote "$REPO_URL" refs/heads/master 2>/dev/null | cut -f1 || true)
+            if [ -n "$HEAD_SHA" ] && [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then STALE=true; else STALE=false; fi
+          fi
+          node scripts/youtube/expiry-guard.mjs --site "$SITE" --event "$EVENT_NAME" --dry-run "$DRY_RUN" --remove "$REMOVE_YOUTUBE_DATA" \
+            --publish-deploy "$PUBLISH_DEPLOY" --stale "$STALE" --news-block "$NEWS_BLOCK" --calendar-block "$CALENDAR_BLOCK" --audit-block "$AUDIT_BLOCK" \
+            --report "$RUNNER_TEMP/youtube-issue.md" \
+            || { echo "force=false" >> "$GITHUB_OUTPUT"; echo "alert=true" >> "$GITHUB_OUTPUT"; echo "YouTube のデータの期限の守りの手順が途中で終わった（この回は外した公開を強制しない）" | tee -a "$GITHUB_STEP_SUMMARY"; printf '\nYouTube のデータの期限の守りの手順が途中で終わりました（実行の記録：%s）。\n' "$RUN_URL" >> "$RUNNER_TEMP/youtube-issue.md"; }
+
       - name: 自動の更新が YouTube のデータ以外を変えていないか確かめる
         # git で管理しているファイルは1つも変わっていないこと（data/youtube-appearances.json は .gitignore 済み）。
         # 無視されているファイルのうち新しくできてよいのは data/youtube-appearances.json と data/official-news.json（2026-11-03 R11 D）・
@@ -581,7 +625,8 @@ jobs:
       # 【v438】Issue は題の完全一致で探す（gh の検索の揺れ・反映の遅れで、別の Issue に書いたり2つ作ったりしない）
       # 【v439】Issue が書けない日（GitHub の API の一時的な障害など）でも、公開は止めない（v438 までは、ここが失敗すると build が失敗になり公開されなかった）
       - name: 知らせる（Issue）
-        if: steps.youtube.outputs.alert == 'true' || failure()
+        # 【v463 ytp11】YouTube のデータの期限の守りが知らせる回（外した公開を強制した・強制できなかった）も、同じ題の Issue に書く
+        if: steps.youtube.outputs.alert == 'true' || failure() || steps.ytexpiry.outputs.alert == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -694,7 +739,8 @@ jobs:
           fi
 
       - name: 公開しないフォルダ・ファイルを除外する
-        if: steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true'
+        # 【v463 ytp11】期限の守りが強制した回（ytexpiry.force）も公開する
+        if: (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true'
         run: |
           rm -rf dev
           rm -rf tests
@@ -702,7 +748,7 @@ jobs:
           rm -rf scripts
 
       - name: 公開用データをアップロード
-        if: steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true'
+        if: (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: .

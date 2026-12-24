@@ -813,7 +813,8 @@ function waitAtMost(promise, ms) {
 
 self.addEventListener("activate", (event) => {
   // 【v461 wf10】v460 の作りで箱に入った再生回数の写しがあれば消す（今は箱に入れない）
-  const cleaning = Promise.all([deleteOldAppCaches(), purgeVideoStatsCopies()]).catch(() => {});
+  // 【v463 ytp11】取得から30日以上たった YouTube のデータの写し（出演図鑑・索引の MV の項目）も消す
+  const cleaning = Promise.all([deleteOldAppCaches(), purgeVideoStatsCopies(), purgeExpiredYoutubeCopies()]).catch(() => {});
   const claiming = self.clients.claim().catch(() => {});
   event.waitUntil(waitAtMost(Promise.all([cleaning, claiming]), ACTIVATE_WAIT_LIMIT_MS));
 });
@@ -874,19 +875,87 @@ async function youtubeDataNetworkFirst(request) {
   const cache = await caches.open(YOUTUBE_DATA_CACHE_NAME);
   try {
     const response = await fetch(request, { cache: "no-store" });
-    if (response.ok) await cache.put(request, response.clone());
-    else if (response.status === 404) await cache.delete(request);
+    if (response.ok) {
+      // 【v463 ytp11】公開側のデータそのものが取得から30日以上（公開が止まった）なら、箱に入れない（前の写しも消す）。表示しないのはアプリが決める
+      if (await isFreshYoutubeAppearancesResponse(response)) await cache.put(request, response.clone());
+      else await cache.delete(request);
+    } else if (response.status === 404) await cache.delete(request);
     else {
       // 【2026-12-08 v444 data-safety】公開側の一時的な失敗（503 など）のときは、箱に前に読めたものがあればそれを返す
       // （前は 503 をそのまま返し、箱に 12/8 のデータがあるのに、アプリは 11/24 の土台に戻っていた。古さはアプリが fetchedAt から出す）
-      const cached = await cache.match(request);
+      const cached = await freshYoutubeAppearancesFromBox(cache, request);
       if (cached) return cached;
     }
     return response;
   } catch (error) {
-    const cached = await cache.match(request);
+    const cached = await freshYoutubeAppearancesFromBox(cache, request);
     if (cached) return cached;
     throw error;
+  }
+}
+
+// 【v463 ytp11】YouTube API のデータは、端末にも取得から30日を超えて残さない（開発者ポリシー III.E.4）。
+// - 出演図鑑（youtube-appearances.json）：fetchedAt（取得の日時）から30日以上・expiresAt を過ぎた・読めない写しは、箱から消して返さない
+// - 自動取得の索引（auto-feed.json）：MV の項目（kind "mv"。YouTube の題・公開日）が1つでも30日以上なら、その写しは箱に入れない・箱から消す
+//   （中身を書き換えた写しは作らない。ふだんは毎日の公開で新しくなるので、消えるのは長くオフラインのまま開いたときと、公開が止まったときだけ）
+// - 消す時：箱から返す前・箱に入れる前・Service Worker の更新（activate）のとき。アプリを開かない間は Service Worker が動かないので、
+//   その間は箱に残る（技術の限界。開いたときに消える）。CACHE_VERSION は変えない（箱の名前は今までと同じ）
+const YOUTUBE_DEVICE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+function isYoutubeTimeWithinDeviceLimit(fetchedAt, expiresAt, nowMs) {
+  const fetched = Date.parse(fetchedAt ?? "");
+  if (!Number.isFinite(fetched) || nowMs - fetched >= YOUTUBE_DEVICE_MAX_AGE_MS) return false;
+  const declared = Date.parse(expiresAt ?? "");
+  return !Number.isFinite(declared) || nowMs < declared;
+}
+async function readJsonOf(response) {
+  try {
+    return JSON.parse(await response.clone().text());
+  } catch (error) {
+    return null;
+  }
+}
+async function isFreshYoutubeAppearancesResponse(response, nowMs = Date.now()) {
+  const data = await readJsonOf(response);
+  if (!data || typeof data !== "object") return false;
+  return isYoutubeTimeWithinDeviceLimit(data.fetchedAt, data.expiresAt, nowMs);
+}
+async function freshYoutubeAppearancesFromBox(cache, request) {
+  const cached = await cache.match(request);
+  if (!cached) return null;
+  if (await isFreshYoutubeAppearancesResponse(cached)) return cached;
+  await cache.delete(request);
+  return null;
+}
+// 索引の MV の項目：期限は expiresAt と fetchedAt＋30日の早いほう。どちらも読めない MV の項目も「切れている」とみなす（js/autoFeedCore.js と同じ決まり）
+async function autoFeedHasExpiredYoutubeItems(response, nowMs = Date.now()) {
+  const data = await readJsonOf(response);
+  if (!data || !Array.isArray(data.items)) return false; // 形の検査はアプリがする（ここは YouTube の期限だけを見る）
+  return data.items.some((item) => item && item.kind === "mv" && !isYoutubeItemWithinDeviceLimit(item, nowMs));
+}
+function isYoutubeItemWithinDeviceLimit(item, nowMs) {
+  if (item.fetchedAt !== undefined && item.fetchedAt !== null) return isYoutubeTimeWithinDeviceLimit(item.fetchedAt, item.expiresAt, nowMs);
+  // 取得の日時の無い古い形：期限（expiresAt）だけで決める。期限も読めなければ切れているとみなす
+  const declared = Date.parse(item.expiresAt ?? "");
+  return Number.isFinite(declared) && nowMs < declared;
+}
+const AUTO_FEED_URL_PATTERN = /\/data\/auto-feed\.json$/;
+function isAutoFeedRequest(url) {
+  try {
+    return AUTO_FEED_URL_PATTERN.test(new URL(url).pathname);
+  } catch (error) {
+    return false;
+  }
+}
+async function purgeExpiredYoutubeCopies() {
+  const youtubeBox = await caches.open(YOUTUBE_DATA_CACHE_NAME);
+  for (const request of await youtubeBox.keys()) {
+    if (isYoutubeDataRequest(request.url)) await freshYoutubeAppearancesFromBox(youtubeBox, request);
+  }
+  const newsBox = await caches.open(OFFICIAL_NEWS_DATA_CACHE_NAME);
+  for (const request of await newsBox.keys()) {
+    if (!isAutoFeedRequest(request.url)) continue;
+    const cached = await newsBox.match(request);
+    if (cached && (await autoFeedHasExpiredYoutubeItems(cached))) await newsBox.delete(request);
   }
 }
 
@@ -926,28 +995,42 @@ async function isUsableOfficialData(request, response) {
 }
 async function officialNewsDataNetworkFirst(request) {
   const cache = await caches.open(OFFICIAL_NEWS_DATA_CACHE_NAME);
+  // 【v463 ytp11】索引（auto-feed.json）の写しは、YouTube の MV の項目が30日以上なら返さず箱から消す（ほかのデータは今までどおり）
+  const fromBox = async () => {
+    const cached = await cache.match(request);
+    if (cached && isAutoFeedRequest(request.url) && (await autoFeedHasExpiredYoutubeItems(cached))) {
+      await cache.delete(request);
+      return null;
+    }
+    return cached;
+  };
   try {
     const response = await fetch(request, { cache: "no-store" });
     if (response.ok) {
+      if (isAutoFeedRequest(request.url) && (await autoFeedHasExpiredYoutubeItems(response))) {
+        // 【v463 ytp11】公開側の索引に30日以上の MV の項目がある（公開が止まった）：箱に入れない・前の写しも消す。届いたものはそのまま返す（出さないのはアプリが決める）
+        await cache.delete(request);
+        return response;
+      }
       if (await isUsableOfficialData(request, response)) await cache.put(request, response.clone());
       else {
-        const cached = await cache.match(request);
+        const cached = await fromBox();
         if (cached) return cached;
       }
     } else if (response.status === 404) {
       if (DATA_KEEP_ON_404_PATTERN.test(new URL(request.url).pathname)) {
-        const cached = await cache.match(request);
+        const cached = await fromBox();
         if (cached) return cached;
       } else await cache.delete(request);
     } else {
       // 【2026-12-08 v444 data-safety】公開側の一時的な失敗（503 など）のときは、箱に前に読めたものがあればそれを返す
       // （前は 503 をそのまま返し、箱に 12/8 のデータがあるのに、アプリは 11/24 の土台に戻っていた。古さはアプリが fetchedAt から出す）
-      const cached = await cache.match(request);
+      const cached = await fromBox();
       if (cached) return cached;
     }
     return response;
   } catch (error) {
-    const cached = await cache.match(request);
+    const cached = await fromBox();
     if (cached) return cached;
     throw error;
   }

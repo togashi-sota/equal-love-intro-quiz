@@ -129,7 +129,8 @@ async function main() {
     check(real.seconds < LIMIT_SECONDS, `本物：${LIMIT_SECONDS} 秒以内（${real.seconds.toFixed(1)} 秒）`);
     check((await fingerprint(REPO)) === beforePrint && gitStatus(REPO) === beforeStatus, "本物：点検の前後でリポジトリのファイルが同じ（書き換え・新しいファイル・消したファイルが無い）");
     const realResult = await readResult(realOut);
-    check(realResult.decision.counts.warn > 0 && realResult.decision.block === false, `本物：知らせるだけ（${realResult.decision.counts.warn}件）では止めない`);
+    // 【v463 統合】本物の知らせるだけの件数は、データを直すと 0 にもなる（tvVariety の重なりを直して 0 件になった）。止めないことだけを確かめる
+    check(realResult.decision.block === false, `本物：知らせるだけ（${realResult.decision.counts.warn}件）では止めない`);
     const realSummary = await readFile(path.join(realOut, "summary.md"), "utf8");
     check(realSummary.includes("### 公開前のデータ点検") && realSummary.includes("公開を止める食い違いは無い") && !realSummary.includes("${{"), "本物：Summary に日本語のまとめを書く");
     check(!existsSync(path.join(realOut, "issue.md")) && !existsSync(path.join(realOut, "tool-issue.md")), "本物：止める理由も道具の壊れも無いので Issue の本文を作らない");

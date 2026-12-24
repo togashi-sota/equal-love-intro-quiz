@@ -151,10 +151,19 @@ export async function runAutoWorkflowV444WorkflowTests() {
     [true, true, true, true],
     "古いコードで公開しない：この実行のコードが master の先頭と違えば公開しない（読めなければ今までどおり）"
   );
+  // 【v463 ytp11】期限の守り（ytexpiry.force）が「外した公開」を強制する回を足した。古いコードの条件は今までどおり両方に残っていること
+  //   （強制の側も、期限の守りの手順の中で master の先頭と比べ、古いコードでは強制しない：youtubeExpiryV463.test.js）
+  //   2段階の公開の1段目（ワークフローが v462 のまま）では前の形。どちらの形でも、build の出力と2つの手順が同じ形にそろっていること
+  const withGuard = workflow.includes("id: ytexpiry");
   assertEqual(
-    [workflow.includes("deploy: ${{ steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true' }}"), (workflow.match(/if: steps\.publish\.outputs\.deploy == 'true' && steps\.latest\.outputs\.stale != 'true'/g) ?? []).length],
+    withGuard
+      ? [
+          workflow.includes("deploy: ${{ (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true' }}"),
+          (workflow.match(/if: \(steps\.publish\.outputs\.deploy == 'true' && steps\.latest\.outputs\.stale != 'true'\) \|\| steps\.ytexpiry\.outputs\.force == 'true'/g) ?? []).length,
+        ]
+      : [workflow.includes("deploy: ${{ steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true' }}"), (workflow.match(/if: steps\.publish\.outputs\.deploy == 'true' && steps\.latest\.outputs\.stale != 'true'/g) ?? []).length],
     [true, 2],
-    "古いコードで公開しない：build の出力（deploy）と、除外・アップロードの手順の両方で見る"
+    "古いコードで公開しない：build の出力（deploy）と、除外・アップロードの手順の両方で見る（v463：期限の守りの強制も同じ2か所）"
   );
   const gate = workflow.slice(workflow.indexOf("\n  gate:\n"), workflow.indexOf("\n  build:\n"));
   assertEqual(
