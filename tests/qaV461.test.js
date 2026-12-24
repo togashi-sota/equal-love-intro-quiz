@@ -102,7 +102,9 @@ function runMemberVideoTests() {
   assertEqual(live.status === "notFound" && /グループのライブ映像は、曲や公演の名前で/.test(all(live)), true, "qaV461: 本人が中心のライブ映像は無い → 曲・公演で聞く案内");
   // ソロ歌唱：少人数の映像を「ソロ」と言わない
   const solo = ask("さなつんのソロ歌唱ある？");
-  assertEqual(/諸橋沙夏が1人で映るソロの映像は、MV・公式動画図鑑に1本あります：「ナツマトペ」のソロ Ver\.。少人数で歌う歌唱映像も3本あります。/.test(solo.text), true, "qaV461: ソロ歌唱は1人の映像と少人数の映像を分ける");
+  // 【v463 info11】「それでは聴いてください」は公式の説明が「前口上 mini podcast」（2人で歌詞についておしゃべりする回）なので、
+  // 種類を歌唱から「そのほか」に直した。少人数で歌う歌唱映像は THE FIRST TAKE の1本になる（前は「それでは聴いてください」2本も数えていた）
+  assertEqual(/諸橋沙夏が1人で映るソロの映像は、MV・公式動画図鑑に1本あります：「ナツマトペ」のソロ Ver\.。少人数で歌う歌唱映像も1本あります。/.test(solo.text), true, "qaV461: ソロ歌唱は1人の映像と少人数の映像を分ける");
   assertEqual(ask("衣織が1人で歌ってる動画ある？").intent, "memberOfficialVideos", "qaV461: 「1人で歌ってる動画」も中心の動画");
   // 全員の映像に memberIds を付けない決まり：中心の動画の答えに、全員の MV（本編）は入らない
   const guide = answerMemberVideos("noguchi-iori");

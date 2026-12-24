@@ -739,7 +739,8 @@ function answerSongPerformances(song, raw) {
       const iso = date ? `${date[1]}-${date[2].padStart(2, "0")}-${date[3].padStart(2, "0")}` : null;
       // その日の、歌った人の個人活動の記録（ソロコンサートなど）があれば、参照にする（「その会場は？」）
       const singerIds = (song.members ?? []).map((name) => MEMBERS_FOR_SETLIST.find((member) => member.name === name)?.id).filter(Boolean);
-      const activity = iso ? MEMBER_ACTIVITIES.find((entry) => entry.startDate === iso && singerIds.includes(entry.memberId)) : null;
+      // 【v463 info11】歌の無い個人イベント（memberEvent。サイン会・トークなど）は、曲を披露した公演として指さない
+      const activity = iso ? MEMBER_ACTIVITIES.find((entry) => entry.startDate === iso && singerIds.includes(entry.memberId) && !entry.memberEvent) : null;
       // 会場を聞かれたら、その公演の記録の会場の文を先に書く
       const venueSentence = activity && /会場|どこ/.test(raw) ? (String(activity.description ?? "").match(/[^。]*。|[^。]+$/g) ?? []).find((part) => /で開|会場|ホール|ボール|劇場|アリーナ|スタジアム|センター|ドーム/.test(part)) : null;
       return { status: "answer", intent: "songPerformances", handled: ["firstPerformance"], answerSongId: song.id, text: `${venueSentence ? `会場は、「${activity.title}」の記録によると「${venueSentence.trim()}」です。` : ""}「${song.title}」は、${firstSentence.trim()}（曲の説明より。曲順の記録には無い公演です）${activity && !venueSentence ? `その公演は「${activity.title}」です。` : ""}`, refs: [...(iso ? [{ type: "date", id: iso }] : []), ...(activity ? [{ type: "activity", id: activity.id }] : [])], details: [], evidence: [{ label: "楽曲のデータ（曲の説明）", checkedAt: null, urls: [] }], links: [] };

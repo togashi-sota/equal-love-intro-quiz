@@ -249,10 +249,15 @@ export const OFFICIAL_VIDEOS = Object.freeze([
   { id: "T4cqqbKfGcA", channel: "equallove", kind: "making", scope: "song", songIds: ["koi-hajimemashita"], label: "Making of" },
   { id: "-acS8BRlNuE", channel: "equallove", kind: "dance", scope: "song", songIds: ["koi-hajimemashita"], variant: "dance-version", label: "Dance version" },
   { id: "WJsW1LmLNNY", channel: "equallove", kind: "live", scope: "song", songIds: ["koi-hajimemashita"], label: "ライブ映像（この曲）", show: "a9" },
-  { id: "AhfOAk6iHoM", channel: "equallove", kind: "singing", scope: "song", songIds: ["tokubechu-shite"], memberIds: ["otani-emiri","oba-hana"], variant: "soredewa", label: "それでは聴いてください（大谷映美里・大場花菜）" },
-  { id: "9NvttCwINa0", channel: "equallove", kind: "singing", scope: "song", songIds: ["koi-hajimemashita"], memberIds: ["otani-emiri","oba-hana"], variant: "soredewa", label: "それでは聴いてください（大谷映美里・大場花菜）" },
-  { id: "UlYk63I4KNk", channel: "equallove", kind: "singing", scope: "song", songIds: ["koi-hajimemashita"], memberIds: ["morohashi-sana","yamamoto-anna"], variant: "soredewa", label: "それでは聴いてください（諸橋沙夏・山本杏奈）" },
-  { id: "Nnq2PlX9xIg", channel: "equallove", kind: "singing", scope: "song", songIds: ["tokubechu-shite"], memberIds: ["morohashi-sana","yamamoto-anna"], variant: "soredewa", label: "それでは聴いてください（諸橋沙夏・山本杏奈）" },
+  { id: "AhfOAk6iHoM", channel: "equallove", kind: "other", scope: "song", songIds: ["tokubechu-shite"], memberIds: ["otani-emiri","oba-hana"], variant: "soredewa", label: "それでは聴いてください（大谷映美里・大場花菜）" },
+  { id: "9NvttCwINa0", channel: "equallove", kind: "other", scope: "song", songIds: ["koi-hajimemashita"], memberIds: ["otani-emiri","oba-hana"], variant: "soredewa", label: "それでは聴いてください（大谷映美里・大場花菜）" },
+  { id: "UlYk63I4KNk", channel: "equallove", kind: "other", scope: "song", songIds: ["koi-hajimemashita"], memberIds: ["morohashi-sana","yamamoto-anna"], variant: "soredewa", label: "それでは聴いてください（諸橋沙夏・山本杏奈）" },
+  { id: "Nnq2PlX9xIg", channel: "equallove", kind: "other", scope: "song", songIds: ["tokubechu-shite"], memberIds: ["morohashi-sana","yamamoto-anna"], variant: "soredewa", label: "それでは聴いてください（諸橋沙夏・山本杏奈）" },
+  // 【v463 info11】「それでは聴いてください」は、公式の説明に「前口上 mini podcast」「歌詞について…おしゃべり」「最後に MV へのリンク」とある
+  //   トークの回（歌唱の映像ではない）ので、種類を「歌唱映像」から「そのほか」に直した（上の4本も同じ。札は variant の「それでは聴いてください」のまま）。
+  //   #05・#06 を足した（v461 の初回の自動の確認候補の2本）。投稿元（＝LOVE 公式チャンネル）・曲・出演の2人は videos.list の説明で確かめた
+  { id: "66TRIhLISBY", channel: "equallove", kind: "other", scope: "song", songIds: ["koi-hajimemashita"], memberIds: ["saito-kiara","noguchi-iori"], variant: "soredewa", label: "それでは聴いてください（齋藤樹愛羅・野口衣織）" },
+  { id: "VOgnz5VXBJI", channel: "equallove", kind: "other", scope: "song", songIds: ["tokubechu-shite"], memberIds: ["saito-kiara","noguchi-iori"], variant: "soredewa", label: "それでは聴いてください（齋藤樹愛羅・野口衣織）" },
   { id: "BqZS1cN-60w", channel: "equallove", kind: "live", scope: "medley", songIds: ["natsumatope","natsumatsuri-koishitau","seishun-subliminal"], label: "メドレー（3曲・MUSIC AWARDS JAPAN 2026 の企画で公開）", show: "a8fuji" },
   { id: "Y5eFvtwVdYU", channel: "equallove", kind: "live", scope: "song", songIds: ["bukatsuchu-ni-megaau-natte-omotteta-nda"], label: "ライブ映像（この曲）", show: "tif2026" },
   { id: "FdfipkGBLd0", channel: "thefirsttake", kind: "singing", scope: "song", songIds: ["ano-ko-complex"], memberIds: ["sasaki-maika","noguchi-iori","morohashi-sana"], variant: "first-take", label: "THE FIRST TAKE（佐々木舞香・野口衣織・諸橋沙夏）" },
