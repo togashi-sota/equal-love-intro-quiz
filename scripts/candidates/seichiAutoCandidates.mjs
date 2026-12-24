@@ -282,18 +282,46 @@ export function findPastScheduleCandidates({ appearances = [], spots = [], liveE
 }
 
 // 7)【v461】人が書いた見直しの控え：{ id, title, from（この日から出す）, url, note }。from の日を過ぎたものだけ出す
-export function findWatchCandidates({ watch = null, today }) {
+// 【v463 seichi11】words（省略可）：公式の最新情報・公式 SCHEDULE の題にこの言葉があれば、from の日より前でも出す（「発表されたら候補に出す」）。
+//   例：カラフルタウン岐阜のコラボの詳細（12/25 以降に発表の予定）。同じ実行ですでに取ったデータの題を見るだけ（外へは行かない）。
+//   見つかったお知らせ・予定は根拠のリンクに足し、announced: true にする（Summary の見出しで分かるように）
+const watchNormalize = (text) => String(text ?? "").normalize("NFKC").replace(/[\s　]/g, "").toLowerCase();
+export function watchAnnouncementsOf(words, { newsData = null, calendarData = null } = {}) {
+  const keys = (Array.isArray(words) ? words : []).filter((word) => typeof word === "string" && word.trim().length >= 2).map(watchNormalize);
+  if (keys.length === 0) return [];
+  const hit = (title) => keys.some((key) => watchNormalize(title).includes(key));
+  const news = (Array.isArray(newsData?.items) ? newsData.items : [])
+    .filter((item) => typeof item?.title === "string" && typeof item?.url === "string" && hit(item.title))
+    .map((item) => ({ label: `＝LOVE 公式 NEWS（${item.publishedOn ?? "日付なし"}）`, title: item.title, url: item.url }));
+  const schedule = (Array.isArray(calendarData?.events) ? calendarData.events : [])
+    .filter((event) => event && typeof event.t === "string" && event.s !== undefined && hit(event.t))
+    .map((event) => ({ label: `＝LOVE 公式 SCHEDULE（${Array.isArray(event.d) ? event.d[0] : "日付なし"}）`, title: event.t, url: `https://equal-love.jp/schedule/detail/${event.s}` }));
+  // 同じ URL は1回だけ
+  return [...news, ...schedule].filter((item, index, list) => /^https:\/\//.test(item.url) && list.findIndex((other) => other.url === item.url) === index);
+}
+export function findWatchCandidates({ watch = null, today, newsData = null, calendarData = null }) {
   const rows = Array.isArray(watch?.items) ? watch.items : Array.isArray(watch) ? watch : [];
   return rows
-    .filter((row) => typeof row?.id === "string" && row.id.startsWith("seichi-watch-") && typeof row.from === "string" && row.from <= today)
-    .map((row) => ({
-      id: row.id,
-      kind: "watch",
-      title: String(row.title ?? row.id),
-      date: row.from,
-      reasons: row.note ? [String(row.note)] : [],
-      evidence: (Array.isArray(row.urls) ? row.urls : [row.url]).filter((url) => typeof url === "string" && /^https:\/\//.test(url)).map((url) => ({ label: "見直す先", url })),
-    }));
+    .filter((row) => typeof row?.id === "string" && row.id.startsWith("seichi-watch-") && typeof row.from === "string")
+    .flatMap((row) => {
+      const announced = watchAnnouncementsOf(row.words, { newsData, calendarData });
+      if (row.from > today && announced.length === 0) return [];
+      return [{
+        id: row.id,
+        kind: "watch",
+        title: String(row.title ?? row.id),
+        date: row.from,
+        announced: announced.length > 0,
+        reasons: [
+          ...(announced.length ? [`発表らしいお知らせ・予定が見つかった（${announced.length}件。題に「${row.words.join("」「")}」）`] : []),
+          ...(row.note ? [String(row.note)] : []),
+        ],
+        evidence: [
+          ...announced.slice(0, 3).map((item) => ({ label: item.label, url: item.url })),
+          ...(Array.isArray(row.urls) ? row.urls : [row.url]).filter((url) => typeof url === "string" && /^https:\/\//.test(url)).map((url) => ({ label: "見直す先", url })),
+        ],
+      }];
+    });
 }
 
 // 8)【v461】データの点検：addedOn・addedIn の無い場所・登場（1件の候補にまとめる。古いデータは git の履歴で全部埋めてある）
@@ -372,7 +400,7 @@ export function buildSeichiAutoCandidates({ newsData = null, calendarData = null
       : [],
     recheck: findRecheckCandidates({ spots, today, recheckDays }),
     "past-schedule": findPastScheduleCandidates({ appearances, spots, liveEvents, today }),
-    watch: findWatchCandidates({ watch, today }),
+    watch: findWatchCandidates({ watch, today, newsData, calendarData }),
     data: findDataCandidates({ spots, appearances }),
   };
   const decided = decidedIds(decisions);

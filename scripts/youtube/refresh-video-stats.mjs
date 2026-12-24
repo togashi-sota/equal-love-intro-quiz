@@ -5,7 +5,10 @@
 //   node scripts/youtube/refresh-video-stats.mjs --previous-url <公開中の data/official-video-stats.json>   … 取り直す（約6ユニット）
 //   追加：--previous-file <ファイル>（前のデータ）／--dry-run（書き出さない）／--force（前の取得から12時間たっていなくても取る。手元の確かめ用。ワークフローでは使わない）
 //
-// 使う API：videos.list（part=statistics,status,snippet。1回 1ユニット・50本まで）。図鑑の動画は約270本なので1回の更新で約6ユニット
+// 使う API：videos.list（part=statistics,status,snippet,contentDetails。1回 1ユニット・50本まで）。図鑑の動画は約270本なので1回の更新で約6ユニット
+//   【v463 mvui11】contentDetails を足した（日本から見られないかの regionRestriction を読むため）。videos.list の費用は part によらず1回1ユニット
+//   （YouTube Data API の「Quota calculator」の表：videos list 1。2026-12-24 に確かめた。part=status,contentDetails で 269本を読んで6回＝6ユニット）。
+//   status は前から取っていた。embeddable（埋め込みの可否）を捨てずに使うようにした
 //   （1日の無料の枠は 10,000 ユニット。今の YouTube 出演図鑑の更新は1回約86ユニット）。
 // 書き出すのは data/official-video-stats.json だけ（git に入れない。.gitignore 済み）。ほかのファイルには触れない。
 // API キーは環境変数 YOUTUBE_API_KEY（GitHub の Secrets から渡す）。手元では C:\EqualLove-tools\youtube_api_key.txt の1行目。
@@ -55,7 +58,7 @@ async function fetchItems(apiKey, ids) {
   const items = [];
   for (let start = 0; start < ids.length; start += 50) {
     const url = new URL("https://www.googleapis.com/youtube/v3/videos");
-    url.searchParams.set("part", "statistics,status,snippet");
+    url.searchParams.set("part", "statistics,status,snippet,contentDetails");
     url.searchParams.set("id", ids.slice(start, start + 50).join(","));
     url.searchParams.set("maxResults", "50");
     url.searchParams.set("key", apiKey);
@@ -67,9 +70,15 @@ async function fetchItems(apiKey, ids) {
     }
     const body = await response.json().catch(() => ({}));
     if (!response.ok) return { items: null, error: `videos.list が ${response.status} ${body?.error?.errors?.[0]?.reason ?? ""}`.trim() };
-    // 使うのは ID・公開状態・公開日・再生回数だけ（題名・説明・サムネイルは持たない）
+    // 使うのは ID・公開状態・埋め込みの可否・日本から見られるか・公開日・再生回数だけ（題名・説明・サムネイル・長さなどは持たない）
     (body.items ?? []).forEach((item) =>
-      items.push({ id: item.id, status: { privacyStatus: item.status?.privacyStatus ?? null }, snippet: { publishedAt: item.snippet?.publishedAt ?? null }, statistics: { viewCount: item.statistics?.viewCount ?? null } })
+      items.push({
+        id: item.id,
+        status: { privacyStatus: item.status?.privacyStatus ?? null, embeddable: item.status?.embeddable ?? null },
+        contentDetails: { regionRestriction: item.contentDetails?.regionRestriction ?? null },
+        snippet: { publishedAt: item.snippet?.publishedAt ?? null },
+        statistics: { viewCount: item.statistics?.viewCount ?? null },
+      })
     );
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
@@ -102,7 +111,7 @@ if (!force && isRecentEnough(previous, now)) {
 if (fetchError) console.log(`新しい数字は取らない：${fetchError}`);
 
 const { data, report } = buildVideoStats({ wantedIds, items, previous, now, fetchError });
-console.log(`結果：新しく取れた ${report.fresh}・前の数字を残した ${report.keptPrevious}・30日を過ぎて捨てた ${report.droppedExpired}・返ってこない ${report.unavailable}・数字なし ${report.hiddenCount}・限定公開（数えない） ${report.unlisted}`);
+console.log(`結果：新しく取れた ${report.fresh}・前の数字を残した ${report.keptPrevious}・27日以上たって捨てた ${report.droppedExpired}・返ってこない ${report.unavailable}・数字なし ${report.hiddenCount}・限定公開（数えない） ${report.unlisted}・埋め込みできない ${report.notEmbeddable}・日本から見られない ${report.blockedInJapan}`);
 if (report.suspicious.length) console.log(`前より大きく減った（使わなかった）：${report.suspicious.map((entry) => entry.id).join(", ")}`);
 
 let ok = false;
@@ -125,7 +134,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   const units = fetchKind === "fresh" || fetchKind === "failed" ? `・使ったユニット 約${estimateUnits(wantedIds.length)}` : "";
   await appendFile(
     process.env.GITHUB_STEP_SUMMARY,
-    `MV・公式動画図鑑の再生回数：${kindText}${units}・新しく取れた ${report.fresh}・前の数字 ${report.keptPrevious}・見られない ${report.unavailable}・書き出し ${ok ? "あり" : "なし"}\n`,
+    `MV・公式動画図鑑の再生回数：${kindText}${units}・新しく取れた ${report.fresh}・前の数字 ${report.keptPrevious}・見られない ${report.unavailable}・埋め込みできない ${report.notEmbeddable}・日本から見られない ${report.blockedInJapan}・書き出し ${ok ? "あり" : "なし"}\n`,
     "utf8"
   );
 }
