@@ -341,10 +341,12 @@ async function testOfflineAfterStart(screen) {
 async function testTargetSizes(screen) {
   const overlay = await openSong(screen, "tokubechu-shite", { isOnline: () => false });
   overlay.querySelector(".ovd-thumb").click(); // 電波なしの案内（［サムネイルに戻る］）を出す
-  const page = [...overlay.querySelectorAll(".ovd-back, .ovd-close, .ovd-toc .ovd-chip, .ovd-thumb, .ovd-open, .ovd-embed-problem-close")].filter((node) => node.getClientRects().length > 0);
+  // 見えている押せる所の高さを、その画面にいる間に測る（一覧へ戻ると曲のページの部品は外れるため）
+  const measure = (selector) => [...overlay.querySelectorAll(selector)].filter((node) => node.getClientRects().length > 0).map((node) => [node.className, node.getBoundingClientRect().height]);
+  const page = measure(".ovd-back, .ovd-close, .ovd-toc .ovd-chip, .ovd-thumb, .ovd-open, .ovd-embed-problem-close");
   overlay.querySelector(".ovd-back").click();
-  const list = [...overlay.querySelectorAll(".ovd-tab, .ovd-chips .ovd-chip, .ovd-song-button, .ovd-search")].filter((node) => node.getClientRects().length > 0);
-  const small = [...page, ...list].filter((node) => node.getBoundingClientRect().height < 44 - 0.5).map((node) => `${node.className}:${Math.round(node.getBoundingClientRect().height)}`);
+  const list = measure(".ovd-tab, .ovd-chips .ovd-chip, .ovd-song-button, .ovd-search");
+  const small = [...page, ...list].filter(([, height]) => height < 44 - 0.5).map(([name, height]) => `${name}:${Math.round(height)}`);
   assertEqual([page.length > 5 && list.length > 5, small], [true, []], `押しやすさ：図鑑の押せる所はどれも高さ 44px 以上（${page.length + list.length}か所）`);
   screen.closeOfficialVideosPanel();
 }
