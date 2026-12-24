@@ -67,6 +67,42 @@ GitHub Actions（このリポジトリ）
 - GitHub：右上のアイコン →［Settings］→［Notifications］で、「Watching」の Issues の通知がメールで届く設定になっているか
 - リポジトリの上の［Watch］が「All Activity」か「Participating and @mentions」以外（Issues を含む）になっているか
 
+## 6.【2026-12-24 v463】YouTube のデータの期限（取得から30日を超えて残さない）
+YouTube API Services の開発者ポリシー（III.E.4）で、API から取ったデータ（題・公開日・再生回数など）は、取得から30日を超えて残さない決まりです。
+- 公開物（Pages）：前に取ったデータを使い回すのは **取得から27日未満** まで（実行の抜け・遅れの余裕3日）。数字の置き場所は `js/youtubeAppearanceData.js` の `YOUTUBE_DATA_REUSE_DAYS`
+- 自動の守り：毎回の実行の手順「YouTube のデータの期限の守り」が、公開中の出演図鑑・再生回数・索引の MV の項目の古さを見ます。
+  27日以上のものがあれば、その回が「公開しない回」でも、外して公開します（新しい数字・題は作りません。外すだけ）
+- 外せない回（最新情報・カレンダーの前のデータが読めない、公開前の点検が止めた）は、Issue「YouTube 出演図鑑の自動更新：確認が必要です」に「止めた理由」と「すること」が書かれます
+- 利用者の端末：アプリが開かれたとき（Service Worker が動いたとき）に、取得から30日以上の写しを返さず消します。
+  **アプリを開かない端末の写しは消せません**（Service Worker は開かれたときにしか動かないため）。その写しも、開いたときに使われずに消えます
+
+### 6-1. 手で YouTube のデータを外して公開する
+1. GitHub の［Actions］→ 左の「Deploy to GitHub Pages」→ 右の［Run workflow］
+2. 「YouTube のデータを全部外して公開する（…）」（`remove_youtube_data`）に印を付ける（「確かめるだけ」〈dry_run〉には印を付けない）→［Run workflow］
+3. 出演図鑑・再生回数のファイルを外し、索引の MV の項目を抜いて公開します（最新情報・カレンダー・索引のほかの項目は残ります）
+   - 最新情報・カレンダーの前のデータが読めない日は、記事・予定を失わないために **公開しません**（Issue で知らせます）。直ってからもう一度動かす
+   - 1回だけの指示です。次の定期実行でまた取り直して載せます。ずっと外したいときは、先に Secret の `YOUTUBE_API_KEY` を消してから 1〜2 を行う
+     （キーが無いと取得に失敗し、前のデータも無いので「データを外して公開」が続きます。再生回数も前の数字が無いので出ません）
+
+### 6-2. 最後の手段：サイトの公開を止める（アプリ全体が見られなくなります）
+- 自動の外しも手での外しも通らないまま、取得から30日に近づいたとき（本人の判断）
+- ［Settings］→［Pages］→ 公開中のサイトの欄のメニュー（…）→［Unpublish site］。止める前に［Actions］→「Deploy to GitHub Pages」→（…）→［Disable workflow］で自動の公開も止める
+  （画面の名前は GitHub の変更で変わることがあります。2026-12-24 時点では本人の画面で確かめていません）
+- 戻すとき：［Enable workflow］→［Run workflow］
+
+### 6-3. 止まっていないかの気づき方
+- GitHub の Issue「YouTube 出演図鑑の自動更新：確認が必要です」（メールが届く。5 の設定）
+- 実行が失敗したときの GitHub のメール（［Settings］→［Notifications］→［Actions］の「Failed workflows only」）
+- Apps Script のメール（公開中の `data/auto-feed.json` が3日以上古い、など。3-2）
+- 合図のトークンの期限の確かめ方（**値は見ない・Regenerate を押さない**）：GitHub の［Settings］→［Developer settings］→［Personal access tokens］→［Fine-grained tokens］の一覧で、`youtube-weekly-dispatch` の横の「Expires …」または「No expiration」を見るだけ
+- Apps Script：［トリガー］と［実行数］の画面で、`weeklyRefresh` の最後の実行が「完了」か（失敗なら赤）
+
+### 6-4. このしくみでも消せないもの
+- 検索エンジン・Web のアーカイブ（Wayback Machine など）が自分で取った写し（こちらからは消せません。消す申し出は各サービスの窓口）
+- 開かれない端末の Service Worker の写し・ブラウザの HTTP キャッシュ（v463 から読み込みは no-store。前の版で残った分は、ブラウザが自分で消すまで残ることがある）
+- 過去の Issue・コメントと、その編集の履歴（v462 までは MV の公開日が書かれていたものがある。直す・消すかは本人の判断）
+- Actions の実行の記録（件数・動画 ID・アプリの中の名前だけ。題・再生回数は書いていない）
+
 ---
 
 ## 困ったとき
@@ -75,6 +111,7 @@ GitHub Actions（このリポジトリ）
 | GitHub の Issue「YouTube 出演図鑑の自動更新：確認が必要です」 | 取得・検査に失敗した／説明欄の出演者の表記が前と変わった動画がある | 本文の「結果」を読む。キーの問題なら 1 をやり直す。表記の変化なら、動画を見て `js/data/youtubeVerifiedJudgments.js` に書く（Claude に頼んでよい。キーは渡さない） |
 | Apps Script のメール「Your script has recently failed…」 | GitHub への合図が通らない／前の週の更新が止まっている | メールの中の理由を読む。「HTTP 401／403」ならトークンが消えた・権限が足りない → 2 と 3-4 をやり直す |
 | アプリに「YouTube の情報の更新が止まっています」 | 30日以上、更新できていない | 上の2つの通知を確かめる。GitHub の［Actions］→「Deploy to GitHub Pages」→［Run workflow］で手でも動かせる |
+| Issue に「YouTube のデータの期限（取得から30日を超えて残さない決まり）」の節 | 取得が27日以上止まり、外して公開した／外したいが公開できなかった | 本文の「止めた理由」と「すること」を読む。直らないまま30日に近づいたら 6-2 |
 | MV・公式動画図鑑に「自動の取得が止まっているため、最新の数ではありません」 | 再生回数を3日以上取り直せていない（30日を過ぎると数字を出さない） | ［Actions］の実行のまとめ（Summary）の「MV・公式動画図鑑の再生回数：…」の行を見る。「取得に失敗」が続くならキー・割り当て（Quota）を確かめる（2026-12-23 v461 で追加。キーは出演図鑑と同じ `YOUTUBE_API_KEY`） |
 
 ## キーが漏れたかもしれないとき
