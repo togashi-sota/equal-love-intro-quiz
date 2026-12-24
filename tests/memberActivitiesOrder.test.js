@@ -344,9 +344,11 @@ export function runOtaniAppareGraduationTests() {
   // 【2026-10-27】大谷映美里に終了済みの活動（ラヴィット！2024・写真集）が加わったため、アッパレは末尾ではなく
   // 「継続中の活動すべてより下で、終了グループの先頭（終了日が一番新しい）」であることを確かめる
   const appareIndex = otaniIds.indexOf("otani-appare-saturday-radio");
+  // 【v463 統合】info11 の個人イベント（サイン会・トーク。status "single"＝1日だけの、終わった催し）も終了グループに入る（getActivityGroupRank が 2）
+  const endedStatuses = ["ended", "past", "single"];
   assertEqual(
-    otani.slice(0, appareIndex).every((entry) => !["ended", "past"].includes(entry.status)) &&
-      otani.slice(appareIndex + 1).every((entry) => ["ended", "past"].includes(entry.status)),
+    otani.slice(0, appareIndex).every((entry) => !endedStatuses.includes(entry.status)) &&
+      otani.slice(appareIndex + 1).every((entry) => endedStatuses.includes(entry.status)),
     true,
     "U: 終了したアッパレは継続中の活動より下（終了グループの先頭）"
   );
