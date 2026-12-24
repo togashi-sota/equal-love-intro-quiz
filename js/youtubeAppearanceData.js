@@ -7,10 +7,17 @@
 // - ファイルの expiresAt（取得から30日）を過ぎていたら、中身を一切表示しない（「更新が止まっています」）。
 //   YouTube API Services Developer Policies III.E.4：API のデータは30日を超えて保存・表示しない
 // - Service Worker はこのファイルを network-first で扱う（sw.js）。オフラインで前のファイルが出てきても、ここで期限を確かめる
+// - 【v463 ytp11】Service Worker も、取得から30日以上の写しは箱から消して返さない。読み込みは no-store（HTTP キャッシュに残さない）
 // DOM には触れない（テストから直接呼べるように）。
 export const YOUTUBE_DATA_PATH = "data/youtube-appearances.json";
 export const YOUTUBE_DATA_SCHEMA = 1;
 export const YOUTUBE_DATA_MAX_AGE_DAYS = 30;
+// 【v463 ytp11】公開物（GitHub Pages）で、取り直さずに前のデータを使い回してよいのは、取得から27日未満まで。
+// 実行の抜け・遅れ（最大およそ2日）があっても、Pages の上で取得から30日を超えないための余裕（3日）。
+// 使う所：出演図鑑の前のデータの使い回し（js/youtubeRefreshCore.js・scripts/youtube/keep-previous.mjs）・
+// 自動取得の索引の MV の項目（js/autoFeedCore.js）・公開の前の期限の守り（scripts/youtube/expiryGuard.mjs）。
+// 再生回数の同じ数字は scripts/youtube/videoStatsCore.mjs（mvui11 の係）。アプリの表示の線（30日で出さない）は変えない
+export const YOUTUBE_DATA_REUSE_DAYS = 27;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const YOUTUBE_DATA_STATE = Object.freeze({
@@ -41,6 +48,17 @@ export function youtubeDataExpiry(data) {
 export function isYoutubeDataExpired(data, now = new Date()) {
   const expiry = youtubeDataExpiry(data);
   return !expiry || now.getTime() >= expiry.getTime();
+}
+
+// 【v463 ytp11】公開物で使い回してよいか（取得から27日未満で、期限〈30日〉の前）。取得の日時が読めなければ使い回さない
+export function youtubeDataAgeDays(fetchedAt, now = new Date()) {
+  const fetched = Date.parse(fetchedAt ?? "");
+  return Number.isFinite(fetched) ? (now.getTime() - fetched) / DAY_MS : null;
+}
+
+export function isYoutubeDataReusable(data, now = new Date()) {
+  const age = youtubeDataAgeDays(data?.fetchedAt, now);
+  return age !== null && age < YOUTUBE_DATA_REUSE_DAYS && !isYoutubeDataExpired(data, now);
 }
 
 // 形の検査。アプリの表示の前と、公開の前（scripts/youtube/refresh.mjs）の両方で使う
@@ -123,7 +141,8 @@ export function loadYoutubeAppearanceData({ fetchImpl = (url, init) => fetch(url
   setSnapshot({ ...snapshot, state: YOUTUBE_DATA_STATE.LOADING });
   loading = (async () => {
     try {
-      const response = await fetchImpl(YOUTUBE_DATA_PATH, { cache: "no-cache" });
+      // 【v463 ytp11】HTTP キャッシュにも残さない（no-store。no-cache だとブラウザのキャッシュに写しが残る）
+      const response = await fetchImpl(YOUTUBE_DATA_PATH, { cache: "no-store" });
       if (response.status === 404) {
         setSnapshot({ state: YOUTUBE_DATA_STATE.MISSING, data: null, videos: [], error: null });
       } else if (!response.ok) {

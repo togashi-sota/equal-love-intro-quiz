@@ -27,7 +27,7 @@ import { buildAutoLiveGroups, findNewMvVideos, knownMvVideoIds } from "./autoLiv
 import { autoCheckKey, autoLiveKey, autoMvKey, autoNewsKey, autoReleaseKey, autoSongKey, isAutoFeedKey, shortKey } from "./autoFeedKeys.js";
 import { fromStoredCalendarData, validateCalendarData } from "./calendarCore.js";
 import { validateOfficialNewsData } from "./officialNewsData.js";
-import { validateYoutubePublishedData, youtubeDataExpiry } from "./youtubeAppearanceData.js";
+import { validateYoutubePublishedData, youtubeDataExpiry, isYoutubeDataReusable, youtubeDataAgeDays, YOUTUBE_DATA_MAX_AGE_DAYS, YOUTUBE_DATA_REUSE_DAYS } from "./youtubeAppearanceData.js";
 import { hasBeforePhrase } from "./releaseStatus.js";
 
 export const AUTO_FEED_SCHEMA = 1;
@@ -285,6 +285,8 @@ function songIdForMvTitle(title, songKeyMap) {
 export function buildMvItems({ youtubeData, songs = [], mvLedger = [], now = new Date() }) {
   const expiry = youtubeDataExpiry(youtubeData);
   if (!expiry || now.getTime() >= expiry.getTime()) return []; // 30日の決まり：期限切れの YouTube のデータからは作らない
+  // 【v463 ytp11】公開物で使い回してよいのは取得から27日未満まで（YOUTUBE_DATA_REUSE_DAYS）。それより古いデータからは MV の項目を作らない
+  if (!isYoutubeDataReusable(youtubeData, now)) return [];
   const songKeyMap = new Map(songs.map((song) => [releaseTitleKey(song.title), song.id]));
   return findNewMvVideos({ videos: youtubeData.videos ?? [], knownIds: knownMvVideoIds(songs, mvLedger) }).map((video) => {
     const songId = songIdForMvTitle(video.title, songKeyMap);
@@ -590,11 +592,39 @@ function baseReviewOf(kind) {
 }
 
 // 前の索引から、その種類の項目を引き継ぐ（期限の切れた MV は引き継がない。前の判断は外し、今日の判断のファイルで当て直す）
+// 【v463 ytp11】MV の項目は、取得から27日未満のものだけ引き継ぐ（公開物の使い回しの期限。isYoutubeItemReusable）
 function itemsOfKinds(previousFeed, kinds, now) {
   return (previousFeed?.items ?? [])
     .filter((item) => kinds.includes(item?.kind))
     .filter((item) => !item.expiresAt || Date.parse(item.expiresAt) > now.getTime())
+    .filter((item) => item.kind !== "mv" || isYoutubeItemReusable(item, now))
     .map(({ decision, ...item }) => ({ ...item, review: baseReviewOf(item.kind), carriedOver: true }));
+}
+
+// ---------------- 【v463 ytp11】YouTube API のデータの期限（MV の項目） ----------------
+// MV の項目（kind "mv"）は YouTube API の題・公開日を持つ。期限は「expiresAt」と「fetchedAt＋30日」の早いほう。
+// どちらも読めない項目は、期限が分からないので「切れている」とみなす（出さない・使い回さない）
+export function youtubeItemLimitTime(item) {
+  const declared = Date.parse(item?.expiresAt ?? "");
+  const fetched = Date.parse(item?.fetchedAt ?? "");
+  const byFetched = Number.isFinite(fetched) ? fetched + YOUTUBE_DATA_MAX_AGE_DAYS * DAY_MS : NaN;
+  const times = [declared, byFetched].filter(Number.isFinite);
+  return times.length ? Math.min(...times) : null;
+}
+
+// アプリ・端末で出してよいか（30日の前）
+export function isYoutubeItemShowable(item, now = new Date()) {
+  const limit = youtubeItemLimitTime(item);
+  return limit !== null && now.getTime() < limit;
+}
+
+// 公開物で使い回してよいか（取得から27日未満）。取得の日時が無い古い形は、期限から逆に数える
+export function isYoutubeItemReusable(item, now = new Date()) {
+  if (!isYoutubeItemShowable(item, now)) return false;
+  const age = youtubeDataAgeDays(item?.fetchedAt, now);
+  if (age !== null) return age < YOUTUBE_DATA_REUSE_DAYS;
+  const limit = youtubeItemLimitTime(item);
+  return limit - now.getTime() > (YOUTUBE_DATA_MAX_AGE_DAYS - YOUTUBE_DATA_REUSE_DAYS) * DAY_MS;
 }
 
 // 入力：
@@ -755,6 +785,8 @@ export function interpretAutoFeed(data, { now = new Date() } = {}) {
   const today = japanDate(now);
   const items = data.items
     .filter((item) => !item.expiresAt || Date.parse(item.expiresAt) > now.getTime())
+    // 【v463 ytp11】MV の項目は、期限（expiresAt・fetchedAt＋30日）が読めないものも出さない（YouTube の30日）
+    .filter((item) => item.kind !== "mv" || isYoutubeItemShowable(item, now))
     .map((item) => {
       if (item.kind === "release" || item.kind === "song") return { ...item, state: releaseState(item.date ?? null, today) };
       if (item.kind === "live" && item.state !== ITEM_STATE.CANCELLED && item.state !== ITEM_STATE.POSTPONED) return { ...item, state: liveStateOf({ notice: null, lastDate: item.endDate ?? item.date }, today) };
@@ -819,6 +851,13 @@ export function issueTitleOf(item) {
   return item?.title ?? "";
 }
 
+// 【v463 ytp11】Issue・実行の記録に書く日付。MV の日付は YouTube API の公開日（snippet.publishedAt）なので書かない
+// （Issue は消えずに残る。v462 までは「（2026-09-01）」のように公開日が出ていた）
+export function issueWhenOf(item) {
+  if (item?.kind === "mv") return "公開日は書かない";
+  return item?.dates?.length > 1 ? `${item.dates[0]}〜${item.dates[item.dates.length - 1]}` : item?.date ?? "日付なし";
+}
+
 function shortHash(text) {
   let hash = 0x811c9dc5;
   for (const char of String(text)) {
@@ -836,7 +875,7 @@ export function describeAutoFeedForIssue(report, { runUrl = "" } = {}) {
     lines.push("", `## 確認待ち：新しく見つけたもの ${fresh.length}件`, "公式サイト・公式 YouTube から自動で見つけた、アプリの図鑑にまだ無いものです（図鑑には自動で入れていません）。");
     lines.push("判断したら `data/review/decisions.json` に【 】の中の印と state（registered＝図鑑に登録した／verified＝確かめた／on-hold＝保留／rejected＝誤検出）を書くと、アプリの自動の欄・この知らせに反映されます。", "");
     fresh.slice(0, ISSUE_MAX_LINES).forEach((item) => {
-      const when = item.dates?.length > 1 ? `${item.dates[0]}〜${item.dates[item.dates.length - 1]}` : item.date ?? "日付なし";
+      const when = issueWhenOf(item); // 【v463 ytp11】MV は公開日を書かない
       lines.push(`- 【${item.key}】［${AUTO_FEED_KINDS[item.kind] ?? item.kind}・${stateLabelOf(item)}］${issueTitleOf(item)}（${when}）`);
       lines.push(`  すること：${item.todo}${item.source?.url ? `\n  出典：${item.source.url}` : ""}`);
     });

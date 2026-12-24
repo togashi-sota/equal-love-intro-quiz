@@ -82,7 +82,8 @@ export function loadAutoFeedData({ fetchImpl = (url, init) => fetch(url, init), 
   setSnapshot({ ...snapshot, state: AUTO_FEED_STATE.LOADING });
   loading = (async () => {
     try {
-      const response = await fetchImpl(AUTO_FEED_DATA_PATH, { cache: "no-cache" });
+      // 【v463 ytp11】索引には MV の項目（YouTube API の題・公開日。30日の決まり）が入るので、HTTP キャッシュに残さない（no-store）
+      const response = await fetchImpl(AUTO_FEED_DATA_PATH, { cache: "no-store" });
       if (response.status === 404) setSnapshot({ ...EMPTY, state: AUTO_FEED_STATE.MISSING });
       else if (!response.ok) setSnapshot({ ...EMPTY, state: AUTO_FEED_STATE.ERROR, error: `HTTP ${response.status}` });
       else {

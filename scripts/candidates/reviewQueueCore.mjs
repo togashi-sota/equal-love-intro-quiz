@@ -13,7 +13,7 @@
 // 6. 毎日の Issue（新しく見つけたもの・内容が変わったものだけ）と、確認待ちの一覧の Issue（毎日書き直す）の本文を作る。
 //    外の文字（公式の題）は、@ やコメントの印などを無害にしてから書く
 // 7. 状況（health）：止まっている情報源・判断のファイルの壊れた行・確認待ちの急な消え方
-import { AUTO_FEED_KINDS, ITEM_STATE, QUEUE_LABELS, QUEUE_STATE, REVIEW, deriveQueueState, issueTitleOf, japanDate, stateLabelOf, validateAutoFeed } from "../../js/autoFeedCore.js";
+import { AUTO_FEED_KINDS, ITEM_STATE, QUEUE_LABELS, QUEUE_STATE, REVIEW, deriveQueueState, issueTitleOf, issueWhenOf, japanDate, stateLabelOf, validateAutoFeed } from "../../js/autoFeedCore.js";
 import { autoCheckKey, isAutoFeedKey, shortKey } from "../../js/autoFeedKeys.js";
 import { AUTO_LIVE_RECENT_DAYS, isKnownLiveDate, matchesSoloRecord, soloLiveRecordsFrom } from "../../js/autoLiveMv.js";
 import { EVENT_STATUS, fromStoredCalendarData, validateCalendarData } from "../../js/calendarCore.js";
@@ -402,8 +402,9 @@ export function applyReviewQueue({ data: built, report, decisions = new Map(), d
 }
 
 // ---------------- Issue の本文 ----------------
+// 【v463 ytp11】日付の書き方は js/autoFeedCore.js の issueWhenOf（MV は YouTube API の公開日なので書かない）
 function whenOf(item) {
-  return item.dates?.length > 1 ? `${item.dates[0]}〜${item.dates[item.dates.length - 1]}` : item.date ?? "日付なし";
+  return issueWhenOf(item);
 }
 
 function groupLabelOf(item) {

@@ -28,7 +28,7 @@ import { toClassifierManual } from "./data/youtubeVerifiedJudgments.js";
 import { YOUTUBE_INFERRED_JUDGMENTS, inferredToClassifierManual } from "./data/youtubeInferredJudgments.js";
 // 【2026-11-03 R11】出演者の確かさ（確認済み・一部確認・推定・未確認）と要確認の印
 import { confidenceOf, reviewFlagsOf, countAuditCategories } from "./youtubeAppearanceAudit.js";
-import { YOUTUBE_DATA_PATH, YOUTUBE_DATA_SCHEMA, YOUTUBE_DATA_MAX_AGE_DAYS, isYoutubeDataExpired, validateYoutubePublishedData } from "./youtubeAppearanceData.js";
+import { YOUTUBE_DATA_PATH, YOUTUBE_DATA_SCHEMA, YOUTUBE_DATA_MAX_AGE_DAYS, YOUTUBE_DATA_REUSE_DAYS, isYoutubeDataExpired, isYoutubeDataReusable, validateYoutubePublishedData } from "./youtubeAppearanceData.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const YOUTUBE_CHANNEL_INFO = Object.freeze({
@@ -110,7 +110,8 @@ export function buildYoutubePublishedData({ fetched, verifiedJudgments = [], inf
   const fetchedAt = fetched?.meta?.fetchedAt;
   if (!Number.isFinite(Date.parse(fetchedAt ?? ""))) throw new Error("取得の日時が無い");
   if (!Array.isArray(fetched?.videos)) throw new Error("取得した動画の一覧が無い");
-  const usablePrevious = previous && !isYoutubeDataExpired(previous, now) ? previous : null;
+  // 【v463 ytp11】前のデータ（判定の引き継ぎ・公式チャンネルの引き継ぎ）に使うのは、取得から27日未満のものだけ（公開物の使い回しの期限）
+  const usablePrevious = previous && isYoutubeDataReusable(previous, now) ? previous : null;
   const previousById = new Map((usablePrevious?.videos ?? []).map((video) => [video.id, video]));
   const verifiedById = new Map(verifiedJudgments.map((judgment) => [judgment.videoId, judgment]));
   const inferredById = new Map(inferredJudgments.map((judgment) => [judgment.videoId, judgment]));
@@ -261,9 +262,10 @@ export function checkYoutubePublication(data, { previous = null, now = new Date(
 //   fresh：{ ok: true, data } か { ok: false, error }（取得・判定・検査のどこかで失敗）
 // 戻り値の action：
 //   "publish-fresh"：取り直したデータで公開
-//   "publish-previous"：前のデータ（30日以内）で公開（アプリの更新を止めないため。push のときだけ）
-//   "keep-live"：公開しない（公開中のサイトは前のまま。前のデータはまだ30日以内）
-//   "publish-without-data"：データを外して公開（前のデータが30日を超えた・無い）。アプリは「更新が止まっています」
+//   "publish-previous"：前のデータ（取得から27日未満）で公開（アプリの更新を止めないため。push のときだけ）
+//   "keep-live"：公開しない（公開中のサイトは前のまま。前のデータはまだ取得から27日未満）
+//   "publish-without-data"：データを外して公開（前のデータが取得から27日以上・無い）。アプリは「更新が止まっています」
+// 【v463 ytp11】使い回しの線を30日から27日（YOUTUBE_DATA_REUSE_DAYS）にした。公開しない回が続いても、Pages の上で取得から30日を超えないため
 // alert：本人に知らせる（Issue を作る）か
 // 【2026-12-14 v448 ops2・N1】previousState（scripts/lib/previousData.mjs の state。省略すると今までと同じ）：
 //   "unreadable"（前のデータがあるはずなのに読めない）で取得も失敗 → 「データを外して公開」にしない（keep-live＝公開しない。サイトは前のまま）
@@ -304,16 +306,16 @@ export function decideYoutubePublication({ trigger, fresh, previous = null, now 
     if (previousBlocked) return { action: "publish-fresh", alert: true, reason: `取り直したデータで公開（前に公開したデータが使えなかった〈${previousState}〉ので、前の判定の引き継ぎ・件数の急減の検査はしていない）` };
     return { action: "publish-fresh", alert: false, reason: "取り直したデータで公開" };
   }
-  const previousUsable = previous && !isYoutubeDataExpired(previous, now) && validateYoutubePublishedData(previous, { now }).ok;
+  const previousUsable = previous && isYoutubeDataReusable(previous, now) && validateYoutubePublishedData(previous, { now }).ok;
   const error = fresh?.error ?? "不明な失敗";
   if (!previousUsable && previousBlocked) {
     return { action: "keep-live", alert: true, reason: `取得に失敗（${error}）し、前に公開したデータも使えない（${previousState}。無いとは限らない）。データを外さず、今回は公開しない（サイトは前のまま）` };
   }
   if (previousUsable) {
-    if (trigger === "push") return { action: "publish-previous", alert: true, reason: `取得に失敗（${error}）。前のデータ（30日以内）で公開` };
+    if (trigger === "push") return { action: "publish-previous", alert: true, reason: `取得に失敗（${error}）。前のデータ（取得から${YOUTUBE_DATA_REUSE_DAYS}日未満）で公開` };
     return { action: "keep-live", alert: true, reason: `取得に失敗（${error}）。公開中のサイトは前のまま` };
   }
-  return { action: "publish-without-data", alert: true, reason: `取得に失敗（${error}）し、前のデータも30日を過ぎた・無い。データを外して公開` };
+  return { action: "publish-without-data", alert: true, reason: `取得に失敗（${error}）し、前のデータも取得から${YOUTUBE_DATA_REUSE_DAYS}日以上・無い。データを外して公開` };
 }
 
 // Issue の本文（API キー・説明の全文は入れない）

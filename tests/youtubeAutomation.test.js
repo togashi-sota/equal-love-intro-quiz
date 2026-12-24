@@ -179,7 +179,8 @@ async function runLoaderTests() {
     let requested = null;
     setYoutubeAppearanceSnapshotForTest(null);
     await loadYoutubeAppearanceData({ fetchImpl: async (url, init) => ((requested = [url, init?.cache]), { ok: false, status: 404 }), force: true });
-    assertEqual(requested, ["data/youtube-appearances.json", "no-cache"], "アプリの読み込み：同じサイトの data/youtube-appearances.json を、キャッシュを確かめながら読む");
+    // 【v463 ytp11】no-cache → no-store（HTTP キャッシュにも YouTube のデータの写しを残さない。端末でも30日を超えて残さない決まり）
+    assertEqual(requested, ["data/youtube-appearances.json", "no-store"], "アプリの読み込み：同じサイトの data/youtube-appearances.json を、HTTP キャッシュに残さずに読む（no-store）");
   } finally {
     setYoutubeAppearanceSnapshotForTest(null);
   }
