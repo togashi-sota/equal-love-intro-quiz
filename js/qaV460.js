@@ -51,14 +51,16 @@ const titleOf = (songId) => SONG_BY_ID.get(songId)?.title ?? "";
 
 // ---- 行き先（全体検索と同じ形。main.js の openSearchTarget が開く） ----
 // 図鑑は js/officialVideosEntry.js が "app-navigate" を受けて開く。main.js の openSearchFeatureAction の type "officialVideos" がそれを送る
+// 【v463 qa11】MV メモリアルは「MV ギャラリー」になった（v463\mvg11\INTERFACE.md）。再生記念へは tab "gallery:milestones"（古い "memorial" も同じ所が開く）
+const GALLERY_TAB_LABEL = { memorial: "MVギャラリーで再生記念を見る", "gallery:milestones": "MVギャラリーで再生記念を見る", "gallery:all": "MVギャラリーで、すべての MV を見る", "gallery:recent": "MVギャラリーで最近公開された公式動画を見る", gallery: "MVギャラリーを開く" };
 export function officialVideosLink(songId = null, { tab = null, label = null } = {}) {
   const song = songId ? SONG_BY_ID.get(songId) : null;
-  const text = label ?? (song ? `MV・公式動画図鑑で${quote(song.title)}を見る` : tab === "memorial" ? "MVメモリアルを見る" : "MV・公式動画図鑑を開く");
+  const text = label ?? (song ? `MV・公式動画図鑑で${quote(song.title)}を見る` : GALLERY_TAB_LABEL[tab] ?? "MV・公式動画図鑑を開く");
   return { label: text, target: { kind: "feature", action: { type: "officialVideos", songId: song ? song.id : null, tab } } };
 }
 const youtubeLink = (video, label) => ({ label: `YouTube で見る：${label}`, url: youtubeWatchUrl(video.id) });
 const videoEvidence = () => ({ label: "MV・公式動画図鑑のデータ（公式チャンネルの動画を確かめたもの）", checkedAt: OFFICIAL_VIDEOS_VERIFIED_ON, urls: [] });
-const milestoneEvidence = (entries = []) => ({ label: "公式の発表（＝LOVE 公式 X・レーベルのお知らせ）を記録した MVメモリアル", checkedAt: MV_MILESTONES_CHECKED_ON, urls: [...new Set(entries.map((entry) => entry.source?.url).filter(Boolean))].slice(0, 2) });
+const milestoneEvidence = (entries = []) => ({ label: "公式の発表（＝LOVE 公式 X・レーベルのお知らせ）を記録した MV ギャラリーの再生記念", checkedAt: MV_MILESTONES_CHECKED_ON, urls: [...new Set(entries.map((entry) => entry.source?.url).filter(Boolean))].slice(0, 2) });
 
 // ---- 質問の言い方 ----
 const POINTS_SONG = /(この|その|さっきの|今の|あの)(曲|歌|MV|ミュージックビデオ|PV)/i;
@@ -109,7 +111,8 @@ function kanjiNumber(text) {
 }
 export function readViewThreshold(raw) {
   const text = String(raw ?? "").normalize("NFKC");
-  const m = /(\d[\d,]*|[一二三四五六七八九十百千]+)\s*(万|億)\s*回/.exec(text);
+  // 【v463 qa11】「1000万再生」のように「回」が無い言い方も読む
+  const m = /(\d[\d,]*|[一二三四五六七八九十百千]+)\s*(万|億)\s*(回|再生)/.exec(text);
   if (!m) return null;
   const base = /^\d/.test(m[1]) ? Number(m[1].replace(/,/g, "")) : kanjiNumber(m[1]);
   if (!Number.isFinite(base) || base <= 0) return null;
@@ -122,26 +125,77 @@ function formatMilestoneViews(views) {
   if (views >= 100_000_000 && views % 100_000_000 === 0) return `${(views / 100_000_000).toLocaleString("ja-JP")}億回`;
   return formatViewsBase(views);
 }
+export const formatMilestoneViewsQa = formatMilestoneViews;
+
+// ---- 再生回数の言い方【v463 qa11】（「約○万回（○月○日 ○時 時点・YouTube）」。js/qaV463.js も使う） ----
+// today（日本時間の日付）の正午を「今」として、期限（30日）・古さ（3日）を確かめる（テストで日付を決められるように）
+export function statsAtOf(today) {
+  return today ? { now: new Date(`${today}T03:00:00Z`) } : {};
+}
+// 「約5,544万回」：万の位で切り捨て（多めに言わない）。1億以上は「約1億2,345万回」。1万未満はそのままの数
+// （MV ギャラリーのカードの書き方 mvGalleryModel.js の formatApproxViewCount と同じ。tests/qaV463.test.js で確かめる）
+export function approxViewCount(count) {
+  const n = Math.floor(Number(count));
+  if (!Number.isFinite(n) || n <= 0) return null;
+  if (n < 10_000) return `${n.toLocaleString("ja-JP")}回`;
+  const oku = Math.floor(n / 100_000_000);
+  const man = Math.floor((n % 100_000_000) / 10_000);
+  if (oku) return `約${oku.toLocaleString("ja-JP")}億${man ? `${man.toLocaleString("ja-JP")}万` : ""}回`;
+  return `約${man.toLocaleString("ja-JP")}万回`;
+}
+// 取得の日時（日本時間）の短い言い方：「12月24日 12時」。聞いた日と年が違うときだけ年を付ける
+export function fetchedAtShort(iso, today = null) {
+  const time = Date.parse(iso ?? "");
+  if (!Number.isFinite(time)) return "";
+  const jst = new Date(time + 9 * 60 * 60 * 1000);
+  const year = jst.getUTCFullYear();
+  const head = today && Number(String(today).slice(0, 4)) === year ? "" : `${year}年`;
+  return `${head}${jst.getUTCMonth() + 1}月${jst.getUTCDate()}日 ${jst.getUTCHours()}時`;
+}
+// result：{ count, fetchedAt }（js/officialVideos.js の videoViewCount）→ 答えの部品
+export function viewCountPhrase(result, today = null) {
+  const approx = approxViewCount(result.count);
+  const when = fetchedAtShort(result.fetchedAt, today);
+  return { approx, when, full: `${approx}（${when} 時点・YouTube）`, exact: `${Number(result.count).toLocaleString("ja-JP")}回（${formatFetchedAtJst(result.fetchedAt)} 時点）` };
+}
+// 今の再生回数が取れていない理由の短い言い方（読み込みの状態ごと。0回・推定の数は言わない）
+export function statsUnavailableReason(state) {
+  switch (state) {
+    case "expired":
+      return "自動の取得が止まっているため。古い数を今の数として言いません";
+    case "offline":
+      return "オフラインのため読み込めませんでした。電波のある所で、もう一度聞いてください";
+    case "loading":
+      return "読み込み中です。少したってから、もう一度聞いてください";
+    case "error":
+    case "invalid":
+      return "読み込めませんでした。あとで、もう一度聞いてください";
+    case "ready":
+      return "自動の取得の対象に入っていません。推定の数は答えません";
+    default:
+      return "自動の取得の準備ができていません。推定の数は答えません";
+  }
+}
 function milestoneLine(entry, { withSong = false } = {}) {
   const what = entry.kind === "live" ? "ライブ映像の" : withSong ? "MV の" : "";
   const song = withSong ? `${quote(titleOf(entry.songId))}の` : "";
   return `${song}${what}${formatMilestoneViews(entry.views)}再生を公式が発表（${formatOtdDate(entry.announcedOn)}・${entry.source?.label ?? "公式の発表"}）`;
 }
-// today（日本時間の日付）の正午を「今」として、30日の期限を確かめる（テストで日付を決められるように。画面では今日の日付）
+// 【v463 qa11】取れているときは「約○万回（○月○日 ○時 時点・YouTube）」、正確な数は details に。取れていないときは数を出さず「今は再生回数を取得できていません」
 function statsSentence(songId, today) {
   const state = getOfficialVideoStatsState();
   const videoId = mainMvVideoId(songId);
-  const at = today ? { now: new Date(`${today}T03:00:00Z`) } : {};
+  const at = statsAtOf(today);
   const count = mvViewCount(songId, at);
-  // 【v461 wf10】取得から3日を過ぎた数は、日時を添えて「最新の数ではありません」と言う（古い数を今の数として言わない）
-  if (count && isViewCountStale(count, at)) return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、${formatFetchedAtJst(count.fetchedAt)} 時点で ${count.count.toLocaleString("ja-JP")}回でした（自動の取得が止まっているため、最新の数ではありません）。`, fetched: true };
-  if (count) return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、${count.count.toLocaleString("ja-JP")}回です（YouTube から自動で取得した数：${formatFetchedAtJst(count.fetchedAt)} 時点。今はもっと増えているかもしれません）。`, fetched: true };
-  if (state.state === "ready" && videoId && isVideoReportedUnavailable(videoId)) return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、取得できませんでした（前回の自動の取得で、動画の情報が返ってきませんでした）。`, fetched: false };
-  if (state.state === "ready") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、自動の取得の対象に入っていないため、答えられません（推定の数は答えません）。`, fetched: false };
-  if (state.state === "expired") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、自動の取得が止まっているため表示していません（古い数を今の数として言わないため）。`, fetched: false };
-  if (state.state === "offline") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、オフラインのため読み込めませんでした（電波のある所で、もう一度聞いてください）。`, fetched: false };
-  if (state.state === "loading") return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は、読み込み中です。少したってから、もう一度聞いてください。`, fetched: false };
-  return { text: `${quote(titleOf(songId))}の公式 MV の再生回数は準備中です（自動で取得する仕組みの準備ができたら、取得した日時と一緒に答えます。推定の数は答えません）。`, fetched: false };
+  const name = `${quote(titleOf(songId))}の公式 MV `; // 後ろの空白：「公式 MV の」「公式 MV は」
+  if (count) {
+    const phrase = viewCountPhrase(count, today);
+    // 【v461 wf10】取得から3日を過ぎた数は、日時を添えて「最新の数ではありません」と言う（古い数を今の数として言わない）
+    if (isViewCountStale(count, at)) return { text: `${name}の再生回数は、${phrase.full}でした（自動の取得が止まっているため、最新の数ではありません）。`, fetched: true, exact: `正確な数：${phrase.exact}` };
+    return { text: `${name}の再生回数は、${phrase.full}です。`, fetched: true, exact: `正確な数：${phrase.exact}（YouTube から自動で取得した数。今はもっと増えているかもしれません）` };
+  }
+  const reason = state.state === "ready" && videoId && isVideoReportedUnavailable(videoId) ? "前回の自動の取得で、動画の情報が返ってきませんでした" : statsUnavailableReason(state.state);
+  return { text: `${name}は、今は再生回数を取得できていません（${reason}）。`, fetched: false };
 }
 function answerViewsOfSong(songId, raw, today) {
   const song = SONG_BY_ID.get(songId);
@@ -162,6 +216,7 @@ function answerViewsOfSong(songId, raw, today) {
       : `${quote(song.title)}の公式 MV の${formatMilestoneViews(threshold)}再生の公式の発表は、アプリに登録されていません（まだ届いていない、という意味ではありません）。`;
     details.push(stats.text);
   }
+  if (stats.exact) details.push(stats.exact);
   if (milestones.length) details.push(`公式が発表した節目：${milestones.slice().reverse().map((entry) => milestoneLine(entry)).join("／")}`, "日付は公式が発表した日です（達成した日時ではありません）。");
   else details.push("公式が発表した再生回数の節目は、アプリに登録されていません。");
   // 聞かれた数（今の再生回数）が無いときは「確かめられない」の答え（notFound）。公式の発表で答えられた節目の質問は answer
@@ -175,34 +230,35 @@ function answerViewsOfSong(songId, raw, today) {
     details,
     evidence: [videoEvidence(), ...(milestones.length ? [milestoneEvidence(milestones)] : [])],
     // 【v461 qa10】公式 MV を YouTube で開くリンクも（数が取れていなくても、動画そのものは見られる）
-    links: [officialVideosLink(songId), { label: `YouTube で見る：${song.title} の MV`, url: youtubeWatchUrl(mainMvVideoId(songId)) }, ...(milestones.length ? [officialVideosLink(null, { tab: "memorial" })] : [])],
+    links: [officialVideosLink(songId), { label: `YouTube で見る：${song.title} の MV`, url: youtubeWatchUrl(mainMvVideoId(songId)) }, ...(milestones.length ? [officialVideosLink(null, { tab: "gallery:milestones" })] : [])],
   };
 }
-function answerRanking() {
+export function answerRanking() {
   return {
     status: "answer",
     intent: "mvViewRankingDeclined",
     text: "MV の再生回数の順位・ランキングは、アプリでは作っていません（どの曲も同じように楽しめるようにするため。再生回数の多い順にも並べません）。",
-    details: ["曲ごとの再生回数（自動で取得できたとき）は、MV・公式動画図鑑の曲のページで見られます。", "公式が発表した再生回数の節目（100万回・1,000万回など）は、［MVメモリアル］で曲の発売の順に見られます。", "例：「とくべチュのMVって何回再生？」のように、曲の名前で聞いてください。"],
+    // 【v463 qa11】「いちばん多いのは？」と聞かれても順位は作らず、MV ギャラリー（どの MV も同じ形のカード）と、曲ごとの数を見る入口を案内する
+    details: ["今の再生回数は、MV ギャラリーの「すべての MV」で、どの MV も同じ形のカード（取得の日時つき・公開日の新しい順）で見られます。", "「1,000万回以上のMVは？」のように節目で聞くと、その数より多い MV を答えます（多い順には並べません）。", "公式が発表した再生回数の節目（100万回・1,000万回など）は、MV ギャラリーの「再生記念」で見られます。", "例：「とくべチュのMVって何回再生？」のように、曲の名前で聞いてください。"],
     evidence: [videoEvidence()],
-    links: [officialVideosLink(null, { tab: "memorial" }), officialVideosLink()],
+    links: [officialVideosLink(null, { tab: "gallery:all" }), officialVideosLink(null, { tab: "gallery:milestones" })],
   };
 }
 // 「1000万回いったMVは？」：公式の発表がある曲だけを、曲の発売の順に（数の順にしない）
-function answerMilestoneSongs(threshold, raw) {
+export function answerMilestoneSongs(threshold, raw) {
   const liveOnly = /ライブ/.test(raw);
   const rows = listMilestoneSongs()
     .map(({ song, milestones }) => ({ song, hit: milestones.filter((entry) => entry.views >= threshold && (liveOnly ? entry.kind === "live" : entry.kind === "mv")) }))
     .filter((row) => row.hit.length);
   const label = `${formatMilestoneViews(threshold)}再生`;
-  if (!rows.length) return { status: "notFound", intent: "mvMilestoneSongs", reason: "noData", text: `${liveOnly ? "ライブ映像" : "MV"}の${label}以上を公式が発表した記録は、アプリに登録されていません（公式の発表が見つからないものは載せていません）。`, details: [], evidence: [milestoneEvidence()], links: [officialVideosLink(null, { tab: "memorial" })] };
+  if (!rows.length) return { status: "notFound", intent: "mvMilestoneSongs", reason: "noData", text: `${liveOnly ? "ライブ映像" : "MV"}の${label}以上を公式が発表した記録は、アプリに登録されていません（公式の発表が見つからないものは載せていません）。`, details: [], evidence: [milestoneEvidence()], links: [officialVideosLink(null, { tab: "gallery:milestones" })] };
   return {
     status: "answer",
     intent: "mvMilestoneSongs",
     text: `公式が、${liveOnly ? "ライブ映像の" : "MV の"}${label}以上を発表した曲は、アプリの記録では${rows.length}曲です（曲の発売の順）：${rows.map((row) => quote(row.song.title)).join("・")}。`,
     details: [...rows.map((row) => `${quote(row.song.title)}：${row.hit.map((entry) => `${formatMilestoneViews(entry.views)}（${formatOtdDate(entry.announcedOn)}に発表）`).join("・")}`), "公式の発表を確かめられたものだけです（発表が無い曲が届いていない、という意味ではありません）。日付は発表した日です。"],
     evidence: [milestoneEvidence(rows.flatMap((row) => row.hit))],
-    links: [officialVideosLink(null, { tab: "memorial" })],
+    links: [officialVideosLink(null, { tab: "gallery:milestones" })],
   };
 }
 
@@ -540,9 +596,10 @@ export function answerV460Question(rawText, ctx = {}) {
 }
 
 // 画面（js/qaScreen.js）から：再生回数を聞く質問のときだけ、自動の取得の数を読み終えるまで待つ（最大 3 秒。読めなくても答えは「準備中」で出る）
-export async function prepareVideoStatsForQuestion(rawText, { timeoutMs = 3000 } = {}) {
+// 【v463 qa11】always：再生回数の言葉が無くても読む（js/qaV463.js の needsGalleryStats が決める）
+export async function prepareVideoStatsForQuestion(rawText, { timeoutMs = 3000, always = false } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
-  if (!VIEW_ASK.test(raw)) return;
+  if (!always && !VIEW_ASK.test(raw)) return;
   try {
     await Promise.race([loadOfficialVideoStats(), new Promise((resolve) => setTimeout(resolve, timeoutMs))]);
   } catch {

@@ -12,6 +12,7 @@
 // 答えの形は、ほかの層と同じ（status・intent・text・details・evidence・links）。答えないときは null（今までの答え方に任せる）。
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
+import { MEMBER_PROFILES } from "./data/memberProfiles.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { OFFICIAL_VIDEOS_VERIFIED_ON } from "./data/officialVideos.js";
 import { OFFICIAL_VIDEO_KINDS, youtubeWatchUrl, officialVideoBadges, officialVideoShowDateText } from "./officialVideos.js";
@@ -285,6 +286,24 @@ export function todayReleaseExtras(rawText, base, today) {
   return { details: lines, links, lead };
 }
 
+// ---- 愛称の読み取りの注記【v463 qa11】 ----
+// 質問の「はなちゃん」「いおり」を、どのメンバーとして読んだかを答えに添える（推測で決めない：読み取りは質問の解析〈愛称の辞書
+// js/data/memberProfiles.js の nicknames と名前の読み〉が決めたもの。ここは、その人の愛称・読みが質問の中に実際にあるときだけ書く）
+const NICKNAMES_BY_MEMBER = new Map(MEMBER_PROFILES.map((profile) => [profile.memberId, (profile.nicknames ?? []).map((entry) => entry.text)]));
+export function nicknameReadNote(raw, memberId) {
+  const member = MEMBER_BY_ID.get(memberId);
+  if (!member || raw.includes(member.name)) return null;
+  const given = member.familyName && member.name.startsWith(member.familyName) ? member.name.slice(member.familyName.length) : null;
+  if (given && raw.includes(given)) return null; // 下の名前（漢字）は、そのまま名前
+  const words = [...(NICKNAMES_BY_MEMBER.get(memberId) ?? []), member.reading].filter(Boolean).sort((a, b) => b.length - a.length);
+  const hit = words.find((word) => raw.includes(word));
+  return hit ? `質問の「${hit}」は、${member.name}として読みました（アプリの愛称・名前の読みの辞書）。` : null;
+}
+function withNicknameNote(answer, raw, memberId) {
+  const note = answer ? nicknameReadNote(raw, memberId) : null;
+  return note ? { ...answer, details: [note, ...(answer.details ?? [])] } : answer;
+}
+
 // ---- 入口 ----
 // ctx：{ base（今までの答え）, parsed（質問の読み取り：songIds・memberIds）, contextLiveId（前の答えの公演の liveHistory の id）, liveIdsOf(raw) }
 export function answerV461Question(rawText, ctx = {}) {
@@ -308,11 +327,11 @@ export function answerV461Question(rawText, ctx = {}) {
   const kind = readKind(raw);
   // センター曲の公式動画（「はなちゃんのセンター曲のMV見たい」）。「歴代センター」「何曲」などの数・比べの質問は今までの答え
   if (CENTER_ASK.test(raw) && !CENTER_NOT.test(raw) && (kind || OFFICIAL_VIDEO_WORD.test(raw) || /動画|映像/.test(raw)) && (WANTS.test(raw) || raw.length <= 24)) {
-    return answerCenterSongVideos(memberId, { kind });
+    return withNicknameNote(answerCenterSongVideos(memberId, { kind }), raw, memberId);
   }
   if (CENTER_ASK.test(raw)) return null;
   // その人が中心の動画（FAN CAM・Dance Focus・ソロ Ver.・ソロ歌唱）。種類だけ（「衣織のライブ映像」）や「公式動画」も、その人が中心の映像として答える
-  if (variant || soloSinging) return answerMemberVideos(memberId, { variant, soloSinging });
-  if ((OFFICIAL_VIDEO_WORD.test(raw) || (kind && kind !== "mv")) && WANTS.test(raw)) return answerMemberVideos(memberId, { kind: kind && kind !== "mv" ? kind : null });
+  if (variant || soloSinging) return withNicknameNote(answerMemberVideos(memberId, { variant, soloSinging }), raw, memberId);
+  if ((OFFICIAL_VIDEO_WORD.test(raw) || (kind && kind !== "mv")) && WANTS.test(raw)) return withNicknameNote(answerMemberVideos(memberId, { kind: kind && kind !== "mv" ? kind : null }), raw, memberId);
   return null;
 }
