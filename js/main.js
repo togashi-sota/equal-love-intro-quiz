@@ -383,15 +383,16 @@ import { initSetlistPractice, markCustomQuizOpenedFromSetlist, noteScreenForSetl
 import { isCustomQuizSpecialMode } from "./setlistPracticePlan.js";
 // 【2026-10-27新設】歴代センター一覧
 import { initCentersScreen, openCentersScreen } from "./centersScreen.js";
-import { initAnniversaryScreen, openAnniversaryScreen } from "./anniversaryScreen.js";
-import { initTvAppearancesScreen, openTvAppearancesScreen } from "./tvAppearancesScreen.js";
+// 【2026-12-24 v463 perf11】周年ヒストリー・音楽番組・グッズ図鑑の画面は、初めて開いたときに読む（関数の名前は元の画面と同じ。js/lazyInfoScreens.js）
+import { initAnniversaryScreen, openAnniversaryScreen } from "./lazyInfoScreens.js";
+import { initTvAppearancesScreen, openTvAppearancesScreen } from "./lazyInfoScreens.js";
 // 【2026-10-31新設】CD売上・チャート記録
 import { initCdSalesScreen, openCdSalesScreen, getCdSalesModel } from "./cdSalesScreen.js";
 // 【2026-11-01新設】テレビ出演（バラエティ・情報番組）
 import { initTvVarietyScreen, openTvVarietyScreen } from "./tvVarietyScreen.js";
 import { TV_VARIETY_RECORDS } from "./data/tvVariety.js";
-import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./goodsScreen.js";
-import { GOODS_ITEMS } from "./data/goods.js";
+import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./lazyInfoScreens.js";
+// グッズのデータ（js/data/goods.js）は、ホームの札の数を入れるときに import() で読む（下の「ホームの札：件数」）
 // 【2026-11-02新設】YouTube 出演図鑑
 import { initYoutubeAppearancesScreen, openYoutubeAppearances } from "./youtubeAppearancesScreen.js";
 import { YOUTUBE_DATA_STATE, loadYoutubeAppearanceData, onYoutubeAppearanceDataChange } from "./youtubeAppearanceData.js";
@@ -7228,14 +7229,16 @@ document.getElementById("goods-detail-back-button").addEventListener("click", ()
   playSfx(SFX_EVENTS.UI_BACK);
   navigateWithScrollMemory("goods");
 });
-// ホームの札：件数（データから数える）
-{
-  const badge = document.getElementById("home-know-goods-badge");
-  if (badge && GOODS_ITEMS.length > 0) {
-    badge.textContent = `${GOODS_ITEMS.length}件`;
-    badge.hidden = false;
-  }
-}
+// ホームの札：件数（データから数える）。【v463 perf11】データは起動の後に読む（札はホームの下の方。読めなければ札を出さないまま）
+import("./data/goods.js")
+  .then(({ GOODS_ITEMS }) => {
+    const badge = document.getElementById("home-know-goods-badge");
+    if (badge && GOODS_ITEMS.length > 0) {
+      badge.textContent = `${GOODS_ITEMS.length}件`;
+      badge.hidden = false;
+    }
+  })
+  .catch(() => {});
 
 // 【2026-11-02新設・本人の依頼 R10-1】「YouTube 出演図鑑」。入口はホーム「＝LOVEをもっと知る」（仮の入口）・メンバーのページ・全体検索。
 // 開くのは js/youtubeAppearancesScreen.js の openYoutubeAppearances({ memberIds, year, sort, query })。
