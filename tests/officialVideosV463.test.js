@@ -343,7 +343,7 @@ async function testTargetSizes(screen) {
   overlay.querySelector(".ovd-thumb").click(); // 電波なしの案内（［サムネイルに戻る］）を出す
   // 見えている押せる所の高さを、その画面にいる間に測る（一覧へ戻ると曲のページの部品は外れるため）
   const measure = (selector) => [...overlay.querySelectorAll(selector)].filter((node) => node.getClientRects().length > 0).map((node) => [node.className, node.getBoundingClientRect().height]);
-  const page = measure(".ovd-back, .ovd-close, .ovd-toc .ovd-chip, .ovd-thumb, .ovd-open, .ovd-embed-problem-close");
+  const page = measure(".ovd-back, .ovd-close, .ovd-toc .ovd-chip, .ovd-thumb, .ovd-open, .ovd-embed-problem-close, .ovd-foot a");
   overlay.querySelector(".ovd-back").click();
   const list = measure(".ovd-tab, .ovd-chips .ovd-chip, .ovd-song-button, .ovd-search");
   const small = [...page, ...list].filter(([, height]) => height < 44 - 0.5).map(([name, height]) => `${name}:${Math.round(height)}`);

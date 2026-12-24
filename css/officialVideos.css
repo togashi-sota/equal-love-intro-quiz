@@ -388,6 +388,19 @@
   overflow-wrap: anywhere;
 }
 
+/* 【v463 mvui11】埋め込みを作らない案内（電波なし・埋め込みが止められている・日本から見られない・公開されていない）は、
+   枠を 16:9 にせず、案内の文の高さに合わせる（横向き・PC で横いっぱいの 16:9 にすると、画面より高くなって文が下に隠れた）。
+   読み込みの時間切れの案内（埋め込みを残す。is-playing）は今まで通り枠の中に重ねる */
+.ovd-embed.is-problem:not(.is-playing) {
+  aspect-ratio: auto;
+}
+
+.ovd-embed.is-problem:not(.is-playing) .ovd-embed-problem {
+  position: relative;
+  inset: auto;
+  min-height: 200px;
+}
+
 .ovd-embed-problem-close {
   min-height: 44px;
   padding: 0 14px;
@@ -573,6 +586,15 @@
 
 .ovd-foot p {
   margin: 0 0 6px;
+}
+
+/* 【v463 mvui11】注記の中のリンク（YouTube 利用規約など）も押せる高さ 44px にする（文の中の小さなリンクのままにしない） */
+.ovd-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  color: #7a3d5e;
 }
 
 /* 【v461 link10 の依頼】ライブ履歴・メンバーのページから開いたときの行き先（公演・動画）を、ふちの色で示す */
