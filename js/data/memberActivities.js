@@ -70,6 +70,23 @@ export const ACTIVITY_STATUS = {
 // 「メンバーのソロ公演」の欄は、soloConcert のある活動をここから読んで出す（liveHistory.js には書かない＝二重に登録しない。
 // ＝LOVE の公演の一覧・回数・質問AI のライブの数え方は今までどおり ＝LOVE の公演だけ）。
 // 公式（＝LOVE 公式サイトの NEWS・SCHEDULE）で開催日と会場の両方を確かめられた公演だけに付ける。
+//
+// 【2026-12-24 v463 info11・本人の決定】歌の無い、メンバー1人のイベント（サイン会・トークショー・お渡し会など）は
+// ソロ公演に数えず「個人イベント」として分ける。任意項目 memberEvent：{ kind, dates, venue, city, online }。
+//   soloConcert … 歌のあるソロ公演（ソロコンサート）。ライブのページの「メンバーのソロ公演」・ソロ公演の数・質問AI のソロ公演の答えに入る
+//   memberEvent … 歌の無い個人イベント。メンバーのページの「ソロ公演・個人イベント」の欄にだけ「個人イベント」として出す
+//                 （ソロ公演の一覧・数・質問AI のソロ公演の答えには入れない。js/liveSetlistStats.js の memberSoloKindOf で見分ける）
+// 1件の活動に soloConcert と memberEvent の両方を付けない（tests/memberEventsV463.test.js で確かめる）。
+// 「歌が無い」は、公式の告知の内容（サイン会・トーク・お渡し会など）に歌が無いことを言う。
+// kind は MEMBER_EVENT_KIND のどれか。dates は開いた日（日が分かれていれば全部）、venue・city は会場（オンラインだけなら null）、
+// online はオンラインの回があるか。公式（＝LOVE 公式サイトの NEWS・SCHEDULE）で日付と内容を確かめたものだけを登録する。
+// 共演の番組のイベント・生誕祭（ファンクラブ）・ほかの方の催しへのゲスト出演は、ここには入れない（公式の告知だけでは歌の有無や
+// 「メンバー1人のイベント」かどうかが決められないため。記録 C:/EqualLove-ai-lab/v463/info11/NOTES.md）。
+export const MEMBER_EVENT_KIND = {
+  SIGN: "sign", // サイン会（オンラインのサイン会も）
+  TALK: "talk", // トークショー・トークイベント
+  RELEASE: "release", // 発売記念イベント（サイン会とお渡し会など、いくつかの形の回があるもの）
+};
 
 // 【2026-12-04追加】endDate が何の終わりかを表す任意項目 endKind（省略時は今までどおり＝日付で状態を変えない）。
 // 「キャンペーン期間の終了」と「契約・任期の終了」と「活動そのものの終了」は同じではないので分ける。
@@ -1780,6 +1797,120 @@ export const MEMBER_ACTIVITIES = [
     sourceType: "official",
     sourceUrls: ["https://equal-love.jp/news/detail/8920", "https://equal-love.jp/news/detail/9814"],
     lastVerifiedDate: "2026-12-06",
+  },
+  // 【2026-12-24 v463 info11・本人の決定】歌の無い個人イベント（memberEvent）。ソロ公演には数えない（上の MEMBER_EVENT_KIND の説明）。
+  // どれも ＝LOVE 公式サイトの SCHEDULE（大谷映美里の 2023年のトークショーは NEWS 7012 と SCHEDULE 7030）で、日付と内容を確かめた。
+  {
+    id: "otani-honey-cinnamon-sign-2018",
+    memberId: "otani-emiri",
+    relatedMemberIds: [],
+    title: "大谷映美里×Honey Cinnamonイベント（カタログサイン会）",
+    type: ACTIVITY_TYPE.OTHER,
+    description: "2018年7月29日（日）12:00〜15:00、Honey Cinnamon（ハニーシナモン）SHIBUYA109店でのカタログサイン会。",
+    url: "https://equal-love.jp/schedule/detail/787",
+    status: ACTIVITY_STATUS.SINGLE,
+    startDate: "2018-07-29",
+    endDate: "2018-07-29",
+    memberEvent: { kind: MEMBER_EVENT_KIND.SIGN, dates: ["2018-07-29"], venue: "Honey Cinnamon SHIBUYA109店", city: "東京", online: false },
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/787"],
+    lastVerifiedDate: "2026-12-24",
+  },
+  {
+    id: "otani-honey-cinnamon-postcard-sign-2019",
+    memberId: "otani-emiri",
+    relatedMemberIds: [],
+    title: "大谷映美里ポストカードサイン会",
+    type: ACTIVITY_TYPE.OTHER,
+    description: "2019年9月1日（日）、Honey Cinnamon 渋谷109店 8階イベントスペースでのポストカードサイン会（1部15:00〜16:00、2部16:30〜17:30）。",
+    url: "https://equal-love.jp/schedule/detail/1985",
+    status: ACTIVITY_STATUS.SINGLE,
+    startDate: "2019-09-01",
+    endDate: "2019-09-01",
+    memberEvent: { kind: MEMBER_EVENT_KIND.SIGN, dates: ["2019-09-01"], venue: "Honey Cinnamon 渋谷109店 8階イベントスペース", city: "東京", online: false },
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/1985"],
+    lastVerifiedDate: "2026-12-24",
+  },
+  {
+    id: "otani-photobook-online-sign-2021",
+    memberId: "otani-emiri",
+    relatedMemberIds: [],
+    title: "1st写真集『好きな人』オンラインサイン会",
+    type: ACTIVITY_TYPE.OTHER,
+    description: "2021年3月15日（月）、ファースト写真集『好きな人』のオンラインサイン会（二部制。17:00〜19:00、19:30〜21:30の配信）。",
+    url: "https://equal-love.jp/schedule/detail/3786",
+    status: ACTIVITY_STATUS.SINGLE,
+    startDate: "2021-03-15",
+    endDate: "2021-03-15",
+    memberEvent: { kind: MEMBER_EVENT_KIND.SIGN, dates: ["2021-03-15"], venue: null, city: null, online: true },
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/3786"],
+    lastVerifiedDate: "2026-12-24",
+  },
+  {
+    id: "otani-women-only-talk-show-2023",
+    memberId: "otani-emiri",
+    relatedMemberIds: [],
+    title: "「=LOVE 大谷映美里 女性限定トークショー」（イコノイジョイ大感謝祭）",
+    type: ACTIVITY_TYPE.OTHER,
+    description: "2023年9月13日（水）、「イコノイジョイ大感謝祭」の1公演として、品川プリンスホテル ステラボールでの女性限定のトークショー（開場18:00／開演19:00）。公式の告知の内容は、ファッションチェックやメイク講座など。",
+    url: "https://equal-love.jp/schedule/detail/7030",
+    status: ACTIVITY_STATUS.SINGLE,
+    startDate: "2023-09-13",
+    endDate: "2023-09-13",
+    memberEvent: { kind: MEMBER_EVENT_KIND.TALK, dates: ["2023-09-13"], venue: "品川プリンスホテル ステラボール", city: "東京", online: false },
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/7030", "https://equal-love.jp/news/detail/7012"],
+    lastVerifiedDate: "2026-12-24",
+  },
+  {
+    id: "saito-nagisa-natsuyozora-talk-2020",
+    memberId: "saito-nagisa",
+    relatedMemberIds: [],
+    title: "映画『夏の夜空と秋の夕日と冬の朝と春の風』DVD発売記念 生配信トークイベント",
+    type: ACTIVITY_TYPE.OTHER,
+    description: "2020年8月2日（日）19:00〜、出演した映画の DVD 発売を記念した同時鑑賞と生配信のトークイベント（「ナツヨゾラとメイキングを齊藤なぎさと一緒に観よう会！！ファイナルイベント！」）。",
+    url: "https://equal-love.jp/schedule/detail/3135",
+    status: ACTIVITY_STATUS.SINGLE,
+    startDate: "2020-08-02",
+    endDate: "2020-08-02",
+    memberEvent: { kind: MEMBER_EVENT_KIND.TALK, dates: ["2020-08-02"], venue: null, city: null, online: true },
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/3135"],
+    lastVerifiedDate: "2026-12-24",
+  },
+  {
+    id: "noguchi-photobook-online-sign-2021",
+    memberId: "noguchi-iori",
+    relatedMemberIds: [],
+    title: "「野口衣織ファースト写真集 君にしか教えない」発売記念オンラインサイン会",
+    type: ACTIVITY_TYPE.OTHER,
+    description: "ファースト写真集の発売を記念したオンラインサイン会。2021年7月20日（火）・7月28日（水）・8月2日（月）の3日、それぞれ2部ずつの YouTube の配信。",
+    url: "https://equal-love.jp/schedule/detail/4267",
+    status: ACTIVITY_STATUS.SINGLE,
+    startDate: "2021-07-20",
+    endDate: "2021-08-02",
+    memberEvent: { kind: MEMBER_EVENT_KIND.SIGN, dates: ["2021-07-20", "2021-07-28", "2021-08-02"], venue: null, city: null, online: true },
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/4267", "https://equal-love.jp/schedule/detail/4266", "https://equal-love.jp/schedule/detail/4271"],
+    lastVerifiedDate: "2026-12-24",
+  },
+  {
+    id: "oba-hanakomi-release-event-2026",
+    memberId: "oba-hana",
+    relatedMemberIds: [],
+    title: "「はなコミ！～となりにアイドル～」書籍化 発売記念スペシャルイベント",
+    type: ACTIVITY_TYPE.OTHER,
+    description: "4コマエッセイ「はなコミ！～となりにアイドル～」の書籍化（KADOKAWA）を記念したイベント。2026年8月7日（金）にオンラインサイン会、8月15日（土）13:30〜に HMV&BOOKS SHIBUYA 6F イベントスペースでお渡し会（公式の告知）。",
+    url: "https://equal-love.jp/schedule/detail/11411",
+    status: ACTIVITY_STATUS.SINGLE,
+    startDate: "2026-08-07",
+    endDate: "2026-08-15",
+    memberEvent: { kind: MEMBER_EVENT_KIND.RELEASE, dates: ["2026-08-07", "2026-08-15"], venue: "HMV&BOOKS SHIBUYA 6F イベントスペース", city: "東京", online: true },
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/schedule/detail/11411", "https://equal-love.jp/schedule/detail/11410"],
+    lastVerifiedDate: "2026-12-24",
   },
 ];
 // 【2026-10-23】佐々木舞香「サムライマック」CMは js/data/commercials.js（CM・広告出演）へ移した。

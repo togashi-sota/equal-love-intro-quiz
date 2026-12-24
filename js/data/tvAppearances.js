@@ -7236,7 +7236,7 @@ export const TV_APPEARANCE_RECORDS = [
     "unverifiedSongs": [],
     "collabs": [
       {
-        "title": "恋人がサンタクロース（松任谷由実）",
+        "title": "恋人がサンタクロース",
         "with": "松任谷由実（原曲）",
         "note": "カバー企画。佐々木舞香・髙松瞳・野口衣織・諸橋沙夏の4人で歌唱",
         "kind": "cover",

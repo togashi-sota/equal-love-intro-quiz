@@ -693,3 +693,40 @@ button.member-center-title:focus-visible {
 .member-ovl-item {
   padding: 2px 0 7px;
 }
+
+/* ---------- 【2026-12-24 v463 info11】ソロ公演（歌あり）と個人イベント（歌なし）の欄（js/membersScreen.js の buildMemberSoloEventsSection） ---------- */
+.member-solo-events {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.member-solo-events-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--color-text);
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+.member-solo-events-label {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #6a2f86;
+}
+.member-solo-events-group[data-solo-kind="event"] .activity-card-type {
+  color: #4b4f8a;
+  background: #e6e7f7;
+}
+.activity-card-meta {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #4b4f8a;
+  overflow-wrap: anywhere;
+}
+.member-solo-events .activity-card-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}

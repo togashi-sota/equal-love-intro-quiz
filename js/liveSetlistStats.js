@@ -284,10 +284,11 @@ export function setlistButtonLabel(performance) {
 // 【2026-12-06 v439】メンバーのソロ公演（グループの公演とは別）。記録は個人の活動（memberActivities.js）の
 // soloConcert のある1件だけで、ここではそれを読んでライブのページ用の形にする（liveHistory.js には書かない＝二重にしない）。
 // 開催日の新しい順。今日より後の公演は upcoming: true（「開催予定」と出す）。
+// 【2026-12-24 v463 info11】歌の無い個人イベント（memberEvent）は、ここに入れない（memberSoloKindOf で見分ける）。
 export function listMemberSoloConcerts({ activities = MEMBER_ACTIVITIES, members = MEMBERS, today = null } = {}) {
   const memberName = new Map(members.map((member) => [member.id, member.name]));
   return activities
-    .filter((activity) => activity?.soloConcert && typeof activity.startDate === "string")
+    .filter((activity) => memberSoloKindOf(activity) === MEMBER_SOLO_KIND.CONCERT && typeof activity.startDate === "string")
     .map((activity) => ({
       activityId: activity.id,
       memberId: activity.memberId,
@@ -302,3 +303,38 @@ export function listMemberSoloConcerts({ activities = MEMBER_ACTIVITIES, members
     }))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
+
+// 【2026-12-24 v463 info11・本人の決定】メンバー1人の催しの見分け方（1か所にまとめる）。
+//   歌のあるソロ公演（soloConcert）→ CONCERT ／ 歌の無い個人イベント（memberEvent。サイン会・トークなど）→ EVENT ／ どちらでもない → null
+// 個人イベントは、ソロ公演の一覧・数・質問AI のソロ公演の答えに混ぜない。データの決まりは js/data/memberActivities.js の MEMBER_EVENT_KIND の説明。
+// 両方が付いた活動（データの誤り）は、数を多く見せないように個人イベントとして扱う（テストで両方を付けないことを確かめる）。
+export const MEMBER_SOLO_KIND = {
+  CONCERT: "concert",
+  EVENT: "event",
+};
+
+export const MEMBER_SOLO_KIND_LABELS = {
+  concert: "ソロ公演",
+  event: "個人イベント",
+};
+
+export const MEMBER_EVENT_KIND_LABELS = {
+  sign: "サイン会",
+  talk: "トークイベント",
+  release: "発売記念イベント",
+};
+
+export function memberSoloKindOf(activity) {
+  if (!activity || typeof activity !== "object") return null;
+  if (activity.memberEvent) return MEMBER_SOLO_KIND.EVENT;
+  if (activity.soloConcert) return MEMBER_SOLO_KIND.CONCERT;
+  return null;
+}
+
+// 個人イベントの開いた日（日が分かれていれば全部。無ければ startDate だけ）
+export function memberEventDates(activity) {
+  const dates = (activity?.memberEvent?.dates ?? []).filter((date) => typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date));
+  if (dates.length) return [...dates].sort();
+  return typeof activity?.startDate === "string" ? [activity.startDate] : [];
+}
+

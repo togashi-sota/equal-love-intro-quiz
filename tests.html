@@ -235,6 +235,8 @@
     import { runOfficialVideosUiTests } from "./tests/officialVideosUi.test.js";
     // 【2026-12-23新設・v461 link10】ライブ履歴・メンバーのページから MV・公式動画図鑑への入口
     import { runOfficialVideoLinksTests } from "./tests/officialVideoLinks.test.js";
+    // 【2026-12-24新設・v463 info11】音楽番組の追加（12-12 Venue101・12-14／12-21 CDTV）・漏れの点検・公式動画・個人イベント（歌なし）とソロ公演（歌あり）の区別
+    import { runMemberEventsV463Tests } from "./tests/memberEventsV463.test.js";
     // 【2026-11-03 R11-B】出演者の判定の直し
     import { runYoutubeR11JudgmentTests } from "./tests/youtubeR11Judgment.test.js";
     // 【2026-11-03 R12】サムネイルに登場・本人の確認の取り込み
@@ -1135,6 +1137,7 @@
     await runAutoMvMainV460Tests();
     await runPropagationV461Tests();
     await runOnThisDayTests();
+    await runMemberEventsV463Tests();
     await runAppNewsReturningTests();
     const { passCount, failCount, failedDetails } = printSummary();
 

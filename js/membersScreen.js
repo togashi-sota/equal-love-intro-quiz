@@ -45,6 +45,8 @@ import { countTvVarietyByMember } from "./tvVarietyModel.js";
 // 【2026-11-02追加】YouTube 出演図鑑への導線
 import { YOUTUBE_DATA_STATE, getYoutubeAppearanceSnapshot } from "./youtubeAppearanceData.js";
 import { countYoutubeByMember } from "./youtubeAppearancesModel.js";
+// 【v463 info11】歌のあるソロ公演と、歌の無い個人イベントの見分け方（ライブのページ・質問AI と同じ1か所の決まり）
+import { memberSoloKindOf, memberEventDates, MEMBER_SOLO_KIND, MEMBER_SOLO_KIND_LABELS, MEMBER_EVENT_KIND_LABELS } from "./liveSetlistStats.js";
 
 // この画面が使うDOM要素一式。initMembersScreen()で受け取って保持する。
 let elements = null;
@@ -845,6 +847,13 @@ export function sortActivitiesByDateDesc(activities) {
     .map((entry) => entry.activity);
 }
 
+// 活動のカードの札の文字。ソロ公演・個人イベントは、種類（「活動」）ではなく「ソロ公演」「個人イベント」と出す（【v463 info11】）
+export function activityTypeLabel(activity) {
+  const soloKind = memberSoloKindOf(activity);
+  if (soloKind) return MEMBER_SOLO_KIND_LABELS[soloKind];
+  return ACTIVITY_TYPE_LABELS[activity?.type] ?? activity?.type ?? "活動";
+}
+
 export function buildActivityCard(activity) {
   const card = document.createElement("div");
   card.className = "activity-card";
@@ -853,7 +862,7 @@ export function buildActivityCard(activity) {
 
   const typeTag = document.createElement("span");
   typeTag.className = "activity-card-type";
-  typeTag.textContent = ACTIVITY_TYPE_LABELS[activity.type] ?? activity.type;
+  typeTag.textContent = activityTypeLabel(activity);
   card.appendChild(typeTag);
 
   const statusInfo = getActivityStatusLabel(activity);
@@ -999,6 +1008,63 @@ export function buildMemberActivitySections(memberActivities, memberId, today = 
     history.open = true;
   }
   fragment.appendChild(history);
+  return fragment;
+}
+
+// ---- メンバー詳細：ソロ公演・個人イベント（2026-12-24 v463 info11・本人の決定） ----
+// 歌のあるソロ公演（soloConcert）と、歌の無い個人イベント（memberEvent。サイン会・トークなど）を分けて並べる。
+// 個人イベントはソロ公演に数えない（ライブのページの「メンバーのソロ公演」・質問AI のソロ公演の答えにも入れない）。
+// カードは個人活動のカードと同じもの（同じ1件のデータ。詳しい活動履歴にも今までどおり入る）。どちらも無い人は欄ごと出さない。
+const SOLO_EVENT_GROUPS = [
+  { kind: MEMBER_SOLO_KIND.CONCERT, label: "ソロ公演（歌あり）" },
+  { kind: MEMBER_SOLO_KIND.EVENT, label: "個人イベント（歌なし）" },
+];
+
+// 個人イベントのカードに足す1行：種類（サイン会など）と、会場（オンラインの回があればそれも）
+export function memberEventMetaText(activity) {
+  const event = activity?.memberEvent;
+  if (!event) return "";
+  const kind = MEMBER_EVENT_KIND_LABELS[event.kind] ?? MEMBER_SOLO_KIND_LABELS[MEMBER_SOLO_KIND.EVENT];
+  const days = memberEventDates(activity).length;
+  const place = [event.venue, event.online ? "オンライン" : null].filter(Boolean).join("／");
+  return [kind, days > 1 ? `${days}日` : null, place || null].filter(Boolean).join("・");
+}
+
+export function buildMemberSoloEventsSection(memberActivities, memberId) {
+  const fragment = document.createDocumentFragment();
+  const own = (memberActivities ?? []).filter((activity) => activity.memberId === memberId);
+  const groups = SOLO_EVENT_GROUPS.map((group) => ({ ...group, items: sortActivitiesByDateDesc(own.filter((activity) => memberSoloKindOf(activity) === group.kind)) })).filter((group) => group.items.length > 0);
+  if (groups.length === 0) return fragment;
+  fragment.appendChild(buildSectionHeading("ソロ公演・個人イベント", "solo-events"));
+  const box = document.createElement("div");
+  box.className = "member-solo-events";
+  const note = document.createElement("p");
+  note.className = "member-solo-events-note";
+  note.textContent = "歌のあるソロ公演と、歌の無い個人イベント（サイン会・トークなど）を分けています。個人イベントは、ソロ公演の数に入れていません。";
+  box.appendChild(note);
+  groups.forEach((group) => {
+    const section = document.createElement("div");
+    section.className = "member-solo-events-group";
+    section.dataset.soloKind = group.kind;
+    const label = document.createElement("p");
+    label.className = "member-solo-events-label";
+    label.textContent = `${group.label}　${group.items.length}件`;
+    section.appendChild(label);
+    const list = buildActivityList(group.items);
+    list.classList.add("is-solo-events");
+    // 個人イベントのカードには、種類と会場の1行を題名の下に足す
+    list.querySelectorAll(".activity-card").forEach((card, index) => {
+      const meta = memberEventMetaText(group.items[index]);
+      if (!meta) return;
+      const line = document.createElement("p");
+      line.className = "activity-card-meta";
+      line.textContent = meta;
+      card.querySelector(".activity-card-title")?.after(line);
+    });
+    section.appendChild(list);
+    box.appendChild(section);
+  });
+  fragment.appendChild(box);
   return fragment;
 }
 
@@ -1379,6 +1445,8 @@ function renderMemberDetail(songs, members, profiles, activities, member) {
   if (memberActivities.length > 0 || roleActivities.length > 0) {
     elements.memberDetailContent.appendChild(buildMemberActivitySections(memberActivities, member.id, undefined, roleActivities));
   }
+  // 10-1b. 【v463 info11・本人の決定】ソロ公演（歌あり）と個人イベント（歌なし）を分けた欄。どちらも無い人は何も足さない
+  elements.memberDetailContent.appendChild(buildMemberSoloEventsSection(memberActivities, member.id));
 
   // 10-2. STAGE（舞台・朗読劇）／VOICE（声優・ボイス出演）。該当が無いメンバーは何も追加されない。
   elements.memberDetailContent.appendChild(buildMemberStageVoiceSections(member.id));

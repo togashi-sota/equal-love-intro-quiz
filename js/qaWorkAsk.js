@@ -560,8 +560,13 @@ function answerMagazineByName(raw) {
 // 「ソロコンサートをしたメンバーは？」「沙夏のソロ公演はどこで？」「モデルをしているメンバー」「ラジオをやっているメンバーは？」
 // 種類はデータの type（model・radio・youtube など）と、ソロ公演（soloConcert）・ソロステージ（題名に「ソロ」）で分ける。登録に無いことは作らない
 import { MEMBER_ACTIVITIES } from "./data/memberActivities.js";
+import { memberSoloKindOf, memberEventDates, MEMBER_SOLO_KIND } from "./liveSetlistStats.js";
 const SOLO_ASK = /ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで(イベント|ステージ|ライブ|出|歌|公演)|ソロコン|solo ?concert/i;
-const isSoloActivity = (activity) => Boolean(activity.soloConcert) || /ソロ(コンサート|ステージ|公演|ライブ)|solo concert/i.test(activity.title ?? "");
+// 【v463 info11・本人の決定】歌の無い個人イベント（memberEvent。サイン会・トークなど）は、ソロ公演に数えない（題名に「ソロ」があっても）
+const isSoloActivity = (activity) => memberSoloKindOf(activity) !== MEMBER_SOLO_KIND.EVENT && (memberSoloKindOf(activity) === MEMBER_SOLO_KIND.CONCERT || /ソロ(コンサート|ステージ|公演|ライブ)|solo concert/i.test(activity.title ?? ""));
+const isMemberEvent = (activity) => memberSoloKindOf(activity) === MEMBER_SOLO_KIND.EVENT;
+// 「個人イベント」を聞く言葉（「ソロイベント」はソロ公演の聞き方のまま。答えに個人イベントのことを書き添える）
+const MEMBER_EVENT_ASK = /個人(の)?イベント/;
 const ACTIVITY_KINDS = [
   { type: "model", label: "モデル", words: /モデル/ },
   { type: "radio", label: "ラジオ", words: /ラジオ/ },
@@ -582,8 +587,11 @@ const todayIso = () => new Date().toISOString().slice(0, 10);
 // 今も続いている活動か（期間限定は終わりの日まで）
 const isCurrent = (activity, today = todayIso()) => CURRENT_STATUSES.has(activity.status) && !(activity.endDate && String(activity.endDate) < today);
 function activityLine(activity, withName) {
-  const when = activity.endDate && activity.endDate !== activity.startDate ? `${fmtDate(activity.startDate)}〜${fmtDate(activity.endDate)}` : activity.startDate ? fmtDate(activity.startDate) : "";
-  const venue = activity.soloConcert?.venue ? `・${activity.soloConcert.venue}` : "";
+  // 【v463 info11】個人イベントで日が分かれているもの（3日に分けたサイン会など）は、間の日も続けて開いたように見せないよう、日を並べる
+  const eventDates = isMemberEvent(activity) ? memberEventDates(activity) : [];
+  const when = eventDates.length > 1 ? eventDates.map(fmtDate).join("・") : activity.endDate && activity.endDate !== activity.startDate ? `${fmtDate(activity.startDate)}〜${fmtDate(activity.endDate)}` : activity.startDate ? fmtDate(activity.startDate) : "";
+  const place = activity.soloConcert?.venue ?? activity.memberEvent?.venue ?? (activity.memberEvent?.online ? "オンライン" : null);
+  const venue = place ? `・${place}` : "";
   // 1回きりの公演は、開催済みかこれからかを書く
   // 【v460 qa9】開催を確かめた印がデータに無いので、日付を過ぎても「開催済み」とは言わない（「開催日を過ぎています」）。日付は日本時間
   const single = activity.status === "single" && activity.startDate ? describeDateStatus({ date: activity.startDate, kind: "event" }, todayInJapan()) : null;
@@ -594,27 +602,36 @@ function activityLine(activity, withName) {
 const SOLO_EVENT_ALIASES = [[/TIF|TOKYO ?IDOL ?FESTIVAL|東京アイドルフェスティバル/i, "TOKYO IDOL FESTIVAL"]];
 export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
-  if (!SOLO_ASK.test(raw) || /ソロ曲|ソロパート|ソロカット|ソロダンス|ソロ写真|ソロ歌唱曲/.test(raw) || memberIds.length > 1) return null;
+  // 【v463 info11】「個人イベント」を聞いたら、歌の無い個人イベントで答える（ソロ公演とは分ける）
+  const askEvents = MEMBER_EVENT_ASK.test(raw);
+  if (!(SOLO_ASK.test(raw) || askEvents) || /ソロ曲|ソロパート|ソロカット|ソロダンス|ソロ写真|ソロ歌唱曲/.test(raw) || memberIds.length > 1) return null;
   // 曲順・歌った曲・ほかの条件（「…を開いた年に出た曲」「特典映像」）は、今までの答え方（ソロ公演のセトリなど）に任せる
   if (/曲|セトリ|セットリスト|歌っ|歌った|年に|出身|特典|Type|タイプ|「|『/.test(raw)) return null;
   // 何回目（「初めての」「2回目の」「2nd」）を聞いたら、その1件だけ（ソロコンサートの古い順で数える）
   const ordinal = /初めて|初の|最初|1回目|一回目|1st|ファースト/i.test(raw) ? 1 : /2回目|二回目|2nd|セカンド|2度目/i.test(raw) ? 2 : /3回目|三回目|3rd|サード/i.test(raw) ? 3 : null;
   // 【v457 qa7】フェス・公演の名前（「TIFでソロステージに出たのは誰？」）：ソロの記録の題名・会場に当たる言葉なら、その記録で絞る
-  const event = SOLO_EVENT_ALIASES.find(([pattern]) => pattern.test(raw));
-  const rest = activityResidue((event ? raw.replace(new RegExp(event[0].source, "gi"), " ") : raw).replace(/初めて|初の|最初|[1-3一二三]回目|[1-3]度目|1st|2nd|3rd|ファースト|セカンド|サード|どこ|会場|場所|いつ|何月何日|何月|何日|日付|何年|ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで|solo ?concert|イベント|ステージ|ライブ|出た|出る|出演|歌/gi, " "), /$^/, memberIds);
+  const event = askEvents ? null : SOLO_EVENT_ALIASES.find(([pattern]) => pattern.test(raw));
+  const rest = activityResidue((event ? raw.replace(new RegExp(event[0].source, "gi"), " ") : raw).replace(/初めて|初の|最初|[1-3一二三]回目|[1-3]度目|1st|2nd|3rd|ファースト|セカンド|サード|どこ|会場|場所|いつ|何月何日|何月|何日|日付|何年|個人(の)?イベント|ソロ(の)?(コンサート|公演|ライブ|イベント|ステージ|コン)|ソロで|solo ?concert|イベント|ステージ|ライブ|出た|出る|出演|歌/gi, " "), /$^/, memberIds);
   if (rest.length > 1) return null;
-  let list = MEMBER_ACTIVITIES.filter((activity) => isSoloActivity(activity) && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])))
+  if (askEvents) return answerMemberEventAsk(memberIds, ordinal);
+  const ofMember = (activity) => !memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0]);
+  let list = MEMBER_ACTIVITIES.filter((activity) => isSoloActivity(activity) && ofMember(activity))
     .filter((activity) => !event || `${activity.title}${activity.soloConcert?.venue ?? ""}`.normalize("NFKC").includes(event[1]))
     .slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
   if (ordinal) {
-    const concerts = list.filter((activity) => activity.soloConcert).slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
+    const concerts = list.filter((activity) => memberSoloKindOf(activity) === MEMBER_SOLO_KIND.CONCERT).slice().sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
     if (!memberIds.length || !concerts[ordinal - 1]) return null;
     list = [concerts[ordinal - 1]];
   }
   const who = memberIds.length ? nameOf(memberIds[0]) : "メンバー";
-  const scope = "登録は、公式で確かめたソロコンサートと、フェスのソロステージです。写真集の発売記念イベントや生誕祭などは、ソロ公演としては登録していません。";
+  const scope = "登録は、公式で確かめた歌のあるソロコンサートと、フェスのソロステージです。サイン会・トークなど歌の無い個人イベントは、ソロ公演に数えていません。生誕祭なども、ソロ公演としては登録していません。";
+  // 【v463 info11】この人（全員のときは全員）の個人イベントがあれば、ソロ公演に数えていないことと件数だけを書き添える（答えの件数には入れない）
+  const personalEvents = event ? [] : MEMBER_ACTIVITIES.filter((activity) => isMemberEvent(activity) && (!memberIds.length || activity.memberId === memberIds[0]));
+  const eventNote = personalEvents.length
+    ? `歌の無い個人イベント（サイン会・トークなど）は、ソロ公演とは分けて登録しています（${memberIds.length ? `${who}は` : ""}登録上${personalEvents.length}件。「${memberIds.length ? `${who}の` : ""}個人イベントは？」で聞けます）。`
+    : null;
   const evidence = [{ label: "個人の活動の記録（公式の発表）", checkedAt: list[0]?.lastVerifiedDate ?? null, urls: list.map((activity) => activity.url).filter(Boolean).slice(0, 3) }];
-  if (!list.length) return { status: "notFound", intent: "soloEvents", reason: "noData", text: `${who}のソロ公演・ソロステージの記録は、アプリに登録されていません。`, details: [scope], evidence, links: memberIds.length ? [{ label: `${who}の個人ページ`, target: { kind: "member", memberId: memberIds[0] } }] : [] };
+  if (!list.length) return { status: "notFound", intent: "soloEvents", reason: "noData", text: `${who}のソロ公演・ソロステージの記録は、アプリに登録されていません。`, details: [scope, ...(eventNote ? [eventNote] : [])], evidence, links: memberIds.length ? [{ label: `${who}の個人ページ`, target: { kind: "member", memberId: memberIds[0] } }] : [] };
   const ids = [...new Set(list.map((activity) => activity.memberId))];
   return {
     status: "answer",
@@ -625,7 +642,36 @@ export function answerSoloAsk(rawText, { memberIds = [] } = {}) {
       : memberIds.length
       ? `${who}のソロ公演・ソロステージは、登録上${list.length}件です。いちばん新しいのは${activityLine(list[0], false)}です。`
       : `ソロ公演・ソロステージの記録があるメンバーは、${ids.map(nameOf).join("・")}です（登録上${list.length}件）。`,
-    details: [...(list.length === 1 && list[0].description ? [list[0].description] : []), ...list.slice(0, 6).map((activity) => activityLine(activity, !memberIds.length)), scope],
+    details: [...(list.length === 1 && list[0].description ? [list[0].description] : []), ...list.slice(0, 6).map((activity) => activityLine(activity, !memberIds.length)), scope, ...(eventNote && !ordinal ? [eventNote] : [])],
+    evidence,
+    links: ids.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ`, target: { kind: "member", memberId: id } })),
+  };
+}
+// 【v463 info11・本人の決定】個人イベント（歌の無いサイン会・トークなど。memberEvent）だけで答える。ソロ公演の件数とは混ぜない。
+// 「初めての個人イベント」は、すべての個人イベントを登録しているわけではないので「登録の中でいちばん古いもの」と言う（2回目・3回目は数えない）
+function answerMemberEventAsk(memberIds, ordinal) {
+  const who = memberIds.length ? nameOf(memberIds[0]) : "メンバー";
+  let list = MEMBER_ACTIVITIES.filter((activity) => isMemberEvent(activity) && (!memberIds.length || activity.memberId === memberIds[0]))
+    .slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  const oldestOnly = ordinal === 1 && memberIds.length > 0 && list.length > 0;
+  if (oldestOnly) list = [list[list.length - 1]];
+  const scope = "個人イベントは、＝LOVE 公式サイトの NEWS・SCHEDULE で日付と内容を確かめた、メンバー1人の歌の無いイベント（サイン会・トークなど）です。ソロ公演の数には入れていません。すべての個人イベントを登録しているわけではありません。";
+  const evidence = [{ label: "個人の活動の記録（公式の発表）", checkedAt: list[0]?.lastVerifiedDate ?? null, urls: list.map((activity) => activity.url).filter(Boolean).slice(0, 3) }];
+  const memberLink = memberIds.length ? [{ label: `${who}の個人ページ`, target: { kind: "member", memberId: memberIds[0] } }] : [];
+  if (!list.length) return { status: "notFound", intent: "memberEvents", reason: "noData", text: `${who}の個人イベント（歌の無いサイン会・トークなど）の記録は、アプリに登録されていません。`, details: [scope], evidence, links: memberLink };
+  const ids = [...new Set(list.map((activity) => activity.memberId))];
+  return {
+    status: "answer",
+    intent: "memberEvents",
+    answerMemberIds: ids,
+    text: oldestOnly
+      ? `${who}の個人イベントで、登録の中でいちばん古いのは${activityLine(list[0], false)}です。`
+      : memberIds.length && list.length === 1
+      ? `${who}の個人イベント（歌の無いサイン会・トークなど）は、登録上1件で、${activityLine(list[0], false)}です。`
+      : memberIds.length
+      ? `${who}の個人イベント（歌の無いサイン会・トークなど）は、登録上${list.length}件です。いちばん新しいのは${activityLine(list[0], false)}です。`
+      : `個人イベント（歌の無いサイン会・トークなど）の記録があるメンバーは、${ids.map(nameOf).join("・")}です（登録上${list.length}件）。`,
+    details: [...(list.length === 1 && list[0].description ? [list[0].description] : []), ...list.slice(0, 8).map((activity) => activityLine(activity, !memberIds.length)), scope],
     evidence,
     links: ids.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ`, target: { kind: "member", memberId: id } })),
   };
