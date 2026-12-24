@@ -49,6 +49,8 @@ export const OTHER_NEWS_SOURCES = Object.freeze({
   MEMBERS, MEMBER_PROFILES, GROUP_INFO, GROUP_HISTORY, LIVE_GUIDE, SEICHI_SPOTS, SEICHI_APPEARANCES,
 });
 
+// 【v463 info11】初めて出る年末の大きな音楽番組（例：歌合戦・レコード大賞・年間ミュージックアワード）も、記録の漏れの点検に入れる言葉
+const MUSIC_SPECIAL_WORDS = /歌謡祭|音楽祭|歌合戦|レコード大賞|ミュージックアワード|MUSIC AWARDS?|音楽の日|THE MUSIC DAY|ミュージックフェス/i;
 const japanToday = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const youtubeIdOf = (url) => /[?&]v=([\w-]{11})/.exec(String(url ?? ""))?.[1] ?? null;
 
@@ -88,14 +90,24 @@ export function runPropagationChecks(options = {}) {
     if (!calendar?.events) return add("warn", "tv-music-missing", "calendar", "カレンダーのデータが読めないので、音楽番組の点検はしていない");
     const lastRecorded = TV_APPEARANCE_RECORDS.map((record) => record.date).sort().at(-1) ?? "0000-00-00";
     const recordedDates = new Set(TV_APPEARANCE_RECORDS.map((record) => record.date));
+    // 【v463 info11】大きなシリーズ（TV_SERIES）だけだと、前にも出た音楽番組（例：Venue101・バズリズム02 以外の番組）の回を見落とした
+    // （2026-12-12 の Venue101 が点検に出なかった）。記録にある番組の名前（5文字以上の部分）が題に入る回も音楽番組として見る
+    const recordedPrograms = recordedMusicProgramNames();
     calendar.events.forEach((event) => {
       const date = event.dates?.[0];
       if (event.category !== "tv" || event.scope !== "group" || !date) return;
       if (!(date > lastRecorded && date < today)) return;
-      const series = TV_SERIES.find((entry) => entry.pattern.test(event.title ?? ""));
+      const title = String(event.title ?? "").normalize("NFKC");
+      const series = TV_SERIES.find((entry) => entry.pattern.test(event.title ?? "")) ?? recordedPrograms.find((name) => title.includes(name)) ?? (MUSIC_SPECIAL_WORDS.test(title) ? "special" : null);
       if (!series || recordedDates.has(date)) return;
       add("warn", "tv-music-missing", `schedule-${event.sourceId}`, `${date}「${String(event.title).slice(0, 60)}」が音楽番組の記録（tvAppearances.js）に無い。放送されたか・披露した曲を公式の告知で確かめ、build_tv.py の入力に足して作り直す`);
     });
+  }
+
+  // 記録にある音楽番組の名前（「第○回」を除き、括弧・回の番号・年より前の部分。短すぎる名前〈「STAR」「@JAM」など〉は、ほかの番組に当たりやすいので使わない）
+  function recordedMusicProgramNames() {
+    const names = TV_APPEARANCE_RECORDS.map((record) => String(record.program ?? "").normalize("NFKC").replace(/^第\d+回\s*/, "").split(/[（(「『]| #|\s?\d{4}/)[0].trim());
+    return [...new Set(names)].filter((name) => name.length >= 5);
   }
 
   // 2. 図鑑に書いた NEWS の番号のうち、毎日の候補探しが「登録済み」と数えないもの

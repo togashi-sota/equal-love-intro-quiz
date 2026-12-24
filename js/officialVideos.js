@@ -32,6 +32,8 @@ export const OFFICIAL_VIDEO_KINDS = Object.freeze({
 });
 
 export const OFFICIAL_VIDEO_SCOPES = Object.freeze(["song", "multi", "medley", "digest"]);
+// 【v463 mvui11】「＝LOVE - Topic」の音源の札・見出し（officialVideoIsTopicAudio）
+export const OFFICIAL_VIDEO_AUDIO_BADGE = "音源";
 export const OFFICIAL_VIDEO_STATS_PATH = "data/official-video-stats.json";
 export const OFFICIAL_VIDEO_STATS_SCHEMA = 1;
 export const OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS = 30;
@@ -139,15 +141,19 @@ export function officialVideosForSong(songId) {
 }
 
 // 種類ごとにまとめる（曲のページの見出し用）。[{ kind, label, videos }]
+// 【v463 mvui11】Topic の音源（データの種類は "other" のまま）は、見出しだけ「音源」に分ける（kind "audio"・「そのほか」の前）。
+//   データの種類・絞り込みのボタン（「そのほか」に入る）・質問AI の数え方は変えない
+const AUDIO_GROUP = Object.freeze({ kind: "audio", label: OFFICIAL_VIDEO_AUDIO_BADGE, order: (OFFICIAL_VIDEO_KINDS.other.order ?? 9) - 0.5 });
 export function groupVideosByKind(videos) {
   const groups = new Map();
   videos.forEach((video) => {
-    if (!groups.has(video.kind)) groups.set(video.kind, []);
-    groups.get(video.kind).push(video);
+    const key = officialVideoIsTopicAudio(video) ? AUDIO_GROUP.kind : video.kind;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(video);
   });
-  return [...groups.entries()]
-    .sort((a, b) => (OFFICIAL_VIDEO_KINDS[a[0]]?.order ?? 99) - (OFFICIAL_VIDEO_KINDS[b[0]]?.order ?? 99))
-    .map(([kind, list]) => ({ kind, label: OFFICIAL_VIDEO_KINDS[kind]?.label ?? kind, videos: list }));
+  const orderOf = (key) => (key === AUDIO_GROUP.kind ? AUDIO_GROUP.order : OFFICIAL_VIDEO_KINDS[key]?.order ?? 99);
+  const labelOf = (key) => (key === AUDIO_GROUP.kind ? AUDIO_GROUP.label : OFFICIAL_VIDEO_KINDS[key]?.label ?? key);
+  return [...groups.entries()].sort((a, b) => orderOf(a[0]) - orderOf(b[0])).map(([kind, list]) => ({ kind, label: labelOf(kind), videos: list }));
 }
 
 // 曲の公式 MV（本編）の動画 ID。MV が無い曲は null
@@ -204,8 +210,14 @@ export function officialVideoVariantLabel(video) {
   return VARIANT_FROM_LABEL.find(([pattern]) => pattern.test(video?.label ?? ""))?.[1] ?? null;
 }
 
+// 【v463 mvui11】「＝LOVE - Topic」の音源の動画か（配信の音源から YouTube が自動で作る、ジャケットの静止画＋音の動画。MV ではない）
+export function officialVideoIsTopicAudio(video) {
+  return video?.channel === "topic" || video?.variant === "official-audio";
+}
 // カードの札：["MV"]／["ダンス映像", "FAN CAM"] のように、種類を先に・細かい形を後に（同じ言葉は2回出さない）
+// 【v463 mvui11】Topic の音源は ["音源"] だけ（前は「そのほか」＋「公式の音源」で、MV と見分けにくかった）
 export function officialVideoBadges(video) {
+  if (officialVideoIsTopicAudio(video)) return [OFFICIAL_VIDEO_AUDIO_BADGE];
   let kind = OFFICIAL_VIDEO_KINDS[video.kind]?.label ?? "そのほか";
   if (video.kind === "mv" && !video.isMainMv) kind = "MV の別バージョン";
   if (video.scope === "digest") kind = "公演のダイジェスト";
@@ -363,8 +375,25 @@ export function validateOfficialVideoStats(data, { now = new Date() } = {}) {
       if (Object.keys(entry ?? {}).some((key) => /key|token/i.test(key))) errors.push(`${id} に鍵のような項目がある`);
     });
   }
+  // 【v463 mvui11】任意の印（notEmbeddable・blockedInJapan）。無いファイル（v462 の scripts が作る形）はここを通らない
+  OFFICIAL_VIDEO_PLAYBACK_MARK_FIELDS.forEach((field) => {
+    if (data[field] === undefined) return;
+    if (!Array.isArray(data[field])) {
+      errors.push(`${field} が配列ではない`);
+      return;
+    }
+    data[field].forEach((entry) => {
+      if (!VIDEO_ID_PATTERN.test(entry?.id ?? "")) errors.push(`${field} の動画 ID の形`);
+      const checked = Date.parse(entry?.checkedAt ?? "");
+      if (!Number.isFinite(checked)) errors.push(`${field} の ${entry?.id} の checkedAt が無い`);
+      else if (checked > now.getTime() + DAY_MS) errors.push(`${field} の ${entry?.id} の checkedAt が未来`);
+    });
+  });
   return { ok: errors.length === 0, errors: errors.slice(0, 20) };
 }
+
+// 【v463 mvui11】再生できるかの印の項目（scripts/youtube/videoStatsCore.mjs が、ある日だけ書く）
+export const OFFICIAL_VIDEO_PLAYBACK_MARK_FIELDS = Object.freeze(["notEmbeddable", "blockedInJapan"]);
 
 // 読み込んだ状態（画面・質問AI で共有する）。state：idle｜loading｜ready｜missing｜expired｜invalid｜error｜offline（v461：電波が無い）
 // 【v461 wf10・端末内の保存】読んだ数字はこの変数（メモリ）にだけ置く。localStorage・IndexedDB には書かない。
@@ -456,6 +485,52 @@ export function videoUnavailableSince(videoId) {
   return Number.isFinite(Date.parse(since ?? "")) ? since : null;
 }
 
+// 【v463 mvui11】この動画を、アプリの中（埋め込み）で再生できない理由。最後の自動の確認（data/official-video-stats.json）から読む。
+//   戻り値：null（分からない・問題なし。今まで通り埋め込みを作る）か
+//     { reason: "unavailable"（YouTube で公開されていない：削除・非公開の可能性）
+//              ｜"blockedInJapan"（YouTube の設定で日本から見られない）
+//              ｜"notEmbeddable"（投稿したチャンネルの設定で、ほかのアプリ・サイトの中での再生が止められている）,
+//       checkedAt（確かめた日時の ISO。分からなければ null） }
+//   印も API のデータなので、確かめてから30日を過ぎたものは使わない（再生回数と同じ）。読めていないとき（電波なし・期限切れなど）は null
+export function videoPlaybackLimit(videoId, { now = new Date() } = {}) {
+  if (statsState.state !== "ready") return null;
+  const data = statsState.data;
+  if (isVideoReportedUnavailable(videoId)) return { reason: "unavailable", checkedAt: data.fetchedAt ?? null };
+  for (const [field, reason] of [["blockedInJapan", "blockedInJapan"], ["notEmbeddable", "notEmbeddable"]]) {
+    const entry = Array.isArray(data[field]) ? data[field].find((item) => item?.id === videoId) : null;
+    const checked = Date.parse(entry?.checkedAt ?? "");
+    if (entry && Number.isFinite(checked) && now.getTime() - checked < OFFICIAL_VIDEO_STATS_MAX_AGE_DAYS * DAY_MS) return { reason, checkedAt: entry.checkedAt };
+  }
+  return null;
+}
+
+// 【v463 mvui11】再生できない理由の言葉。card：カードに添える短い1行、message：再生を押したときに枠の中に出す案内
+//   どれも［YouTube で開く］（カードの下にいつもある）へ案内する。日本から見られない動画は YouTube でも見られないので、そう書く
+export function describeVideoPlaybackLimit(limit) {
+  if (!limit) return null;
+  const when = formatFetchedAtJst(limit.checkedAt);
+  const at = when ? `（${when} の自動の確認）` : "（自動の確認から）";
+  switch (limit.reason) {
+    case "unavailable":
+      return {
+        card: "最後の自動の確認で、YouTube で公開されていませんでした（非公開・削除の可能性）",
+        message: `この動画は、YouTube で公開されていませんでした${at}。削除か非公開になった可能性があります。下の［YouTube で開く］で、今の状態を確かめられます。`,
+      };
+    case "blockedInJapan":
+      return {
+        card: "YouTube の設定で、日本からは見られない動画です（自動の確認から）",
+        message: `この動画は、YouTube の設定で日本からは見られないようになっていました${at}。ここでも YouTube でも再生できない見込みです。`,
+      };
+    case "notEmbeddable":
+      return {
+        card: "投稿したチャンネルの設定で、アプリの中では再生できません。［YouTube で開く］で見られます",
+        message: `この動画は、投稿したチャンネルの設定で、ほかのアプリやサイトの中での再生が止められています${at}。下の［YouTube で開く］で見られます。`,
+      };
+    default:
+      return null;
+  }
+}
+
 // 【v461 wf10】数字が古い（STALE_DAYS を過ぎた）か。古い数字も30日までは日時を添えて出すが、最新とは言わない
 export function isViewCountStale(result, { now = new Date() } = {}) {
   const time = Date.parse(result?.fetchedAt ?? "");
@@ -530,6 +605,43 @@ export function describeStatsState(state = statsState, { now = new Date() } = {}
     default:
       return "再生回数は準備中です（自動で取得する仕組みの準備ができたら表示します）";
   }
+}
+
+// 【v463 mvui11】重複登録の点検（テストと、公開前の点検 audit11 から呼ぶ。DOM・通信なし。データは変えない）
+//   errors：直す必要があるもの（同じ動画 ID を図鑑に2回／songs.js の2曲が同じ動画／1本の中で同じ曲・メンバーを2回／
+//            本編の MV を図鑑にも書いた／曲のページに同じ動画が2回並ぶ）
+//   notes：わざと持っている重なり（songs.js の MV でない動画が図鑑にもある＝図鑑の方の説明を使う。例：866 のライブ映像）
+//   sameContent：同じ曲・種類・形・メンバー・公演・会場・日・短い名前で、動画 ID だけ違うもの（中身が同じ動画の2本目かもしれない。人が見る）
+export function checkOfficialVideoRegistrations({ videos = OFFICIAL_VIDEOS, songs = SONGS } = {}) {
+  const errors = [];
+  const notes = [];
+  const catalogIds = new Map();
+  videos.forEach((video) => catalogIds.set(video.id, (catalogIds.get(video.id) ?? 0) + 1));
+  catalogIds.forEach((count, id) => count > 1 && errors.push(`図鑑のデータに同じ動画が${count}回：${id}`));
+  videos.forEach((video) => {
+    if (new Set(video.songIds ?? []).size !== (video.songIds ?? []).length) errors.push(`1本の中で同じ曲を2回：${video.id}`);
+    if (video.memberIds && new Set(video.memberIds).size !== video.memberIds.length) errors.push(`1本の中で同じメンバーを2回：${video.id}`);
+  });
+  const songsByVideo = new Map();
+  songs.forEach((song) => {
+    const id = youtubeVideoIdFromUrl(song.youtubeUrl);
+    if (id) songsByVideo.set(id, [...(songsByVideo.get(id) ?? []), song]);
+  });
+  songsByVideo.forEach((list, id) => {
+    if (list.length > 1) errors.push(`songs.js の${list.length}曲が同じ動画：${id}（${list.map((song) => song.id).join("・")}）`);
+    if (!catalogIds.has(id)) return;
+    if (list.some((song) => (song.youtubeKind ?? "mv") === "mv")) errors.push(`本編の MV を図鑑のデータにも書いた：${id}`);
+    else notes.push(`songs.js の動画が図鑑にもある（図鑑の説明を使う）：${id}（${list.map((song) => song.id).join("・")}）`);
+  });
+  const signatures = new Map();
+  videos.forEach((video) => {
+    (video.songIds ?? []).forEach((songId) => {
+      const key = [songId, video.kind, video.variant ?? "", (video.memberIds ?? []).join("+"), video.show ?? "", video.venue ?? "", video.performedOn ?? "", video.label].join("|");
+      signatures.set(key, [...(signatures.get(key) ?? []), video.id]);
+    });
+  });
+  const sameContent = [...signatures.values()].filter((ids) => new Set(ids).size > 1).map((ids) => [...new Set(ids)]);
+  return { errors, notes, sameContent };
 }
 
 // 曲の数・動画の数（図鑑の見出し用）

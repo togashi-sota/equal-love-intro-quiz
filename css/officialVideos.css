@@ -136,8 +136,9 @@
   margin: 0 0 10px;
 }
 
+/* 【v463 mvui11】種類の絞り込み・曲のページの目次のボタン：40px → 44px（押せる所は 44px 以上の決まり） */
 .ovd-chip {
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 12px;
   border: 1px solid #ecc6d8;
   border-radius: 999px;
@@ -250,8 +251,11 @@
   margin-top: 8px;
 }
 
-/* 再生中は埋め込みを横いっぱいに（文は下へ） */
-.ovd-video:has(.ovd-embed.is-playing) {
+/* 再生中・再生できない案内のときは、枠を横いっぱいに（文は下へ）。
+   【v463 mvui11】:has を使えない古い端末向けに、JS が付ける is-embed-open でも同じにする。案内のとき（is-problem）も横いっぱいにした */
+.ovd-video:has(.ovd-embed.is-playing),
+.ovd-video:has(.ovd-embed.is-problem),
+.ovd-video.is-embed-open {
   grid-template-columns: 1fr;
 }
 
@@ -384,6 +388,19 @@
   overflow-wrap: anywhere;
 }
 
+/* 【v463 mvui11】埋め込みを作らない案内（電波なし・埋め込みが止められている・日本から見られない・公開されていない）は、
+   枠を 16:9 にせず、案内の文の高さに合わせる（横向き・PC で横いっぱいの 16:9 にすると、画面より高くなって文が下に隠れた）。
+   読み込みの時間切れの案内（埋め込みを残す。is-playing）は今まで通り枠の中に重ねる */
+.ovd-embed.is-problem:not(.is-playing) {
+  aspect-ratio: auto;
+}
+
+.ovd-embed.is-problem:not(.is-playing) .ovd-embed-problem {
+  position: relative;
+  inset: auto;
+  min-height: 200px;
+}
+
 .ovd-embed-problem-close {
   min-height: 44px;
   padding: 0 14px;
@@ -417,6 +434,11 @@
 .ovd-badge--sub {
   background: #fde8f1;
   color: #b0306a;
+}
+
+/* 【v463 mvui11】＝LOVE - Topic の音源（MV ではない）：MV のピンクと見分けがつく紫の札 */
+.ovd-badge--audio {
+  background: #7a5ca8;
 }
 
 .ovd-video-members {
@@ -484,11 +506,12 @@
   color: #a23a00;
 }
 
+/* 【v463 mvui11】［YouTube で開く］：40px → 44px */
 .ovd-open {
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 12px;
   margin-top: 2px;
   border-radius: 999px;
@@ -565,6 +588,15 @@
   margin: 0 0 6px;
 }
 
+/* 【v463 mvui11】注記の中のリンク（YouTube 利用規約など）も押せる高さ 44px にする（文の中の小さなリンクのままにしない） */
+.ovd-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 2px;
+  color: #7a3d5e;
+}
+
 /* 【v461 link10 の依頼】ライブ履歴・メンバーのページから開いたときの行き先（公演・動画）を、ふちの色で示す */
 .ovd-show.is-focus,
 .ovd-video.is-focus {
@@ -610,4 +642,18 @@
     padding-left: env(safe-area-inset-left, 0px);
     padding-right: env(safe-area-inset-right, 0px);
   }
+}
+
+/* 【v463 pp11】注記のいちばん下：このアプリのプライバシーポリシー（privacy.html#youtube）への入口。押せる高さ 44px */
+.ovd-foot-policy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1864ab;
+}
+.ovd-foot-policy-link:focus-visible {
+  outline: 3px solid #1864ab;
+  outline-offset: 2px;
 }

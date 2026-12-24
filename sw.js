@@ -28,6 +28,10 @@ const APP_SHELL_FILES = [
   "./index.html",
   "./guide-data-pack.html",
   "./movie-lab.html",
+  // 【2026-12-24 v463 pp11】プライバシーポリシー（アプリの JS を読まない静的なページ）。オフラインでも開けるよう事前に保存する
+  "./privacy.html",
+  "./css/privacy.css",
+  "./js/privacyPolicyLink.js", // YouTube の2つの画面から privacy.html へつなぐ小さな部品
   "./manifest.json",
   "./favicon.svg",
   "./assets/icons/apple-touch-icon.png",
@@ -664,6 +668,7 @@ const APP_SHELL_FILES = [
   // 【2026-12-04 v437】自動取得の索引（データの本体 data/auto-feed.json は APP_SHELL に入れない。network-first）
   "./js/autoFeedKeys.js",
   "./js/autoFeedCore.js",
+  "./js/reviewCategory.js",
   "./js/autoFeedData.js",
   // 【2026-12-05 v438】曲の準備の状態（音源の準備がない曲はクイズに出さない）・自動で見つけた新曲の欄
   "./js/songReadiness.js",
@@ -678,6 +683,10 @@ const APP_SHELL_FILES = [
   "./js/officialVideoCounts.js",
   "./js/data/mvMilestones.js",
   "./css/officialVideos.css",
+  // 【v463 mvg11】MV ギャラリー（図鑑の3つ目のタブ。ギャラリーを開いたときに読む。オフラインでも開けるよう、ここに入れる。サムネイル・再生回数は入れない）
+  "./js/mvGalleryScreen.js",
+  "./js/mvGalleryModel.js",
+  "./css/mvGallery.css",
   // 【v461 link10】ライブ履歴・メンバーのページから図鑑への入口（どちらも、その画面を開いたときに読む）
   "./js/officialVideoLinks.js",
   "./js/officialVideoLinksView.js",
@@ -741,6 +750,7 @@ const APP_SHELL_FILES = [
   "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",
+  "./js/data/seichiHeldSpots.js", // 【v463 seichi11】聖地の一覧から外した場所（記録の画面に出す名前だけ）
   "./vendor/leaflet-1.9.4/leaflet.js",
   "./vendor/leaflet-1.9.4/leaflet.css",
   "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js",

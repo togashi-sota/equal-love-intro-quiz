@@ -174,7 +174,8 @@ export function buildAutoLiveSection(snapshot, liveEvents, today, soloRecords = 
 //   ダンス・360・Position・One-Take・Korean など別の版／メイキング・ティザー・予告・解説・密着 など（下の MV_EXCLUDE）
 const MV_TITLE = /【\s*MV(?:\s*(?:full|フル))?\s*[】\s]|[』」]\s*MV\b|\bMV\s*(?:full|フル)\b|MUSIC\s*VIDEO|ミュージックビデオ/i;
 // 【2026-12-04】公開中のデータには「MV密着」「MVを解説」「MV撮影の裏側」などの動画がある（MV そのものではない）ので除く
-const MV_EXCLUDE = /解説|密着|裏側|撮影|見てみた|鑑賞|振り返|反応|メイキング|MAKING|BEHIND|ティザー|TEASER|予告|TRAILER|リアクション|REACTION|ダンス|DANCE|CHOREO|振り付け|振付|踊ってみた|SHORTS?\b|切り抜き|撮影の裏|オフショット|LYRIC|リリック|SPOT|ダイジェスト|DIGEST|PRACTICE|360|POSITION|ONE-?TAKE|メンバー紹介|公開中|が公開|KOREAN|사랑/i;
+// 【v463 info11】英語の「MV off-shot Edit」（MV のオフショット）も本編と判定していた（v461 mvdata10 の点検で見つけた）ので OFF-SHOT を足した
+const MV_EXCLUDE = /解説|密着|裏側|撮影|見てみた|鑑賞|振り返|反応|メイキング|MAKING|BEHIND|ティザー|TEASER|予告|TRAILER|リアクション|REACTION|ダンス|DANCE|CHOREO|振り付け|振付|踊ってみた|SHORTS?\b|切り抜き|撮影の裏|オフショット|OFF-?\s?SHOT|LYRIC|リリック|SPOT|ダイジェスト|DIGEST|PRACTICE|360|POSITION|ONE-?TAKE|メンバー紹介|公開中|が公開|KOREAN|사랑/i;
 // 別の版（「白ドレスver.」「Dance version」など）。公式 MV の「YouTube ver.」は本編なので先に外して見る
 const MV_OTHER_VERSION = /ver\.|version/i;
 

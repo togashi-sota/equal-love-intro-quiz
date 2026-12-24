@@ -356,7 +356,10 @@ async function runScreenTests() {
     // YouTube のデータについて（規約の表示）
     const notice = container.querySelector(".yta-data-notice");
     assertEqual(notice?.querySelector("summary")?.textContent, "YouTube のデータについて", "規約：「YouTube のデータについて」");
-    assertEqual([...notice.querySelectorAll("a")].map((link) => link.getAttribute("href")), ["https://www.youtube.com/t/terms", "https://policies.google.com/privacy"], "規約：YouTube 利用規約・Google プライバシーポリシーへのリンク");
+    // 【v463 pp11】期待値を意図して変えた：III.A.2 のため、このアプリのプライバシーポリシー（privacy.html の YouTube の段落）への入口を3つ目に足した。
+    // YouTube 利用規約・Google プライバシーポリシーの2つは前と同じ順・同じ URL のまま（確かめる項目は減らしていない）
+    assertEqual([...notice.querySelectorAll("a")].map((link) => link.getAttribute("href")), ["https://www.youtube.com/t/terms", "https://policies.google.com/privacy", "privacy.html#youtube"], "規約：YouTube 利用規約・Google プライバシーポリシー・このアプリのプライバシーポリシーへのリンク");
+    assertEqual([notice.querySelector(".yta-privacy-link")?.textContent, notice.querySelector(".yta-privacy-link")?.getAttribute("target")], ["このアプリのプライバシーポリシー", null], "規約：このアプリのプライバシーポリシーは同じタブで開く（ページの［アプリに戻る］で戻る）");
     assertEqual(YOUTUBE_DATA_NOTICE_LINES.some((line) => line.includes("YouTube の利用規約に同意")), true, "規約：YouTube の利用規約への同意を示す（III.A.1）");
     assertEqual(YOUTUBE_DATA_NOTICE_LINES.some((line) => line.includes("非公式")) && YOUTUBE_DATA_NOTICE_LINES.some((line) => line.includes("API を呼ぶことはありません")) && YOUTUBE_DATA_NOTICE_LINES.some((line) => line.includes("IP アドレス")), true, "規約：非公式であること・端末から API を呼ばないこと・サムネイルで IP が届くことを書く");
   } finally {

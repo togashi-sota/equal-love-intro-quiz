@@ -1,0 +1,491 @@
+/* 「MV ギャラリー」（2026-12-24 v463 mvg11 新設）。ギャラリーを初めて開いたときに js/mvGalleryScreen.js が読み込む（起動時・図鑑の最初には読まない）。
+   図鑑のシート（css/officialVideos.css）の中に入る。色は図鑑・アプリのピンク（#e0559a・#b0306a・#fde8f1・#8a2f5c）に合わせる。
+   列の数は画面の幅ではなく、ギャラリーの箱の幅で決める（container）：
+     ふつう＝サムネイルの2列（スマホ）〜4列（iPad・PC）／狭い（SE 320・文字120%）＝1列（サムネイル 128px と文字の横並び） */
+.mvg {
+  container-type: inline-size;
+  container-name: mvg;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.mvg-sec,
+.mvg-page {
+  min-width: 0;
+}
+
+.mvg-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+}
+
+.mvg-sec-title,
+.mvg-page-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.35;
+  color: #8a2f5c;
+  overflow-wrap: anywhere;
+}
+
+.mvg-page-title {
+  margin-bottom: 6px;
+  font-size: 1.02rem;
+}
+
+.mvg-count {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: #8b7083;
+}
+
+.mvg-more {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fde8f1;
+  color: #b0306a;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mvg-more--page {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  white-space: normal;
+}
+
+.mvg-note {
+  margin: 0 0 8px;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: #7d6475;
+  overflow-wrap: anywhere;
+}
+
+.mvg-note--box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff4f8;
+}
+
+.mvg-strip,
+.mvg-grid,
+.mvg-cele-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- 最近公開（横に流れる1列。縦の長さを取らない） ---- */
+.mvg-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(150px, 42%);
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  /* シートの左右の余白まで流す（端で切れて見えるので、横に動かせると分かる） */
+  margin: 0 -12px;
+  padding: 2px 12px 8px;
+  scroll-padding-inline: 12px;
+}
+
+.mvg-strip > .mvg-item {
+  scroll-snap-align: start;
+}
+
+/* ---- カード（すべての MV・最近公開の共通） ---- */
+.mvg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 14px 10px;
+}
+
+.mvg-item {
+  min-width: 0;
+}
+
+.mvg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mvg-card:focus-visible,
+.mvg-cele-main:focus-visible,
+.mvg-cele-row:focus-visible {
+  outline: 3px solid #e0559a;
+  outline-offset: 2px;
+}
+
+/* サムネイル：YouTube の画像をそのまま（16:9 の枠に 16:9 の画像。加工しない）。下に札を敷く */
+.mvg-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #f6d3ea;
+  box-shadow: 0 1px 4px rgba(106, 45, 79, 0.18);
+}
+
+.mvg-thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mvg-thumb.is-noimage .mvg-thumb-img {
+  display: none;
+}
+
+/* 読めないとき（読み込み中も）の札：種類と曲名。黒い箱にしない */
+.mvg-thumb-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 8px;
+  background: linear-gradient(135deg, #fde3ef 0%, #f6d3ea 55%, #e9d6f5 100%);
+  color: #6a2d4f;
+  text-align: center;
+  overflow: hidden;
+}
+
+.mvg-thumb-fallback-kind {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #b0306a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mvg-thumb-fallback-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mvg-card-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 0 2px;
+}
+
+/* 曲名は折り返して全部出す（切らない） */
+.mvg-card-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mvg-card-views {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #b0306a;
+  overflow-wrap: anywhere;
+}
+
+/* 取得から3日を過ぎた数：「○日ごろの数」を添えて色を変える（今の数とは言わない） */
+.mvg-card-views small {
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: #a23a00;
+}
+
+.mvg-card-kind {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #b0306a;
+  overflow-wrap: anywhere;
+}
+
+.mvg-card-date {
+  font-size: 0.72rem;
+  color: #8b7083;
+}
+
+.mvg-card-warn {
+  font-size: 0.72rem;
+  color: #a23a00;
+}
+
+.mvg-empty {
+  grid-column: 1 / -1;
+  padding: 18px 12px;
+  border-radius: 12px;
+  background: #fff4f8;
+  color: #7d6475;
+  font-size: 0.82rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ---- すべての MV の道具（絞り込み・並び） ---- */
+.mvg-tools {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+
+.mvg-select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid #e8c3d6;
+  border-radius: 12px;
+  background: #fff;
+  color: #6a2d4f;
+  font: inherit;
+  font-size: 16px; /* iOS で選ぶときに画面が拡大しないよう 16px */
+}
+
+.mvg-filter {
+  flex: 1 1 auto;
+  width: 0;
+}
+
+.mvg-order {
+  flex: 0 0 auto;
+}
+
+.mvg-stats {
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #8b7083;
+  overflow-wrap: anywhere;
+}
+
+.mvg-stats[data-view-status="stale"] {
+  color: #a23a00;
+}
+
+.mvg-month {
+  margin: 14px 0 8px;
+  font-size: 0.84rem;
+  color: #8a2f5c;
+}
+
+/* ---- 再生記念 ---- */
+.mvg-cele-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 8px;
+}
+
+.mvg-cele {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #f3c9dc;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff0f6 0%, #fde3ef 60%, #f3e3fb 100%);
+}
+
+.mvg-cele--past {
+  border-color: #f3dbe6;
+  background: #fff;
+}
+
+.mvg-cele-main {
+  display: grid;
+  grid-template-columns: minmax(128px, 42%) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mvg-cele-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mvg-cele-badge {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e0559a;
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.mvg-cele--past .mvg-cele-badge {
+  background: #fde8f1;
+  color: #b0306a;
+}
+
+.mvg-cele-views {
+  font-size: 0.92rem;
+  line-height: 1.35;
+  color: #b0306a;
+  overflow-wrap: anywhere;
+}
+
+.mvg-cele-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mvg-cele-date {
+  font-size: 0.72rem;
+  color: #7d6475;
+}
+
+/* 出典は押せる大きさ（44px）。カードの下の帯にして、曲のページへの入口と分ける */
+.mvg-cele-source {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-top: 1px dashed #f0c4d8;
+  color: #8a3a62;
+  font-size: 0.76rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.mvg-cele-source::after {
+  content: " ↗";
+  white-space: pre;
+}
+
+/* 最近のお祝いが無いときの1行（枠を大きくしない） */
+.mvg-cele-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid #f3d0e0;
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mvg-cele-list + .mvg-cele-row {
+  margin-top: 8px;
+}
+
+.mvg-cele-row-text {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+
+.mvg-cele-row-text b {
+  font-size: 0.9rem;
+  color: #8a2f5c;
+}
+
+.mvg-cele-row-text small {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: #8b7083;
+  overflow-wrap: anywhere;
+}
+
+.mvg-cele-row-count {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #b0306a;
+}
+
+.mvg-loading {
+  padding: 24px 12px;
+  color: #8b7083;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+/* ---- 広い箱（iPad・PC・横向き）：最近公開は4本ほど見える幅に ---- */
+@container mvg (min-width: 34rem) {
+  .mvg-strip {
+    grid-auto-columns: minmax(160px, 23%);
+  }
+}
+
+/* ---- 狭い箱（SE 320・文字120%）：1列にして、サムネイル 128px と文字を横に並べる（2列だと曲名が細切れになる） ---- */
+@container mvg (max-width: 19.5rem) {
+  .mvg-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .mvg-grid .mvg-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .mvg-grid .mvg-thumb {
+    flex: 0 0 128px;
+    width: 128px;
+  }
+  .mvg-cele-main {
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+}

@@ -27,7 +27,7 @@ import { DISCOGRAPHY } from "./data/discography.js";
 import { GUIDE_SECTIONS } from "./data/guideContent.js";
 import { APP_SEARCH_FEATURES } from "./data/appSearchFeatures.js";
 import { SPECIAL_MODES } from "./specialModesScreen.js";
-import { ACTIVITY_TYPE_LABELS, getTodayInJapan } from "./membersScreen.js";
+import { ACTIVITY_TYPE_LABELS, activityTypeLabel, getTodayInJapan } from "./membersScreen.js";
 import { buildWorkSummaries, buildWorkTypeLabel } from "./discographyScreen.js";
 import { formatCastRole } from "./memberStageVoiceSection.js";
 import { describeGroupParticipation, formatCommercialPeriod, getMemberCommercials } from "./commercialsSection.js";
@@ -459,7 +459,8 @@ function buildActivityEntries({ memberActivities, groupActivities, members }) {
   const nameOf = memberNameById(members);
   const memberEntries = memberActivities.map((activity) => {
     const memberNames = [activity.memberId, ...(activity.relatedMemberIds ?? [])].map(nameOf).filter(Boolean);
-    const typeLabel = ACTIVITY_TYPE_LABELS[activity.type] ?? "活動";
+    // 【v463 info11】ソロ公演・個人イベントは、カードの札と同じ「ソロ公演」「個人イベント」（検索の言葉にも入る）
+    const typeLabel = activityTypeLabel(activity);
     return createEntry({
       key: `activity:${activity.id}`,
       category: WORK_ACTIVITY_TYPES.has(activity.type) ? "work" : "program",

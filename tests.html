@@ -233,8 +233,14 @@
     import { runVideoStatsV461Tests } from "./tests/videoStatsV461.test.js";
     // 【v461 mvui10】MV・公式動画図鑑の画面（サムネイル・押したときだけ再生・電波なしの案内・20回開閉）
     import { runOfficialVideosUiTests } from "./tests/officialVideosUi.test.js";
+    // 【v463 mvui11】MV・公式動画図鑑の最後の改善（使い回し27日・再生できない動画の案内・Topic の音源・画面の切り替えで止める・44px）
+    import { runOfficialVideosV463Tests } from "./tests/officialVideosV463.test.js";
     // 【2026-12-23新設・v461 link10】ライブ履歴・メンバーのページから MV・公式動画図鑑への入口
     import { runOfficialVideoLinksTests } from "./tests/officialVideoLinks.test.js";
+    // 【2026-12-24新設・v463 info11】音楽番組の追加（12-12 Venue101・12-14／12-21 CDTV）・漏れの点検・公式動画・個人イベント（歌なし）とソロ公演（歌あり）の区別
+    import { runMemberEventsV463Tests } from "./tests/memberEventsV463.test.js";
+    // 【2026-12-24新設・v463 mvg11】MV ギャラリー（前の MV メモリアル。サムネイルの一覧・最近公開・再生記念・絞り込み）
+    import { runMvGalleryTests } from "./tests/mvGallery.test.js";
     // 【2026-11-03 R11-B】出演者の判定の直し
     import { runYoutubeR11JudgmentTests } from "./tests/youtubeR11Judgment.test.js";
     // 【2026-11-03 R12】サムネイルに登場・本人の確認の取り込み
@@ -288,6 +294,7 @@
     import { runQaV460Tests } from "./tests/qaV460.test.js"; // 【v460 qa9】質問AI：発売・開催の言い方（日付だけで発売済み・開催済みと言わない）・MV の再生回数・公式動画・何の日・最近追加した聖地
     import { runSeichiV460Tests } from "./tests/seichiV460.test.js"; // 【v460 seichi9】聖地の確認待ちの候補をまとめて見つける手順（候補だけ・データは変えない）・東京ドーム開催記念コラボの施設・GIFT・ラブ!!Jリーグ・紅白・渋谷の直筆POP
     import { runSeichiV461Tests } from "./tests/seichiV461.test.js"; // 【v461 seichi10】聖地の追加の日（addedOn・addedIn）・最近追加した順・最近の追加の控え・コラボの残りの施設・推定のロケ地・候補の道具の改善
+    import { runSeichiV463Tests } from "./tests/seichiV463.test.js"; // 【v463 seichi11】聖地の場所の種類（予定・コラボ・会場・撮影地・訪れた）・推定の根拠／不確かな理由／場所の精度・一覧から外した場所の記録・提案 E・発表されたら候補に出す見張り
     import { runSeichiFeaturesV442Tests } from "./tests/seichiFeaturesV442.test.js"; // 【v442 seichi-features】おまかせ（質問AI と共通の選び方）・詳細の作品・メンバー・写真の3行・推しメンを先頭に・ふり返りの年・月ごと・思い出アルバムへの入口
     import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runFiltersV444Tests } from "./tests/filtersV444.test.js"; // 【v444 filters】聖地の種類の複数選択・SNS は投稿へのリンクで絞る・MV・写真集の撮影地・動画の無い作品の帯
@@ -432,6 +439,7 @@
     import { runReleaseStatusV460Tests } from "./tests/releaseStatusV460.test.js";
     import { runAutoMvMainV460Tests } from "./tests/autoMvMainV460.test.js"; // 【v460 auto9】新しい MV は本編だけ
     import { runPropagationV461Tests } from "./tests/propagationV461.test.js"; // 【v461 auto10】反映先の対応表・反映漏れの点検・判断のファイルの守り・Issue の書き方
+    import { runReviewCategoryV463Tests, runReviewCategoryV463PanelTests } from "./tests/reviewCategoryV463.test.js"; // 【v463 queue11】確認待ちの分け方（主要・その他・グッズ）
     import { runIdentityPresenceFixTests } from "./tests/identityPresenceFix.test.js";
     import { runLyricsQuestionUniquenessTests, runLyricsQuestionUniquenessAsyncTests, runLyricsQuizDeviceLyricsChoicesTests } from "./tests/lyricsQuestionUniqueness.test.js";
     // 【2026-12-15 v452 lyrics3】手作業の一覧の行番号のずれへの守り・保存場所の待ち切りが計算を打ち切らないこと
@@ -623,6 +631,7 @@
     import { runLargeTextV458Tests } from "./tests/largeTextV458.test.js"; // 【v458 ui8】文字を大きくしたときの残り（札の小さな説明・総プレイ回数・カレンダーの切り替え・写真の見出しと日付）
     import { runOnThisDayTests } from "./tests/onThisDay.test.js"; // 【v460 otd9】今日はイコラブの何の日？（日本時間の境目・2月29日・まとめ・予定を過去に入れない・ホームの置き場所）
     import { runAppNewsReturningTests } from "./tests/appNewsReturning.test.js"; // 【v461 otd10】久しぶりに戻った利用者へのお知らせ（端末の中だけ）・フレンドの時刻の言い方
+    import { runPrivacyPolicyV463Tests } from "./tests/privacyPolicyV463.test.js"; // 【v463 pp11】プライバシーポリシー（ページ・SW の一覧・外部の読み込みなし・入口・必須の見出し・URL・決まりの数字）
     import { printSummary } from "./tests/test-utils.js";
 
     runScoreTests();
@@ -807,7 +816,9 @@
     await runOfficialVideoCatalogV461Tests();
     await runVideoStatsV461Tests();
     await runOfficialVideosUiTests();
+    await runOfficialVideosV463Tests();
     await runOfficialVideoLinksTests();
+    await runMvGalleryTests();
     await runYoutubeR11JudgmentTests();
     await runYoutubeR12ThumbnailTests();
     await runOfficialNewsTests();
@@ -1105,6 +1116,7 @@
     await runSeichiV451Tests();
     await runSeichiV460Tests();
     await runSeichiV461Tests();
+    await runSeichiV463Tests();
     await runQaV460Tests();
     await runQaV461Tests();
     await runQaV463Tests();
@@ -1136,8 +1148,12 @@
     await runReleaseStatusV460Tests();
     await runAutoMvMainV460Tests();
     await runPropagationV461Tests();
+    await runReviewCategoryV463Tests();
+    await runReviewCategoryV463PanelTests();
     await runOnThisDayTests();
+    await runMemberEventsV463Tests();
     await runAppNewsReturningTests();
+    await runPrivacyPolicyV463Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

@@ -405,7 +405,8 @@ function renderHistory(node) {
   const soloConcerts = listMemberSoloConcerts({ today });
   if (soloConcerts.length > 0) {
     node.appendChild(el("p", "live-hub-group-heading is-member-solo", "メンバーのソロ公演"));
-    node.appendChild(el("p", "live-hub-note", "＝LOVE の公演とは別に、メンバーが1人で開いた公演です（メンバー紹介の「個人の活動」にも載っています）。"));
+    // 【v463 info11・本人の決定】歌の無い個人イベント（サイン会・トークなど）はここに入れない（listMemberSoloConcerts が除く）。そのことを書き添える
+    node.appendChild(el("p", "live-hub-note", "＝LOVE の公演とは別に、メンバーが1人で開いた、歌のある公演です（メンバー紹介の「個人の活動」にも載っています）。サイン会・トークなど歌の無い個人イベントは、ここには入れず、メンバーのページの「ソロ公演・個人イベント」に載せています。"));
     const soloList = el("div", "live-hub-card-list");
     soloConcerts.forEach((concert) => soloList.appendChild(buildMemberSoloCard(concert)));
     node.appendChild(soloList);

@@ -74,6 +74,10 @@ GitHub Actions「Deploy to GitHub Pages」
   - registered：図鑑に登録した（アプリの自動の欄に出さない）／verified：公式で確かめた（図鑑には入れない）／on-hold：保留／rejected：誤検出（自動の欄にも出さない）
   - key は Issue の【 】の中をそのまま写す（例 news:12508・release:123・live:1a2b3c4d・mv:動画のID・check:live-past:live-xxx）
   - このファイルは公開サイトにも載るので、個人の情報・秘密は書かない
+- 【2026-12-24 v463】確認待ちは「主要（ライブ・新曲・出演など）／その他／グッズ」に分けて数え、主要を先に並べる（グッズのお知らせは消さずに、一覧の Issue の一番下の畳んだ欄・毎日の知らせの1行と畳んだ欄・アプリの管理者の画面の閉じた欄に全部ある）
+  - 分け方は `js/reviewCategory.js` の1か所（Issue・毎日の知らせ・実行の記録の Summary・アプリの管理者の画面が同じものを使う）。今ある項目（種類・お知らせの話題・点検の種類・お知らせの題）だけで決める
+  - グッズと、ライブ・作品・出演などの話題を両方持つお知らせは主要。話題がグッズだけでも、題に公演の発表・中止・延期・チケットの言葉があれば主要。分からないものは「その他」（畳まない）
+  - 候補探しの決まり（`scripts/candidates/candidatesCore.mjs` の CANDIDATE_RULES）や点検の種類を足したら、`js/reviewCategory.js` の表にも1行足す（足し忘れは tests/reviewCategoryV463.test.js が知らせる）
 - 状況を確かめる：公開中の `data/auto-feed.json` の sources、［Actions］の実行の記録の Summary、アプリの「最近追加された情報」のいちばん下の「情報の確認」
 - 公開せずに確かめる：［Actions］→［Deploy to GitHub Pages］→［Run workflow］で dry_run を on（取得・検査・索引・Issue まで動き、サイトは前のまま）
 - 手元で試す：`node scripts/candidates/find-candidates.mjs --news-file <最新情報の JSON> --calendar-file <カレンダーの JSON> --youtube-file <YouTube の JSON> --previous-file <前の索引> --feed-out data/auto-feed.json`

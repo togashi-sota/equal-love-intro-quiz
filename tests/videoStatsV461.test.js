@@ -76,13 +76,13 @@ function testFetchFrequency() {
   assertEqual(Math.max(...gaps) <= 24 * HOUR, true, "回数：毎日1回は取り直す（今の数に合わせる努力：開発者ポリシー III.E.4.e）");
 }
 
-// 失敗が続いたとき：数字は前の日時のまま。3日で「最新ではない」、30日で出さない
+// 失敗が続いたとき：数字は前の日時のまま。3日で「最新ではない」、【v463】27日で公開物から外す（アプリは30日で出さない）
 function testFailureTimeline() {
   const t0 = new Date("2026-12-24T18:06:00Z");
   const { data: first } = buildVideoStats({ wantedIds: [MV], items: [{ id: MV, status: { privacyStatus: "public" }, statistics: { viewCount: "500" } }], previous: null, now: t0 });
   let published = first;
   const seen = [];
-  [1, 2, 3, 10, 29, 30].forEach((days) => {
+  [1, 2, 3, 10, 26, 27, 29, 30].forEach((days) => {
     const now = new Date(t0.getTime() + days * DAY);
     const { data } = buildVideoStats({ wantedIds: [MV], items: null, previous: published, now, fetchError: "403 quotaExceeded" });
     if (data) published = data;
@@ -90,10 +90,13 @@ function testFailureTimeline() {
     const view = describeVideoViewCount(MV, { now });
     seen.push([days, data ? data.videos[MV].fetchedAt === t0.toISOString() : null, view.status]);
   });
+  // 【v463 mvui11】期待を変えた：前の数字を使い回してよいのは取得から27日未満（共通の決まり。実行の抜け・遅れがあっても公開物に30日を超えて残さない余裕 3日）。
+  //   v461 の期待は「29日目もまだ公開物に残る（stale）」だった。今は 27日目から公開物に入れない（アプリは「準備中」）。
+  //   アプリの表示の線（3日で注記・30日で出さない）は変えていない（下の testViewCountWords と v463 のテスト）
   assertEqual(
     seen,
-    [[1, true, "fresh"], [2, true, "fresh"], [3, true, "stale"], [10, true, "stale"], [29, true, "stale"], [30, null, "pending"]],
-    "失敗が続く：前の日時のまま（新しく見せない）→ 3日で「最新ではない」→ 30日で数字ごと無くなる（0 と出さない）"
+    [[1, true, "fresh"], [2, true, "fresh"], [3, true, "stale"], [10, true, "stale"], [26, true, "stale"], [27, null, "pending"], [29, null, "pending"], [30, null, "pending"]],
+    "失敗が続く：前の日時のまま（新しく見せない）→ 3日で「最新ではない」→ 27日で公開物から外す（0 と出さない）"
   );
   resetOfficialVideoStats();
 }

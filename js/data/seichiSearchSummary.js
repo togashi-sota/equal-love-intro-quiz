@@ -428,7 +428,7 @@ export const SEICHI_SEARCH_SPOTS = [
   ["tokyo-station-marunouchi-plaza","東京駅丸の内駅前広場","東京都","千代田区","YouTubeロケ地",[],["takiwaki-shoko"]],
   ["tamagawa-daishibashi-ryokuchi","多摩川大師橋緑地（サイクリングロード）","東京都","大田区","YouTubeロケ地",[],["takiwaki-shoko"]],
   ["jingu-gaien-nanshiki-fountain","明治神宮外苑 軟式球場の噴水前","東京都","新宿区","YouTubeロケ地",[],["takiwaki-shoko"]],
-  ["tokyo-torch-park","TOKYO TORCH Park（錦鯉の池）","東京都","千代田区","YouTubeロケ地",[],["takiwaki-shoko"]],
+  ["tokyo-torch-park","TOKYO TORCH Park（錦鯉の池）","東京都","千代田区","YouTubeロケ地",[],["otoshima-risa","takiwaki-shoko"]],
   ["shinminato-kittokito","新湊きっときと市場","富山県","射水市","YouTubeロケ地",[],["morohashi-sana"]],
   ["hanayoriuo-toyama","富山海鮮居酒屋 花より魚","富山県","富山市","YouTubeロケ地",[],["morohashi-sana"]],
   ["katsuissen-norbesa","回転すし 活一鮮（札幌 ノルベサ）","北海道","札幌市中央区","YouTubeロケ地",[],["noguchi-iori"]],
@@ -587,6 +587,5 @@ export const SEICHI_SEARCH_SPOTS = [
   ["tokyo-dome-city-collab","東京ドームシティ（コラボの店舗・セントラルパーク）","東京都","文京区","コラボ店舗",[],[]],
   ["united-cinema-aquacity-odaiba","ユナイテッド・シネマ アクアシティお台場","東京都","港区","イベント会場",[],["noguchi-iori"]],
   ["purikura-land-noa-harajuku","プリクラLAND NOA（原宿・竹下通り）","東京都","渋谷区","YouTubeロケ地",[],["morohashi-sana","noguchi-iori","otoshima-risa","satake-nonno"]],
-  ["tokyo-station-granroof","東京駅八重洲口 グランルーフ（歩行者デッキ）","東京都","千代田区","YouTubeロケ地",[],["takiwaki-shoko"]],
-  ["minatomirai-grand-central-tower","みなとみらいグランドセントラルタワー（外観）","神奈川県","横浜市西区","MV撮影地",["koi-hajimemashita"],[]],
+  ["tokyo-station-granroof","東京駅八重洲口 グランルーフ（歩行者デッキ）","東京都","千代田区","YouTubeロケ地",[],["otoshima-risa","takiwaki-shoko"]],
 ];

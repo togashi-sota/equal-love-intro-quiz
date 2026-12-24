@@ -61,6 +61,13 @@ const unverifiedCount = spots.filter((spot) => spot?.status === "unverified").le
 if (!spotsFile && unverifiedCount > 0) {
   result.warnings.push(`アプリのデータに未確認（unverified）のスポットが ${unverifiedCount} 件あります。調査記録に残し、アプリのデータには入れないことをおすすめします`);
 }
+// 【v463 seichi11】一覧から外した場所の表（js/data/seichiHeldSpots.js：記録の画面に出す名前だけ。元の記録は tools/seichi/held-spots.json）
+if (!spotsFile) {
+  const { SEICHI_HELD_SPOTS } = await importRepo("js/data/seichiHeldSpots.js");
+  const held = schema.validateSeichiHeldSpots(SEICHI_HELD_SPOTS, spots);
+  result.errors.push(...held.errors);
+  console.log(`一覧から外した場所（記録の名前だけ・js/data/seichiHeldSpots.js）：${SEICHI_HELD_SPOTS.length} 件`);
+}
 
 if (process.argv.includes("--json")) {
   console.log(JSON.stringify(result, null, 2));

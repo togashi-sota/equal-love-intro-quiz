@@ -30,6 +30,7 @@ import {
   youtubeWatchUrl,
 } from "./youtubeAppearancesModel.js";
 import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
+import { buildPrivacyPolicyLink, PRIVACY_POLICY_YOUTUBE_URL } from "./privacyPolicyLink.js"; // 【v463 pp11】このアプリのプライバシーポリシーへの入口
 
 // 一度に出す本数（続きは［もっと見る］）。画像を一度にたくさん読まないように
 export const YOUTUBE_PAGE_SIZE = 24;
@@ -554,7 +555,9 @@ function buildDataNotice() {
   const links = el("p", "yta-data-notice-links");
   links.append(
     buildExternalLink("yta-text-link", "YouTube 利用規約", YOUTUBE_TERMS_URL),
-    buildExternalLink("yta-text-link", "Google プライバシーポリシー", GOOGLE_PRIVACY_POLICY_URL)
+    buildExternalLink("yta-text-link", "Google プライバシーポリシー", GOOGLE_PRIVACY_POLICY_URL),
+    // 【v463 pp11】YouTube API サービスの決まり III.A.2：このアプリのプライバシーポリシー（同じタブで開く・ページから戻れる）
+    buildPrivacyPolicyLink({ className: "yta-text-link yta-privacy-link", href: PRIVACY_POLICY_YOUTUBE_URL })
   );
   details.appendChild(links);
   return details;
