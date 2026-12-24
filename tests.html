@@ -622,6 +622,7 @@
     import { runLargeTextV458Tests } from "./tests/largeTextV458.test.js"; // 【v458 ui8】文字を大きくしたときの残り（札の小さな説明・総プレイ回数・カレンダーの切り替え・写真の見出しと日付）
     import { runOnThisDayTests } from "./tests/onThisDay.test.js"; // 【v460 otd9】今日はイコラブの何の日？（日本時間の境目・2月29日・まとめ・予定を過去に入れない・ホームの置き場所）
     import { runAppNewsReturningTests } from "./tests/appNewsReturning.test.js"; // 【v461 otd10】久しぶりに戻った利用者へのお知らせ（端末の中だけ）・フレンドの時刻の言い方
+    import { runYoutubeExpiryV463Tests } from "./tests/youtubeExpiryV463.test.js"; // 【v463 ytp11】YouTube のデータの期限（公開物の使い回し27日・期限の守りの手順・端末30日・Issue に題と公開日を書かない）
     import { printSummary } from "./tests/test-utils.js";
 
     runScoreTests();
@@ -1136,6 +1137,7 @@
     await runPropagationV461Tests();
     await runOnThisDayTests();
     await runAppNewsReturningTests();
+    await runYoutubeExpiryV463Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");
