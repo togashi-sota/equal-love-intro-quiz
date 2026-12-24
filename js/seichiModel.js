@@ -77,12 +77,12 @@ const SNS_PLATFORM_SEARCH_WORDS = {
   blog: ["ブログ"],
 };
 
-// data：{ spots, appearances, songs, members, profiles, lives, today }（songs 以下は無くても動く）
+// data：{ spots, appearances, songs, members, profiles, lives, today, held }（songs 以下は無くても動く）
 //   today：日本時間の今日（YYYY-MM-DD）。場所の種類の「これからの予定」に使う（省略すると今の時刻から）
 // 戻り値：{ entries（画面に出してよいスポット）, byId, hiddenCount, heldById, members, songsById, membersById, livesById }
-//   heldById：【v463 seichi11】一覧から外した場所（status: unverified）の名前と説明だけ（js/seichiSchema.js heldSpotInfo）。
-//   すでに「行った」「行きたい」に入れた人の記録の画面で、場所の名前を出すために使う（地図・一覧・検索には出さない）
-export function buildSeichiIndex({ spots = [], appearances = [], songs = [], members = [], profiles = [], lives = [], today = null } = {}) {
+//   heldById：【v463 seichi11】一覧から外した場所（held＝js/data/seichiHeldSpots.js の表。データに残った公開でない場所も）の名前と説明だけ
+//   （js/seichiSchema.js heldSpotInfo）。すでに「行った」「行きたい」に入れた人の記録の画面で、場所の名前を出すために使う（地図・一覧・検索には出さない）
+export function buildSeichiIndex({ spots = [], appearances = [], songs = [], members = [], profiles = [], lives = [], today = null, held = [] } = {}) {
   const todayText = typeof today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(today) ? today : new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const songsById = new Map(songs.map((song) => [song.id, song]));
   const membersById = new Map(members.map((member) => [member.id, member]));
@@ -185,6 +185,13 @@ export function buildSeichiIndex({ spots = [], appearances = [], songs = [], mem
       roles: seichiPlaceRoles(spot, spotAppearances, { today: todayText, livesById }),
       search: { partial, exact: new Set(exact) },
     });
+  });
+
+  // 外した場所の表（公開の場所と同じ spotId の行は使わない＝一覧に戻した場所は一覧の方を出す）
+  const shownIds = new Set(entries.map((entry) => entry.id));
+  (Array.isArray(held) ? held : []).forEach((row) => {
+    const info = heldSpotInfo(row);
+    if (info && !shownIds.has(info.spotId) && !heldById.has(info.spotId)) heldById.set(info.spotId, info);
   });
 
   return {

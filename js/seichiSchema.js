@@ -747,7 +747,7 @@ export function validateSeichiData(spots, appearances, known = {}) {
     if (!Array.isArray(spot.cautions)) errors.push(`${where}：cautions は配列にしてください（無ければ []）`);
     if (!isValidDateText(spot.lastChecked)) errors.push(`${where}：lastChecked は YYYY-MM-DD の日付にしてください`);
     errors.push(...addedProblems(spot, where));
-    // 【v463 seichi11】推定の「不確かな理由」（uncertainty）と、一覧から外した場所の説明（heldNote）。どちらも省略可
+    // 【v463 seichi11】推定の「不確かな理由」（uncertainty）。省略可
     pushProblems({ errors, warnings }, estimateFieldProblems(spot, where));
     // 【v442】宿泊先は載せない（本人の決定 2026-12-07）。名前が宿泊施設に見える場所は、lodgingUse（何として載せるか）が要る
     pushProblems({ errors, warnings }, lodgingProblems(spot, where));
@@ -1057,7 +1057,7 @@ export function seichiEstimateInfo(spot) {
   };
 }
 
-// uncertainty（推定の不確かな理由）・heldNote（一覧から外した場所の説明）の形
+// uncertainty（推定の不確かな理由）の形
 function estimateFieldProblems(spot, where) {
   const errors = [];
   const warnings = [];
@@ -1065,22 +1065,44 @@ function estimateFieldProblems(spot, where) {
     if (typeof spot.uncertainty !== "string" || spot.uncertainty.trim() === "" || [...spot.uncertainty].length > SEICHI_UNCERTAINTY_MAX) errors.push(`${where}：uncertainty（不確かな理由）は ${SEICHI_UNCERTAINTY_MAX} 字までの文にしてください`);
     else if (spot.status !== "fan-probable") warnings.push(`${where}：uncertainty（不確かな理由）は推定（fan-probable）の場所に書く項目です`);
   }
-  if (spot.heldNote !== undefined) {
-    if (typeof spot.heldNote !== "string" || spot.heldNote.trim() === "" || [...spot.heldNote].length > SEICHI_HELD_NOTE_MAX) errors.push(`${where}：heldNote（一覧から外した理由）は ${SEICHI_HELD_NOTE_MAX} 字までの文にしてください`);
-    else if (SEICHI_PUBLIC_STATUSES.includes(spot.status)) errors.push(`${where}：heldNote は一覧から外した場所（status: unverified）だけに書いてください`);
-  }
   return { errors, warnings };
 }
 
-// 一覧から外した場所（status: unverified）の、記録の画面に出す情報（名前と短い説明だけ。地図・行き方・根拠は出さない）
-//   すでに「行った」「行きたい」に入れた人の記録を壊さないため（spotId は変えず、データにも残す）
+// ---- 一覧から外した場所（確認候補に戻した場所。js/data/seichiHeldSpots.js） ----
+// アプリのデータ（seichiSpots.js）からは外し、記録の画面に出す名前・都道府県・短い説明だけを持つ（地図・行き方・根拠は出さない）。
+//   すでに「行った」「行きたい」に入れた人の記録を壊さないため（spotId は変えない）。元の記録は tools/seichi/held-spots.json
 export const SEICHI_HELD_DEFAULT_NOTE = "確認のため、今は聖地の一覧から外しています。行った・行きたいの記録は消していません。";
-export function heldSpotInfo(spot) {
-  if (!spot || typeof spot.spotId !== "string" || SEICHI_PUBLIC_STATUSES.includes(spot.status)) return null;
+// 外した場所の表の1行（または、公開でない状態の場所）→ { spotId, name, prefecture, note }。公開の場所・読めない行は null
+export function heldSpotInfo(row) {
+  if (!row || typeof row.spotId !== "string" || !SPOT_ID_PATTERN.test(row.spotId) || SEICHI_PUBLIC_STATUSES.includes(row.status)) return null;
+  const note = typeof row.note === "string" && row.note.trim() ? row.note.trim() : "";
   return {
-    spotId: spot.spotId,
-    name: typeof spot.name === "string" && spot.name.trim() ? spot.name : spot.spotId,
-    prefecture: typeof spot.prefecture === "string" ? spot.prefecture : "",
-    note: typeof spot.heldNote === "string" && spot.heldNote.trim() ? spot.heldNote.trim() : SEICHI_HELD_DEFAULT_NOTE,
+    spotId: row.spotId,
+    name: typeof row.name === "string" && row.name.trim() ? row.name : row.spotId,
+    prefecture: typeof row.prefecture === "string" ? row.prefecture : "",
+    note: note || SEICHI_HELD_DEFAULT_NOTE,
   };
+}
+// 外した場所の表の検証：spotId の形・重なり・公開の場所と重ならない（戻したのに行を消し忘れた）・名前・note（120 字まで）・外した日と版
+export function validateSeichiHeldSpots(rows, spots = []) {
+  const errors = [];
+  if (!Array.isArray(rows)) return { errors: ["SEICHI_HELD_SPOTS が配列ではありません"] };
+  const spotIds = new Set((Array.isArray(spots) ? spots : []).map((spot) => spot?.spotId));
+  const seen = new Set();
+  rows.forEach((row, index) => {
+    const where = `外した場所[${index}]${row?.spotId ? `（${row.spotId}）` : ""}`;
+    if (!row || typeof row !== "object") {
+      errors.push(`${where}：オブジェクトではありません`);
+      return;
+    }
+    if (typeof row.spotId !== "string" || !SPOT_ID_PATTERN.test(row.spotId)) errors.push(`${where}：spotId は英小文字・数字・ハイフンだけにしてください`);
+    else if (seen.has(row.spotId)) errors.push(`${where}：spotId が重なっています`);
+    else if (spotIds.has(row.spotId)) errors.push(`${where}：この場所は聖地のデータ（seichiSpots.js）にあります。一覧に戻したなら、この行を消してください`);
+    seen.add(row.spotId);
+    if (typeof row.name !== "string" || row.name.trim() === "") errors.push(`${where}：name（記録の画面に出す名前）が要ります`);
+    if (typeof row.note !== "string" || row.note.trim() === "" || [...row.note].length > SEICHI_HELD_NOTE_MAX) errors.push(`${where}：note（外した理由）は ${SEICHI_HELD_NOTE_MAX} 字までの文にしてください`);
+    if (!isValidDateText(row.heldOn)) errors.push(`${where}：heldOn（外した日）は YYYY-MM-DD にしてください`);
+    if (typeof row.heldIn !== "string" || !/^v\d+$/.test(row.heldIn)) errors.push(`${where}：heldIn（外した版）は v463 の形にしてください`);
+  });
+  return { errors };
 }

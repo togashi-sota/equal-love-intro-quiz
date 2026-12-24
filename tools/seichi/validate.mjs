@@ -57,14 +57,17 @@ const result = schema.validateSeichiData(spots, appearances, {
   liveIds: LIVE_EVENTS.map((live) => live.id),
 });
 // 未確認（C）の候補はアプリのデータに入れず、調査記録に残す（通常の地図・一覧には出さないが、ファイルを読めば見えてしまうため）
-// 【v463 seichi11】ただし、一度公開してから一覧から外した場所（heldNote のある unverified）は、すでに［行った］［行きたい］に入れた人の
-//   記録の画面で名前を出すために、わざとデータに残す（spotId を変えない・消さない）。警告にせず、数だけを出す
-const heldCount = spots.filter((spot) => spot?.status === "unverified" && typeof spot.heldNote === "string" && spot.heldNote.trim()).length;
-const unverifiedCount = spots.filter((spot) => spot?.status === "unverified").length - heldCount;
+const unverifiedCount = spots.filter((spot) => spot?.status === "unverified").length;
 if (!spotsFile && unverifiedCount > 0) {
   result.warnings.push(`アプリのデータに未確認（unverified）のスポットが ${unverifiedCount} 件あります。調査記録に残し、アプリのデータには入れないことをおすすめします`);
 }
-if (heldCount > 0) console.log(`一覧から外した場所（確認候補・heldNote あり。記録の名前のために残す）：${heldCount} 件`);
+// 【v463 seichi11】一覧から外した場所の表（js/data/seichiHeldSpots.js：記録の画面に出す名前だけ。元の記録は tools/seichi/held-spots.json）
+if (!spotsFile) {
+  const { SEICHI_HELD_SPOTS } = await importRepo("js/data/seichiHeldSpots.js");
+  const held = schema.validateSeichiHeldSpots(SEICHI_HELD_SPOTS, spots);
+  result.errors.push(...held.errors);
+  console.log(`一覧から外した場所（記録の名前だけ・js/data/seichiHeldSpots.js）：${SEICHI_HELD_SPOTS.length} 件`);
+}
 
 if (process.argv.includes("--json")) {
   console.log(JSON.stringify(result, null, 2));

@@ -740,6 +740,7 @@ const APP_SHELL_FILES = [
   "./assets/samples/stage_warm_crowd.jpg", // トップの完成例の1枚目（CC0・36KB）。ほかの2枚（24KB・60KB）は開いたときだけ読む（読めなければイラスト）
   "./js/data/seichiSpots.js",
   "./js/data/seichiAppearances.js",
+  "./js/data/seichiHeldSpots.js", // 【v463 seichi11】聖地の一覧から外した場所（記録の画面に出す名前だけ）
   "./vendor/leaflet-1.9.4/leaflet.js",
   "./vendor/leaflet-1.9.4/leaflet.css",
   "./vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js",

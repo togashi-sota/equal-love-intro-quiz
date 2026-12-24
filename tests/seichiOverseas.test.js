@@ -634,8 +634,8 @@ async function runRealDataTests() {
     // 【v450 seichi】国内に 5か所足した（テレビの単発ロケの店4〈番組の放送記録・お店の公式発表〉・SANRIO FES 2025 の会場）。海外は変わらない
     // 【v450 seichi 第2回】国内に 21か所足した（テレビの単発ロケの店。TVでた蔵〈今のページ・Web Archive の保存版〉と公式 SCHEDULE で確かめた）。海外は変わらない
     // 【v460 seichi9】国内に 11か所足した（東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボで館内装飾・等身大パネルのある施設。公式のお知らせ・施設のイベントページ）。海外は変わらない
-    [0, 586, { domestic: 562, overseas: 24 }, { PH: 6, US: 5, FR: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris", "buc-ees-texas-city"], 14, { facility: 15, city: 3, region: 1, country: 1, island: 4 }],
-    "本物のデータ：海外 24か所（v442 で Buc-ee's〈推定〉）（台湾3・フランス4・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉、v441 で凱旋門〈推定〉を足した）・凱旋門のほかは確認済み・ピンあり 13・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 586か所（v461 seichi10 で国内にコラボの施設 9・上映会の会場 1・推定のロケ地 3 を足した時点）",
+    [0, 585, { domestic: 561, overseas: 24 }, { PH: 6, US: 5, FR: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris", "buc-ees-texas-city"], 14, { facility: 15, city: 3, region: 1, country: 1, island: 4 }],
+    "本物のデータ：海外 24か所（v442 で Buc-ee's〈推定〉）（台湾3・フランス4・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉、v441 で凱旋門〈推定〉を足した）・凱旋門のほかは確認済み・ピンあり 13・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 585か所（v461 seichi10 で国内にコラボの施設 9・上映会の会場 1・推定のロケ地 3 を足し、v463 seichi11 で根拠の足りない国内の1か所を一覧から外した時点）",
   );
   assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [29, ["nalusuan-island--natsumatope-pier-rooftop", "arc-de-triomphe-paris--fr2-0044", "paris-nord-villepinte--fr2-0046", "buc-ees-texas-city--v442-r73-0012"]], "本物のデータ：海外の登場 29件（v442 で Buc-ee's の1件）（v438 で Sugbo Mercado の1件、v441 で 4th の特典映像「おフランス旅行記」の2件）（推定はナルスアン島の桟橋と屋上・おフランス旅行記の2件）");
   const photos = SEICHI_SPOT_PHOTOS.filter((photo) => overseasIds.has(photo.spotId));

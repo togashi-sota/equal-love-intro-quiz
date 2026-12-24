@@ -8,12 +8,14 @@
 // 画面の移動（navigateWithScrollMemory）・効果音は main.js から受け取る（同じ処理を二重に書かない）。
 //
 // 【守ること】
-// ・位置情報は、本人がボタン（現在地／近い順／GPS チェックイン）を押したときだけ1回取る。保存しない・共有しない。モードを出たら忘れる
+// ・位置情報は、本人がボタン（現在地／近い順／近くの聖地／GPS チェックイン）を押したとき、地図を条件なしで開いたとき（v437 の本人の指示）、
+//   近くの聖地の一覧を見ている間にアプリへ戻ったとき（v439。許可済みのときだけ）に取る。保存しない・共有しない。モードを出たら忘れる
 // ・未確認（unverified）のスポット・登場は出さない。ファン調査の推定（fan-probable）は、そうと分かるように出す
 // ・写真再現・巡礼アルバムは、つなぎ口（js/seichiPhotoHooks.js）に登録されるまで「準備中」で押せない
 // ・データの文字は textContent で入れる（innerHTML にデータを入れない）
 import { describeScheduledTitle, hasBeforePhrase, rewriteBeforePhrases, todayInJapan as todayInJapanForStatus, formatStatusRange, formatStatusDate } from "./releaseStatus.js";
 import { SEICHI_SPOTS, SEICHI_DATA_CHECKED_AT, SEICHI_DATA_IS_SAMPLE } from "./data/seichiSpots.js";
+import { SEICHI_HELD_SPOTS } from "./data/seichiHeldSpots.js"; // 【v463 seichi11】一覧から外した場所（記録の画面の名前だけ）
 import { SEICHI_APPEARANCES } from "./data/seichiAppearances.js";
 import { SONGS } from "./data/songs.js";
 import { DISCOGRAPHY, sortSongsByTrackList } from "./data/discography.js";
@@ -558,7 +560,8 @@ export function initSeichiScreen(elements, callbacks) {
     ui.index = buildSeichiIndex({});
   } else {
     // 【v460 auto9】題に固定で書かれた「（開催予定）」を、画面に出すときだけ日付で言い直す（データは変えない。js/releaseStatus.js）
-    ui.index = buildSeichiIndex({ spots: spotsData, appearances: withScheduledAppearanceTitles(appearancesData), songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS });
+    // 【v463 seichi11】held：一覧から外した場所の名前（前に［行きたい］［✓ 行った］に入れた人の記録に名前を出す）
+    ui.index = buildSeichiIndex({ spots: spotsData, appearances: withScheduledAppearanceTitles(appearancesData), songs: SONGS, members: MEMBERS, profiles: MEMBER_PROFILES, lives: LIVE_EVENTS, held: callbacks.seichiData?.held ?? SEICHI_HELD_SPOTS });
   }
   // 【v437 海外】海外の場所が1つでもあるときだけ、［すべて・国内・海外］を出す（無ければ画面は今までと同じ）
   ui.hasOverseas = ui.index.entries.some((entry) => entry.overseas);
@@ -1634,7 +1637,11 @@ function aboutDetails() {
       "（場所・メンバー・作品・記事や投稿の URL を書いた文をコピーして、自分で送ります。アプリから自動で送ったり、すぐに載ったりはしません）",
     ),
     h("p", { text: "地図は OpenStreetMap、行き方は Google マップ（リンクを開くだけ）を使います。移動時間はアプリでは出しません。" }),
-    h("p", { text: "位置情報は［現在地を表示］［近い順］［GPS で確かめる］を押したときだけ1回使い、保存も共有もしません。行きたい場所・行った記録・写真・ルートはこの端末だけに保存します（サーバーには送りません）。" }),
+    // 【v463 seichi11】pp11（プライバシーポリシーの係）の指摘：前は「押したときだけ1回使う」と書いていたが、地図を条件なしで開いたときも
+    //   現在地を聞く（v437 の本人の指示。startMapFromCurrentLocation）・近くの聖地の一覧を見ている間はアプリに戻ったときに確かめ直す（v439・許可済みのときだけ。
+    //   recheckNearQuietly）。動きは変えず、説明を動きに合わせた。位置は ui の中だけ（保存しない・送らない・ログに出さない）。
+    //   Google マップのリンクは場所の名前・座標だけで、現在地は入れない（buildGoogleMapsDirectionsUrl）。地図の画像は見ている範囲の分を OpenStreetMap に頼む
+    h("p", { id: "seichi-about-location", text: "位置情報は、地図を開いたとき（条件を付けずに開いたとき。近くの聖地を出すため）と、［現在地を表示］［近い順］［近くの聖地を探す］［GPS で確かめる］を押したときに使います（端末で許可したときだけ）。近くの聖地の一覧を開いている間は、アプリに戻ったときに位置が変わったかを確かめることがあります（許可済みのときだけ）。位置は保存せず、どこにも送りません。ただし地図の画像（OpenStreetMap）は表示している範囲の分を取り寄せるので、現在地の周りを表示すると、その周りの画像を取り寄せます。行きたい場所・行った記録・写真・ルートはこの端末だけに保存します（サーバーには送りません）。" }),
     h("p", { text: "訪問するときは、営業中のお店での長い撮影や、ほかの人が写る撮影は控え、私有地・立入禁止の場所には入らないでください。" }),
     h("p", { class: "seichi-about-date", text: `データの確認日：${formatDate(SEICHI_DATA_CHECKED_AT)}` }),
   );
@@ -4992,9 +4999,10 @@ export function spotSummaryWorkText(appearances) {
   const title = [...fullTitle].length > 30 ? `${[...fullTitle].slice(0, 29).join("")}…` : fullTitle;
   // 【v463 seichi11 提案 E】題名に種類の言葉（「コラボカフェ」の「コラボ」など）があれば、前に種類を重ねない
   const named = /[「『]/.test(title) ? `${kind && !title.includes(kind) ? `${kind} ` : ""}${title}` : kind && title.includes(kind) ? `「${title}」` : `${kind}「${title}」`;
-  // 後ろの言葉（「のコラボ」「の会場」など）も、同じ言葉がもう入っていれば付けない（前は「コラボ「東京ドーム公演 開催記念」のコラボ」と2回出た）
+  // 後ろの言葉が種類の言葉と同じ（「のコラボ」）で、前にもう「コラボ」が入っていれば付けない（前は「コラボ「東京ドーム公演 開催記念」のコラボ」と2回出た）。
+  //   「の会場」「の撮影地」などは題名に同じ字があっても付ける（「（特設会場）」の会場 は意味が変わるので外さない）
   const suffixWord = suffix.replace(/^の/, "");
-  const finalSuffix = !uncertain && suffixWord && named.includes(suffixWord) ? "" : suffix;
+  const finalSuffix = !uncertain && suffixWord && suffixWord === kind && named.includes(suffixWord) ? "" : suffix;
   return `${named}${finalSuffix}${year}${others > 0 ? ` ほか${others}件` : ""}`;
 }
 export function spotSummaryMemberText(memberIds, membersById) {
