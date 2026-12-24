@@ -297,6 +297,9 @@ function runLinkTests() {
   });
   assertEqual(galleryViewsLink(10_000_000).target.action.tab, "gallery:views-10000000", "qaV463: 節目の数はその絞り込みへ");
   assertEqual(galleryViewsLink(300_000_000).target.action.tab, "gallery:all", "qaV463: 節目に無い数は、別の数の絞り込みを開かない（すべての MV）");
+  assertEqual(galleryViewsLink(20_000_000).target.action.tab, "gallery:views-20000000", "qaV463: 2,000万はギャラリーの節目（mvg11 の MV_GALLERY_VIEW_STEPS）");
+  assertEqual(galleryViewsLink(50_000_000).target.action.tab, "gallery:all", "qaV463: 5,000万は節目に無い（1本だけになるため）：3,000万の絞り込みで代えずに、すべての MV へ");
+  assertEqual(tabsOf(ask("5000万回以上再生されてるMVは？")).includes("gallery:views-30000000"), false, "qaV463: 「5,000万回以上」の答えから、3,000万回以上の絞り込みを開かない");
   assertEqual([...Q1, ...Q2, ...Q3, ...Q5].every(needsGalleryStats), true, "qaV463: 最近公開・何万回以上・MV を見たいは、答える前に数を読む");
   assertEqual(["今日の予定は？", "衣織の誕生日は？", "とくべチュのセンターは？"].some(needsGalleryStats), false, "qaV463: 関係ない質問では数を読まない");
 }

@@ -41,8 +41,9 @@ import { officialVideoFocusLink } from "./qaV461.js";
 // ---- ギャラリーと同じ値（v463\mvg11\INTERFACE.md） ----
 export const QA_GALLERY_RECENT_MILESTONE_DAYS = 60; // = MV_GALLERY_RECENT_MILESTONE_DAYS（発表からこの日数までを「最近の再生記念」）
 export const QA_GALLERY_RECENT_VIDEO_DAYS = 365; // = ギャラリーの絞り込み「最近公開されたMV」（filter type "recent"：公開から365日）
-// 絞り込みの節目（ギャラリーは MV_GALLERY_VIEW_STEPS。行き先の札に使うだけ。答えの数は聞かれた数のまま）
-export const QA_GALLERY_VIEW_STEPS = Object.freeze([1_000_000, 5_000_000, 10_000_000, 30_000_000, 50_000_000]);
+// 絞り込みの節目（= ギャラリーの MV_GALLERY_VIEW_STEPS。mvg11 が 2026-12-24 の公開データの分布から決めた値。
+// 行き先の札に使うだけ。答えの数は聞かれた数のまま。節目に無い数（5,000万など）は「すべての MV」へ送る）
+export const QA_GALLERY_VIEW_STEPS = Object.freeze([1_000_000, 5_000_000, 10_000_000, 20_000_000, 30_000_000]);
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const DAY_MS = 24 * 60 * 60 * 1000;
