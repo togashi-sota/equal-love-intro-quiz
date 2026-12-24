@@ -72,10 +72,12 @@ const UNKNOWN_CHECK_CATEGORY = "main";
 // 「プレミアムチケットグッズ」（チケットに付くグッズ）はチケットの話ではないので除く。
 const GOODS_TITLE_MAIN_SIGNAL = /(開催|公演|出演|ライブ|LIVE|ツアー|TOUR|コンサート|CONCERT)が?(決定|中止|延期)|追加公演|振替公演|日程変更|【(公演)?(中止|延期)】|チケット(?!グッズ)/;
 
+// 全角・半角をそろえ、空白を除き、英字は大文字に。中黒（・）は残す（「チケット・グッズ」〈チケットとグッズ〉と「チケットグッズ」〈チケットに付くグッズ〉を分けるため）
 function normalizeTitle(text) {
   return String(text == null ? "" : text)
     .normalize("NFKC")
-    .replace(/[\s　・･]/g, "")
+    .replace(/[\s　]/g, "")
+    .replace(/･/g, "・")
     .toUpperCase();
 }
 
