@@ -611,3 +611,17 @@
     padding-right: env(safe-area-inset-right, 0px);
   }
 }
+
+/* 【v463 pp11】注記のいちばん下：このアプリのプライバシーポリシー（privacy.html#youtube）への入口。押せる高さ 44px */
+.ovd-foot-policy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1864ab;
+}
+.ovd-foot-policy-link:focus-visible {
+  outline: 3px solid #1864ab;
+  outline-offset: 2px;
+}

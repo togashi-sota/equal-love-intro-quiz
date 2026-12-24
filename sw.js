@@ -28,6 +28,10 @@ const APP_SHELL_FILES = [
   "./index.html",
   "./guide-data-pack.html",
   "./movie-lab.html",
+  // 【2026-12-24 v463 pp11】プライバシーポリシー（アプリの JS を読まない静的なページ）。オフラインでも開けるよう事前に保存する
+  "./privacy.html",
+  "./css/privacy.css",
+  "./js/privacyPolicyLink.js", // YouTube の2つの画面から privacy.html へつなぐ小さな部品
   "./manifest.json",
   "./favicon.svg",
   "./assets/icons/apple-touch-icon.png",

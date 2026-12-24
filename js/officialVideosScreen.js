@@ -43,6 +43,8 @@ import {
   listAllOfficialVideos,
 } from "./officialVideos.js";
 import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
+// 【v463 pp11】注記の下に、このアプリのプライバシーポリシー（privacy.html の YouTube の段落）への入口を置く
+import { buildPrivacyPolicyLink, PRIVACY_POLICY_YOUTUBE_URL } from "./privacyPolicyLink.js";
 
 const STYLE_ID = "official-videos-style";
 // 見た目の CSS を待つ長さの上限（電波が悪くても、これを過ぎたら開く。ふだんは数十ミリ秒で届く）
@@ -683,5 +685,11 @@ function renderFootnote() {
   privacyLink.rel = "noopener noreferrer";
   terms.append("再生回数・公開日は、YouTube API Services を使って自動で取得したものだけを出します（", termsLink, "・", privacyLink, "）。");
   foot.append(terms);
+  // 【v463 pp11】YouTube API サービスの決まり III.A.1（使うと YouTube の利用規約に同意したことになる一文）と
+  // III.A.2（このアプリのプライバシーポリシーをいつでも開ける所に置く）。入口は1行に分けて、押せる高さを取る（css/officialVideos.css の .ovd-foot-policy-link）
+  foot.append(
+    el("p", "ovd-foot-policy", "この図鑑の YouTube の機能（動画の再生・サムネイル・再生回数）を使うことで、YouTube の利用規約に同意したものとみなされます。集める情報と外への通信は、このアプリのプライバシーポリシーに書いています。")
+  );
+  foot.append(buildPrivacyPolicyLink({ className: "ovd-foot-policy-link", href: PRIVACY_POLICY_YOUTUBE_URL }));
   return foot;
 }

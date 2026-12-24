@@ -641,3 +641,8 @@
 .yta-why-technical {
   color: #8a7381;
 }
+
+/* 【v463 pp11】このアプリのプライバシーポリシーへの入口（同じタブで開くので外部の印は付けない）。押せる高さ 44px */
+.yta-privacy-link {
+  min-height: 44px;
+}
