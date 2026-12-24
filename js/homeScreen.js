@@ -20,8 +20,8 @@ import { getImportedSongIds } from "./audioStorage.js";
 import { getBackupStatusForDisplay, onBackupStatusChange } from "./backupSync.js";
 // ＝LOVE・ライブ・楽曲のカードの「何が見られるか」に出す数（アプリに入っている公開済みのデータだけから数える）
 import { MEMBERS } from "./data/members.js";
-import { ANNIVERSARY_PERIODS } from "./data/anniversaryHistory.js";
-import { TV_APPEARANCES } from "./data/tvAppearances.js";
+// 【2026-12-24 v463 perf11】周年（data/anniversaryHistory.js）と音楽番組（data/tvAppearances.js）のデータは、起動の後に import() で読む
+// （下の renderHomeKnowDataPreviews。ホームの「＝LOVEをもっと知る」のカードの数と文にしか使わないため）
 import { DISCOGRAPHY } from "./data/discography.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
 import { SETLIST_PERFORMANCES } from "./data/setlists.js";
@@ -318,12 +318,39 @@ function setPhrasedText(element, text) {
   element.replaceChildren(...nodes);
 }
 
+// 数の札（「〇件」など）を置く。数が無ければ出さない
+function putHomeBadge(id, text) {
+  const badge = $(`#${id}`);
+  if (!badge) return;
+  badge.textContent = text ?? "";
+  badge.hidden = !text;
+}
+
+// 【2026-12-24 v463 perf11 起動の軽さ】「＝LOVEの歩み」（〇周年まで）と「音楽番組」（〇件・〇〜〇年の番組と披露曲）のカードの数と文。
+//   データ（周年 約80KB・音楽番組 約250KB）は、起動の後に import() で読んでから入れる。どちらのカードもホームの下の方
+//   （「＝LOVEをもっと知る」）にあり、［スタート］の位置・見た目は変わらない。読めるまでは HTML の初めの文のまま（数の札は出さない）。
+//   2つとも Service Worker の一覧（APP_SHELL）に入っているので、オフラインでも読める。
+function renderHomeKnowDataPreviews() {
+  return Promise.all([import("./data/anniversaryHistory.js"), import("./data/tvAppearances.js")])
+    .then(([history, tv]) => {
+      const stats = buildHomeInfoStats({ periods: history.ANNIVERSARY_PERIODS, tvAppearances: tv.TV_APPEARANCES });
+      [["home-know-history-hook", stats.historyHook], ["home-know-tv-hook", stats.tvHook]].forEach(([id, text]) => {
+        const element = $(`#${id}`);
+        if (element && text) setPhrasedText(element, text);
+      });
+      putHomeBadge("home-know-history-badge", stats.historyBadge);
+      putHomeBadge("home-know-tv-badge", stats.tvBadge);
+    })
+    .catch(() => {
+      // 読めなかったときは、HTML の初めの文のまま（数の札は出さない）。次に起動したときに、もう一度読む
+    });
+}
+
 // 数を画面へ（起動時に1回。データはアプリと一緒に配る固定のもの）
 function renderHomeInfoPreviews() {
   const stats = buildHomeInfoStats({
     members: MEMBERS,
-    periods: ANNIVERSARY_PERIODS,
-    tvAppearances: TV_APPEARANCES,
+    // 周年・音楽番組の数は renderHomeKnowDataPreviews が後から入れる（ここでは数えない＝その2枚の札は出さない）
     commercials: getGroupCommercials(),
     discography: DISCOGRAPHY,
     setlists: SETLIST_PERFORMANCES,
@@ -335,16 +362,10 @@ function renderHomeInfoPreviews() {
     if (element && text) setPhrasedText(element, text);
   };
   put("home-know-members-hook", stats.membersHook);
-  put("home-know-history-hook", stats.historyHook);
-  put("home-know-tv-hook", stats.tvHook);
   put("home-know-cm-hook", stats.cmHook);
-  // 見どころの札（数が無ければ出さない）
-  [["home-know-members-badge", stats.membersBadge], ["home-know-centers-badge", stats.centersBadge], ["home-know-history-badge", stats.historyBadge],
-    ["home-know-tv-badge", stats.tvBadge], ["home-know-cm-badge", stats.cmBadge]].forEach(([id, text]) => {
-    const badge = $(`#${id}`);
-    if (!badge) return;
-    badge.textContent = text ?? "";
-    badge.hidden = !text;
+  // 見どころの札（数が無ければ出さない）。周年・音楽番組の札は renderHomeKnowDataPreviews が入れる
+  [["home-know-members-badge", stats.membersBadge], ["home-know-centers-badge", stats.centersBadge], ["home-know-cm-badge", stats.cmBadge]].forEach(([id, text]) => {
+    putHomeBadge(id, text);
   });
   put("home-music-works-sub", stats.worksSub);
   put("home-music-center-sheet-sub", stats.centerSheetSub);
@@ -788,6 +809,7 @@ export function initHomeScreen(homeRoot, callbacksArg) {
   initCategoryNav();
   renderCategoryCounts();
   renderHomeInfoPreviews();
+  renderHomeKnowDataPreviews();
 
   // 推しの色の点：プレイヤーの丸の色が変わったら合わせる
   const swatch = $("#player-hero-swatch");
