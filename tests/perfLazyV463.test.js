@@ -3,9 +3,12 @@
 //   B. 本物の3つの画面（グッズ図鑑・音楽番組・周年ヒストリー）が、入口から開いて描かれる
 //   C. 全体検索：索引を初めて開いたときに読み、カテゴリの札と案内を出す・読む前に入れた言葉もそのまま検索する
 //   D. 起動で読むファイル（main.js・homeScreen.js・appSearchScreen.js）が重いデータを静的に import していない／オフラインの一覧に残っている
+//   E. オンライン対戦の入口（js/onlineBattleLazy.js）：偽のモジュールで、init の順番・読む前の答え・押したときに読んでから移る・読めないときの案内
+//      ＋ 起動で読むファイル（main.js・招待の2つ・フレンドの画面）が4つの画面を静的に読んでいない／入口が渡す名前が元のファイルにある
 import { assertEqual } from "./test-utils.js";
 import { createLazyScreen, initGoodsScreen, openGoodsScreen, renderGoodsDetail, initTvAppearancesScreen, openTvAppearancesScreen, initAnniversaryScreen, openAnniversaryScreen, isInfoScreenLoaded } from "../js/lazyInfoScreens.js";
 import { initAppSearchScreen, openAppSearchScreen } from "../js/appSearchScreen.js";
+import * as onlineLazy from "../js/onlineBattleLazy.js";
 
 const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
 const waitFor = async (check, timeoutMs = 5000) => {
@@ -150,9 +153,207 @@ async function runLazySourceTests() {
   assertEqual(shell.filter((file) => !sw.includes(`"${file}"`)), [], "D: 後から読むファイルも、オフライン用の一覧（APP_SHELL）に入っている");
 }
 
+// ---- E. オンライン対戦の入口（偽のモジュールで。本物の画面は Firebase を使うので、ここでは読まない） ----
+function makeFakeOnlineModules(log) {
+  return {
+    battle: {
+      initOnlineBattleScreens: (elements) => log.push(`init:battle:${elements.id}`),
+      getCurrentOnlineRoomId: () => "room-1",
+      isCurrentUserRoomHost: () => true,
+      getCurrentOnlineRoomPlayerUids: () => new Set(["uid-a"]),
+      canReportOnlineBattleAudioTroubleNow: () => true,
+      finishOnlineBattleMatch: (result, count) => {
+        log.push(`finish:${result}:${count}`);
+        return Promise.resolve("finished");
+      },
+      reportOnlineBattleProgress: (count) => log.push(`progress:${count}`),
+      joinRoomFromInvite: async (options) => {
+        log.push(`join:${options.roomId}`);
+        return "joined";
+      },
+      goToLobby: (roomId) => {
+        log.push(`lobby:${roomId}`);
+        return "lobby";
+      },
+    },
+    lyrics: {
+      initOnlineLyricsQuizBattleScreens: (elements) => log.push(`init:lyrics:${elements.id}`),
+      recheckLyricsCoverageAfterImport: () => {
+        log.push("recheck");
+        return Promise.resolve();
+      },
+    },
+    instant: { initOnlineInstantBattleScreens: (elements) => log.push(`init:instant:${elements.id}`) },
+    coop: { initOnlineInstantCoopBattleScreens: (elements) => log.push(`init:coop:${elements.id}`) },
+  };
+}
+
+async function runOnlineBattleLazyUnitTests() {
+  console.log("--- v463 perf11 E：オンライン対戦の入口（初めて［オンライン対戦］を押したときに読む） ---");
+  const log = [];
+  const alerts = [];
+  let loadCount = 0;
+  const fake = makeFakeOnlineModules(log);
+  const loadFake = async () => {
+    loadCount += 1;
+    return [fake.battle, fake.lyrics, fake.instant, fake.coop];
+  };
+  try {
+    onlineLazy.setOnlineBattleLazyTestHooks({ load: loadFake, alert: (message) => alerts.push(message) });
+
+    // 起動のとき：main.js が init を呼んでも、まだ読まない
+    onlineLazy.initOnlineBattleScreens({ id: "b" });
+    onlineLazy.initOnlineLyricsQuizBattleScreens({ id: "l" });
+    onlineLazy.initOnlineInstantBattleScreens({ id: "i" });
+    onlineLazy.initOnlineInstantCoopBattleScreens({ id: "c" });
+    assertEqual(loadCount, 0, "E: 起動で init を呼んでも、オンライン対戦の画面はまだ読まない");
+    assertEqual(log, [], "E: 読む前は、元の init を呼ばない（受け取った部品を覚えるだけ）");
+    assertEqual(onlineLazy.isOnlineBattleLoaded(), false, "E: 読む前は「まだ読んでいない」");
+
+    // 読む前の答え（ルームに入っていないときの、元の関数の答えと同じ）
+    assertEqual(onlineLazy.getCurrentOnlineRoomId(), null, "E: 読む前は、今いるルームは無い（null）");
+    assertEqual(onlineLazy.isCurrentUserRoomHost(), false, "E: 読む前は、ルームのホストではない");
+    const uids = onlineLazy.getCurrentOnlineRoomPlayerUids();
+    assertEqual(uids instanceof Set && uids.size === 0, true, "E: 読む前は、同じルームの人は空の Set（元と同じ形）");
+    assertEqual(onlineLazy.canReportOnlineBattleAudioTroubleNow(), false, "E: 読む前は、対戦中の音の不具合の報告はできない");
+    assertEqual(onlineLazy.finishOnlineBattleMatch("win", 3) instanceof Promise, true, "E: 読む前の試合の終わりは、何もしない Promise");
+    onlineLazy.reportOnlineBattleProgress(2);
+    onlineLazy.leaveOnlineBattleRoomView();
+    onlineLazy.abortOnlineBattleMatchDueToAudioTrouble();
+    assertEqual(onlineLazy.recheckLyricsCoverageAfterImport() instanceof Promise, true, "E: 歌詞の取り込みの後の数え直しは、読む前は何もしない Promise（await できる）");
+    assertEqual(log, [], "E: 読む前の試合中だけの関数は、何もしない");
+    assertEqual(loadCount, 0, "E: 状況を聞くだけでは、読まない");
+
+    // ［オンライン対戦］を押した：読めてから画面を移す（2回続けて押しても読むのは1回）
+    let openCount = 0;
+    onlineLazy.openOnlineBattleWhenReady(() => {
+      openCount += 1;
+      log.push("open");
+    });
+    onlineLazy.openOnlineBattleWhenReady(() => {
+      openCount += 1;
+      log.push("open");
+    });
+    assertEqual(openCount, 0, "E: 初めて押したときは、読めるまで画面を移さない（ボタンの効かない画面を見せない）");
+    assertEqual(await waitFor(() => openCount === 2), true, "E: 読めたら画面を移す");
+    assertEqual(loadCount, 1, "E: 続けて押しても、読むのは1回");
+    assertEqual(log, ["init:battle:b", "init:lyrics:l", "init:instant:i", "init:coop:c", "open", "open"], "E: 覚えていた init を main.js が呼んだ順に渡してから、画面を移す");
+    assertEqual(onlineLazy.isOnlineBattleLoaded(), true, "E: 読めた後は「読んだ」");
+
+    // 読んだ後は、元の関数そのもの（その場で）
+    log.length = 0;
+    onlineLazy.openOnlineBattleWhenReady(() => log.push("open-sync"));
+    assertEqual(log, ["open-sync"], "E: 2回目からは、その場で画面を移す");
+    assertEqual(onlineLazy.getCurrentOnlineRoomId(), "room-1", "E: 読んだ後は、元の関数の答えを返す（ルーム）");
+    assertEqual(onlineLazy.isCurrentUserRoomHost(), true, "E: 読んだ後は、元の関数の答えを返す（ホスト）");
+    assertEqual([...onlineLazy.getCurrentOnlineRoomPlayerUids()], ["uid-a"], "E: 読んだ後は、元の関数の答えを返す（同じルームの人）");
+    assertEqual(await onlineLazy.finishOnlineBattleMatch("win", 3), "finished", "E: 読んだ後の試合の終わりは、元の関数へ引数をそのまま渡す");
+    onlineLazy.reportOnlineBattleProgress(4);
+    assertEqual(onlineLazy.goToLobby("room-2"), "lobby", "E: 読んだ後のロビーへは、その場で元の関数を呼ぶ");
+    assertEqual(log, ["open-sync", "finish:win:3", "progress:4", "lobby:room-2"], "E: 読んだ後は、元の関数へそのまま渡す");
+    onlineLazy.initOnlineBattleScreens({ id: "again" });
+    assertEqual(log[log.length - 1], "init:battle:again", "E: 読んだ後の init は、その場で元の init を呼ぶ");
+    assertEqual(alerts, [], "E: 読めたときは、案内を出さない");
+
+    // 招待から入る・ロビーへ：読む前に呼ばれても、読んでから呼ぶ
+    log.length = 0;
+    onlineLazy.setOnlineBattleLazyTestHooks({ load: loadFake, alert: (message) => alerts.push(message) });
+    assertEqual(await onlineLazy.joinRoomFromInvite({ roomId: "room-9" }), "joined", "E: 招待から入るのは、読んでから元の関数を呼ぶ（戻り値も同じ）");
+    assertEqual(log, ["join:room-9"], "E: 招待から入る：元の関数へ引数をそのまま渡す");
+    onlineLazy.setOnlineBattleLazyTestHooks({ load: loadFake, alert: (message) => alerts.push(message) });
+    const lobbyResult = onlineLazy.goToLobby("room-3");
+    assertEqual(lobbyResult instanceof Promise, true, "E: 読む前のロビーへは、読んでから呼ぶ（Promise）");
+    assertEqual(await lobbyResult, "lobby", "E: 読む前のロビーへも、元の関数の戻り値を返す");
+
+    // 読めなかったとき：案内を1回出し、画面は移さない。次に押したら、もう一度読む
+    let failNext = true;
+    let failLoadCount = 0;
+    onlineLazy.setOnlineBattleLazyTestHooks({
+      load: async () => {
+        failLoadCount += 1;
+        if (failNext) throw new Error("offline");
+        return [fake.battle, fake.lyrics, fake.instant, fake.coop];
+      },
+      alert: (message) => alerts.push(message),
+    });
+    let opened = false;
+    onlineLazy.openOnlineBattleWhenReady(() => {
+      opened = true;
+    });
+    assertEqual(await waitFor(() => alerts.length === 1), true, "E: 読めなかったら案内を出す");
+    assertEqual(alerts[0], "オンライン対戦を読み込めませんでした。電波のよい所で、もう一度開いてください。", "E: 読めなかったときの案内の文");
+    assertEqual(opened, false, "E: 読めなかったら、画面は移さない");
+    assertEqual(onlineLazy.isOnlineBattleLoaded(), false, "E: 読めなかったら「まだ読んでいない」のまま");
+    failNext = false;
+    onlineLazy.openOnlineBattleWhenReady(() => {
+      opened = true;
+    });
+    assertEqual(await waitFor(() => opened), true, "E: 次に押したら、もう一度読んで画面を移す");
+    assertEqual(failLoadCount, 2, "E: 読み直しは、押したときに1回");
+    assertEqual(alerts.length, 1, "E: 読めたときは、案内を重ねて出さない");
+  } finally {
+    // 後のテストが本物の画面を使えるように、本物の読み込みへ戻す
+    onlineLazy.setOnlineBattleLazyTestHooks();
+  }
+}
+
+async function runOnlineBattleLazySourceTests() {
+  console.log("--- v463 perf11 E：起動で読むファイルが、オンライン対戦の画面を静的に読んでいない ---");
+  const files = ["js/main.js", "js/roomInviteUi.js", "js/playInviteUi.js", "js/fanProfilesScreen.js", "js/onlineBattleLazy.js", "sw.js"];
+  const sourceList = await Promise.all(files.map(fetchText));
+  const [main, roomInvite, playInvite, fanProfiles, lazy, sw] = sourceList;
+  const onlineScreens = ["./onlineBattleScreen.js", "./onlineLyricsQuizBattleScreen.js", "./onlineInstantBattleScreen.js", "./onlineInstantCoopBattleScreen.js"];
+  const staticImports = (source) => [...source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "").matchAll(/^\s*import\s[^;]*?from\s+"([^"]+)"/gm)].map((match) => match[1]);
+  [
+    ["main.js", main],
+    ["roomInviteUi.js", roomInvite],
+    ["playInviteUi.js", playInvite],
+    ["fanProfilesScreen.js", fanProfiles],
+  ].forEach(([name, source]) => {
+    assertEqual(onlineScreens.filter((file) => staticImports(source).includes(file)), [], `E: ${name} はオンライン対戦の4つの画面を静的に読まない`);
+  });
+  assertEqual(staticImports(main).filter((file) => file === "./onlineBattleLazy.js").length, 4, "E: main.js は4つの画面の関数を入口（onlineBattleLazy.js）から読む（import の行だけを変えた）");
+  assertEqual(main.includes('openOnlineBattleWhenReady(() => navigateWithScrollMemory("onlineBattleEntry"));'), true, "E: ［オンライン対戦］を押したら、読めてから入口の画面へ移る");
+  assertEqual(staticImports(lazy), [], "E: 入口のファイルは、何も静的に読まない（起動で増やさない）");
+  onlineScreens.forEach((file) => {
+    assertEqual(lazy.includes(`import("${file}")`), true, `E: 入口は ${file} を import() で読む`);
+  });
+
+  // 入口が渡す名前が、元のファイルに本当にある（名前の書き間違いを防ぐ）
+  const [battle, lyrics, instant, coop] = await Promise.all(onlineScreens.map((file) => fetchText(`js/${file.slice(2)}`)));
+  const exportsOf = (source) => new Set([...source.matchAll(/^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)/gm)].map((match) => match[1]));
+  const forwarded = (key) => [...new Set([...lazy.matchAll(new RegExp(`(?:loaded|modules)\\.${key}\\.([A-Za-z0-9_]+)\\(`, "g"))].map((match) => match[1]))];
+  const modulesByKey = { battle, lyrics, instant, coop };
+  ["battle", "lyrics"].forEach((key) => {
+    const names = forwarded(key);
+    assertEqual(names.length > 0, true, `E: 入口が ${key} の関数を渡している（前提）`);
+    assertEqual(names.filter((name) => !exportsOf(modulesByKey[key]).has(name)), [], `E: 入口が渡す ${key} の関数は、すべて元のファイルにある`);
+  });
+  const initNames = { battle: "initOnlineBattleScreens", lyrics: "initOnlineLyricsQuizBattleScreens", instant: "initOnlineInstantBattleScreens", coop: "initOnlineInstantCoopBattleScreens" };
+  Object.entries(initNames).forEach(([key, name]) => {
+    assertEqual(exportsOf(modulesByKey[key]).has(name), true, `E: 元のファイルに ${name} がある`);
+    assertEqual(lazy.includes(`runInit("${key}", "${name}"`), true, `E: 入口は ${name} を覚えて、読めたときに渡す`);
+  });
+  // main.js・招待・フレンドの画面が入口から読む名前は、すべて入口にある
+  const lazyExports = exportsOf(lazy);
+  const importedNames = (source) =>
+    [...source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "").matchAll(/import\s*\{([^}]*)\}\s*from\s+"\.\/onlineBattleLazy\.js"/g)]
+      .flatMap((match) => match[1].split(","))
+      .map((name) => name.trim())
+      .filter(Boolean);
+  const wanted = [main, roomInvite, playInvite, fanProfiles].flatMap(importedNames);
+  assertEqual(wanted.length >= 20, true, "E: 入口から読む名前を数えられた（前提）");
+  assertEqual(wanted.filter((name) => !lazyExports.has(name)), [], "E: main.js・招待・フレンドの画面が入口から読む名前は、すべて入口にある");
+
+  const shell = ["./js/onlineBattleLazy.js", "./js/onlineBattleScreen.js", "./js/onlineLyricsQuizBattleScreen.js", "./js/onlineInstantBattleScreen.js", "./js/onlineInstantCoopBattleScreen.js"];
+  assertEqual(shell.filter((file) => !sw.includes(`"${file}"`)), [], "E: 入口と4つの画面は、オフライン用の一覧（APP_SHELL）に入っている");
+}
+
 export async function runPerfLazyV463Tests() {
   await runLazyScreenUnitTests();
   await runLazyInfoScreensRealTests();
   await runLazySearchTests();
   await runLazySourceTests();
+  await runOnlineBattleLazyUnitTests();
+  await runOnlineBattleLazySourceTests();
 }

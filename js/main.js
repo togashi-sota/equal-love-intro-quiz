@@ -276,12 +276,14 @@ import {
   getCurrentOnlineRoomId,
   // 【2026-11-XX新設・本人指示：既存ルーム追加招待をhost限定にする】
   isCurrentUserRoomHost,
-} from "./onlineBattleScreen.js";
+  // 【2026-12-24 v463 perf11】オンライン対戦の画面は、［オンライン対戦］を押したときに読む（関数の名前は元の4つのファイルと同じ）
+  openOnlineBattleWhenReady,
+} from "./onlineBattleLazy.js";
 import { initRoomInviteUi, openInvitePicker } from "./roomInviteUi.js";
 import { initPlayInviteUi } from "./playInviteUi.js";
-import { initOnlineLyricsQuizBattleScreens, recheckLyricsCoverageAfterImport } from "./onlineLyricsQuizBattleScreen.js";
-import { initOnlineInstantBattleScreens } from "./onlineInstantBattleScreen.js";
-import { initOnlineInstantCoopBattleScreens } from "./onlineInstantCoopBattleScreen.js";
+import { initOnlineLyricsQuizBattleScreens, recheckLyricsCoverageAfterImport } from "./onlineBattleLazy.js";
+import { initOnlineInstantBattleScreens } from "./onlineBattleLazy.js";
+import { initOnlineInstantCoopBattleScreens } from "./onlineBattleLazy.js";
 import { initReturnToLobbyPrompt } from "./onlineBattleLobbyReturnPrompt.js";
 import { initLeaveMatchPrompt } from "./onlineBattleLeaveMatchPrompt.js";
 import { initResultLeavePrompt } from "./onlineBattleResultLeavePrompt.js";
@@ -2250,7 +2252,8 @@ function openSpecialModeById(modeId) {
     openPartyBattleSetup();
     navigateWithScrollMemory("partyBattleSetup");
   } else if (modeId === "onlineBattle") {
-    navigateWithScrollMemory("onlineBattleEntry");
+    // 【v463 perf11】初めてのときは画面のファイルを読めてから移る（2回目からはその場で。js/onlineBattleLazy.js）
+    openOnlineBattleWhenReady(() => navigateWithScrollMemory("onlineBattleEntry"));
   } else if (modeId === "outroQuiz") {
     navigateWithScrollMemory("outroQuizSetup");
   } else if (modeId === "instantChallenge") {

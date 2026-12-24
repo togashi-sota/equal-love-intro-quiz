@@ -379,6 +379,7 @@ const APP_SHELL_FILES = [
   "./js/onlineBattleCollaborativeSelection.js",
   "./js/onlineBattleCollaborativeSelectionPayloads.js",
   "./js/onlineBattleScreen.js",
+  "./js/onlineBattleLazy.js", // 【2026-12-24 v463 perf11】オンライン対戦の画面を、［オンライン対戦］を押したときに読む入口
   "./js/onlineBattleRulesContent.js",
   "./js/onlineBattleStartSettings.js",
   "./js/battleQuestionBreakdown.js",
