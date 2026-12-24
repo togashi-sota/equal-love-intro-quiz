@@ -8,6 +8,8 @@
 //   collabs：カバー・コラボ（kind：cover／collab／medley／joint。アプリの曲IDは付けない）。
 // 【2026-12-05 v438】2026-10-19 より後（〜2026-12-02）に放送された5回を、＝LOVE 公式の出演告知で確かめて足した（曲は告知の「披露します」の曲だけ。
 //   放送予定の回＝CDTV クリスマス 12/14・Mステ SUPER LIVE 12/25・紅白 12/31 は、放送前なので入れていない）。生成の道具で作り直すときは入力にも足すこと。
+// 【2026-12-24 v463 info11】放送が終わった 2026-12-12 Venue101・12-14／12-21 の CDTV ライブ！ライブ！の3回を、＝LOVE 公式の出演告知（NEWS・SCHEDULE）で確かめて足した
+//   （CDTV の2回は TBS の番組公式「過去の放送」の出演アーティストでも確認。曲は告知の「披露します」の曲だけ）。生成の道具で作り直すときは入力にも足すこと。
 // 全部の記録（要確認を含む）
 export const TV_APPEARANCE_RECORDS = [
   {
@@ -7113,6 +7115,159 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/schedule/detail/12386",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：フジテレビ系列「2026 FNS歌謡祭 第1夜」"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-12",
+    "program": "Venue101",
+    "station": "NHK総合",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "確認済み",
+    "songs": [
+      {
+        "title": "ラストノートしか知らない",
+        "songId": "last-note-shika-shiranai",
+        "note": null,
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedSongs": [],
+    "collabs": [],
+    "unverifiedCollabs": [],
+    "notes": null,
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12522",
+        "type": "official",
+        "title": "【出演情報】NHK総合「Venue101」※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12523",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：NHK総合「Venue101」"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-14",
+    "program": "CDTVライブ！ライブ！クリスマス LOVE SONG Fes.",
+    "station": "TBS系",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "確認済み",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "スペシャルメドレー",
+        "confidence": "確認済み"
+      },
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "スペシャルメドレー",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedSongs": [],
+    "collabs": [],
+    "unverifiedCollabs": [],
+    "notes": "3時間の生放送（18:30〜21:30）。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露いたします」）で確認。出演は放送後の番組公式の「過去の放送」（出演アーティスト）でも確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12506",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！クリスマス LOVE SONG Fes.」※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12507",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：TBS系「CDTVライブ！ライブ！クリスマス LOVE SONG Fes.」"
+      },
+      {
+        "url": "https://www.tbs.co.jp/cdtv_livelive/archives/20261214.html",
+        "type": "program",
+        "title": "TBS『CDTV ライブ! ライブ!』公式「2026年12月14日出演アーティスト」（過去の放送）"
+      }
+    ]
+  },
+  {
+    "date": "2026-12-21",
+    "program": "CDTVライブ！ライブ！クリスマス年間ランキングFes.",
+    "station": "TBS系",
+    "broadcastType": "original",
+    "confidence": "確認済み",
+    "publish": true,
+    "songsConfidence": "確認済み",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": null,
+        "confidence": "確認済み"
+      },
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": null,
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedSongs": [],
+    "collabs": [
+      {
+        "title": "恋人がサンタクロース（松任谷由実）",
+        "with": "松任谷由実（原曲）",
+        "note": "カバー企画。佐々木舞香・髙松瞳・野口衣織・諸橋沙夏の4人で歌唱",
+        "kind": "cover",
+        "confidence": "確認済み"
+      }
+    ],
+    "unverifiedCollabs": [],
+    "notes": "4時間の生放送（18:00〜22:00）。",
+    "verificationNote": "曲とカバーは ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。出演とカバー企画（4人・曲名）は放送後の番組公式の「過去の放送」でも確認。",
+    "milestone": null,
+    "milestoneConfidence": null,
+    "milestoneSources": [],
+    "milestoneCandidate": null,
+    "tvPremiere": false,
+    "rebroadcastNote": false,
+    "sameContentAs": null,
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12554",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！クリスマス年間ランキングFes.」 ※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/schedule/detail/12555",
+        "type": "official",
+        "title": "＝LOVE公式 SCHEDULE：TBS系「CDTVライブ！ライブ！クリスマス年間ランキングFes.」"
+      },
+      {
+        "url": "https://www.tbs.co.jp/cdtv_livelive/archives/20261221.html",
+        "type": "program",
+        "title": "TBS『CDTV ライブ! ライブ!』公式「2026年12月21日出演アーティスト」（過去の放送）"
       }
     ]
   }
