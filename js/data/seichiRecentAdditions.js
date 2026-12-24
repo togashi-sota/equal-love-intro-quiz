@@ -28,7 +28,6 @@ export const SEICHI_RECENT_ADDITIONS = Object.freeze([
       "united-cinema-aquacity-odaiba",
       "purikura-land-noa-harajuku",
       "tokyo-station-granroof",
-      "minatomirai-grand-central-tower",
     ]),
     appearances: Object.freeze([]),
     placeTypes: Object.freeze({
@@ -44,7 +43,6 @@ export const SEICHI_RECENT_ADDITIONS = Object.freeze([
       "united-cinema-aquacity-odaiba": "upcoming",
       "purikura-land-noa-harajuku": "other",
       "tokyo-station-granroof": "other",
-      "minatomirai-grand-central-tower": "other",
     }),
   }),
   Object.freeze({

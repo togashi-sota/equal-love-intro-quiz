@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "note": "聖地の一覧から外した場所（確認候補）。アプリのデータ（js/data/seichiSpots.js・seichiAppearances.js）からは外し、元の記録をここに残す（開発用・アプリは読まない）。利用者の［行きたい］［✓ 行った］の記録の名前は js/data/seichiHeldSpots.js（名前・都道府県・説明だけ）で出す。根拠が見つかって戻すときは、spot・appearances の status を fan-probable か confirmed にして tools/seichi/apply-edits.mjs の addSpots・addAppearances で足し（spotId・appearanceId は同じ）、js/data/seichiHeldSpots.js の行を消す。",
+  "items": [
+    {
+      "spotId": "minatomirai-grand-central-tower",
+      "heldOn": "2026-12-24",
+      "heldIn": "v463",
+      "why": "MV の撮影地とする根拠がファンの調査だけで（ロケ地ブログ1件・ファンの X の投稿1件）、別のファンのまとめはビルの名前を「か？」と疑問形で書いている。公式の発表・撮影協力の表示は無く、横浜フィルムコミッションの支援作品の一覧にも無い。場面とされる屋上（ヘリポート）は一般の人が入れず、外から見ても場面と同じ眺めにならない（本人の依頼【5】の基準：根拠不足は一覧から外して確認候補に）",
+      "heldNote": "MV の撮影地とする根拠（ファンの調査）が足りず、場面とされる屋上は一般の人が入れないため、確かめられるまで一覧から外しています。",
+      "checked": [
+        {
+          "label": "てゆーか、ロケ地ってどこ？（恋、はじめました。MV。0:13 ごろの画面とビルを並べている・理由の説明は無い）",
+          "url": "https://miruwz7.blog.jp/archives/30682613.html",
+          "kind": "fan-blog"
+        },
+        {
+          "label": "ファンの X の投稿（屋上のヘリポートとする）",
+          "url": "https://x.com/IT_is_ABRAMS/status/2088254230603997261",
+          "kind": "fan-x"
+        },
+        {
+          "label": "ファンの MV まとめ（「グランドセントラルタワーか？」と疑問形）",
+          "url": "https://ameblo.jp/nix52/entry-12968117820.html",
+          "kind": "fan-blog"
+        },
+        {
+          "label": "横浜フィルムコミッション 支援作品の一覧（＝LOVE の作品は無い）",
+          "url": "https://www.city.yokohama.lg.jp/kanko-bunka/miryoku/films/publish.html",
+          "kind": "tourism"
+        },
+        {
+          "label": "＝LOVE「恋、はじめました。」MV（公式の動画。説明欄に撮影地は無い）",
+          "url": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
+          "kind": "official"
+        }
+      ],
+      "restoreWhen": "公式の発表・撮影協力の表示・施設や制作会社の撮影実績で場所が分かったとき。外観が映る場面があるかも人が確かめる。見直しの控え：tools/seichi/candidate-watch.json の seichi-watch-minatomirai-gct-koi-hajimemashita（2027-01-24 から）",
+      "spot": {
+        "spotId": "minatomirai-grand-central-tower",
+        "name": "みなとみらいグランドセントラルタワー（外観）",
+        "prefecture": "神奈川県",
+        "city": "横浜市西区",
+        "address": "神奈川県横浜市西区みなとみらい4-6-2",
+        "lat": 35.4585,
+        "lng": 139.6287,
+        "precision": "facility",
+        "category": "mv-location",
+        "groups": [
+          "equal-love"
+        ],
+        "status": "unverified",
+        "evidence": "（確認候補・一覧に出さない）ファンのロケ地ブログ1件が MV の 0:13 ごろの画面とこのビルを並べ、ファンの X の投稿は屋上のヘリポートとする。別のファンの MV まとめはビルの名前を「か？」と疑問形で書いている。公式の発表・撮影協力の表示は無い",
+        "visit": "outside-only",
+        "cautions": [
+          "オフィスビルです。見るのは道路・歩道から外観だけ。敷地・屋上に入らない",
+          "ファンの調査による推定です（公式の確認はありません）",
+          "働いている人・ほかの人が写り込まないように撮影してください"
+        ],
+        "closed": null,
+        "sources": [
+          {
+            "label": "てゆーか、ロケ地ってどこ？（恋、はじめました。MV）",
+            "url": "https://miruwz7.blog.jp/archives/30682613.html",
+            "kind": "fan-blog"
+          }
+        ],
+        "lastChecked": "2026-12-24",
+        "confirmScope": "fan-estimate",
+        "addedOn": "2026-12-23",
+        "addedIn": "v461"
+      },
+      "appearances": [
+        {
+          "appearanceId": "minatomirai-grand-central-tower--koi-hajimemashita",
+          "spotId": "minatomirai-grand-central-tower",
+          "kind": "mv",
+          "title": "＝LOVE「恋、はじめました。」MV",
+          "date": "2026-08-14",
+          "songIds": [
+            "koi-hajimemashita"
+          ],
+          "memberIds": [],
+          "liveId": null,
+          "url": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
+          "timeSeconds": 13,
+          "scene": "冒頭の場面（ファンの調査ではビルの屋上のヘリポート。外観が映るかは確かめていない）",
+          "shotHint": null,
+          "status": "unverified",
+          "evidence": "（確認候補）ファンのロケ地ブログ1件・ファンの X の投稿。別のファンのまとめは疑問形。公式の発表は無い",
+          "sources": [
+            {
+              "label": "てゆーか、ロケ地ってどこ？（恋、はじめました。MV）",
+              "url": "https://miruwz7.blog.jp/archives/30682613.html",
+              "kind": "fan-blog"
+            }
+          ],
+          "sceneTitle": "冒頭のビルの外観",
+          "evidenceKind": "fan-research",
+          "addedOn": "2026-12-23",
+          "addedIn": "v461"
+        }
+      ]
+    }
+  ]
+}

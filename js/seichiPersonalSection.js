@@ -106,7 +106,8 @@ export function buildMemoryEntryCard({ feature, playClickSound = () => {}, varia
 // visits：store.allVisits()、entriesById：ui.index.byId（公開の聖地）、memories：personalStore.list()、photos：listRecentPhotos の結果
 // 戻り値：[{ date, items: [{ key, type: "spot" | "memory", spotId?, memoryId?, name, kind?, memo, visited, linkedSpotId?, photos: [] }] }]（新しい日から）
 // 自分だけの記録の日：訪問日 → 無ければ写真の撮影日のいちばん古い日（写真の撮影日時・本人が直した日のときだけ）→ 無ければ登録した日
-export function buildDayRecords({ visits = [], entriesById = new Map(), memories = [], photos = [] } = {}) {
+// 【v463 seichi11】heldById：一覧から外した場所（ui.index.heldById）。その場所の行った記録も、名前つきで日ごとのまとめに出す（記録を見えなくしない）
+export function buildDayRecords({ visits = [], entriesById = new Map(), memories = [], photos = [], heldById = new Map() } = {}) {
   const days = new Map();
   const itemOf = (date, key, make) => {
     if (!days.has(date)) days.set(date, new Map());
@@ -114,9 +115,9 @@ export function buildDayRecords({ visits = [], entriesById = new Map(), memories
     if (!day.has(key)) day.set(key, make());
     return day.get(key);
   };
-  const spotName = (spotId) => entriesById.get(spotId)?.spot?.name ?? "このアプリの版に無い場所";
+  const spotName = (spotId) => entriesById.get(spotId)?.spot?.name ?? heldById?.get?.(spotId)?.name ?? "このアプリの版に無い場所";
   visits.forEach((visit) => {
-    if (!entriesById.has(visit.spotId) || !/^\d{4}-\d{2}-\d{2}$/.test(String(visit.date))) return;
+    if (!(entriesById.has(visit.spotId) || heldById?.has?.(visit.spotId)) || !/^\d{4}-\d{2}-\d{2}$/.test(String(visit.date))) return;
     const item = itemOf(visit.date, `spot:${visit.spotId}`, () => ({ key: `spot:${visit.spotId}`, type: "spot", spotId: visit.spotId, name: spotName(visit.spotId), memo: "", visited: true, photos: [] }));
     item.visited = true;
     if (visit.memo && !item.memo) item.memo = visit.memo;
@@ -222,7 +223,7 @@ export function drawDayTimeline(body, deps) {
   let lastPhotos = [];
   const draw = (photos) => {
     box.replaceChildren();
-    const days = buildDayRecords({ visits, entriesById: deps.index.byId, memories, photos })
+    const days = buildDayRecords({ visits, entriesById: deps.index.byId, memories, photos, heldById: deps.index.heldById })
       .map((day) => ({ ...day, items: day.items.filter((item) => state.filter === "all" || (state.filter === "public" ? item.type === "spot" : item.type === "memory")) }))
       .filter((day) => day.items.length > 0);
     if (days.length === 0) {

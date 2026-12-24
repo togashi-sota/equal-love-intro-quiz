@@ -1,27 +1,47 @@
 {
   "schema": 1,
-  "note": "聖地の「この日を過ぎたら見直す」控え（scripts/candidates/seichiAutoCandidates.mjs の watch）。from の日から確認待ちの候補に出る。見直したら candidate-decisions.json に同じ id で判断を書くと出なくなる。id は seichi-watch- で始める。アプリは読まない（開発用）",
+  "note": "聖地の「この日を過ぎたら見直す」控え（scripts/candidates/seichiAutoCandidates.mjs の watch）。from の日から確認待ちの候補に出る。見直したら candidate-decisions.json に同じ id で判断を書くと出なくなる。id は seichi-watch- で始める。アプリは読まない（開発用）。【v463】words（省略可）：公式の最新情報・SCHEDULE の題にこの言葉が出たら、from の日より前でも候補に出す（発表されたらすぐ）",
   "items": [
     {
       "id": "seichi-watch-colorful-town-gifu-collab-2027",
       "title": "カラフルタウン岐阜の東京ドーム公演 開催記念コラボの詳細（12/25 ごろ公開の予定）",
       "from": "2026-12-25",
-      "urls": ["https://www.colorfultown.jp/", "https://mitsui-shopping-park.com/mop/special/2612_equal-love/"],
-      "note": "2026-12-23 は詳細ページが未公開（中身なし）で入れていない。施設名つきの内容が出たら、ほかの三井の施設と同じ形（collab-shop・featured・endDate 2027-01-20）で足す"
+      "urls": [
+        "https://www.colorfultown.jp/",
+        "https://mitsui-shopping-park.com/mop/special/2612_equal-love/"
+      ],
+      "note": "2026-12-23・12-24 は詳細ページが未公開（中身なし）で入れていない。施設名つきの内容（期間・フォトスポット・ノベルティなど）が公式・施設のページに出たら、ほかの三井の施設と同じ形（collab-shop・featured・登場 collab 2027-01-08〜01-20）で足す。メンバーの来場が書かれていなければ書かない（コラボの会場で、来訪の記録ではない）",
+      "words": [
+        "カラフルタウン"
+      ]
     },
     {
       "id": "seichi-watch-mitsui-photospot-place-2027",
       "title": "三井のコラボのフォトスポットの場所（各施設のイベントページで「後日ご案内」）",
       "from": "2027-01-05",
-      "urls": ["https://mitsui-shopping-park.com/mop/special/2612_equal-love/"],
+      "urls": [
+        "https://mitsui-shopping-park.com/mop/special/2612_equal-love/"
+      ],
       "note": "場所が出たら、21 施設の登場の scene に「○階 ○○」を足すか決める（無理に足さない）"
     },
     {
       "id": "seichi-watch-tsuburenai-mise-2026-12-27",
       "title": "TBS「坂上&指原のつぶれない店」2026-12-27（大谷映美里・VTR出演）の店",
       "from": "2026-12-28",
-      "urls": ["https://equal-love.jp/schedule/detail/12415"],
+      "urls": [
+        "https://equal-love.jp/schedule/detail/12415"
+      ],
       "note": "放送のあと、番組の公式・放送記録で店の名前と大谷さんが行ったかを確かめる。支店が決まらない・私的な場所なら足さない"
+    },
+    {
+      "id": "seichi-watch-minatomirai-gct-koi-hajimemashita",
+      "title": "みなとみらいグランドセントラルタワー（恋、はじめました。MV）を確認候補にした場所の見直し",
+      "from": "2027-01-24",
+      "urls": [
+        "https://www.youtube.com/watch?v=ikFaEAlO5N0",
+        "https://miruwz7.blog.jp/archives/30682613.html"
+      ],
+      "note": "v463 で一覧から外し、元の記録を tools/seichi/held-spots.json（確認候補）に移した（spotId は js/data/seichiHeldSpots.js に残し、記録の画面に名前を出す）。公式の発表・撮影協力の表示・施設や制作会社の撮影実績で場所が分かれば、held-spots.json の記録を fan-probable か confirmed にして apply-edits の addSpots・addAppearances で戻し、seichiHeldSpots.js の行を消す（場面の屋上は一般に入れないので、外観が映る場面があるかも人が確かめる）。分からなければ candidate-decisions.json に on-hold"
     }
   ]
 }
