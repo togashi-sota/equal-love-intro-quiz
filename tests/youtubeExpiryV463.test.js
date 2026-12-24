@@ -8,22 +8,21 @@
 //   5. 端末：Service Worker の箱から30日以上の写しを返さない・消す。アプリの読み込みは no-store
 //   6. ワークフロー：期限の守りは独立した手順・入力 remove_youtube_data・公開の条件
 // 本物の API・本番のサイトには触れない（偽の箱・偽の通信だけ）。node（v463\ytp11\tools\run_node_tests.mjs）でも、tests.html でも動く。
+// 【2段階の公開】1段目（js・sw.js・tests）だけが入った版では、scripts/youtube/expiryGuard.mjs とワークフローの手順がまだ無い。
+//   ワークフローに期限の守り（id: ytexpiry）があるときだけ 2〜4・6 を確かめる（あるのに expiryGuard.mjs が読めなければ失敗にする）。
 import { assertEqual } from "./test-utils.js";
 import { YOUTUBE_DATA_REUSE_DAYS, YOUTUBE_DATA_MAX_AGE_DAYS, isYoutubeDataReusable, isYoutubeDataExpired } from "../js/youtubeAppearanceData.js";
 import { decideYoutubePublication } from "../js/youtubeRefreshCore.js";
 import { buildMvItems, buildAutoFeed, interpretAutoFeed, issueWhenOf, issueTitleOf, describeAutoFeedForIssue, isYoutubeItemReusable, isYoutubeItemShowable, AUTO_FEED_SCHEMA } from "../js/autoFeedCore.js";
 import { loadAutoFeedData, setAutoFeedSnapshotForTest } from "../js/autoFeedData.js";
-import { describeDailyNotice } from "../scripts/candidates/reviewQueueCore.mjs";
-import {
-  EXPIRY_GUARD_LIMIT_DAYS,
-  youtubeContentOf,
-  describePublished,
-  decideExpiryGuard,
-  planLocalCleanup,
-  shouldRestorePublishedAppearances,
-  describeGuardSummary,
-  describeGuardForIssue,
-} from "../scripts/youtube/expiryGuard.mjs";
+
+// 2段目（scripts・.github）の部品。期限の守りの手順があるときだけ読み込む
+let EXPIRY_GUARD_LIMIT_DAYS, youtubeContentOf, describePublished, decideExpiryGuard, planLocalCleanup, shouldRestorePublishedAppearances, describeGuardSummary, describeGuardForIssue, describeDailyNotice;
+async function loadStageTwo() {
+  const guard = await import("../scripts/youtube/expiryGuard.mjs");
+  ({ EXPIRY_GUARD_LIMIT_DAYS, youtubeContentOf, describePublished, decideExpiryGuard, planLocalCleanup, shouldRestorePublishedAppearances, describeGuardSummary, describeGuardForIssue } = guard);
+  ({ describeDailyNotice } = await import("../scripts/candidates/reviewQueueCore.mjs"));
+}
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date("2027-01-20T03:00:00.000Z");
@@ -80,7 +79,7 @@ const newsItem = () => ({ key: "news:99999", kind: "news", title: "公式のお�
 
 // ---------------------------------------------------------------- 1. 27日の線
 function testReuseLimit() {
-  assertEqual([YOUTUBE_DATA_REUSE_DAYS, EXPIRY_GUARD_LIMIT_DAYS, YOUTUBE_DATA_MAX_AGE_DAYS], [27, 27, 30], "期限：使い回しは27日（共通の数字・置き場所は js/youtubeAppearanceData.js）、表示は30日のまま");
+  assertEqual([YOUTUBE_DATA_REUSE_DAYS, YOUTUBE_DATA_MAX_AGE_DAYS], [27, 30], "期限：使い回しは27日（共通の数字・置き場所は js/youtubeAppearanceData.js）、表示は30日のまま");
   assertEqual([isYoutubeDataReusable(appearances(26.9), NOW), isYoutubeDataReusable(appearances(27), NOW), isYoutubeDataExpired(appearances(27), NOW), isYoutubeDataExpired(appearances(29.9), NOW)], [true, false, false, false], "期限：26.9日は使い回せる・27日は使い回さない（アプリはまだ表示してよい＝30日の前）");
   assertEqual(isYoutubeDataReusable({ ...appearances(1), fetchedAt: "壊れた" }, NOW), false, "期限：取得の日時が読めないデータは使い回さない");
   const failed = { ok: false, error: "模擬の失敗" };
@@ -109,6 +108,7 @@ function testReuseLimit() {
 
 // ---------------------------------------------------------------- 2. 期限の守りの判断
 function testGuardDecision() {
+  assertEqual(EXPIRY_GUARD_LIMIT_DAYS, YOUTUBE_DATA_REUSE_DAYS, "守り：期限の守りの線は共通の数字（27日）を使う");
   const read = (a, s, f) => ({ appearances: a, stats: s, feed: f });
   const ok = (data) => ({ state: "ok", data });
   const fresh = describePublished(read(ok(appearances(1)), ok(stats([1, 1])), ok(feed([mvItem(1)]))), NOW);
@@ -179,12 +179,17 @@ function testTexts() {
   const leaks = texts.map((text) => [text.includes("期限テストの曲"), /12345678\d/.test(text), text.includes("2026-09-01")]);
   assertEqual(leaks, [[false, false, false], [false, false, false], [false, false, false]], "記録・Issue：題・再生回数・公開日を書かない（数と日数だけ）");
   assertEqual([texts[1].includes("外して"), texts[2].includes("本人がすること"), texts[2].includes("止めた理由"), describeGuardForIssue({ decision: { ...forced, alert: false }, published: old })], [true, true, true, ""], "Issue：強制した・できなかった、の両方を書く。知らせない回は空");
-  // 索引の Issue：MV は題も公開日も書かない（v462 までは公開日が出ていた）
+  const item = mvItem(1);
+  const notice = describeDailyNotice({ newItems: [{ ...item, queue: "unreviewed" }], recheckItems: [], changedItems: [], undecided: [item], baseline: false }, { runUrl: "" });
+  assertEqual([notice.includes(MV_ID), notice.includes("2026-09-01"), notice.includes("期限テストの曲")], [true, false, false], "Issue：確認待ちの知らせ（scripts）の MV は動画 ID だけ（公開日・題は書かない）");
+}
+
+// 索引の Issue の文（js/autoFeedCore.js。1段目に入る）：MV は題も公開日も書かない（v462 までは公開日が出ていた）
+function testIssueWhen() {
   const item = mvItem(1);
   assertEqual([issueWhenOf(item), issueWhenOf(newsItem()), issueTitleOf(item).includes("期限テストの曲")], ["公開日は書かない", "2027-01-10", false], "Issue：MV の日付は YouTube API の公開日なので書かない（お知らせの日付は今までどおり）");
-  const notice = describeDailyNotice({ newItems: [{ ...item, queue: "unreviewed" }], recheckItems: [], changedItems: [], undecided: [item], baseline: false }, { runUrl: "" });
   const legacy = describeAutoFeedForIssue({ newItems: [item], undecided: [item] });
-  assertEqual([notice.includes(MV_ID), notice.includes("2026-09-01"), notice.includes("期限テストの曲"), legacy.includes("2026-09-01"), legacy.includes("期限テストの曲")], [true, false, false, false, false], "Issue：確認待ちの MV は動画 ID だけ（公開日・題は書かない）");
+  assertEqual([legacy.includes(MV_ID), legacy.includes("2026-09-01"), legacy.includes("期限テストの曲")], [true, false, false], "Issue：索引の知らせの MV は動画 ID だけ（公開日・題は書かない）");
 }
 
 // ---------------------------------------------------------------- 5. 端末（Service Worker の箱・読み込み）
@@ -295,8 +300,7 @@ async function testServiceWorker() {
 }
 
 // ---------------------------------------------------------------- 6. ワークフロー
-async function testWorkflow() {
-  const workflow = await (await fetch("./.github/workflows/deploy-pages.yml", { cache: "no-store" })).text();
+async function testWorkflow(workflow) {
   const stepOf = (name) => {
     const start = workflow.indexOf(`- name: ${name}`);
     return start < 0 ? "" : workflow.slice(start, workflow.indexOf("\n      - name:", start + 10));
@@ -325,10 +329,27 @@ async function testWorkflow() {
 
 export async function runYoutubeExpiryV463Tests() {
   console.log("--- v463 ytp11：YouTube のデータの期限（公開物の使い回し27日・期限の守り・端末30日・Issue に題と公開日を書かない） ---");
+  // 1段目（アプリ：js・sw.js）
   testReuseLimit();
+  testIssueWhen();
+  await testServiceWorker();
+  // 2段目（scripts・.github）：ワークフローに期限の守りの手順があるときだけ
+  const workflow = await (await fetch("./.github/workflows/deploy-pages.yml", { cache: "no-store" })).text();
+  if (!workflow.includes("id: ytexpiry")) {
+    console.log("（v463 の2段目〈scripts・.github〉がまだ入っていない版：期限の守り・確認待ちの知らせ・ワークフローの確かめは、2段目を入れたあとに流れる）");
+    return;
+  }
+  let loaded = true;
+  try {
+    await loadStageTwo();
+  } catch (error) {
+    loaded = false;
+    console.log(`EXC youtubeExpiryV463：scripts/youtube/expiryGuard.mjs を読めない（${error?.message ?? error}）`);
+  }
+  assertEqual(loaded, true, "2段目：ワークフローに期限の守りがあるなら、判断の部品（scripts/youtube/expiryGuard.mjs）も読める");
+  if (!loaded) return;
   testGuardDecision();
   testLocalCleanup();
   testTexts();
-  await testServiceWorker();
-  await testWorkflow();
+  await testWorkflow(workflow);
 }
