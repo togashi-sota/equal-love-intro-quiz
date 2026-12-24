@@ -29,6 +29,8 @@ import { fromStoredCalendarData, validateCalendarData } from "./calendarCore.js"
 import { validateOfficialNewsData } from "./officialNewsData.js";
 import { validateYoutubePublishedData, youtubeDataExpiry } from "./youtubeAppearanceData.js";
 import { hasBeforePhrase } from "./releaseStatus.js";
+// 【v463 queue11】確認待ちの分け方（主要／その他／グッズ）。実行の記録の Summary の件数と並びに使う
+import { describeCategoryCounts, sortByReviewCategory } from "./reviewCategory.js";
 
 export const AUTO_FEED_SCHEMA = 1;
 export const AUTO_FEED_DATA_PATH = "data/auto-feed.json"; // 公開のたびに作る（git に入れない）
@@ -878,8 +880,9 @@ export function describeStatusAlertsForIssue({ alerts = [], sources = null, runU
 export function describeAutoFeedSummary({ data, report }) {
   const lines = ["## ＝LOVE 自動取得の索引", "", "| 情報源 | 状況 | 最後に取得できた日時 |", "|---|---|---|"];
   for (const source of Object.values(data?.sources ?? {})) lines.push(`| ${source.label} | ${source.ok ? "取得できた" : `失敗（${source.consecutiveFailures}回続けて）`} | ${source.lastSuccessAt ?? "まだ無い"} |`);
-  lines.push("", `判断待ち ${report?.undecided?.length ?? 0}件（新しく見つけたもの ${report?.newItems?.length ?? 0}件）`, "");
-  (report?.undecided ?? []).slice(0, 100).forEach((item) => lines.push(`- 【${item.key}】［${AUTO_FEED_KINDS[item.kind] ?? item.kind}］${issueTitleOf(item)}${item.source?.url ? ` ${item.source.url}` : ""}`));
+  // 【v463 queue11】件数は主要を先に（合計も今まで通り出す）。並びも主要 → その他 → グッズ
+  lines.push("", `判断待ち ${report?.undecided?.length ?? 0}件（${describeCategoryCounts(report?.undecided ?? [])}。新しく見つけたもの ${report?.newItems?.length ?? 0}件）`, "");
+  sortByReviewCategory(report?.undecided ?? []).slice(0, 100).forEach((item) => lines.push(`- 【${item.key}】［${AUTO_FEED_KINDS[item.kind] ?? item.kind}］${issueTitleOf(item)}${item.source?.url ? ` ${item.source.url}` : ""}`));
   if (report?.alerts?.length) lines.push("", "### 自動更新の状況", ...report.alerts.map((alert) => `- ${alert}`));
   if (report?.warnings?.length) lines.push("", "### 注意", ...report.warnings.slice(0, 20).map((warning) => `- ${warning}`));
   return `${lines.join("\n")}\n`;
