@@ -85,8 +85,7 @@ const KIND_RULES = [
   { test: /踊ってみた|special\s*movie/i, kind: "dance", variant: "special-movie", requireSong: true },
   { test: /(korean|english|chinese)\s*version/i, kind: "mv", variant: "alt-language" },
   { test: /360°?\s*video/i, kind: "mv", variant: "vr360" },
-  // 【v463 info11】「それでは聴いてください」は歌詞についてのトークの回（公式の説明に「前口上 mini podcast」）。図鑑のデータと同じ「そのほか」
-  { test: /それでは聴いてください/, kind: "other", variant: "soredewa" },
+  { test: /それでは聴いてください/, kind: "singing", variant: "soredewa" },
   { test: /the\s*first\s*take/i, kind: "singing", variant: "first-take" },
   { test: /live\s*(ver\.?|version)?\s*full|live\s*ver\.|\blive\s*at\b|from\s+.*(tour|ツアー|anniversary|concert|コンサート|フェス|festival)/i, kind: "live" },
 ];

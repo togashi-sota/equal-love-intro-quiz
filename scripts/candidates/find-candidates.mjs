@@ -51,7 +51,6 @@ import { UPCOMING_RELEASE } from "../../js/data/upcomingRelease.js";
 import { MEMBERS } from "../../js/data/members.js";
 import { fetchWithRetry } from "../lib/fetchRetry.mjs";
 import { assessDecisionsText, describeBrokenDecisions } from "./decisionsFile.mjs"; // 【v461 auto10】
-import { describeCategoryCounts } from "../../js/reviewCategory.js"; // 【v463 queue11】判断待ちの内訳（主要が先）
 
 function argValue(name) {
   const index = process.argv.indexOf(name);
@@ -173,7 +172,7 @@ try {
   feedData.items.forEach((item) => (item.memberIds = item.memberIds.filter((memberId) => memberIds.has(memberId))));
   report.warnings.forEach((warning) => console.log(`注意：${warning}`));
   decisionsV438.errors.forEach((error) => console.log(`判断のファイル：${error}`));
-  console.log(`索引 ${feedData.items.length}件（判断待ち ${notice.undecided.length}件〈${describeCategoryCounts(notice.undecided)}〉・新しく見つけたもの ${notice.newItems.length}件・内容が変わったもの ${notice.recheckItems.length + notice.changedItems.length}件${notice.baseline ? "・前の索引が無いので今回は件数だけ" : ""}）`);
+  console.log(`索引 ${feedData.items.length}件（判断待ち ${notice.undecided.length}件・新しく見つけたもの ${notice.newItems.length}件・内容が変わったもの ${notice.recheckItems.length + notice.changedItems.length}件${notice.baseline ? "・前の索引が無いので今回は件数だけ" : ""}）`);
 
   let wroteFeed = false;
   const check = validateAutoFeed(feedData, { now });
