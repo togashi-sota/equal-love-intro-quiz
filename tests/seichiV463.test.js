@@ -41,6 +41,7 @@ import {
   initSeichiScreen,
   openSeichi,
   renderSpotDetail,
+  openSpotFromOutside,
   getSeichiSpotSummary,
   heldRecordIds,
   cardRoleList,
@@ -357,6 +358,8 @@ async function runScreenTests() {
     // 外した場所：詳しい画面は名前と説明・自分の記録だけ（地図・行き方は出さない）
     renderSpotDetail(GCT);
     assertEqual([document.getElementById("seichi-spot-title")?.textContent, Boolean(document.getElementById("seichi-spot-held")), /行った記録：1回/.test(screen.spotBox.textContent), Boolean(screen.spotBox.querySelector("a[href*='google']"))], [SEICHI_HELD_SPOTS[0].name, true, true, false], "外した場所の詳しい画面：名前・外した説明・行った記録の数（行き方のリンクは無い）");
+    screen.spotBox.replaceChildren();
+    assertEqual([openSpotFromOutside(GCT, { returnScreen: "start" }), Boolean(document.getElementById("seichi-spot-held")), openSpotFromOutside("no-such-spot")], [true, true, false], "写真・共有のリンクなど外から開く：外した場所は名前だけの詳しい画面（無い場所は今までどおり開かない）");
     const summary = getSeichiSpotSummary(GCT);
     assertEqual([summary?.held, summary?.name, summary?.works.length, summary?.recreatable], [true, SEICHI_HELD_SPOTS[0].name, 0, false], "写真の画面などに渡す要約：外した場所は名前だけ（場面の再現は出さない）");
     assertEqual(getSeichiSpotSummary("no-such-spot"), null, "無い場所は今までどおり null");

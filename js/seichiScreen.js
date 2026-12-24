@@ -3352,10 +3352,9 @@ function mapPreview(entry) {
       first ? h("p", { class: "seichi-map-preview-work", text: worksLine([first]) + (entry.appearances.length > 1 ? ` ほか${entry.appearances.length - 1}` : "") }) : null,
       // 【v438 E3】今の状態（閉館・建て替え済みなど）を短く
       facilityBadgeText(spot) ? h("p", { class: "seichi-map-preview-facility", text: `今は：${facilityBadgeText(spot)}` }) : null,
-      // 【v463 seichi11】何の場所か（種類はすべて。地図のピンの字と同じ順）と、推定なら場所の精度
-      h("p", { class: "seichi-card-badges seichi-map-preview-roles" }, (entry.roles ?? []).map(roleBadge)),
-      h("p", { class: "seichi-card-badges" }, spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), ui.store.isVisited(spot.spotId) ? badge("✓ 行った", "visited") : null),
-      seichiEstimateInfo(spot) ? h("p", { class: "seichi-map-preview-estimate", text: `ファンの調査による推定・場所の精度：${seichiEstimateInfo(spot).precisionShort}` }) : null,
+      // 【v463 seichi11】何の場所か（種類はすべて。地図のピンの字と同じ順）を確かさの札と同じ行に。推定なら場所の精度（「推定」の札はすぐ前）
+      h("p", { class: "seichi-card-badges seichi-map-preview-roles" }, ...(entry.roles ?? []).map(roleBadge), spot.status === "fan-probable" ? badge("推定", "probable") : badge("確認済み", "confirmed"), ui.store.isVisited(spot.spotId) ? badge("✓ 行った", "visited") : null),
+      seichiEstimateInfo(spot) ? h("p", { class: "seichi-map-preview-estimate", text: `場所の精度：${seichiEstimateInfo(spot).precisionShort}（ファンの調査）` }) : null,
       h(
         "div",
         { class: "seichi-map-preview-actions" },
@@ -4583,7 +4582,8 @@ function showShareConfirm(slot, payload) {
 
 export function openSpot(spotId, { from = "seichi" } = {}) {
   const entry = ui.index.byId.get(spotId);
-  if (!entry) return false;
+  // 【v463 seichi11】一覧から外した場所（写真・共有のリンクなどから来たとき）は、名前と外した理由・自分の記録だけの詳しい画面を開く
+  if (!entry && !ui.index.heldById?.has(spotId)) return false;
   ui.callbacks.playClickSound?.();
   ui.spotReturnScreen = SEICHI_SCREENS.has(from) && from !== "seichiSpot" ? from : "seichi";
   ui.checkInMessage = null;
@@ -4598,7 +4598,7 @@ export function openSpot(spotId, { from = "seichi" } = {}) {
 
 // 【UX v2】アプリのほかの画面（全体検索など）から、その場所の詳細を開く。［戻る］はその画面へ
 export function openSpotFromOutside(spotId, { returnScreen = "start" } = {}) {
-  if (!ui.index?.byId.has(spotId)) return false;
+  if (!ui.index?.byId.has(spotId) && !ui.index?.heldById?.has(spotId)) return false;
   if (returnScreen && !SEICHI_SCREENS.has(returnScreen)) ui.returnScreen = returnScreen;
   renderMain();
   openSpot(spotId, { from: "seichi" });
