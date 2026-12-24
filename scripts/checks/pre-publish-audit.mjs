@@ -41,6 +41,15 @@ const JSON_FILES = Object.freeze([
   { file: "data/review/decisions.json", gate: "warn", note: "人の判断のファイル（壊れた日は、毎日の候補探しが索引を作らず公開中の索引のまま。v461 auto10 の守り）" },
 ]);
 
+// 点検の道具（tools/data-check・tools/song-add）
+const TOOL_FILES = Object.freeze([
+  ["checks", "tools/data-check/checks.mjs"],
+  ["propagation", "tools/data-check/propagationChecks.mjs"],
+  ["propagationMap", "tools/data-check/propagationMap.mjs"],
+  ["audit", "tools/data-check/auditChecks.mjs"],
+  ["songAdd", "tools/song-add/songAddCheck.mjs"],
+]);
+
 // データから作る索引（作り直しを一時フォルダで行い、git の中のものと比べる）
 const INDEX_BUILDERS = Object.freeze([
   { script: "tools/seichi/build-search-summary.mjs", outputs: ["js/data/seichiSearchSummary.js", "js/data/seichiSummary.js"], what: "全体検索の聖地の索引・ホームの聖地の数" },
@@ -55,6 +64,17 @@ function runNode(script, cwd) {
       else resolve(stdout);
     });
   });
+}
+
+// 道具が読めなかった文から、原因のデータのファイル（js/data/〇〇.js）を探す。
+// 「The requested module './data/members.js' does not provide an export named 'MEMBERS'」のように、
+// アプリのコードどうしの import（./data/〇〇.js）で書かれることもあるので、ファイル名が js/data にあるかで決める
+function dataFileOfImportProblem(message, modules) {
+  const direct = /js[\\/]data[\\/]([\w.-]+\.js)/.exec(message);
+  if (direct) return `js/data/${direct[1]}`;
+  const spec = /module '([^']+)' does not provide an export named/.exec(message);
+  const name = spec ? path.posix.basename(spec[1].replace(/\\/g, "/")) : null;
+  return name && /(?:^|\/)data\//.test(spec[1].replace(/\\/g, "/")) && Object.prototype.hasOwnProperty.call(modules, name) ? `js/data/${name}` : null;
 }
 
 // 1. js/data のファイルを1つずつ読む（読めないファイル＝アプリが壊れる → 止める理由）
@@ -139,10 +159,11 @@ async function main() {
   const groups = [];
   const toolErrors = [];
   const runGroup = async (source, label, run) => {
+    const groupStarted = Date.now();
     try {
-      groups.push({ source, label, findings: await run() });
+      groups.push({ source, label, findings: await run(), ms: Date.now() - groupStarted });
     } catch (problem) {
-      toolErrors.push({ source, label, message: firstLine(problem) });
+      toolErrors.push({ source, label, message: firstLine(problem), ms: Date.now() - groupStarted });
     }
   };
 
@@ -155,45 +176,51 @@ async function main() {
   const decisions = jsonFiles.json["data/review/decisions.json"] ?? null;
 
   if (data.findings.length === 0) {
-    // 点検の道具を読む。読めないときに、文が js/data を指していれば「データのファイルに要る名前（export）が無い」＝アプリが壊れる側
-    let tools;
-    try {
-      const [checks, propagation, propagationMap, audit, songAdd] = await Promise.all([
-        importRepo("tools/data-check/checks.mjs"),
-        importRepo("tools/data-check/propagationChecks.mjs"),
-        importRepo("tools/data-check/propagationMap.mjs"),
-        importRepo("tools/data-check/auditChecks.mjs"),
-        importRepo("tools/song-add/songAddCheck.mjs"),
-      ]);
-      tools = { checks, propagation, propagationMap, audit, songAdd };
-    } catch (problem) {
-      const message = firstLine(problem);
-      if (/js[\\/]data[\\/]/.test(message)) {
-        groups[0].findings.push({ level: "error", area: "load", id: (/js[\\/]data[\\/][\w.-]+/.exec(message) ?? ["js/data"])[0], file: "js/data", message: `アプリが読む名前（export）がデータのファイルに無い・読めない：${message}` });
-      } else {
-        toolErrors.push({ source: "tool", label: "点検の道具の読み込み", message });
+    // 点検の道具を1つずつ読む（1つが壊れても、ほかの点検は流す）。
+    // 読めないときに、文が js/data を指していれば「アプリが読む名前（export）がデータのファイルに無い」＝アプリが壊れる側（止める）。
+    // それ以外は道具の壊れ（止めない。Summary と Issue で知らせる）
+    const tools = {};
+    const exportProblems = new Set();
+    for (const [name, file] of TOOL_FILES) {
+      try {
+        tools[name] = await importRepo(file);
+      } catch (problem) {
+        const message = firstLine(problem);
+        const dataFile = dataFileOfImportProblem(message, data.modules);
+        if (dataFile) {
+          if (!exportProblems.has(dataFile)) {
+            exportProblems.add(dataFile);
+            groups[0].findings.push({ level: "error", area: "load", id: dataFile, file: dataFile, message: `アプリが読む名前（export）がデータのファイルに無い・読めない：${message}` });
+          }
+        } else {
+          toolErrors.push({ source: "tool", label: `点検の道具の読み込み（${file}）`, message });
+        }
       }
     }
-    if (tools) {
-      await runGroup("data-check", "情報の点検", () => tools.checks.runDataChecks({ today, calendar: seed }).findings);
-      await runGroup("propagation", "反映漏れ", () => tools.propagation.runPropagationChecks({ today, calendar: seed, decisions }).findings);
-      await runGroup("map", "反映先の対応表", async () => {
-        const report = await tools.propagationMap.buildPropagationReport((file) => readFile(path.join(REPO, file), "utf8"));
-        return [
-          ...report.missingEntries.map((entry) => ({ level: "warn", area: "map", id: entry, message: `機能の入り口のファイルが無い：${entry}` })),
-          ...report.unknownFeatureIds.map((entry) => ({ level: "warn", area: "map", id: entry, message: `対応表に知らない機能：${entry}` })),
-          ...report.kinds.flatMap((row) => row.notReached.map((id) => ({ level: "warn", area: "map", id: `${row.label}→${id}`, message: `${row.label} → ${id} は、入れる先のファイルを読んでいない（反映されないかもしれない）` }))),
-        ];
-      });
-      await runGroup("audit", "公式動画・何の日・雑誌と出演・ID・日付・リンク", () => tools.audit.runAuditDataChecks({ today, modules: data.modules }).findings);
-      await runGroup("song-add", "新曲の反映", async () => {
-        const ctx = await tools.songAdd.loadAppSongContext();
-        return ctx.songs.flatMap((song) => {
-          const report = tools.songAdd.checkSongAddition(song.id, ctx, { today });
-          if (!report.missing?.length) return [];
-          return [{ level: "warn", area: "song-add", id: song.id, file: "js/data/songs.js ほか", message: `新曲の反映の漏れ ${report.missing.length}件：${report.missing.map((entry) => entry.area).filter((area, index, list) => list.indexOf(area) === index).join("・")}（node tools/song-add/check-new-song.mjs ${song.id}）` }];
+    if (exportProblems.size === 0) {
+      if (tools.checks) await runGroup("data-check", "情報の点検", () => tools.checks.runDataChecks({ today, calendar: seed }).findings);
+      if (tools.propagation) await runGroup("propagation", "反映漏れ", () => tools.propagation.runPropagationChecks({ today, calendar: seed, decisions }).findings);
+      if (tools.propagationMap) {
+        await runGroup("map", "反映先の対応表", async () => {
+          const report = await tools.propagationMap.buildPropagationReport((file) => readFile(path.join(REPO, file), "utf8"));
+          return [
+            ...report.missingEntries.map((entry) => ({ level: "warn", area: "map", id: entry, message: `機能の入り口のファイルが無い：${entry}` })),
+            ...report.unknownFeatureIds.map((entry) => ({ level: "warn", area: "map", id: entry, message: `対応表に知らない機能：${entry}` })),
+            ...report.kinds.flatMap((row) => row.notReached.map((id) => ({ level: "warn", area: "map", id: `${row.label}→${id}`, message: `${row.label} → ${id} は、入れる先のファイルを読んでいない（反映されないかもしれない）` }))),
+          ];
         });
-      });
+      }
+      if (tools.audit) await runGroup("audit", "公式動画・何の日・雑誌と出演・ID・日付・リンク", () => tools.audit.runAuditDataChecks({ today, modules: data.modules }).findings);
+      if (tools.songAdd) {
+        await runGroup("song-add", "新曲の反映", async () => {
+          const ctx = await tools.songAdd.loadAppSongContext();
+          return ctx.songs.flatMap((song) => {
+            const report = tools.songAdd.checkSongAddition(song.id, ctx, { today });
+            if (!report.missing?.length) return [];
+            return [{ level: "warn", area: "song-add", id: song.id, file: "js/data/songs.js ほか", message: `新曲の反映の漏れ ${report.missing.length}件：${report.missing.map((entry) => entry.area).filter((area, index, list) => list.indexOf(area) === index).join("・")}（node tools/song-add/check-new-song.mjs ${song.id}）` }];
+          });
+        });
+      }
       await runGroup("index", "作り直し忘れの索引", () => checkIndexes(workRoot));
     }
   }
@@ -201,7 +228,7 @@ async function main() {
   const items = core.classifyFindings(groups);
   const decision = core.decideAudit({ items, toolErrors, event, override });
   const seconds = (Date.now() - started) / 1000;
-  const result = { schema: 1, today, event, seconds, loadedFiles: data.count, decision, groups: groups.map(({ source, label, findings }) => ({ source, label, count: findings.length })), toolErrors, items };
+  const result = { schema: 1, today, event, seconds, loadedFiles: data.count, decision, groups: groups.map(({ source, label, findings, ms }) => ({ source, label, count: findings.length, ms: ms ?? null })), toolErrors, items };
   const summary = core.renderSummary({ items, decision, groups, toolErrors, seconds, today, loadedFiles: data.count });
 
   if (outDir) {
