@@ -26,9 +26,10 @@ export async function runRoomInviteAlreadyInRoomRegressionTests() {
   assertEqual(source.length > 500, true, "js/roomInviteUi.jsのソースを取得できた（前提条件）");
 
   assertEqual(
-    source.includes('import { joinRoomFromInvite, getCurrentOnlineRoomPlayerUids, getCurrentOnlineRoomId } from "./onlineBattleScreen.js";'),
+    // 【2026-12-24 v463 perf11】オンライン対戦の画面を開いたときに読む形にしたため、同じ名前の関数を入口（js/onlineBattleLazy.js）から読む
+    source.includes('import { joinRoomFromInvite, getCurrentOnlineRoomPlayerUids, getCurrentOnlineRoomId } from "./onlineBattleLazy.js";'),
     true,
-    "getCurrentOnlineRoomId()をjs/onlineBattleScreen.jsからimportしている"
+    "getCurrentOnlineRoomId()をjs/onlineBattleScreen.jsの入口（js/onlineBattleLazy.js）からimportしている"
   );
 
   const fnStart = source.indexOf("async function handleAcceptClick() {");

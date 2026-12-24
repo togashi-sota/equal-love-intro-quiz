@@ -21,7 +21,7 @@ import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { computeIsOnlineForDisplay, canShowInviteNotification } from "./presencePayloads.js";
 import { getServerNowMs } from "./serverClock.js";
 import { onScreenChange } from "./screens.js";
-import { joinRoomFromInvite, getCurrentOnlineRoomPlayerUids, getCurrentOnlineRoomId } from "./onlineBattleScreen.js";
+import { joinRoomFromInvite, getCurrentOnlineRoomPlayerUids, getCurrentOnlineRoomId } from "./onlineBattleLazy.js"; // 【v463 perf11】オンライン対戦の画面は開いたときに読む（名前は元と同じ）
 import { getActivePlayer } from "./playerProfile.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 

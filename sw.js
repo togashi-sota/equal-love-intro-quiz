@@ -249,6 +249,7 @@ const APP_SHELL_FILES = [
   "./js/partyBattleStorage.js",
   "./js/partyBattleEngine.js",
   "./js/partyBattleScreen.js",
+  "./js/partyBattleLazy.js", // 【2026-12-24 v463 perf11】パーティー対戦の画面を、［パーティー対戦］を初めて押したときに読む入口
   "./js/songGroupSelectList.js",
   "./js/songGrouping.js",
   "./js/partyBattlePlayScreen.js",
@@ -281,6 +282,7 @@ const APP_SHELL_FILES = [
   // 【2026-11-01追加】歴代グッズ図鑑（画像は持たない。公式 X の投稿の埋め込みは下の fetch で素通し）
   "./css/goods.css",
   "./js/goodsScreen.js",
+  "./js/lazyInfoScreens.js", // 【2026-12-24 v463 perf11】グッズ図鑑・音楽番組・周年ヒストリーの画面を初めて開いたときに読む入口
   "./js/goodsModel.js",
   "./js/goodsEmbed.js",
   "./js/data/goods.js",
@@ -382,6 +384,7 @@ const APP_SHELL_FILES = [
   "./js/onlineBattleCollaborativeSelection.js",
   "./js/onlineBattleCollaborativeSelectionPayloads.js",
   "./js/onlineBattleScreen.js",
+  "./js/onlineBattleLazy.js", // 【2026-12-24 v463 perf11】オンライン対戦の画面を、［オンライン対戦］を押したときに読む入口
   "./js/onlineBattleRulesContent.js",
   "./js/onlineBattleStartSettings.js",
   "./js/battleQuestionBreakdown.js",

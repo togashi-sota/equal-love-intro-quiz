@@ -276,12 +276,14 @@ import {
   getCurrentOnlineRoomId,
   // 【2026-11-XX新設・本人指示：既存ルーム追加招待をhost限定にする】
   isCurrentUserRoomHost,
-} from "./onlineBattleScreen.js";
+  // 【2026-12-24 v463 perf11】オンライン対戦の画面は、［オンライン対戦］を押したときに読む（関数の名前は元の4つのファイルと同じ）
+  openOnlineBattleWhenReady,
+} from "./onlineBattleLazy.js";
 import { initRoomInviteUi, openInvitePicker } from "./roomInviteUi.js";
 import { initPlayInviteUi } from "./playInviteUi.js";
-import { initOnlineLyricsQuizBattleScreens, recheckLyricsCoverageAfterImport } from "./onlineLyricsQuizBattleScreen.js";
-import { initOnlineInstantBattleScreens } from "./onlineInstantBattleScreen.js";
-import { initOnlineInstantCoopBattleScreens } from "./onlineInstantCoopBattleScreen.js";
+import { initOnlineLyricsQuizBattleScreens, recheckLyricsCoverageAfterImport } from "./onlineBattleLazy.js";
+import { initOnlineInstantBattleScreens } from "./onlineBattleLazy.js";
+import { initOnlineInstantCoopBattleScreens } from "./onlineBattleLazy.js";
 import { initReturnToLobbyPrompt } from "./onlineBattleLobbyReturnPrompt.js";
 import { initLeaveMatchPrompt } from "./onlineBattleLeaveMatchPrompt.js";
 import { initResultLeavePrompt } from "./onlineBattleResultLeavePrompt.js";
@@ -301,7 +303,8 @@ import {
 } from "./battleRules/index.js";
 import { initLocalBattleResultScreens, startBattleResultCollection } from "./localBattleResultScreen.js";
 // 【2026-09-15新設・本人指示】パーティー対戦（旧「1台対戦」の導線を置き換える新モード）。
-import { initPartyBattleScreens, openPartyBattleSetup, abortPartyBattle } from "./partyBattleScreen.js";
+// 【2026-12-24 v463 perf11】パーティー対戦の画面は、［パーティー対戦］を初めて押したときに読む（関数の名前は js/partyBattleScreen.js と同じ）
+import { initPartyBattleScreens, openPartyBattleSetup, abortPartyBattle, openPartyBattleWhenReady } from "./partyBattleLazy.js";
 import { initPartyPlayScreen } from "./partyBattlePlayScreen.js";
 import {
   initCustomQuizScreen,
@@ -383,15 +386,16 @@ import { initSetlistPractice, markCustomQuizOpenedFromSetlist, noteScreenForSetl
 import { isCustomQuizSpecialMode } from "./setlistPracticePlan.js";
 // 【2026-10-27新設】歴代センター一覧
 import { initCentersScreen, openCentersScreen } from "./centersScreen.js";
-import { initAnniversaryScreen, openAnniversaryScreen } from "./anniversaryScreen.js";
-import { initTvAppearancesScreen, openTvAppearancesScreen } from "./tvAppearancesScreen.js";
+// 【2026-12-24 v463 perf11】周年ヒストリー・音楽番組・グッズ図鑑の画面は、初めて開いたときに読む（関数の名前は元の画面と同じ。js/lazyInfoScreens.js）
+import { initAnniversaryScreen, openAnniversaryScreen } from "./lazyInfoScreens.js";
+import { initTvAppearancesScreen, openTvAppearancesScreen } from "./lazyInfoScreens.js";
 // 【2026-10-31新設】CD売上・チャート記録
 import { initCdSalesScreen, openCdSalesScreen, getCdSalesModel } from "./cdSalesScreen.js";
 // 【2026-11-01新設】テレビ出演（バラエティ・情報番組）
 import { initTvVarietyScreen, openTvVarietyScreen } from "./tvVarietyScreen.js";
 import { TV_VARIETY_RECORDS } from "./data/tvVariety.js";
-import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./goodsScreen.js";
-import { GOODS_ITEMS } from "./data/goods.js";
+import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./lazyInfoScreens.js";
+// グッズのデータ（js/data/goods.js）は、ホームの札の数を入れるときに import() で読む（下の「ホームの札：件数」）
 // 【2026-11-02新設】YouTube 出演図鑑
 import { initYoutubeAppearancesScreen, openYoutubeAppearances } from "./youtubeAppearancesScreen.js";
 import { YOUTUBE_DATA_STATE, loadYoutubeAppearanceData, onYoutubeAppearanceDataChange } from "./youtubeAppearanceData.js";
@@ -2246,10 +2250,14 @@ function openSpecialModeById(modeId) {
     navigateWithScrollMemory("battleModeSelect");
   } else if (modeId === "partyBattle") {
     // 【2026-09-15新設】旧「1台対戦」の位置にあるカード。設定画面は開くたびに前回の設定を初期値にする。
-    openPartyBattleSetup();
-    navigateWithScrollMemory("partyBattleSetup");
+    // 【v463 perf11】初めてのときは画面のファイルを読めてから、設定を描いて移る（2回目からはその場で。js/partyBattleLazy.js）
+    openPartyBattleWhenReady(() => {
+      openPartyBattleSetup();
+      navigateWithScrollMemory("partyBattleSetup");
+    });
   } else if (modeId === "onlineBattle") {
-    navigateWithScrollMemory("onlineBattleEntry");
+    // 【v463 perf11】初めてのときは画面のファイルを読めてから移る（2回目からはその場で。js/onlineBattleLazy.js）
+    openOnlineBattleWhenReady(() => navigateWithScrollMemory("onlineBattleEntry"));
   } else if (modeId === "outroQuiz") {
     navigateWithScrollMemory("outroQuizSetup");
   } else if (modeId === "instantChallenge") {
@@ -7228,14 +7236,16 @@ document.getElementById("goods-detail-back-button").addEventListener("click", ()
   playSfx(SFX_EVENTS.UI_BACK);
   navigateWithScrollMemory("goods");
 });
-// ホームの札：件数（データから数える）
-{
-  const badge = document.getElementById("home-know-goods-badge");
-  if (badge && GOODS_ITEMS.length > 0) {
-    badge.textContent = `${GOODS_ITEMS.length}件`;
-    badge.hidden = false;
-  }
-}
+// ホームの札：件数（データから数える）。【v463 perf11】データは起動の後に読む（札はホームの下の方。読めなければ札を出さないまま）
+import("./data/goods.js")
+  .then(({ GOODS_ITEMS }) => {
+    const badge = document.getElementById("home-know-goods-badge");
+    if (badge && GOODS_ITEMS.length > 0) {
+      badge.textContent = `${GOODS_ITEMS.length}件`;
+      badge.hidden = false;
+    }
+  })
+  .catch(() => {});
 
 // 【2026-11-02新設・本人の依頼 R10-1】「YouTube 出演図鑑」。入口はホーム「＝LOVEをもっと知る」（仮の入口）・メンバーのページ・全体検索。
 // 開くのは js/youtubeAppearancesScreen.js の openYoutubeAppearances({ memberIds, year, sort, query })。

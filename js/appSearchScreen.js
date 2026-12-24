@@ -5,7 +5,11 @@
 // 状態（検索語・カテゴリ・表示件数・開いている結果）はこのファイルの変数にだけ持ち、保存しない
 // （検索履歴を残さない＝本人資料の仕様。再読み込みで初期化される）。スクロール位置は
 // js/main.js の navigateWithScrollMemory() が画面ごとに覚えて戻す。
-import { APP_SEARCH_CATEGORIES, buildAppSearchEntries, searchAppEntries } from "./appSearchIndex.js";
+//
+// 【2026-12-24 v463 perf11 起動の軽さ】検索の索引（js/appSearchIndex.js と、そこからだけ読む聖地の要約・機能の一覧のデータ）は、
+//   この画面を初めて開いたときに読む（import()）。ホームの起動では読まない（起動で読むファイルを3つ・約165KB減らす）。
+//   2回目からは読み込み済みなので、今までどおりその場で描く。読み込む前のカテゴリの札・案内の文は出さず、読めてからまとめて出す
+//   （途中の形を見せない）。読み込む前に入力された言葉は、読めたらそのまま検索する。
 import {
   SEARCH_PAGE_SIZE,
   createSearchSessionState,
@@ -21,6 +25,28 @@ let elements = null;
 let onOpenTarget = null;
 let entries = [];
 const state = createSearchSessionState({ category: "all" });
+// 検索の索引のモジュール（APP_SEARCH_CATEGORIES・buildAppSearchEntries・searchAppEntries）。読めるまで null
+let indexModule = null;
+let indexLoading = null; // 読み込み中の Promise（続けて開いても1回だけ読む）
+let indexLoadFailed = false; // 読めなかった（電波が無く、まだ端末に保存されていないなど）。次に開いたとき、もう一度読む
+
+function loadSearchIndex() {
+  if (indexModule) return Promise.resolve(indexModule);
+  if (!indexLoading) {
+    indexLoading = import("./appSearchIndex.js")
+      .then((module) => {
+        indexModule = module;
+        indexLoadFailed = false;
+        return module;
+      })
+      .catch((error) => {
+        indexLoading = null;
+        indexLoadFailed = true;
+        throw error;
+      });
+  }
+  return indexLoading;
+}
 
 function resetForNewQuery() {
   state.visibleCount = SEARCH_PAGE_SIZE;
@@ -29,7 +55,7 @@ function resetForNewQuery() {
 
 function buildCategoryChips(countsByCategory, hasQuery) {
   elements.categoryRow.innerHTML = "";
-  APP_SEARCH_CATEGORIES.forEach((category) => {
+  indexModule.APP_SEARCH_CATEGORIES.forEach((category) => {
     const chip = document.createElement("button");
     chip.type = "button";
     chip.className = "search-category-chip";
@@ -132,8 +158,14 @@ function renderSuggestions(suggestions) {
 }
 
 function render() {
+  if (!indexModule) {
+    // 索引を読み込む前：入力欄の［×］だけ合わせる。読めなかったときだけ、そのことを伝える
+    elements.clearButton.hidden = state.query === "";
+    elements.status.textContent = indexLoadFailed ? "検索の準備ができませんでした。電波のよい所で、もう一度開いてください。" : "";
+    return;
+  }
   const hasQuery = state.query.trim() !== "";
-  const { results, countsByCategory, suggestions } = searchAppEntries(entries, state.query, state.category);
+  const { results, countsByCategory, suggestions } = indexModule.searchAppEntries(entries, state.query, state.category);
   elements.clearButton.hidden = state.query === "";
   buildCategoryChips(countsByCategory, hasQuery);
   elements.resultList.innerHTML = "";
@@ -196,9 +228,20 @@ function resetSearch() {
 // 画面を開くたびに呼ぶ。前回の検索状態（同じ利用中のみ）をそのまま描き直す。
 // 検索データは毎回既存データから組み立て直す（開催予定→日程終了などの表示を最新の日付で判定するため）。
 export function openAppSearchScreen() {
-  entries = buildAppSearchEntries();
   elements.input.value = state.query;
+  if (indexModule) {
+    entries = indexModule.buildAppSearchEntries();
+    render();
+    return;
+  }
+  // 初めて開いたとき：索引を読んでから描く（読む間に入力された言葉も、読めたらそのまま検索する）
   render();
+  loadSearchIndex()
+    .then((module) => {
+      entries = module.buildAppSearchEntries();
+      render();
+    })
+    .catch(() => render());
 }
 
 // 開いた直後に入力欄へカーソルを置くか（前回の検索が残っているときはキーボードを出さない）

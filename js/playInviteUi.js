@@ -46,7 +46,7 @@ import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { fetchAllPresenceOnceResult } from "./presenceSync.js";
 import { isBrowserOffline, OFFLINE_ACTION_NOTICE } from "./networkLoadState.js";
 import { createRoom, MAX_PLAYERS } from "./onlineBattle.js";
-import { getCurrentOnlineRoomId, joinRoomFromInvite, goToLobby } from "./onlineBattleScreen.js";
+import { getCurrentOnlineRoomId, joinRoomFromInvite, goToLobby } from "./onlineBattleLazy.js"; // 【v463 perf11】オンライン対戦の画面は開いたときに読む（名前は元と同じ）
 
 let elements = null;
 let currentScreenName = null;

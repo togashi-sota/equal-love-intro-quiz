@@ -48,7 +48,7 @@ import { resolveWithin, NETWORK_WAIT_TIMEOUT_MS } from "./asyncTimeout.js";
 import { createListLoadController, buildNetworkRetryNotice, describeNetworkLoadSlow } from "./networkLoadState.js";
 // 【2026-09-05新設・本人指示：実機フィードバックによる改善】既に自分と同じオンライン
 // ルームにいるフレンドを「一緒に遊ぶ」の対象から除外するための判定に使う。
-import { getCurrentOnlineRoomPlayerUids } from "./onlineBattleScreen.js";
+import { getCurrentOnlineRoomPlayerUids } from "./onlineBattleLazy.js"; // 【v463 perf11】オンライン対戦の画面は開いたときに読む（名前は元と同じ）
 
 let elements = null;
 let members = null;
