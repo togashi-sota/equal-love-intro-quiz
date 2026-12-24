@@ -337,4 +337,3 @@ export function memberEventDates(activity) {
   if (dates.length) return [...dates].sort();
   return typeof activity?.startDate === "string" ? [activity.startDate] : [];
 }
-
