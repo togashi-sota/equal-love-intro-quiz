@@ -166,9 +166,12 @@ export function openOfficialVideosPanel(opts = {}) {
   // 【v461 link10 の B-3】外（楽曲一覧・メンバーのページ・ライブ履歴）から曲のページを直接開いたときは、端末の「戻る」1回で図鑑を閉じて元の画面へ。
   //   画面の［‹ 一覧へ］はそのまま一覧へ戻る。一覧から選んで開いた曲のページは、今までどおり「戻る」で一覧へ
   state.directSongId = state.songId;
+  // 【v463 統合・qa11 の指摘】開くたびの番号は、描く前に進める。描く中で控える番号（MV ギャラリーの後読みの待ち）と、
+  //   見せるときの番号をそろえるため（前は描いた後に進めていたので、外から MV ギャラリーを直接開くと、その回の最初の1回だけ
+  //   後読みが終わっても描かずに「読み込み中…」のまま止まっていた）
+  const token = ++openToken;
   render();
   watchScreenChange();
-  const token = ++openToken;
   const show = () => {
     if (token !== openToken || !overlay) return null; // 待っている間に閉じられた・開き直された
     overlay.hidden = false;

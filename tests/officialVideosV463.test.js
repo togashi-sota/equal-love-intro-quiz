@@ -215,6 +215,20 @@ async function testNoRanking() {
   assertEqual([/sort\([^)]*(count|views|viewCount)/i.test(code), /ランキング|人気順|不人気|順位/.test(code.replace("再生回数の順位や人気の比べはしていません", ""))], [false, false], "ランキング：再生回数の順の並び・順位・人気の言葉を画面に作らない");
 }
 
+// ---- 7b. 外から MV ギャラリーを直接開いたとき、最初の1回も描ける（v463 統合・qa11 の指摘） ----
+// 開くたびの番号（openToken）を描いた後に進めていたので、後読みのギャラリーが「前の番号」を控え、読み終えても描かずに
+// 「MV ギャラリーを読み込み中…」のまま止まっていた（ギャラリーの部品をまだ読んでいない、その回の最初の1回だけ）。
+// 部品の読み込みはページで1回なので、画面の試験では再現できない。開く関数の中の順番（番号を進める → 描く）を確かめる
+async function testTokenBeforeRender() {
+  const screen = await (await fetch("./js/officialVideosScreen.js", { cache: "no-store" })).text();
+  const start = screen.indexOf("export function openOfficialVideosPanel(");
+  const end = screen.indexOf("\nexport function closeOfficialVideosPanel(", start);
+  const body = start >= 0 && end > start ? screen.slice(start, end) : "";
+  const tokenAt = body.indexOf("const token = ++openToken;");
+  const renderAt = body.search(/\n\s*render\(\);/);
+  assertEqual([tokenAt >= 0, renderAt >= 0, tokenAt >= 0 && renderAt >= 0 && tokenAt < renderAt], [true, true, true], "ギャラリーの後読み：開く関数は、番号を進めてから描く（最初の1回も「読み込み中…」で止まらない）");
+}
+
 // ---- 8. 画面（ブラウザのときだけ） ----
 function waitFor(check, timeoutMs = 3000) {
   return new Promise((resolve) => {
@@ -365,6 +379,7 @@ export async function runOfficialVideosV463Tests() {
   testTopicAudio();
   testDuplicates();
   await testNoRanking();
+  await testTokenBeforeRender();
   if (typeof document === "undefined") return;
   await testRegistration();
   const screen = await import("../js/officialVideosScreen.js");
