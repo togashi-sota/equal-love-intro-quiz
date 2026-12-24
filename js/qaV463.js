@@ -114,8 +114,9 @@ const MILESTONE_ASK = /再生(回数)?(の)?(記念|お祝い|祝い|節目|突�
 const AT_LEAST_WORD = /以上|超え|こえ|超(し|す|して)|突破|いっ|行っ|いく|行く|達成|到達|届い|され|再生/;
 const BELOW_WORD = /未満|以下|いって(ない|いない)|行って(ない|いない)|届いて(ない|いない)|(超え|こえ)て(ない|いない)|足りない|少ない/;
 // 曲の MV を見たい（「しゅきぴのMVを見たい」）。公開日・撮影地・再生回数などを聞く質問は今までの答え
-// 「行ってみたい」の「みたい」は見る話ではない（「〜てみたい」は除く）
-const WATCH_WORD = /見たい|(?<!て)みたい|観たい|見せて|みせて|見る|(?<!て)みる|見れる|見られる|見よう|観る|再生して|流して|開いて/;
+// 「行ってみたい」の「みたい」は見る話ではない（確かめる前に「〜てみたい」「〜てみる」を除く。後読みの正規表現は古い Safari で読めないので使わない）
+const WATCH_WORD = /見たい|みたい|観たい|見せて|みせて|見る|みる|見れる|見られる|見よう|観る|再生して|流して|開いて/;
+const dropTryWords = (text) => text.replace(/てみ(たい|る|よう)/g, "");
 const WATCH_NOT = /撮影|撮っ|撮った|ロケ|聖地|監督|公開|何年|何月|何日|いつ|衣装|場面|シーン|出演者|振り?付け?|ダンス|ライブ|練習|プラクティス|ダンプラ|メイキング|歌唱|FAN\s*CAM|ファンカム|再生(回数|数)|何(万|億)?回|順位|ランキング|一番|いちばん|比べ|Blu-?ray|DVD|円盤|特典|歌詞|クイズ|コール|どこ|場所|行っ|行き|行け|学校|大学|式場|建物|住所|使われ/i;
 
 // ---- 再生回数の言い方（数・取得の日時） ----
@@ -444,7 +445,7 @@ export function answerV463Question(rawText, ctx = {}) {
 
   // 曲の MV を見たい
   // 曲名の中の言葉（「記憶のどこかで」の「どこ」）で外さないよう、曲名を除いて確かめる
-  const withoutTitle = songIds.length === 1 ? raw.replace(titleOf(songIds[0]), "") : raw;
+  const withoutTitle = dropTryWords(songIds.length === 1 ? raw.replace(titleOf(songIds[0]), "") : raw);
   if (songIds.length === 1 && !memberIds.length && MV_WORD.test(raw) && WATCH_WORD.test(withoutTitle) && !WATCH_NOT.test(withoutTitle)) return answerSongMv(songIds[0], { today, base });
   return null;
 }
@@ -453,7 +454,7 @@ export function answerV463Question(rawText, ctx = {}) {
 export function needsGalleryStats(rawText) {
   const raw = String(rawText ?? "").normalize("NFKC");
   if (NOT_GALLERY.test(raw)) return false;
-  return Boolean(readViewThreshold(raw)) || (readRecent(raw) && (MV_WORD.test(raw) || ANY_VIDEO_WORD.test(raw))) || (MV_WORD.test(raw) && WATCH_WORD.test(raw));
+  return Boolean(readViewThreshold(raw)) || (readRecent(raw) && (MV_WORD.test(raw) || ANY_VIDEO_WORD.test(raw))) || (MV_WORD.test(raw) && WATCH_WORD.test(dropTryWords(raw)));
 }
 // 画面（js/qaScreen.js）から：答える前に、自動の取得の数を読み終えるまで待つ（最大 3 秒。読めなくても答えは「取得できていません」で出る）
 // 読むのは自分のサイトの JSON だけ（質問の文は外に送らない）
