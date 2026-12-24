@@ -439,6 +439,7 @@
     import { runAutoMvMainV460Tests } from "./tests/autoMvMainV460.test.js"; // 【v460 auto9】新しい MV は本編だけ
     import { runPropagationV461Tests } from "./tests/propagationV461.test.js"; // 【v461 auto10】反映先の対応表・反映漏れの点検・判断のファイルの守り・Issue の書き方
     import { runReviewCategoryV463Tests, runReviewCategoryV463PanelTests } from "./tests/reviewCategoryV463.test.js"; // 【v463 queue11】確認待ちの分け方（主要・その他・グッズ）
+    import { runPrePublishAuditV463Tests } from "./tests/prePublishAuditV463.test.js"; // 【v463 audit11】公開前のデータ点検（重さの決まり・足した点検・止める／止めない・データを書き換えない・ワークフロー）
     import { runIdentityPresenceFixTests } from "./tests/identityPresenceFix.test.js";
     import { runLyricsQuestionUniquenessTests, runLyricsQuestionUniquenessAsyncTests, runLyricsQuizDeviceLyricsChoicesTests } from "./tests/lyricsQuestionUniqueness.test.js";
     // 【2026-12-15 v452 lyrics3】手作業の一覧の行番号のずれへの守り・保存場所の待ち切りが計算を打ち切らないこと
@@ -1148,6 +1149,7 @@
     await runPropagationV461Tests();
     await runReviewCategoryV463Tests();
     await runReviewCategoryV463PanelTests();
+    await runPrePublishAuditV463Tests();
     await runOnThisDayTests();
     await runMemberEventsV463Tests();
     await runAppNewsReturningTests();

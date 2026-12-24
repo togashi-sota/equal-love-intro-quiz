@@ -46,6 +46,13 @@
 # - 聖地の候補：scripts/candidates/seichiAutoCandidates.mjs（同じ実行で取ったデータと固定データだけを読む。外へは行かない）。
 #   聖地のデータには書かない・公開しない（確定は人）。失敗したら前の形（最新情報の題だけ）で並べる
 # - 公式動画図鑑・MV メモリアルの確認候補（mvdata10）も同じ形：Summary には件数だけ、本文は7日で消えるレビュー用の成果物 review-candidates
+# 【v463 audit11・2026-12-24 本人の許可（依頼【2】）】公開前のデータ点検（scripts/checks/pre-publish-audit.mjs。手順の id は audit）
+# - データを取る前に、git の中のデータ（js/data・data/ の JSON）だけを点検する。外のサイトへは行かない・何も書き換えない・消さない
+# - 公開を止める（block=true）のは、アプリが壊れるか、はっきり間違った情報を出す重大な食い違いだけ
+#   （データのファイルが読めない・ID の重なり・参照先が無い・あり得ない日付・作り直し忘れの索引など。決まりは scripts/checks/prePublishAuditCore.mjs）。
+#   日付で変わるもの・書き方の揺れ・人が確かめる候補は Summary に書くだけ。止めたら Issue「公開前のデータ点検：公開を止めました」
+# - 点検の道具が途中で終わったとき（失敗・時間切れ）は止めない。Summary と Issue「公開前のデータ点検：点検の道具が途中で終わりました」で知らせる
+# - 点検がまちがって止めたと分かったときだけ、手動の実行で audit_override に印を付けると、その1回は止めずに公開する
 name: Deploy to GitHub Pages
 
 on:
@@ -69,6 +76,14 @@ on:
       # 入力はその実行が終われば残らない。外からの合図（Apps Script）はこの入力を送らないので、いつも false
       news_first_build:
         description: "最新情報を作り直す（公開中の最新情報が本当に無い〈404〉ときだけ。この1回だけ効く）"
+        required: false
+        type: boolean
+        default: false
+      # 【v463 audit11】公開前のデータ点検が止めたとき、点検のまちがいと確かめた場合だけ、この1回は止めずに公開する。
+      # リポジトリの変数にしないのは、消し忘れるとずっと点検が効かなくなるため（v455 ops4 の news_first_build と同じ考え方）。
+      # 外からの合図（Apps Script）はこの入力を送らないので、いつも false
+      audit_override:
+        description: "公開前のデータ点検で止めずに公開する（点検のまちがいと確かめたときだけ。この1回だけ効く）"
         required: false
         type: boolean
         default: false
@@ -172,6 +187,72 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
+
+      # 【v463 audit11】公開前のデータ点検（git の中のデータだけ。外へは行かない・リポジトリに何も書かない）。ふだんは数秒
+      # - 出力：block（"true"＝公開を止める。下の「公開するかを決める」と ytp11 の手順が読む）・found（止める理由があった）・
+      #   completed（道具が最後まで動いた）・overridden（audit_override の印で止めなかった）
+      # - 道具が落ちた・時間切れのときは block=false（止めない）・completed=false。結果の JSON は $RUNNER_TEMP（公開物に入れない）
+      # - dry_run の手動実行でも流す（Issue も書く。ほかの知らせと同じ）
+      - name: 公開前のデータを点検する（重大な食い違いだけ公開を止める）
+        id: audit
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          AUDIT_OVERRIDE_REQUEST: ${{ inputs.audit_override }}
+        run: |
+          DIR="$RUNNER_TEMP/pre-publish-audit"
+          mkdir -p "$DIR"
+          if node scripts/checks/pre-publish-audit.mjs --out-dir "$DIR" --summary "$GITHUB_STEP_SUMMARY" --event "$EVENT_NAME" --override "$AUDIT_OVERRIDE_REQUEST" --run-url "$RUN_URL" && [ -s "$DIR/outputs.txt" ]; then
+            cat "$DIR/outputs.txt" >> "$GITHUB_OUTPUT"
+          else
+            { echo "block=false"; echo "found=false"; echo "completed=false"; echo "overridden=false"; } >> "$GITHUB_OUTPUT"
+            echo "公開前のデータ点検：点検の道具が途中で終わった（公開は止めない。実行の記録のログを見る）" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # 【v463 audit11】点検の知らせ（題の完全一致で探す。同じ中身〈同じ印〉ならコメントを重ねない。止める理由が無くなったら「回復しました」で閉じる）。
+      # 止める理由の Issue を閉じるのは、点検が最後まで動いた回だけ（道具が落ちた回は、理由が残っているか分からないので閉じない）。
+      # この手順が失敗しても公開は止めない
+      - name: 知らせる（Issue・公開前のデータ点検）
+        # 点検の手順が動かなかった回（その前の手順が失敗）は書かない（その失敗は YouTube の知らせの手順が受ける）
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUDIT_FOUND: ${{ steps.audit.outputs.found }}
+          AUDIT_COMPLETED: ${{ steps.audit.outputs.completed }}
+        run: |
+          TITLE="公開前のデータ点検：公開を止めました"
+          TOOL_TITLE="公開前のデータ点検：点検の道具が途中で終わりました"
+          DIR="$RUNNER_TEMP/pre-publish-audit"
+          open_issue() { gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$1\") | .number" | head -1; }
+          post_issue() {
+            KEY=$(grep -o 'pre-publish-audit-key:[0-9a-z-]*' "$2" | head -1 || true)
+            NUMBER=$(open_issue "$1")
+            if [ -n "$NUMBER" ]; then
+              LAST=$(gh issue view "$NUMBER" --json body,comments --jq '([.body] + [.comments[].body]) | last')
+              if [ -n "$KEY" ] && printf '%s' "$LAST" | grep -q "$KEY"; then echo "前と同じ知らせなので書かない（$1）"; return 0; fi
+              gh issue comment "$NUMBER" --body-file "$2"
+            else
+              gh issue create --title "$1" --body-file "$2"
+            fi
+          }
+          if [ "$AUDIT_COMPLETED" != "true" ]; then
+            BODY_FILE="$DIR/tool-issue.md"
+            mkdir -p "$DIR"
+            if [ ! -s "$BODY_FILE" ]; then
+              printf '%s\n\n%s\n\n%s\n\n%s\n' "## 公開前のデータ点検：点検の道具が途中で終わりました" "点検のスクリプトが途中で終わりました（失敗・時間切れ）。これだけでは公開を止めていません。実行の記録：$RUN_URL" "手元で node scripts/checks/pre-publish-audit.mjs を動かして、同じエラーが出るか確かめてください。" "<!-- pre-publish-audit-key:tool-crash -->" > "$BODY_FILE"
+            fi
+            post_issue "$TOOL_TITLE" "$BODY_FILE"
+            exit 0
+          fi
+          NUMBER=$(open_issue "$TOOL_TITLE")
+          if [ -n "$NUMBER" ]; then gh issue close "$NUMBER" --comment "回復しました：点検の道具が最後まで動きました（実行の記録：$RUN_URL）"; fi
+          if [ "$AUDIT_FOUND" = "true" ] && [ -s "$DIR/issue.md" ]; then
+            post_issue "$TITLE" "$DIR/issue.md"
+          else
+            NUMBER=$(open_issue "$TITLE")
+            if [ -n "$NUMBER" ]; then gh issue close "$NUMBER" --comment "回復しました：公開を止める食い違いは無くなりました（実行の記録：$RUN_URL）"; fi
+          fi
 
       - name: YouTube のデータを作る
         id: youtube
@@ -448,10 +529,14 @@ jobs:
           NEWS_BLOCK: ${{ steps.news_keep.outputs.block }}
           # 【v449 ops3・N1 案】カレンダーの前のデータを入れ直せなかった（block）
           CALENDAR_BLOCK: ${{ steps.calendar_keep.outputs.block }}
+          # 【v463 audit11】公開前のデータ点検が止めた（"true" のときだけ止める。空＝道具が落ちた・時間切れは止めない）
+          AUDIT_BLOCK: ${{ steps.audit.outputs.block }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
             # 【2026-12-04 v437】確かめるだけの手動実行（dry_run）：公開しない
             echo "確かめるだけの実行なので公開しない"; echo "deploy=false" >> "$GITHUB_OUTPUT"
+          elif [ "$AUDIT_BLOCK" = "true" ]; then
+            echo "公開前のデータ点検が、公開を止める重大な食い違いを見つけたので公開しない（サイトは前のまま。何を直すかは上の「公開前のデータ点検」と Issue「公開前のデータ点検：公開を止めました」）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
           elif [ "$NEWS_BLOCK" != "false" ]; then
             echo "最新情報の前のデータが読めない（hold=$NEWS_HOLD）ので公開しない（サイトは前のまま）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
           elif [ "$CALENDAR_BLOCK" != "false" ]; then

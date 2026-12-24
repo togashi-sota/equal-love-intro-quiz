@@ -306,8 +306,9 @@ export async function runAutoFeedTests() {
   assertEqual([listStep.includes("gh issue edit"), listStep.includes("review-list-key"), listStep.includes("gh issue comment")], [true, true, false], "ワークフロー v438：確認待ちの一覧は本文を書き直す（同じ中身なら書かない・コメントを増やさない）");
   assertEqual([stepOf("確認待ちの候補を探し、自動取得の索引を作る").includes("vars.AUTO_FEED != 'off'"), stepOf("自動取得の索引が無いときは、前の索引を入れ直す").includes('"$AUTO_FEED_SWITCH" = "off"'), listStep.includes("vars.AUTO_UPDATE_NOTIFY != 'off'"), statusStep.includes("feed-not-written")], [true, true, true, true], "ワークフロー v438：リポジトリの変数で止められる（AUTO_FEED・AUTO_UPDATE_NOTIFY）。索引の手順が落ちた日も知らせる");
   // 【v439】知らせ（Issue）が書けない日でも公開は止めない：gh issue を使う手順は、すべて continue-on-error（手元の手順の検査 gh_down で、v438 の候補は公開が止まった）
+  // 【v463 audit11】公開前のデータ点検の知らせ（知らせる（Issue・公開前のデータ点検））を足して6つ（意図した変更）
   const ghSteps = workflow.split("\n      - name: ").slice(1).filter((step) => step.includes("gh issue"));
-  assertEqual([ghSteps.length, ghSteps.filter((step) => !step.includes("continue-on-error: true")).map((step) => step.split("\n")[0])], [5, []], "ワークフロー v439：Issue を書く手順（5つ）は、失敗しても公開を止めない（continue-on-error）");
+  assertEqual([ghSteps.length, ghSteps.filter((step) => !step.includes("continue-on-error: true")).map((step) => step.split("\n")[0])], [6, []], "ワークフロー v439→v463：Issue を書く手順（6つ）は、失敗しても公開を止めない（continue-on-error）");
   // 【v439】どの仕事にも時間の上限がある（止まった通信で6時間〈既定〉の無料枠を使わない）
   const archiveWorkflow = await fetchText("./.github/workflows/calendar-archive.yml");
   assertEqual([...["gate", "build", "deploy"].map((name) => /timeout-minutes: \d+/.test(jobOf(name))), /\n  archive:\n[\s\S]*timeout-minutes: \d+/.test(archiveWorkflow)],[true, true, true, true], "ワークフロー v439：どの仕事にも timeout-minutes（カレンダーの記録の仕事も）");
