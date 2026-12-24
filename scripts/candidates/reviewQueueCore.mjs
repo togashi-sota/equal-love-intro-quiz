@@ -19,6 +19,8 @@ import { AUTO_LIVE_RECENT_DAYS, isKnownLiveDate, matchesSoloRecord, soloLiveReco
 import { EVENT_STATUS, fromStoredCalendarData, validateCalendarData } from "../../js/calendarCore.js";
 import { releaseTitleKey } from "../../js/officialNewsCore.js";
 import { reviewHintLines } from "./reviewHints.mjs"; // 【v461 auto10】
+// 【v463 queue11】主要／その他／グッズの分け方（アプリの管理者の画面と同じ1つの決まり）
+import { REVIEW_CATEGORY_LABELS, REVIEW_CATEGORY_SHORT, describeCategoryCounts, reviewCategoryOf, splitByReviewCategory } from "../../js/reviewCategory.js";
 
 export const DECISION_STATES_V438 = Object.freeze(["registered", "verified", "on-hold", "rejected", "needs-fix"]);
 const LEGACY_DECISION_STATES = new Set(["registered", "verified", "on-hold", "rejected"]);
@@ -420,8 +422,9 @@ function itemLine(item, { withTodo = true, hints = false, now = new Date() } = {
   return lines;
 }
 
-// 種類ごとにまとめて並べる（グッズのお知らせが多い日も読みやすく）
-function groupedLines(list, max, options) {
+// 種類ごとにまとめて並べる（グッズのお知らせが多い日も読みやすく）。
+// budget：{ left }（この呼び出しで並べてよい残りの件数。並べた分だけ減らす）。見出しの件数は、並べきれなくても本当の件数
+function groupedLines(list, budget, options, { heading = "###", prefix = "" } = {}) {
   const groups = new Map();
   list.forEach((item) => {
     const label = groupLabelOf(item);
@@ -429,16 +432,51 @@ function groupedLines(list, max, options) {
     groups.get(label).push(item);
   });
   const lines = [];
-  let count = 0;
   for (const [label, entries] of groups) {
-    lines.push("", `### ${label}（${entries.length}件）`);
+    lines.push("", `${heading} ${prefix}${label}（${entries.length}件）`);
     for (const item of entries) {
-      if (count >= max) break;
+      if (budget.left <= 0) break;
       lines.push(...itemLine(item, options));
-      count += 1;
+      budget.left -= 1;
     }
   }
-  if (list.length > max) lines.push("", `ほか ${list.length - max}件（一覧の Issue・アプリの管理者の画面）`);
+  return lines;
+}
+
+// 【v463 queue11】グッズの知らせの1行（毎日の知らせ）
+export const GOODS_NOTICE_LEAD = (count) => `グッズのお知らせ ${count}件（一覧の Issue の最後にあります）`;
+
+// 【v463 queue11】毎日の知らせの1つの節：主要 → その他 は今まで通り1件ずつ、グッズは1行と畳んだ一覧（<details>）。
+// flat：種類の見出しを付けずに並べる（再確認・内容が変わったもの。今までも見出しなし）
+function categorizedNoticeLines(list, max, options, { flat = false } = {}) {
+  const split = splitByReviewCategory(list);
+  const lines = [];
+  const shownBudget = { left: max };
+  const flatLines = (entries, budget, prefix = "") => {
+    const out = [];
+    entries.forEach((item) => {
+      if (budget.left <= 0) return;
+      const [first, ...rest] = itemLine(item, options);
+      out.push(prefix ? first.replace(/^- /, `- ${prefix}`) : first, ...rest);
+      budget.left -= 1;
+    });
+    return out;
+  };
+  if (flat) {
+    lines.push(...flatLines(split.main, shownBudget), ...flatLines(split.other, shownBudget, "（その他）"));
+  } else {
+    lines.push(...groupedLines(split.main, shownBudget, options));
+    if (split.other.length) lines.push(...groupedLines(split.other, shownBudget, options, { prefix: "その他・" }));
+  }
+  const notShown = split.main.length + split.other.length - (max - Math.max(0, shownBudget.left));
+  if (notShown > 0) lines.push("", `ほか ${notShown}件（一覧の Issue・アプリの管理者の画面）`);
+  if (split.goods.length) {
+    const goodsBudget = { left: max };
+    lines.push("", GOODS_NOTICE_LEAD(split.goods.length), "", "<details>", `<summary>グッズのお知らせ ${split.goods.length}件を開く</summary>`);
+    lines.push(...(flat ? ["", ...flatLines(split.goods, goodsBudget)] : groupedLines(split.goods, goodsBudget, options)));
+    if (split.goods.length > max) lines.push("", `ほか ${split.goods.length - max}件（一覧の Issue・アプリの管理者の画面）`);
+    lines.push("", "</details>");
+  }
   return lines;
 }
 
@@ -453,24 +491,26 @@ export function describeDailyNotice(notice, { runUrl = "" } = {}) {
   const fresh = notice?.newItems ?? [];
   const recheck = notice?.recheckItems ?? [];
   const changed = notice?.changedItems ?? [];
+  // 【v463 queue11】どの節も、主要 → その他 を1件ずつ、グッズは「グッズのお知らせ N件」の1行と畳んだ一覧にする。
+  //   知らせを出すかどうか（下の !lines.length）と、重ねない印（noticeKeyOf）は今までと同じ
   if (fresh.length) {
-    lines.push("", `## 確認待ち：新しく見つけたもの ${fresh.length}件`, "公式サイト・公式 YouTube から自動で見つけた、アプリの図鑑にまだ無いものです（図鑑には自動で入れていません）。");
-    lines.push(...groupedLines(fresh, ISSUE_MAX_LINES, { hints: true }));
+    lines.push("", `## 確認待ち：新しく見つけたもの ${fresh.length}件（${describeCategoryCounts(fresh)}）`, "公式サイト・公式 YouTube から自動で見つけた、アプリの図鑑にまだ無いものです（図鑑には自動で入れていません）。");
+    lines.push(...categorizedNoticeLines(fresh, ISSUE_MAX_LINES, { hints: true }));
   }
   if (recheck.length) {
     lines.push("", `## 公式の内容が変わったもの（確認済み・登録済みの再確認）${recheck.length}件`, "判断のあとで、公式の題・日付・会場・収録曲などが変わりました。確かめたら decisions.json の decidedOn を今日の日付に書き換えてください（直す必要があるときは state を needs-fix に）。");
-    recheck.slice(0, ISSUE_MAX_LINES).forEach((item) => lines.push(...itemLine(item, { withTodo: false })));
+    lines.push(...categorizedNoticeLines(recheck, ISSUE_MAX_LINES, { withTodo: false }, { flat: true }));
   }
   if (changed.length) {
     lines.push("", `## 未確認のまま内容が変わったもの ${changed.length}件`);
-    changed.slice(0, ISSUE_MAX_LINES).forEach((item) => lines.push(...itemLine(item, { withTodo: false })));
+    lines.push(...categorizedNoticeLines(changed, ISSUE_MAX_LINES, { withTodo: false }, { flat: true }));
   }
   if (!lines.length && notice?.baseline && (notice?.undecided?.length ?? 0) > 0) {
-    lines.push("", `## 確認待ち：${notice.undecided.length}件（前の記録が読めなかったので、今回は件数だけ）`);
+    lines.push("", `## 確認待ち：${notice.undecided.length}件（前の記録が読めなかったので、今回は件数だけ）`, describeCategoryCounts(notice.undecided));
   }
   if (!lines.length) return "";
   const undecided = notice?.undecided?.length ?? 0;
-  lines.push("", `まだ判断していないもの：合計 ${undecided}件。全部の一覧は Issue「${LIST_ISSUE_TITLE}」と、アプリ（フレンド → バックアップ管理 → 自動更新の状況・確認待ち）にあります。`);
+  lines.push("", `まだ判断していないもの：${describeCategoryCounts(notice?.undecided ?? [])}（合計 ${undecided}件）。全部の一覧は Issue「${LIST_ISSUE_TITLE}」と、アプリ（フレンド → バックアップ管理 → 自動更新の状況・確認待ち）にあります。`);
   lines.push("判断は `data/review/decisions.json` に、【 】の中の印と state（registered＝図鑑に登録した／verified＝確かめた／on-hold＝保留／rejected＝誤検出／needs-fix＝図鑑の訂正が必要）を書きます。");
   if (runUrl) lines.push("", `実行の記録：${safeIssueText(runUrl, 300)}`);
   lines.push("", `<!-- auto-feed-key:${noticeKeyOf(notice)} -->`);
@@ -486,19 +526,26 @@ export function describeQueueList(data, { runUrl = "", now = new Date() } = {}) 
   const onHold = byQueue(QUEUE_STATE.ON_HOLD);
   const counts = [QUEUE_STATE.UNREVIEWED, QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.ON_HOLD, QUEUE_STATE.VERIFIED, QUEUE_STATE.REGISTERED].map((state) => `${QUEUE_LABELS[state]} ${byQueue(state).length}`);
   counts.push(`${QUEUE_LABELS.rejected} ${(data?.rejectedKeys ?? []).length}`);
+  // 【v463 queue11】主要／その他／グッズに分ける（判断の要る3つの状態：訂正が必要・未確認・保留）。合計は元の件数と同じ
+  const active = [...needsFix, ...unreviewed, ...onHold];
+  const split = splitByReviewCategory(active);
+  const stateCounts = (list) => [QUEUE_STATE.UNREVIEWED, QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.ON_HOLD].map((state) => `${QUEUE_LABELS[state]} ${list.filter((item) => deriveQueueState(item) === state).length}`).join("・");
+  const categoryCount = (category) => `${category === "main" ? REVIEW_CATEGORY_LABELS.main : REVIEW_CATEGORY_SHORT[category]} ${split[category].length}件（${stateCounts(split[category])}）`;
   const lines = [
     `## ${LIST_ISSUE_TITLE}`,
     "",
     "毎日の自動更新が、この本文を書き直します（コメントは増やしません）。新しく見つけたものの知らせは「＝LOVE 最新情報の自動取得：確認が必要です」の Issue に出ます。",
     "判断のしかた：`data/review/decisions.json` の decisions に `{ \"key\": \"news:12509\", \"state\": \"verified\", \"decidedOn\": \"YYYY-MM-DD\" }` の形で1行足します。state は registered（図鑑に登録した）・verified（確かめた）・on-hold（保留）・rejected（誤検出）・needs-fix（図鑑の訂正が必要）。",
     "",
-    `数：${counts.join("・")}`,
+    `数：${["main", "other", "goods"].map(categoryCount).join("／")}`,
+    `全体の数：${counts.join("・")}`,
+    "主要（ライブ・新曲・出演など）を先に並べ、グッズのお知らせは消さずに一番下にまとめています（畳んだ欄）。",
     `最後に書き直した日：${japanDate(now)}${runUrl ? `（実行の記録：${safeIssueText(runUrl, 300)}）` : ""}`,
   ];
-  // 状態ごとの見出しの下を、種類（グッズのお知らせ・ライブ・点検など）でまとめる
-  const section = (title, list) => {
+  // 分け方の中を、状態（訂正が必要・未確認・保留）の見出し、その下を種類（ライブ・点検・お知らせ（役目・出演）など）でまとめる
+  const section = (title, list, { heading = "###" } = {}) => {
     if (!list.length) return;
-    lines.push("", `## ${title}（${list.length}件）`);
+    lines.push("", `${heading} ${title}（${list.length}件）`);
     const groups = new Map();
     list.slice(0, LIST_MAX_LINES_PER_GROUP).forEach((item) => {
       const label = groupLabelOf(item);
@@ -506,7 +553,7 @@ export function describeQueueList(data, { runUrl = "", now = new Date() } = {}) 
       groups.get(label).push(item);
     });
     for (const [label, entries] of groups) {
-      lines.push("", `### ${label}（${entries.length}件）`);
+      lines.push("", `${heading}# ${label}（${entries.length}件）`);
       entries.forEach((item) => {
         lines.push(...itemLine(item, { withTodo: item.kind === "check", hints: deriveQueueState(item) !== QUEUE_STATE.NEEDS_FIX, now })); // 【v461 auto10】点検は直す先（すること）も一覧に
         const notes = [];
@@ -518,16 +565,40 @@ export function describeQueueList(data, { runUrl = "", now = new Date() } = {}) 
     }
     if (list.length > LIST_MAX_LINES_PER_GROUP) lines.push(`- ほか ${list.length - LIST_MAX_LINES_PER_GROUP}件（アプリの管理者の画面・公開中の data/auto-feed.json）`);
   };
-  section("訂正が必要", needsFix);
-  section("未確認", unreviewed);
-  section("保留", onHold);
+  const stateSections = (list) => {
+    section("訂正が必要", list.filter((item) => deriveQueueState(item) === QUEUE_STATE.NEEDS_FIX));
+    section("未確認", list.filter((item) => deriveQueueState(item) === QUEUE_STATE.UNREVIEWED));
+    section("保留", list.filter((item) => deriveQueueState(item) === QUEUE_STATE.ON_HOLD));
+  };
+  // 1) 主要（0件の日も見出しを出す：主要に判断待ちが無いことが分かるように）
+  lines.push("", `## ${REVIEW_CATEGORY_LABELS.main}（${split.main.length}件）`);
+  if (split.main.length) stateSections(split.main);
+  else lines.push("", "主要の確認待ちはありません。");
+  // 2) その他（あるときだけ）
+  if (split.other.length) {
+    lines.push("", `## ${REVIEW_CATEGORY_LABELS.other}（${split.other.length}件）`);
+    stateSections(split.other);
+  }
+  // 3) 自動で片づいたもの
   const resolved = data?.resolved ?? [];
   if (resolved.length) {
     lines.push("", `## 自動で片づいたもの（最近${RESOLVED_KEEP_DAYS}日・${resolved.length}件）`);
     resolved.slice(0, 60).forEach((entry) => lines.push(`- 【${entry.key}】${RESOLVED_LABELS[entry.how] ?? safeIssueText(entry.how, 40)}（${japanDate(new Date(entry.at))}）`));
   }
-  const listKey = shortKey([...needsFix, ...unreviewed, ...onHold].map((item) => `${item.key}:${item.queue ?? ""}:${item.hash ?? ""}`).sort().join("|") + `#${resolved.map((entry) => entry.key).join(",")}`);
+  // 4) グッズ（いつも最後。消さずに、畳んだ欄に全部）
+  if (split.goods.length) {
+    lines.push("", `## ${REVIEW_CATEGORY_LABELS.goods}（${split.goods.length}件）`, "", "グッズのお知らせです（主要の数には入れていません。消していません）。開くと全部出ます。", "", "<details>", `<summary>グッズ ${split.goods.length}件を開く（${stateCounts(split.goods)}）</summary>`);
+    stateSections(split.goods);
+    lines.push("", "</details>");
+  }
+  // 中身が同じなら同じ印（書き直さない）。【v463 queue11】分け方も印に入れる（分け方が変われば本文が変わるので）。
+  //   印の作り方が変わったので、2段目の公開のあと最初の1回だけ一覧の本文を書き直す（本文の書き直しだけ。コメント・通知は増えない）
+  const listKey = shortKey(active.map((item) => `${item.key}:${item.queue ?? ""}:${item.hash ?? ""}:${reviewCategoryOf(item)}`).sort().join("|") + `#${resolved.map((entry) => entry.key).join(",")}#split-v463`);
   let body = lines.join("\n");
-  if (body.length > LIST_MAX_CHARS) body = `${body.slice(0, LIST_MAX_CHARS)}\n\n（長すぎるので途中まで。全部はアプリの管理者の画面）`;
+  if (body.length > LIST_MAX_CHARS) {
+    body = `${body.slice(0, LIST_MAX_CHARS)}\n\n（長すぎるので途中まで。全部はアプリの管理者の画面）`;
+    // 畳んだ欄の途中で切れたら閉じる（外の文字の < > は safeIssueText で全角にしているので、数えるのは自分で書いた印だけ）
+    if ((body.match(/<details>/g) ?? []).length > (body.match(/<\/details>/g) ?? []).length) body += "\n\n</details>";
+  }
   return `${body}\n\n<!-- review-list-key:${listKey} -->\n`;
 }

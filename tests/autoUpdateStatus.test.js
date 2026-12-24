@@ -86,15 +86,17 @@ export async function runAutoUpdateStatusTests() {
   // ---- 画面（DOM） ----
   const content = buildAutoUpdateStatusContent(summary, { now: () => NOW });
   assertEqual(
-    [content.querySelector(".auto-status-last").textContent.includes(formatJapanTime(feed.generatedAt)), content.querySelectorAll(".auto-status-source-row").length, content.querySelector(".auto-status-ok")?.textContent, content.querySelector(".auto-status-counts").textContent.startsWith("未確認 3・訂正が必要 0・保留 1・確認済み 1・登録済み 0・却下 1")],
+    [content.querySelector(".auto-status-last").textContent.includes(formatJapanTime(feed.generatedAt)), content.querySelectorAll(".auto-status-source-row").length, content.querySelector(".auto-status-ok")?.textContent, content.querySelector(".auto-status-counts").textContent.startsWith("全体：未確認 3・訂正が必要 0・保留 1・確認済み 1・登録済み 0・却下 1")],
     [true, 4, "止まっている情報源はありません", true],
-    "画面：最後の自動更新の時刻・情報源ごと・問題なしの一言・6つの状態の数"
+    "画面：最後の自動更新の時刻・情報源ごと・問題なしの一言・6つの状態の数（【v463 queue11】上に分け方ごとの判断待ちの行が増えたので「全体：」を付けた）"
   );
   assertEqual(formatJapanTime("2027-03-09T18:31:00.000Z"), "3月10日 03:31", "画面：時刻は日本時間");
-  const groups = [...content.querySelectorAll(".auto-status-group")].map((group) => [group.dataset.queue, group.open]);
-  assertEqual(groups, [["unreviewed", true], ["on-hold", false], ["verified", false]], "画面：未確認（と訂正が必要）は開いて並べ、保留・確認済みは閉じた欄");
+  // 【v463 queue11】判断の要る状態（未確認・訂正が必要・保留）は分け方（主要 → その他 → グッズ）ごとの欄の中に入った。
+  //   見本：MV・点検＝主要、話題の無いお知らせ 2件＝その他（未確認1・保留1）、作品＝確認済み
+  const groups = [...content.querySelectorAll(".auto-status-group")].map((group) => [group.dataset.category ?? null, group.dataset.queue, group.open]);
+  assertEqual(groups, [["main", "unreviewed", true], ["other", "unreviewed", true], ["other", "on-hold", false], [null, "verified", false]], "画面：未確認（と訂正が必要）は開いて並べ、保留・確認済みは閉じた欄（主要の欄が先）");
   assertEqual([content.textContent.includes("ひみつの題"), content.textContent.includes("abcdefghijk")], [true, true], "画面：アプリの中では MV の題も出す（索引の期限の間だけ。Issue・記録には書かない）・印も出す");
-  assertEqual([...content.querySelectorAll('[data-queue="unreviewed"] .auto-status-subgroup')].map((node) => node.textContent), ["お知らせ（その他）（1件）", "MV（1件）", "図鑑の更新漏れの点検（1件）"], "画面：同じ状態の中を種類でまとめる");
+  assertEqual([...content.querySelectorAll('[data-queue="unreviewed"] .auto-status-subgroup')].map((node) => node.textContent), ["MV（1件）", "図鑑の更新漏れの点検（1件）", "お知らせ（その他）（1件）"], "画面：同じ状態の中を種類でまとめる（【v463 queue11】主要〈MV・点検〉の欄が先、その他のお知らせが後）");
   const select = content.querySelector(".auto-status-choice-select");
   assertEqual([...select.options].map((option) => option.value), [...DECISION_CHOICES], "画面：コピーする判断は 登録済み・確認済み・保留・却下・訂正が必要 から選ぶ");
   assertEqual(decisionLineFor("news:90001", "verified", NOW), '{ "key": "news:90001", "state": "verified", "decidedOn": "2027-03-10" },', "判断の1行：decisions.json にそのまま貼れる形（日付は日本時間の今日）");
@@ -118,7 +120,7 @@ export async function runAutoUpdateStatusTests() {
   assertEqual([container.querySelector(".auto-status-heading").textContent, container.querySelector(".auto-status-badge").textContent], [AUTO_STATUS_TITLE, "未取得"], "欄：最初は見出しと「未取得」");
   openButton.click();
   await new Promise((resolve) => setTimeout(resolve, 20));
-  assertEqual([loads, container.querySelector(".auto-status-badge").textContent, Boolean(container.querySelector(".auto-status-counts"))], [1, "未確認 3件", true], "欄：管理画面を開くと索引を読み、件数の札を出す");
+  assertEqual([loads, container.querySelector(".auto-status-badge").textContent, Boolean(container.querySelector(".auto-status-counts"))], [1, "未確認 主要 2件／全 3件", true], "欄：管理画面を開くと索引を読み、件数の札を出す（【v463 queue11】主要を先に・全体の数も）");
   current = staleSnap;
   panel.render();
   assertEqual([container.querySelector(".auto-status-badge").textContent.startsWith("注意"), container.querySelector(".auto-status-badge").classList.contains("is-alert")], [true, true], "欄：止まっている情報源があれば札は「注意」");

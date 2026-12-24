@@ -663,6 +663,7 @@ const APP_SHELL_FILES = [
   // 【2026-12-04 v437】自動取得の索引（データの本体 data/auto-feed.json は APP_SHELL に入れない。network-first）
   "./js/autoFeedKeys.js",
   "./js/autoFeedCore.js",
+  "./js/reviewCategory.js",
   "./js/autoFeedData.js",
   // 【2026-12-05 v438】曲の準備の状態（音源の準備がない曲はクイズに出さない）・自動で見つけた新曲の欄
   "./js/songReadiness.js",

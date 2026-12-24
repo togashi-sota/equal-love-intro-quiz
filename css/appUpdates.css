@@ -244,7 +244,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
-  min-height: 40px;
+  min-height: 44px; /* 【v463 queue11】押せる所は 44px 以上（前は 40px） */
   list-style: none;
   cursor: pointer;
   font-weight: 700;
@@ -337,7 +337,8 @@
 }
 
 .auto-status-choice-select {
-  min-height: 40px;
+  min-height: 44px;
+  max-width: 100%;
   font-size: 0.85rem;
 }
 
@@ -346,7 +347,7 @@
 }
 
 .auto-status-group-summary {
-  min-height: 40px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   font-weight: 700;
@@ -398,7 +399,7 @@
 }
 
 .auto-status-copy {
-  min-height: 40px;
+  min-height: 44px;
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid #d9c3ef;
@@ -411,8 +412,74 @@
 .auto-status-decisions-link {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
+  min-width: 44px;
   color: #8a5cc7;
+}
+
+/* 【v463 queue11】確認待ちの分け方（主要 → その他 → グッズ）。主要・その他は見出しつきで開いて並べ、グッズは閉じた欄。
+   js/autoUpdateStatusPanel.js の buildCategoryBlock。分け方は js/reviewCategory.js */
+.auto-status-split {
+  font-weight: 700;
+  color: #5b3a8c;
+}
+
+.auto-status-category {
+  margin: 10px 0;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 1px solid #ead9f7;
+  background: #fcf9ff;
+}
+
+.auto-status-category[data-category="main"] {
+  border-color: #e3b6d2;
+  background: #fff7fb;
+}
+
+.auto-status-category-title,
+.auto-status-category-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 4px 0;
+  font-weight: 700;
+}
+
+.auto-status-category-summary {
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.auto-status-category-summary::-webkit-details-marker {
+  display: none;
+}
+
+.auto-status-category-summary::after {
+  content: "›";
+  margin-left: auto;
+  color: #8a5cc7;
+  font-size: 1.1rem;
+  transition: transform 0.15s ease;
+}
+
+.auto-status-category[open] > .auto-status-category-summary::after {
+  transform: rotate(90deg);
+}
+
+.auto-status-category-name {
+  color: #3a2233;
+}
+
+.auto-status-category-count {
+  color: #8a5cc7;
+  font-size: 0.78rem;
+}
+
+.auto-status-category-empty {
+  color: #2f7a4b;
 }
 
 .auto-status-copied {

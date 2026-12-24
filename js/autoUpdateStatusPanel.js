@@ -7,8 +7,12 @@
 // - 読むのは公開中の data/auto-feed.json だけ（js/autoFeedData.js が読んだもの）。Firebase・公式サイト・YouTube へは行かない
 // - 確認待ちの判断は、今までどおり GitHub の data/review/decisions.json に書く。この画面は「判断の1行」をコピーできるだけ（書き込みはしない）
 // - v437 の索引（queue・health の無い形）でも、判断（decision）と情報源の状況（sources）から同じ表示を作る
+// - 【v463 queue11】確認待ちを「主要（ライブ・新曲・出演など）／その他／グッズ」に分け、主要を先に開いて並べ、グッズは畳んだ欄に入れる。
+//   グッズも消さない・数をごまかさない（全体の6つの状態の数も今まで通り出す）。分け方は js/reviewCategory.js
 import { AUTO_FEED_KINDS, QUEUE_LABELS, QUEUE_STATE, SOURCE_ALERT_DAYS, SOURCE_ALERT_FAILURES, deriveQueueState, issueTitleOf, japanDate, stateLabelOf } from "./autoFeedCore.js";
 import { AUTO_FEED_STATE, getAutoFeedSnapshot, loadAutoFeedData } from "./autoFeedData.js";
+// 【v463 queue11】確認待ちの分け方（主要／その他／グッズ）。Issue と同じ1つの決まり。今の索引の項目（種類・話題）から計算する
+import { REVIEW_CATEGORY_LABELS, REVIEW_CATEGORY_ORDER, REVIEW_CATEGORY_SHORT, countByReviewCategory, splitByReviewCategory } from "./reviewCategory.js";
 
 export const AUTO_STATUS_TITLE = "自動更新の状況・確認待ち";
 export const DECISIONS_FILE_URL = "https://github.com/togashi-sota/equal-love-intro-quiz/blob/master/data/review/decisions.json";
@@ -16,6 +20,9 @@ export const DECISIONS_FILE_URL = "https://github.com/togashi-sota/equal-love-in
 export const AUTO_RUN_STALE_HOURS = 48;
 // 一覧で並べる順（人がすることの多い順）
 const QUEUE_ORDER = [QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.UNREVIEWED, QUEUE_STATE.ON_HOLD, QUEUE_STATE.VERIFIED, QUEUE_STATE.REGISTERED];
+// 【v463 queue11】判断の要る状態（分け方ごとに並べる）。確認済み・登録済みは今まで通り下の閉じた欄（主要を先に並べる）
+const ACTIVE_STATES = [QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.UNREVIEWED, QUEUE_STATE.ON_HOLD];
+const DONE_STATES = [QUEUE_STATE.VERIFIED, QUEUE_STATE.REGISTERED];
 // コピーする判断の行で選べる state（未確認は「行を書かない」ことなので入れない）
 export const DECISION_CHOICES = Object.freeze([QUEUE_STATE.REGISTERED, QUEUE_STATE.VERIFIED, QUEUE_STATE.ON_HOLD, QUEUE_STATE.REJECTED, QUEUE_STATE.NEEDS_FIX]);
 const HOUR_MS = 60 * 60 * 1000;
@@ -79,6 +86,8 @@ export function summarizeAutoUpdateStatus(snapshot, { now = new Date() } = {}) {
   QUEUE_ORDER.forEach((state) => groups[state].sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")) || String(a.key).localeCompare(String(b.key))));
   const counts = Object.fromEntries(QUEUE_ORDER.map((state) => [state, groups[state].length]));
   counts[QUEUE_STATE.REJECTED] = snapshot.rejectedKeys?.length ?? 0;
+  // 【v463 queue11】判断待ち（未確認・訂正が必要）の、分け方ごとの数（主要・その他・グッズ。合計は counts の2つの和と同じ）
+  const pendingByCategory = countByReviewCategory([...groups[QUEUE_STATE.NEEDS_FIX], ...groups[QUEUE_STATE.UNREVIEWED]]);
   return {
     available: true,
     state: snapshot.state,
@@ -88,9 +97,18 @@ export function summarizeAutoUpdateStatus(snapshot, { now = new Date() } = {}) {
     sources,
     alerts: [...new Set(alerts)],
     counts,
+    pendingByCategory,
     groups,
     resolved: snapshot.resolved ?? [],
   };
+}
+
+// 【v463 queue11】札（欄を閉じているときに見える短い数）：主要を先に、全体の数も出す
+export function badgeTextOf(summary) {
+  if (!summary?.available) return "未取得";
+  if (summary.alerts?.length) return `注意 ${summary.alerts.length}`;
+  const total = (summary.counts?.unreviewed ?? 0) + (summary.counts?.["needs-fix"] ?? 0);
+  return `未確認 主要 ${summary.pendingByCategory?.main ?? total}件／全 ${total}件`;
 }
 
 // コピーする判断の1行（data/review/decisions.json の decisions に足す形）
@@ -146,6 +164,53 @@ function buildItemRow(item, { getChoice, onCopied, now }) {
   return row;
 }
 
+// 1つの状態の欄（<details>）。中を種類（ライブ・点検・お知らせ（グッズ）など）でまとめる
+function buildStateGroup(state, items, rowOptions, { category = null, open = false } = {}) {
+  const section = el("details", "auto-status-group");
+  section.dataset.queue = state;
+  if (category) section.dataset.category = category;
+  section.open = open;
+  section.append(el("summary", "auto-status-group-summary", `${QUEUE_LABELS[state]}（${items.length}件）`));
+  const byGroup = new Map();
+  items.forEach((item) => {
+    const label = item.kind === "news" ? `お知らせ（${item.detail?.topicLabels?.[0] ?? "その他"}）` : AUTO_FEED_KINDS[item.kind] ?? item.kind;
+    if (!byGroup.has(label)) byGroup.set(label, []);
+    byGroup.get(label).push(item);
+  });
+  for (const [label, entries] of byGroup) {
+    section.append(el("p", "auto-status-subgroup", `${label}（${entries.length}件）`));
+    const list = el("ol", "auto-status-items");
+    entries.forEach((item) => list.append(buildItemRow(item, rowOptions)));
+    section.append(list);
+  }
+  return section;
+}
+
+// 【v463 queue11】1つの分け方（主要・その他・グッズ）の欄。主要・その他は見出しつきで開いて並べ、グッズは閉じた欄（押すと開く）
+function buildCategoryBlock(category, itemsByState, rowOptions) {
+  const pending = (itemsByState[QUEUE_STATE.NEEDS_FIX]?.length ?? 0) + (itemsByState[QUEUE_STATE.UNREVIEWED]?.length ?? 0);
+  const onHold = itemsByState[QUEUE_STATE.ON_HOLD]?.length ?? 0;
+  const countText = `判断待ち ${pending}件${onHold ? `・保留 ${onHold}件` : ""}`;
+  const folded = category === "goods";
+  const block = el(folded ? "details" : "section", `auto-status-category${folded ? " is-folded" : ""}`);
+  block.dataset.category = category;
+  if (folded) {
+    const head = el("summary", "auto-status-category-summary");
+    head.append(el("span", "auto-status-category-name", REVIEW_CATEGORY_LABELS[category]), el("span", "auto-status-category-count", `${countText}（畳んでいます）`));
+    block.append(head);
+  } else {
+    const head = el("p", "auto-status-category-title");
+    head.append(el("span", "auto-status-category-name", REVIEW_CATEGORY_LABELS[category]), el("span", "auto-status-category-count", countText));
+    block.append(head);
+  }
+  if (!pending && !onHold) block.append(el("p", "auto-status-category-empty", `${REVIEW_CATEGORY_SHORT[category]}の確認待ちはありません`));
+  ACTIVE_STATES.forEach((state) => {
+    const items = itemsByState[state] ?? [];
+    if (items.length) block.append(buildStateGroup(state, items, rowOptions, { category, open: state !== QUEUE_STATE.ON_HOLD }));
+  });
+  return block;
+}
+
 // 欄の中身を作る。summary は summarizeAutoUpdateStatus の結果
 export function buildAutoUpdateStatusContent(summary, { now = () => new Date() } = {}) {
   const box = el("div", "auto-status-body");
@@ -174,9 +239,13 @@ export function buildAutoUpdateStatusContent(summary, { now = () => new Date() }
     table.append(row);
   });
   box.append(table);
-  // 4. 確認待ちの数（6つの状態）
+  // 4. 確認待ちの数：【v463 queue11】判断待ちを分け方ごとに（主要が先）、その下に全体の6つの状態の数（今まで通り）
+  const pendingByCategory = summary.pendingByCategory ?? { main: 0, other: 0, goods: 0 };
+  const split = el("p", "auto-status-split");
+  split.append(el("strong", null, "判断待ち："), REVIEW_CATEGORY_ORDER.map((category) => `${REVIEW_CATEGORY_SHORT[category]} ${pendingByCategory[category] ?? 0}件`).join("・"));
+  box.append(split);
   const counts = el("p", "auto-status-counts");
-  counts.textContent = [QUEUE_STATE.UNREVIEWED, QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.ON_HOLD, QUEUE_STATE.VERIFIED, QUEUE_STATE.REGISTERED, QUEUE_STATE.REJECTED].map((state) => `${QUEUE_LABELS[state]} ${summary.counts[state] ?? 0}`).join("・");
+  counts.textContent = `全体：${[QUEUE_STATE.UNREVIEWED, QUEUE_STATE.NEEDS_FIX, QUEUE_STATE.ON_HOLD, QUEUE_STATE.VERIFIED, QUEUE_STATE.REGISTERED, QUEUE_STATE.REJECTED].map((state) => `${QUEUE_LABELS[state]} ${summary.counts[state] ?? 0}`).join("・")}`;
   box.append(counts);
   // 5. 一覧（人がすることのあるものだけ開いて並べる。確認済み・登録済みは閉じた欄）
   const choiceRow = el("label", "auto-status-choice");
@@ -196,27 +265,21 @@ export function buildAutoUpdateStatusContent(summary, { now = () => new Date() }
     copied.hidden = false;
     copied.textContent = ok ? `コピーしました：${line}` : `コピーできませんでした。次の1行を選んでコピーしてください：${line}`;
   };
-  QUEUE_ORDER.forEach((state) => {
+  const rowOptions = { getChoice: () => select.value, onCopied, now };
+  // 5-1.【v463 queue11】判断の要るもの（訂正が必要・未確認・保留）を、主要 → その他 → グッズ の順に。
+  //   主要はいつも出す（0件なら「ありません」）。その他・グッズはあるときだけ。グッズは閉じた欄
+  const activeSplit = Object.fromEntries(ACTIVE_STATES.map((state) => [state, splitByReviewCategory(summary.groups[state] ?? [])]));
+  REVIEW_CATEGORY_ORDER.forEach((category) => {
+    const itemsByState = Object.fromEntries(ACTIVE_STATES.map((state) => [state, activeSplit[state][category]]));
+    const hasItems = ACTIVE_STATES.some((state) => itemsByState[state].length);
+    if (category === "main" || hasItems) box.append(buildCategoryBlock(category, itemsByState, rowOptions));
+  });
+  // 5-2. 確認済み・登録済み：今まで通り閉じた欄（中は主要を先に）
+  DONE_STATES.forEach((state) => {
     const items = summary.groups[state] ?? [];
     if (!items.length) return;
-    const section = el("details", "auto-status-group");
-    section.dataset.queue = state;
-    if (state === QUEUE_STATE.NEEDS_FIX || state === QUEUE_STATE.UNREVIEWED) section.open = true;
-    section.append(el("summary", "auto-status-group-summary", `${QUEUE_LABELS[state]}（${items.length}件）`));
-    // 種類（グッズのお知らせ・ライブ・点検など）でまとめる（グッズが多い日も見つけやすく）
-    const byGroup = new Map();
-    items.forEach((item) => {
-      const label = item.kind === "news" ? `お知らせ（${item.detail?.topicLabels?.[0] ?? "その他"}）` : AUTO_FEED_KINDS[item.kind] ?? item.kind;
-      if (!byGroup.has(label)) byGroup.set(label, []);
-      byGroup.get(label).push(item);
-    });
-    for (const [label, entries] of byGroup) {
-      section.append(el("p", "auto-status-subgroup", `${label}（${entries.length}件）`));
-      const list = el("ol", "auto-status-items");
-      entries.forEach((item) => list.append(buildItemRow(item, { getChoice: () => select.value, onCopied, now })));
-      section.append(list);
-    }
-    box.append(section);
+    const parts = splitByReviewCategory(items);
+    box.append(buildStateGroup(state, [...parts.main, ...parts.other, ...parts.goods], rowOptions));
   });
   // 【v438】自動で片づいたもの（図鑑に登録された・図鑑が直った など。毎日の手順が書いたときだけ）
   if (summary.resolved?.length) {
@@ -253,7 +316,7 @@ export function initAutoUpdateStatusPanel({ container, openButton = null, feed =
   container.replaceChildren(summaryLine, body);
   const render = () => {
     const summary = summarizeAutoUpdateStatus(feed.getSnapshot(), { now: now() });
-    badge.textContent = !summary.available ? "未取得" : summary.alerts.length ? `注意 ${summary.alerts.length}` : `未確認 ${(summary.counts.unreviewed ?? 0) + (summary.counts["needs-fix"] ?? 0)}件`;
+    badge.textContent = badgeTextOf(summary);
     badge.classList.toggle("is-alert", summary.available && summary.alerts.length > 0);
     body.replaceChildren(buildAutoUpdateStatusContent(summary, { now }));
     return summary;
