@@ -46,6 +46,18 @@ export function createLazyScreen({ load, initName, label, alert: showAlert }) {
       if (module) return module[name](...args);
       return ensureLoaded().then((loadedModule) => loadedModule[name](...args), () => undefined);
     },
+    // 読み込み済みならその場で open を呼ぶ。まだなら、読めてから呼ぶ（読めなければ案内だけで、open は呼ばない）。
+    // 画面を移す前に読んでおきたい所（設定の画面を描いてから移るパーティー対戦など）で使う
+    whenReady(open) {
+      if (module) {
+        open();
+        return;
+      }
+      ensureLoaded().then(
+        () => open(),
+        () => {},
+      );
+    },
     isLoaded: () => module !== null,
   };
 }

@@ -303,7 +303,8 @@ import {
 } from "./battleRules/index.js";
 import { initLocalBattleResultScreens, startBattleResultCollection } from "./localBattleResultScreen.js";
 // 【2026-09-15新設・本人指示】パーティー対戦（旧「1台対戦」の導線を置き換える新モード）。
-import { initPartyBattleScreens, openPartyBattleSetup, abortPartyBattle } from "./partyBattleScreen.js";
+// 【2026-12-24 v463 perf11】パーティー対戦の画面は、［パーティー対戦］を初めて押したときに読む（関数の名前は js/partyBattleScreen.js と同じ）
+import { initPartyBattleScreens, openPartyBattleSetup, abortPartyBattle, openPartyBattleWhenReady } from "./partyBattleLazy.js";
 import { initPartyPlayScreen } from "./partyBattlePlayScreen.js";
 import {
   initCustomQuizScreen,
@@ -2249,8 +2250,11 @@ function openSpecialModeById(modeId) {
     navigateWithScrollMemory("battleModeSelect");
   } else if (modeId === "partyBattle") {
     // 【2026-09-15新設】旧「1台対戦」の位置にあるカード。設定画面は開くたびに前回の設定を初期値にする。
-    openPartyBattleSetup();
-    navigateWithScrollMemory("partyBattleSetup");
+    // 【v463 perf11】初めてのときは画面のファイルを読めてから、設定を描いて移る（2回目からはその場で。js/partyBattleLazy.js）
+    openPartyBattleWhenReady(() => {
+      openPartyBattleSetup();
+      navigateWithScrollMemory("partyBattleSetup");
+    });
   } else if (modeId === "onlineBattle") {
     // 【v463 perf11】初めてのときは画面のファイルを読めてから移る（2回目からはその場で。js/onlineBattleLazy.js）
     openOnlineBattleWhenReady(() => navigateWithScrollMemory("onlineBattleEntry"));

@@ -5,10 +5,12 @@
 //   D. 起動で読むファイル（main.js・homeScreen.js・appSearchScreen.js）が重いデータを静的に import していない／オフラインの一覧に残っている
 //   E. オンライン対戦の入口（js/onlineBattleLazy.js）：偽のモジュールで、init の順番・読む前の答え・押したときに読んでから移る・読めないときの案内
 //      ＋ 起動で読むファイル（main.js・招待の2つ・フレンドの画面）が4つの画面を静的に読んでいない／入口が渡す名前が元のファイルにある
+//   F. パーティー対戦の入口（js/partyBattleLazy.js）：whenReady（読めてから画面を移す・読めなければ移さない）／本物の画面を押したときに読む／ソースの確かめ
 import { assertEqual } from "./test-utils.js";
 import { createLazyScreen, initGoodsScreen, openGoodsScreen, renderGoodsDetail, initTvAppearancesScreen, openTvAppearancesScreen, initAnniversaryScreen, openAnniversaryScreen, isInfoScreenLoaded } from "../js/lazyInfoScreens.js";
 import { initAppSearchScreen, openAppSearchScreen } from "../js/appSearchScreen.js";
 import * as onlineLazy from "../js/onlineBattleLazy.js";
+import { initPartyBattleScreens, openPartyBattleSetup, abortPartyBattle, openPartyBattleWhenReady, isPartyBattleLoaded } from "../js/partyBattleLazy.js";
 
 const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
 const waitFor = async (check, timeoutMs = 5000) => {
@@ -349,6 +351,61 @@ async function runOnlineBattleLazySourceTests() {
   assertEqual(shell.filter((file) => !sw.includes(`"${file}"`)), [], "E: 入口と4つの画面は、オフライン用の一覧（APP_SHELL）に入っている");
 }
 
+// ---- F. パーティー対戦の入口 ----
+async function runPartyBattleLazyTests() {
+  console.log("--- v463 perf11 F：パーティー対戦の入口（初めて［パーティー対戦］を押したときに読む） ---");
+  // whenReady（偽のモジュールで）：読めてから open・読めなければ案内だけで open しない・次はもう一度読む
+  let failNext = true;
+  const alerts = [];
+  const log = [];
+  const fakeModule = { initFake: (elements) => log.push(`init:${elements.id}`) };
+  const screen = createLazyScreen({
+    load: async () => {
+      if (failNext) throw new Error("offline");
+      return fakeModule;
+    },
+    initName: "initFake",
+    label: "テストの画面",
+    alert: (message) => alerts.push(message),
+  });
+  screen.init({ id: "p" });
+  screen.whenReady(() => log.push("open-1"));
+  assertEqual(await waitFor(() => alerts.length === 1), true, "F: whenReady：読めなかったら案内を出す");
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assertEqual(log, [], "F: whenReady：読めなかったら open を呼ばない（画面を移さない）");
+  failNext = false;
+  screen.whenReady(() => log.push("open-2"));
+  assertEqual(log, [], "F: whenReady：まだ読めていないうちは open を呼ばない");
+  assertEqual(await waitFor(() => log.length === 2), true, "F: whenReady：次に押したら、もう一度読んで open を呼ぶ");
+  assertEqual(log, ["init:p", "open-2"], "F: whenReady：覚えた init を先に渡してから open を呼ぶ");
+  screen.whenReady(() => log.push("open-3"));
+  assertEqual(log[log.length - 1], "open-3", "F: whenReady：読み込み済みなら、その場で open を呼ぶ");
+  assertEqual(alerts.length, 1, "F: whenReady：読めたときは案内を重ねない");
+
+  // 本物の入口：読む前は「まだ読んでいない」・試合の中断は何もしない。
+  // 本物の画面を読むところは、ここでは試さない（js/partyBattleScreen.js は songlist.js などアプリの画面の部品を読み、
+  // tests.html には無い #preview-audio などが要るため。実際の画面で開く確かめは perf11 の tools/party_check.py で行った）
+  assertEqual(isPartyBattleLoaded(), false, "F: 起動しただけでは、パーティー対戦の画面を読まない");
+  abortPartyBattle(); // 例外を出さない
+  assertEqual(isPartyBattleLoaded(), false, "F: 試合の中断（読む前）では、画面を読まない");
+  assertEqual(typeof initPartyBattleScreens === "function" && typeof openPartyBattleSetup === "function" && typeof openPartyBattleWhenReady === "function", true, "F: 入口は元と同じ名前の関数を出す");
+
+  // ソース：main.js は静的に読まない／押したときは読めてから設定を描いて移る／オフラインの一覧に入っている
+  const [main, lazy, original, sw] = await Promise.all(["js/main.js", "js/partyBattleLazy.js", "js/partyBattleScreen.js", "sw.js"].map(fetchText));
+  const staticImports = (source) => [...source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "").matchAll(/^\s*import\s[^;]*?from\s+"([^"]+)"/gm)].map((match) => match[1]);
+  assertEqual(staticImports(main).includes("./partyBattleScreen.js"), false, "F: main.js はパーティー対戦の画面を静的に読まない");
+  assertEqual(staticImports(main).includes("./partyBattleLazy.js"), true, "F: main.js はパーティー対戦の関数を入口（partyBattleLazy.js）から読む");
+  assertEqual(staticImports(lazy), ["./lazyInfoScreens.js"], "F: 入口が静的に読むのは、共通の部品（lazyInfoScreens.js、もともと起動で読む）だけ");
+  assertEqual(lazy.includes('import("./partyBattleScreen.js")'), true, "F: 入口はパーティー対戦の画面を import() で読む");
+  const block = main.slice(main.indexOf('} else if (modeId === "partyBattle") {'), main.indexOf('} else if (modeId === "onlineBattle") {'));
+  assertEqual(/openPartyBattleWhenReady\(\(\) => \{\s*openPartyBattleSetup\(\);\s*navigateWithScrollMemory\("partyBattleSetup"\);\s*\}\);/.test(block), true, "F: ［パーティー対戦］を押したら、読めてから設定を描いて画面を移る（順番は前と同じ）");
+  const exportsOf = (source) => new Set([...source.matchAll(/^export\s+(?:async\s+)?function\s+([A-Za-z0-9_]+)/gm)].map((match) => match[1]));
+  const forwarded = [...lazy.matchAll(/party\.call\("([A-Za-z0-9_]+)"/g)].map((match) => match[1]).concat(["initPartyBattleScreens"]);
+  assertEqual(forwarded.filter((name) => !exportsOf(original).has(name)), [], "F: 入口が渡す関数は、すべて js/partyBattleScreen.js にある");
+  const files = ["./js/partyBattleLazy.js", "./js/partyBattleScreen.js", "./js/partyBattleEngine.js", "./js/partyBattleVoice.js", "./js/songNameMatcher.js", "./js/partyBattleStorage.js", "./js/permissionMemory.js", "./js/songGroupSelectList.js"];
+  assertEqual(files.filter((file) => !sw.includes(`"${file}"`)), [], "F: 入口とパーティー対戦の部品は、オフライン用の一覧（APP_SHELL）に入っている");
+}
+
 export async function runPerfLazyV463Tests() {
   await runLazyScreenUnitTests();
   await runLazyInfoScreensRealTests();
@@ -356,4 +413,5 @@ export async function runPerfLazyV463Tests() {
   await runLazySourceTests();
   await runOnlineBattleLazyUnitTests();
   await runOnlineBattleLazySourceTests();
+  await runPartyBattleLazyTests();
 }

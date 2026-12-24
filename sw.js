@@ -245,6 +245,7 @@ const APP_SHELL_FILES = [
   "./js/partyBattleStorage.js",
   "./js/partyBattleEngine.js",
   "./js/partyBattleScreen.js",
+  "./js/partyBattleLazy.js", // 【2026-12-24 v463 perf11】パーティー対戦の画面を、［パーティー対戦］を初めて押したときに読む入口
   "./js/songGroupSelectList.js",
   "./js/songGrouping.js",
   "./js/partyBattlePlayScreen.js",
