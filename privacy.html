@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- 【2026-12-24 v463 pp11】プライバシーポリシー（本人の依頼【1】・YouTube API サービスの開発者ポリシー III.A.1・III.A.2）。
+       アプリ本体と切り離した静的なページ：アプリの JS・Firebase・外部の字体や CDN を読まない（JavaScript を1行も使わない）。
+       下の CSP（ページ自身の決まり）で、同じ場所の CSS・字体・画像のほかは、ブラウザが読み込みを止める（うっかり部品を足しても外へ出ない）。
+       中身は実際のコードと設定で確かめたことだけ（根拠の表：C:\EqualLove-ai-lab\v463\pp11\NOTES.md）。
+       Service Worker の一覧（sw.js の APP_SHELL_FILES）に入れてあり、オフラインでも開ける。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#ff6fa8">
+  <title>プライバシーポリシー ｜ ＝LOVEイントロクイズ</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/privacy.css">
+</head>
+<body>
+  <main class="pp-page">
+    <!-- 上の［← アプリに戻る］は画面の上に貼りつける（途中の見出し〈#youtube など〉から開いても、すぐ戻れる。
+         iPhone のホーム画面のアプリはブラウザの［戻る］が無いため） -->
+    <div class="pp-topbar">
+      <a class="pp-back" id="pp-back-top" href="index.html">← アプリに戻る</a>
+    </div>
+    <p class="pp-back-note">このページは、アプリの［設定・データ管理］と［ガイド］からも開けます。</p>
+
+    <header class="pp-header">
+      <p class="pp-eyebrow">PRIVACY POLICY</p>
+      <h1>プライバシーポリシー</h1>
+      <p class="pp-updated" id="pp-last-updated">最終更新日：2026年12月24日</p>
+    </header>
+
+    <section class="pp-card pp-summary" id="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">はじめに（このアプリについて）</h2>
+      <p>「＝LOVEイントロクイズ」（このアプリ）が、どんな情報を、どこに保存し、だれに送るかを説明します。アプリを使う前に読んでください。</p>
+      <ul>
+        <li>このアプリは、＝LOVE のファンが個人で作った<strong>非公式のファンアプリ</strong>です。＝LOVE の運営・所属事務所・レコード会社とは関係がありません。YouTube・Google とも関係がありません。</li>
+        <li>作っているのは、<strong>このアプリの作者（個人）</strong>です。会社ではありません。この文の中の「作者」「管理者」は、どちらもこの人のことです。</li>
+        <li>広告と、アクセス解析（訪れた人を数えたり調べたりする仕組み）は使っていません。</li>
+        <li>音源・歌詞・写真・動画・聖地巡礼の記録・質問AI に入力した質問は、端末の外へ送りません（マイクで話した声の扱いは「7. マイク・カメラ・位置情報」）。</li>
+        <li>称号・プレイ履歴・自己ベストなどの記録は、なくならないように、<strong>自動でインターネット上（Firebase）にバックアップ</strong>します。</li>
+        <li>フレンドの公開・ランキング・オンライン対戦を使うと、表示名などが、このアプリを使うほかの人にも見えます。</li>
+      </ul>
+    </section>
+
+    <nav class="pp-card pp-toc" aria-labelledby="toc-title">
+      <h2 id="toc-title">目次</h2>
+      <ol>
+        <li><a href="#youtube">YouTube API サービスの利用</a></li>
+        <li><a href="#collect">集める情報と、だれに見えるか</a></li>
+        <li><a href="#firebase">Firebase を使う機能</a></li>
+        <li><a href="#device">端末の中に保存する情報</a></li>
+        <li><a href="#photos">写真・動画の扱い</a></li>
+        <li><a href="#qa">質問AI の扱い</a></li>
+        <li><a href="#mic-location">マイク・カメラ・位置情報</a></li>
+        <li><a href="#network">外への通信の一覧</a></li>
+        <li><a href="#delete">データを消す方法</a></li>
+        <li><a href="#contact">問い合わせ</a></li>
+        <li><a href="#updated">このページの変更・最終更新日</a></li>
+      </ol>
+    </nav>
+
+    <section class="pp-card" id="youtube" aria-labelledby="youtube-title">
+      <h2 id="youtube-title">1. YouTube API サービスの利用</h2>
+      <p>このアプリは、<strong>YouTube API サービス</strong>（YouTube が開発者向けに用意している、動画の情報を取り出す仕組み）を使っています。</p>
+      <ul>
+        <li>使っている所：「MV・公式動画図鑑」（動画の再生回数・公開日）と、「YouTube 出演図鑑」（動画のタイトル・公開日・公開の状態・説明の冒頭・再生リストの名前）。</li>
+        <li>取り出すのは、YouTube で公開されている情報だけです。</li>
+        <li>皆さんの YouTube のアカウントは使いません（このアプリから YouTube にログインしません）。皆さんの視聴の履歴など、YouTube に関する皆さんの情報を集めたり保存したりもしません。</li>
+      </ul>
+      <p class="pp-important" id="youtube-terms-agreement">このアプリの YouTube の機能（MV・公式動画図鑑、YouTube 出演図鑑、動画の再生とサムネイル）を使うことで、YouTube の利用規約に同意したものとみなされます。</p>
+      <ul class="pp-links">
+        <li><a id="pp-youtube-terms-link" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube 利用規約</a> <span class="pp-url">https://www.youtube.com/t/terms</span></li>
+        <li><a id="pp-google-privacy-link" href="https://www.google.com/policies/privacy" target="_blank" rel="noopener noreferrer">Google プライバシーポリシー</a> <span class="pp-url">https://www.google.com/policies/privacy</span></li>
+      </ul>
+      <p>YouTube（Google）が受け取った情報は、Google プライバシーポリシーに従って扱われます。</p>
+
+      <h3 id="view-counts">再生回数の取得と保存のしかた</h3>
+      <ul>
+        <li>再生回数は、このアプリを公開する仕組み（GitHub Actions）が、YouTube API サービスを使って取ります。<strong>皆さんの端末から YouTube API を呼ぶことはありません。</strong></li>
+        <li>取るのは<strong>1日に最大2回</strong>（12時間に1回まで）です。</li>
+        <li>取った数は、アプリを置いている GitHub Pages の公開ファイルにだけ置きます。</li>
+        <li>取り直せなかったときに前の数を使い回すのは、<strong>取得から27日未満</strong>までです。</li>
+        <li>取得から<strong>30日を超えて残さない</strong>作りにしています。アプリは、取得から3日を過ぎた数には「最新の数ではありません」と添え、30日を過ぎた数は表示しません。</li>
+        <li>再生回数は、<strong>皆さんの端末に保存しません</strong>（オフライン用の保存〈Service Worker〉にも、ブラウザのキャッシュにも入れません）。</li>
+        <li>再生回数で<strong>順位を付けたり</strong>、人気を比べたりはしません。</li>
+        <li>YouTube 出演図鑑の動画の情報も、公開する仕組みが同じように取ります。取得から30日を過ぎた情報は表示しません。オフラインでも見られるよう、端末に控えを置くことがあります（次に開いたときに新しい内容に置きかわります）。</li>
+      </ul>
+
+      <h3 id="video-network">動画・サムネイルを読み込むときの通信</h3>
+      <ul>
+        <li>サムネイル（動画の小さな画像）は、表示するときに、皆さんの端末が YouTube（i.ytimg.com・img.youtube.com）から直接読み込みます。このとき YouTube（Google）に、IP アドレス（インターネット上の住所のような番号）やブラウザの種類などが届きます。サムネイルは端末に保存しません。</li>
+        <li>MV・公式動画図鑑の動画は、<strong>［再生］を押したときだけ</strong>、YouTube の埋め込みプレーヤー（www.youtube-nocookie.com）を読み込みます。押す前は読み込みません。プレーヤーを読み込むと、YouTube に IP アドレスや端末の情報などが届きます。プレーヤーの中のこと（端末への保存を含む）は、YouTube の決まりで扱われます。</li>
+        <li>［YouTube で開く］［YouTube で見る］を押すと、YouTube のページやアプリが開きます。</li>
+      </ul>
+    </section>
+
+    <section class="pp-card" id="collect" aria-labelledby="collect-title">
+      <h2 id="collect-title">2. 集める情報と、だれに見えるか</h2>
+      <p>このアプリが端末の外（Firebase）に保存する情報と、見られる人です。どれも、アプリの機能（記録の保存と復旧・フレンド・ランキング・対戦）のためだけに使います。</p>
+
+      <div class="pp-item">
+        <p class="pp-item-title">匿名のアカウントの番号（ユーザーID）</p>
+        <dl>
+          <dt>いつ</dt><dd>アプリを開いたとき（自動）</dd>
+          <dt>中身</dt><dd>Firebase が作る番号だけ。名前・メールアドレスは入りません</dd>
+          <dt>見られる人</dt><dd>作者（管理者）</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">記録のバックアップ</p>
+        <dl>
+          <dt>いつ</dt><dd>記録が変わったとき・ホームに戻ったとき（自動。今は止める設定はありません）</dd>
+          <dt>中身</dt><dd>プレイヤー名・最推し・称号・プレイ履歴・自己ベスト・苦手曲の記録・推しメン・お気に入り曲・プレイリスト・選んだ曲・問題のセット・カレンダーの☆・公開の設定と、持ち主を確かめるための値</dd>
+          <dt>見られる人</dt><dd>本人の端末と、作者（管理者）</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">公開プロフィール（フレンド）</p>
+        <dl>
+          <dt>いつ</dt><dd>フレンドの画面で公開を ON にしたときだけ（はじめは OFF です）</dd>
+          <dt>中身</dt><dd>表示名・最推し・称号・バッジ・端末に入っている音源・歌詞・コールの曲数（曲名や歌詞は入りません）</dd>
+          <dt>見られる人</dt><dd><span class="pp-tag is-public">公開</span>このアプリを使っている人みんな</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">オンラインかどうか（在席）</p>
+        <dl>
+          <dt>いつ</dt><dd>公開が ON のときだけ</dd>
+          <dt>中身</dt><dd>今つながっているか・遊んでいる最中か・最後に確かめた時刻</dd>
+          <dt>見られる人</dt><dd><span class="pp-tag is-public">公開</span>このアプリを使っている人みんな</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">ランキングの記録（タイムアタック）</p>
+        <dl>
+          <dt>いつ</dt><dd>公開が ON で、ランキングの条件を満たした記録を出したとき</dd>
+          <dt>中身</dt><dd>表示名・最推し・タイム・ミスの数・ルール・達成した日時・問題の数</dd>
+          <dt>見られる人</dt><dd><span class="pp-tag is-public">公開</span>このアプリを使っている人みんな</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">オンライン対戦</p>
+        <dl>
+          <dt>いつ</dt><dd>対戦の部屋を作る・入るとき</dd>
+          <dt>中身</dt><dd>名前・最推し・準備・答え・結果・「音が出ない」の報告・端末に入っている曲の数と、同じ問題になるかを確かめる値（歌詞の本文は送りません）</dd>
+          <dt>見られる人</dt><dd>同じ部屋の人（部屋の番号を知っている人）</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">招待</p>
+        <dl>
+          <dt>いつ</dt><dd>フレンドを対戦に招待したとき</dd>
+          <dt>中身</dt><dd>送った人と受けた人のユーザーID・表示名・時刻</dd>
+          <dt>見られる人</dt><dd>送った人・受けた人</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">引き継ぎコード・データの復旧の依頼</p>
+        <dl>
+          <dt>いつ</dt><dd>［引き継ぎコードを発行する］［復旧を依頼する］を押したとき</dd>
+          <dt>中身</dt><dd>引き継ぎの秘密の値と期限、復旧の依頼の番号・ユーザーID・時刻</dd>
+          <dt>見られる人</dt><dd>本人と、作者（管理者）</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">メールアドレス（アカウントの保護）</p>
+        <dl>
+          <dt>いつ</dt><dd>「アカウントの保護」（メールで再ログインできるようにする機能）を使った人だけ。この機能は、ふだんは表示されません</dd>
+          <dt>中身</dt><dd>メールアドレス。パスワードは Firebase のログインの仕組みが扱い、アプリにもデータベースにも保存しません</dd>
+          <dt>見られる人</dt><dd>作者（管理者）</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">通信の記録（IP アドレスなど）</p>
+        <dl>
+          <dt>いつ</dt><dd>アプリ・画像・地図などを読み込むとき</dd>
+          <dt>中身</dt><dd>IP アドレス・ブラウザの種類など、通信のときに自然に届く情報</dd>
+          <dt>見られる人</dt><dd>通信の相手のサービス（「外への通信の一覧」を見てください）</dd>
+        </dl>
+      </div>
+      <p>集めた情報を、広告に使ったり、ほかの人に売ったり渡したりはしません。</p>
+    </section>
+
+    <section class="pp-card" id="firebase" aria-labelledby="firebase-title">
+      <h2 id="firebase-title">3. Firebase を使う機能</h2>
+      <p>Firebase は、Google が提供する、オンラインの機能のためのサービスです。このアプリは、Firebase のうち「ログイン（Authentication）」と「データベース（Realtime Database）」だけを使います。データベースの場所の設定は、シンガポールの地域（asia-southeast1）です。</p>
+      <ul>
+        <li>アプリを開くと、自動で Firebase に<strong>匿名のアカウント</strong>でログインします（名前やメールアドレスは要りません）。</li>
+        <li>記録の自動バックアップ（称号・プレイ履歴・自己ベストなど）</li>
+        <li>フレンド（公開プロフィール・オンラインの表示・招待）</li>
+        <li>タイムアタックのランキング（フレンドの公開が ON の人だけが参加します）</li>
+        <li>オンライン対戦</li>
+        <li>機種変更の引き継ぎコード（24時間有効）・データの復旧の依頼</li>
+        <li>アカウントの保護（メールで再ログイン。ふだんは表示されない機能）</li>
+      </ul>
+      <p>Firebase の部品（プログラム）は、Google のサーバー（www.gstatic.com）から読み込みます。Firebase（Google）が受け取った情報は、Google プライバシーポリシーと Firebase の決まりに従って扱われます。</p>
+      <ul class="pp-links">
+        <li><a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Firebase のプライバシーとセキュリティ</a> <span class="pp-url">https://firebase.google.com/support/privacy</span></li>
+      </ul>
+      <h3 id="firebase-retention">いつ消えるか</h3>
+      <ul>
+        <li>オンラインの表示（つながっている印）は、通信が切れると消えます。</li>
+        <li>公開プロフィールとオンラインの表示は、公開を OFF にすると消えます。</li>
+        <li>対戦の部屋は、最後の人が退出すると消えます。退出しないで閉じた場合などは、残ることがあります。</li>
+        <li>招待は5分で使えなくなります（データは、受けた人・送った人のアプリが見たときなどに消します。残ることもあります）。</li>
+        <li>引き継ぎコードは、発行から24時間で使えなくなります。</li>
+        <li>記録のバックアップ・ランキングの記録・復旧の依頼には、自動で消す期限はありません。</li>
+      </ul>
+    </section>
+
+    <section class="pp-card" id="device" aria-labelledby="device-title">
+      <h2 id="device-title">4. 端末の中に保存する情報</h2>
+      <p>このアプリは、ブラウザの保存の仕組み（localStorage・IndexedDB・Cache Storage）を使って、次のものを<strong>端末の中に</strong>保存します。「記録のバックアップ」に入るもののほかは、端末の外へ送りません。</p>
+      <ul>
+        <li><span class="pp-tag is-device">端末だけ</span>音源・歌詞・コール・コールガイド（データパックから読み込んだもの）</li>
+        <li><span class="pp-tag is-device">端末だけ</span>写真・動画・作品・アルバム（推しフォトスタジオ・聖地巡礼の写真）</li>
+        <li><span class="pp-tag is-device">端末だけ</span>聖地巡礼の記録（行きたい・行った日・メモ・ルート・自分だけの聖地・新しい聖地の候補。候補をファイルにして作者に送るかは、皆さんが決めます）</li>
+        <li><span class="pp-tag is-device">端末だけ</span>設定（効果音・音量・表示・前に選んだ条件など）と、マイクを使うことへの同意の印</li>
+        <li><span class="pp-tag is-device">端末だけ</span>オフラインでも開けるようにするための、アプリのファイル・字体・公開データ（最新情報・カレンダーなど）の控え</li>
+        <li><span class="pp-tag">バックアップにも入る</span>遊んだ記録・称号・推しメン・お気に入り・プレイリスト・カレンダーの☆</li>
+        <li>Firebase のログインの情報（Firebase の部品が保存します）</li>
+      </ul>
+      <p>このアプリ自身は Cookie を使いません。ただし、YouTube の埋め込みプレーヤーや X の投稿の表示など、外のサービスの部品は、それぞれの決まりで端末に情報を保存することがあります。</p>
+      <p>iPhone・iPad では、ホーム画面に追加したアプリと Safari とで、保存の場所が別です。</p>
+    </section>
+
+    <section class="pp-card" id="photos" aria-labelledby="photos-title">
+      <h2 id="photos-title">5. 写真・動画の扱い</h2>
+      <ul>
+        <li>写真・動画は、端末の中（IndexedDB）にだけ保存します。<strong>Firebase・作者・ほかのサーバーへは送りません。</strong></li>
+        <li>写真は、保存するときに描き直して、位置情報（GPS）・機種などの撮影データを消します。読むのは撮影した日時だけです。元の写真（写真アプリの中のもの）は変えません。</li>
+        <li>動画は形を変えずに保存します。動画のファイルに付いている情報（撮影日時など）は、そのまま残ります。</li>
+        <li>［共有］を押したときだけ、端末の共有の画面を出します。送り先は、皆さんが選びます。</li>
+        <li>写真・動画・聖地巡礼のバックアップのファイル（.zip・.json）は、皆さんの端末に作るだけです。このアプリがどこかへ送ることはありません。</li>
+      </ul>
+    </section>
+
+    <section class="pp-card" id="qa" aria-labelledby="qa-title">
+      <h2 id="qa-title">6. 質問AI の扱い</h2>
+      <ul>
+        <li>質問AI は、生成AI を使いません。アプリの中のデータから、<strong>端末の中だけで</strong>答えを作ります。</li>
+        <li>入力した質問の文は、端末の外へ送りません（マイクで話した声は、ブラウザによっては外のサービスで文字にされます。「7. マイク・カメラ・位置情報」）。</li>
+        <li>会話は、画面を開いている間だけ覚えます。<strong>履歴は保存しません。</strong>アプリを閉じると消えます。</li>
+        <li>答えに使うため、端末に保存した推しメンと、聖地巡礼の「行きたい」「行った」場所だけを読みます（書きかえません・送りません）。</li>
+        <li>［この回答を報告用にコピー］や「この情報が違うかも」は、文をコピーするだけです（どこにも送信しません）。</li>
+      </ul>
+    </section>
+
+    <section class="pp-card" id="mic-location" aria-labelledby="mic-location-title">
+      <h2 id="mic-location-title">7. マイク・カメラ・位置情報</h2>
+      <h3 id="mic">マイク</h3>
+      <ul>
+        <li>質問AI のマイクと、パーティー対戦の「声で答える」で使います。ボタンを押したときだけ聞きます。</li>
+        <li>声を文字にするのは、ブラウザの音声認識の仕組みです。質問AI では、端末の中だけで文字にできるときは、それを使います。パーティー対戦は、ブラウザの音声認識をそのまま使います。</li>
+        <li>それができないブラウザでは、<strong>声が、ブラウザを作っている会社（Google・Apple など）のサービスに送られて文字にされることがあります。</strong>質問AI では初めて使う前に、パーティー対戦では始める前の説明で、このことを伝えています。</li>
+        <li>このアプリは録音しません。声と、文字にした結果を、作者・Firebase へ送りません。</li>
+        <li>質問AI のマイクの同意は、マイクの設定から取り消せます。</li>
+      </ul>
+      <h3 id="camera">カメラ</h3>
+      <ul>
+        <li>聖地巡礼の写真で［カメラで撮る］を押したときと、昔の場面に重ねて撮るときだけ、カメラを使います（重ねて撮るときは映像だけで、音は使いません）。撮った写真は端末の中に保存します。</li>
+      </ul>
+      <h3 id="location">位置情報</h3>
+      <ul>
+        <li>聖地巡礼で使います。地図のタブを開いたとき（条件で絞っていないとき、現在地の周りを出すため）と、［現在地］［近くの聖地］など位置を使うボタンを押したときに、端末に現在地を聞きます。初めは端末の許可の画面が出ます。許可しなくても使えます。</li>
+        <li>現在地は<strong>保存しません</strong>。作者・Firebase へも送りません。</li>
+        <li>「行った」の記録に GPS を使ったときも、残すのは「GPS で確かめた」という印だけで、位置そのものは残しません。</li>
+        <li>「自分だけの聖地」で、皆さんが地図で決めた位置は、端末の中に保存します。</li>
+        <li>地図の画像は OpenStreetMap から読み込みます。現在地の周りを表示すると、その場所の地図の画像を頼むので、だいたいの場所が OpenStreetMap に伝わります。</li>
+      </ul>
+    </section>
+
+    <section class="pp-card" id="network" aria-labelledby="network-title">
+      <h2 id="network-title">8. 外への通信の一覧</h2>
+      <p>通信の相手には、IP アドレスやブラウザの種類などが届きます。届いた情報は、それぞれのサービスの決まりで扱われます。</p>
+      <div class="pp-item">
+        <p class="pp-item-title">GitHub Pages（GitHub）</p>
+        <dl>
+          <dt>いつ</dt><dd>アプリを開くとき・公開データを読むとき</dd>
+          <dt>何のため</dt><dd>アプリのファイルと、最新情報・カレンダー・YouTube のデータの配信。GitHub は、訪れた人の IP アドレスを、安全のために記録・保存しています</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">Firebase（Google）・www.gstatic.com</p>
+        <dl>
+          <dt>いつ</dt><dd>アプリを開くとき・オンラインの機能を使うとき</dd>
+          <dt>何のため</dt><dd>ログイン・記録のバックアップ・フレンド・ランキング・対戦・引き継ぎ</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">YouTube（i.ytimg.com・img.youtube.com）</p>
+        <dl>
+          <dt>いつ</dt><dd>サムネイルのある画面を開いたとき</dd>
+          <dt>何のため</dt><dd>動画のサムネイルの表示</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">YouTube（www.youtube-nocookie.com）</p>
+        <dl>
+          <dt>いつ</dt><dd>MV・公式動画図鑑で［再生］を押したとき</dd>
+          <dt>何のため</dt><dd>動画の再生（埋め込みプレーヤー）</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">OpenStreetMap（tile.openstreetmap.org）</p>
+        <dl>
+          <dt>いつ</dt><dd>聖地巡礼の地図・地図の使い方を開いたとき</dd>
+          <dt>何のため</dt><dd>地図の画像</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">X（platform.twitter.com など）</p>
+        <dl>
+          <dt>いつ</dt><dd>歴代グッズ図鑑で［公式 X の投稿を表示］を押したとき</dd>
+          <dt>何のため</dt><dd>公式の投稿の表示</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">Google マップ</p>
+        <dl>
+          <dt>いつ</dt><dd>聖地巡礼で、場所や行き方のボタンを押したとき</dd>
+          <dt>何のため</dt><dd>Google マップを開く。渡すのは聖地の場所だけで、皆さんの現在地はアプリから渡しません</dd>
+        </dl>
+      </div>
+      <div class="pp-item">
+        <p class="pp-item-title">公式サイト・SNS・お店などのリンク</p>
+        <dl>
+          <dt>いつ</dt><dd>リンクを押したとき</dd>
+          <dt>何のため</dt><dd>そのサイトを開く</dd>
+        </dl>
+      </div>
+      <p>字体（フォント）と、聖地の場所の写真は、アプリの中のファイルを使います（外から読み込みません）。YouTube API は、皆さんの端末からは呼びません（「1. YouTube API サービスの利用」）。</p>
+      <ul class="pp-links">
+        <li><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub のプライバシーに関する説明</a></li>
+        <li><a href="https://osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OpenStreetMap 財団のプライバシーポリシー</a></li>
+        <li><a href="https://x.com/privacy" target="_blank" rel="noopener noreferrer">X のプライバシーポリシー</a></li>
+      </ul>
+    </section>
+
+    <section class="pp-card" id="delete" aria-labelledby="delete-title">
+      <h2 id="delete-title">9. データを消す方法</h2>
+      <h3 id="delete-in-app">アプリの中で消せるもの</h3>
+      <ul>
+        <li>プレイ履歴：プレイ履歴の画面の［履歴をすべて削除］</li>
+        <li>プレイヤー：プレイヤーの画面で削除（その人の履歴・自己ベスト・称号・推しメンなど、端末の記録が消えます）</li>
+        <li>写真・動画・作品・アルバム、聖地巡礼の記録、問題のセット：それぞれの画面の［削除］</li>
+        <li>公開プロフィールとオンラインの表示：フレンドの画面で公開を OFF にすると、Firebase の側からも消えます</li>
+        <li>マイクの同意：質問AI のマイクの設定から取り消し</li>
+      </ul>
+      <h3 id="delete-device">端末の中のデータを全部消す</h3>
+      <p>ブラウザ（または端末）の設定で、このサイトのデータ（「Cookie とサイトデータ」「Web サイトデータ」など）を消すと、端末の中の記録・写真・動画・音源・聖地巡礼の記録などが<strong>すべて消えます</strong>。元に戻せないので、先にバックアップを作ってください。</p>
+      <p>端末のデータを消しても、Firebase に保存したもの（下）は残ります。</p>
+      <h3 id="delete-firebase">Firebase の側で、アプリから消せないもの</h3>
+      <ul>
+        <li>記録のバックアップ（プレイヤーを消しても、そのプレイヤーのバックアップは残ります）</li>
+        <li>ランキングの記録（公開を OFF にしても残ります）</li>
+        <li>引き継ぎ・復旧の依頼の記録と、ユーザーID の付けかえの記録</li>
+        <li>退出しなかった対戦の部屋・残った招待</li>
+        <li>匿名のアカウントと、「アカウントの保護」のメールアドレス</li>
+      </ul>
+      <p class="pp-warning">これらは、今のアプリの中からは消せません。消したいときは、下の「問い合わせ」の方法で作者に伝えてください。</p>
+    </section>
+
+    <section class="pp-card" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">10. 問い合わせ</h2>
+      <p>このアプリについての質問や、データを消したいときの相談は、次の方法でお願いします。</p>
+      <ul>
+        <li>このアプリの GitHub のページの「Issues」：<a id="pp-contact-issues-link" href="https://github.com/togashi-sota/equal-love-intro-quiz/issues" target="_blank" rel="noopener noreferrer">https://github.com/togashi-sota/equal-love-intro-quiz/issues</a>（書くには GitHub のアカウントが要ります）</li>
+        <li>作者と直接やりとりできる方は、いつもの連絡方法でもかまいません。</li>
+      </ul>
+      <p class="pp-warning">Issue に書いたことは、だれでも見られます。名前・連絡先・ユーザーID・引き継ぎコード・復旧の番号など、個人や記録が分かることは書かないでください。</p>
+      <p>このアプリのことは、＝LOVE の運営・YouTube・Google では答えられません（関係がないためです）。</p>
+    </section>
+
+    <section class="pp-card" id="updated" aria-labelledby="updated-title">
+      <h2 id="updated-title">11. このページの変更・最終更新日</h2>
+      <p>アプリの機能が変わったときは、このページを直し、最終更新日を変えます。</p>
+      <p class="pp-updated">最終更新日：2026年12月24日</p>
+    </section>
+
+    <footer class="pp-footer">
+      <a class="pp-back" id="pp-back-bottom" href="index.html">← アプリに戻る</a>
+      <p>ブラウザの［戻る］でも戻れます。</p>
+    </footer>
+  </main>
+</body>
+</html>

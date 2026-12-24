@@ -665,6 +665,18 @@
   text-align: left;
   cursor: pointer;
 }
+/* 【2026-12-24 v463 pp11】ページを開く行（<a>。プライバシーポリシー）も、ボタンの行と同じ見た目にする（下線を出さない） */
+a.hub-row-button {
+  text-decoration: none;
+}
+a.hub-row-button:focus-visible {
+  outline: 3px solid #1864ab;
+  outline-offset: 2px;
+}
+/* 遊び方・機能ガイドのいちばん下の行（ガイドの中身との間をあける） */
+.gd-privacy-row {
+  margin: 20px 0 8px;
+}
 .hub-row-icon {
   flex: none;
   display: grid;
