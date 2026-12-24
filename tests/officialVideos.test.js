@@ -297,8 +297,14 @@ async function testScreen() {
   assertEqual(overlay.querySelector("iframe"), null, "画面：埋め込みは押すまで読まない");
   overlay.querySelector(".ovd-back").click();
   assertEqual(overlay.querySelector(".ovd-back").hidden, true, "画面：［‹ 一覧へ］で一覧に戻る");
-  overlay.querySelector('.ovd-tab[data-tab="memorial"]').click();
-  assertEqual(overlay.querySelectorAll(".ovd-memorial-song").length, listMilestoneSongs().length, "画面：メモリアルのタブ");
+  // 【v463 mvg11】3つ目のタブ「MVメモリアル」は「MVギャラリー」になった（本人の依頼）。前は節目のある曲の数（.ovd-memorial-song）を見ていた。
+  //   今は、ギャラリーの再生記念に節目の記録が全部（曲の数ではなく記念の数）出ることを確かめる（確認を弱めない）
+  overlay.querySelector('.ovd-tab[data-tab="gallery"]').click();
+  await screen.waitOfficialVideosGallery();
+  overlay.querySelector(".mvg-cele-row").click();
+  assertEqual(overlay.querySelectorAll(".mvg-page--cele .mvg-cele").length, MV_MILESTONES.length, "画面：MVギャラリーのタブ（前の MV メモリアル）の再生記念に、記録が全部");
+  assertEqual(new Set([...overlay.querySelectorAll(".mvg-page--cele .mvg-cele-main")].map((node) => node.dataset.songId)).size, listMilestoneSongs().length, "画面：再生記念の曲の数は、前の MV メモリアルの曲の数と同じ");
+  overlay.querySelector(".ovd-back").click();
   overlay.querySelector('.ovd-tab[data-tab="shows"]').click();
   assertEqual(overlay.querySelectorAll(".ovd-show").length, listShowsWithOfficialVideos().length, "画面：公演から探すのタブ");
   assertEqual(overlay.textContent.includes("曲ごとの映像ではありません"), true, "画面：ダイジェストは1曲の映像ではないと書く");

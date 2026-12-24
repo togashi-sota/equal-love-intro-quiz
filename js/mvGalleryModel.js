@@ -54,10 +54,12 @@ const SONG_ORDER = new Map(
 export function parseMvGalleryTab(tab, { section = null, minViews = null } = {}) {
   const text = String(tab ?? "");
   if (text === "memorial") return { isGallery: true, section: "milestones", minViews: null };
-  const match = text.match(/^gallery(?::(recent|milestones|all|views-(\d+)))?$/);
+  const match = text.match(/^gallery(?::(.*))?$/);
   if (!match) return { isGallery: false, section: null, minViews: null };
-  let wantSection = match[1] ? (match[2] ? "all" : match[1]) : section;
-  let wantViews = match[2] ? Number(match[2]) : minViews;
+  // 知らない行き先（"gallery:xxx"）はギャラリーの最初を開く
+  const views = String(match[1] ?? "").match(/^views-(\d+)$/);
+  let wantSection = match[1] ? (views ? "all" : match[1]) : section;
+  const wantViews = views ? Number(views[1]) : minViews;
   if (!MV_GALLERY_SECTIONS.includes(wantSection)) wantSection = null;
   const step = normalizeViewStep(wantViews);
   if (step) wantSection = "all";
