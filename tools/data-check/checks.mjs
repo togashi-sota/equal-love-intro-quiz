@@ -9,6 +9,10 @@
 // ・結果は1件ずつ { level, area, id, message }。
 //     level "error" … 直さないといけない食い違い・書き漏れ（テストが落ちる）
 //     level "warn"  … 人の目で確かめる所（資料の表記の違い・未確認の項目など。テストは落ちない）
+//   【v463 audit11】error のうち「書き漏れ・途中の状態」（食い違いではないもの）には kind: "incomplete" を付ける。
+//     例：音源の前の新曲・センターがまだ発表されていない曲・CD 図鑑の曲目を写す前。テストでは今までどおり error（直すもの）。
+//     公開前の点検（scripts/checks/pre-publish-audit.mjs）は、kind の無い error だけで公開を止め、incomplete は知らせるだけにする
+//     （アプリは壊れず、はっきり間違った情報も出ないため。足りない所は「出ない」だけ）。
 // ・「分かっている例外」は理由つきで KNOWN_EXCEPTIONS に書く。新しい情報を作って数字を無理に合わせない。
 import { SONGS, CATEGORY } from "../../js/data/songs.js";
 import { MEMBERS } from "../../js/data/members.js";
@@ -48,6 +52,8 @@ export const KNOWN_EXCEPTIONS = Object.freeze({
 });
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// 【v463 audit11】error の kind：書き漏れ・途中の状態（公開前の点検は止めずに知らせる）
+export const INCOMPLETE = "incomplete";
 
 // 曲名の「表記の差」を消して比べるための正規化（資料ごとの全角・半角・空白・記号の違いを無視する）。
 // 画面の検索の正規化（js/songSearch.js）より強い。点検のためだけに使う。
@@ -76,8 +82,10 @@ function within(date, from, to) {
 export function runDataChecks(options = {}) {
   const today = options.today ?? new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
   const findings = [];
-  const add = (level, area, id, message) => findings.push({ level, area, id, message });
+  const add = (level, area, id, message, kind) => findings.push(kind ? { level, area, id, message, kind } : { level, area, id, message });
   const err = (area, id, message) => add("error", area, id, message);
+  // 書き漏れ・途中の状態（食い違いではない）。上の【v463 audit11】
+  const gap = (area, id, message) => add("error", area, id, message, INCOMPLETE);
   const warn = (area, id, message) => add("warn", area, id, message);
 
   const songById = new Map(SONGS.map((song) => [song.id, song]));
@@ -115,8 +123,8 @@ export function runDataChecks(options = {}) {
       if (!Object.values(CATEGORY).includes(song.category)) err("song", song.id, `曲の種類「${song.category}」が決まった値ではない`);
       if (!ISO_DATE.test(song.releaseDate ?? "")) err("song", song.id, `発売日「${song.releaseDate}」が YYYY-MM-DD ではない`);
       if (!workIds.has(song.workId)) err("song", song.id, `作品 ${song.workId} が discography.js に無い（CD 図鑑に出ない）`);
-      if (!AUDIO_METADATA[song.id]) err("song", song.id, "audioMetadata.js に音源の情報が無い（クイズの対象か決まらない。音源を入れたら tools の手順で作り直す）");
-      if (!SEICHI_MV_LEDGER.some((row) => row.songId === song.id)) err("song", song.id, "MV の台帳（seichiMvLedger.js）に行が無い（質問AIの MV の答え・MV 図鑑に出ない）");
+      if (!AUDIO_METADATA[song.id]) gap("song", song.id, "audioMetadata.js に音源の情報が無い（クイズの対象か決まらない。音源を入れたら tools の手順で作り直す）");
+      if (!SEICHI_MV_LEDGER.some((row) => row.songId === song.id)) gap("song", song.id, "MV の台帳（seichiMvLedger.js）に行が無い（質問AIの MV の答え・MV 図鑑に出ない）");
       (song.members ?? []).forEach((name) => {
         if (!memberByName.has(name)) err("song", song.id, `歌唱メンバー「${name}」が members.js に無い`);
       });
@@ -133,11 +141,13 @@ export function runDataChecks(options = {}) {
         // 両A面（18th「とくべチュ、して／恋人以上、好き未満」）は、作品名に表題曲が全部書いてあるときだけ2曲を認める
         const titles = songs.filter((song) => song.category === CATEGORY.TITLE_TRACK);
         const doubleA = titles.length > 1 && titles.every((song) => songs.every((other) => (other.single ?? "").includes(song.title)));
-        if (titles.length === 0 || (titles.length > 1 && !doubleA)) err("song", workId, `シングルの表題曲が ${titles.length} 曲`);
+        // 0曲＝カップリングだけ先に足した途中の状態（incomplete）。2曲以上（両A面でない）は食い違い
+        if (titles.length === 0) gap("song", workId, "シングルの表題曲が 0 曲");
+        else if (titles.length > 1 && !doubleA) err("song", workId, `シングルの表題曲が ${titles.length} 曲`);
       }
     });
     DISCOGRAPHY.forEach((work) => {
-      if (!byWork.has(work.workId)) err("song", work.workId, "discography.js の作品に曲が1つも無い");
+      if (!byWork.has(work.workId)) gap("song", work.workId, "discography.js の作品に曲が1つも無い");
     });
   }
 
@@ -154,19 +164,19 @@ export function runDataChecks(options = {}) {
         if (track.songId && !songById.has(track.songId)) err("cd", `${work.workId}/${type.id}`, `曲目「${track.title}」の曲 ID ${track.songId} が songs.js に無い`);
         // 曲 ID の無い曲目（≠ME・≒JOY の曲など）は、楽曲一覧の曲と同じ名前のときだけ書き漏れ
         const same = !track.songId && !track.instrumental ? titleKeyToSong.get(looseTitleKey(track.title)) : null;
-        if (same) err("cd", `${work.workId}/${type.id}`, `曲目「${track.title}」は楽曲一覧の「${same.title}」なのに曲 ID が無い`);
+        if (same) gap("cd", `${work.workId}/${type.id}`, `曲目「${track.title}」は楽曲一覧の「${same.title}」なのに曲 ID が無い`);
       }));
       songsOfWork.forEach((song) => {
         const types = work.types
           .filter((type) => (type.tracks ?? []).some((track) => track.songId === song.id && !track.instrumental && !track.version))
           .map((type) => type.id);
         if (types.length === 0) {
-          err("cd", song.id, `CD 図鑑の ${work.workId} のどの TYPE の曲目にも無い`);
+          gap("cd", song.id, `CD 図鑑の ${work.workId} のどの TYPE の曲目にも無い`);
           return;
         }
         const label = /（Type-([^）〈]*)/.exec(song.single ?? "")?.[1] ?? null;
         if (types.length < typeIds.length) {
-          if (!label) err("cd", song.id, `一部の TYPE（${types.join("/")}）にだけ入っているのに、収録に「（Type-${types.join("/")}）」が無い`);
+          if (!label) gap("cd", song.id, `一部の TYPE（${types.join("/")}）にだけ入っているのに、収録に「（Type-${types.join("/")}）」が無い`);
           else if (label !== types.join("/")) err("cd", song.id, `収録の Type-${label} が CD 図鑑の ${types.join("/")} と違う`);
         } else if (label) {
           err("cd", song.id, `全部の TYPE に入っている曲なのに「（Type-${label}）」が付いている`);
@@ -186,10 +196,10 @@ export function runDataChecks(options = {}) {
       const isSolo = singers?.length === 1;
       const isDuo = singers?.length === 2 && song.category === CATEGORY.UNIT_SONG;
       if (!hasCenter && song.category !== CATEGORY.SPECIAL && !isSolo && !isDuo) {
-        err("center", song.id, "センターが未設定（ソロ曲・2人の曲・特別収録曲のほかは center と centerType が要る。不明なら centerSources に根拠の状態を書く）");
+        gap("center", song.id, "センターが未設定（ソロ曲・2人の曲・特別収録曲のほかは center と centerType が要る。不明なら centerSources に根拠の状態を書く）");
       }
       if (hasCenter) {
-        if (!CENTER_SOURCES[song.id]) err("center", song.id, "センターの根拠（centerSources.js）が無い");
+        if (!CENTER_SOURCES[song.id]) gap("center", song.id, "センターの根拠（centerSources.js）が無い");
         song.center.forEach((name) => {
           if (name !== "全員" && !memberByName.has(name)) err("center", song.id, `センター「${name}」が members.js に無い`);
           if (name !== "全員" && singers && !singers.includes(name)) err("center", song.id, `センター「${name}」が歌唱メンバーに入っていない`);
@@ -205,7 +215,7 @@ export function runDataChecks(options = {}) {
     Object.keys(CENTER_SOURCES).forEach((songId) => {
       const song = songById.get(songId);
       if (!song) err("center", songId, "centerSources.js の曲 ID が songs.js に無い");
-      else if (!(song.center?.length > 0)) err("center", songId, "根拠だけあって songs.js にセンターが無い");
+      else if (!(song.center?.length > 0)) gap("center", songId, "根拠だけあって songs.js にセンターが無い");
     });
     // 歴代センターの一覧に、センターのある曲が全部出る
     const rowIds = new Set(buildCenterRows(SONGS).map((row) => row.song.id));
@@ -295,7 +305,7 @@ export function runDataChecks(options = {}) {
         if (item.songId && !hasSong(item.songId)) err("setlist", performance.id, `「${item.title}」の曲 ID ${item.songId} が songs.js に無い`);
         if (!item.songId) {
           const same = titleKeyToSong.get(looseTitleKey(item.title));
-          if (same) err("setlist", performance.id, `「${item.title}」は楽曲一覧の「${same.title}」なのに曲 ID が無い（予習・復習・曲のライブの記録に入らない）`);
+          if (same) gap("setlist", performance.id, `「${item.title}」は楽曲一覧の「${same.title}」なのに曲 ID が無い（予習・復習・曲のライブの記録に入らない）`);
           const kind = classifySetlistItem(item, hasSong);
           if (kind === SETLIST_ITEM_KIND.UNLISTED && item.form !== "other" && !item.note) {
             warn("setlist", performance.id, `「${item.title}」は楽曲一覧に無い曲。カバーなら note に「カバー」、合同曲などなら説明を書く（今は「アプリ未収録」と出る）`);
