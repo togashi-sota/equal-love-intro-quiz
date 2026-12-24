@@ -317,7 +317,8 @@ function updateHead() {
 function renderTop() {
   const wrap = el("div", "ovd-top");
   const counts = countOfficialVideos();
-  wrap.append(el("p", "ovd-lead", `＝LOVE の公式チャンネルなどにある MV・ライブ映像・ダンス映像を、曲ごとにまとめました（${counts.songs}曲・${counts.total}本）。動画は YouTube で開きます。`));
+  // 【v464】v461 から押したときにその場で再生するのに、説明が「YouTube で開きます」のままだった
+  wrap.append(el("p", "ovd-lead", `＝LOVE の公式チャンネルなどにある MV・ライブ映像・ダンス映像を、曲ごとにまとめました（${counts.songs}曲・${counts.total}本）。動画は押したときだけ、その場で再生します（［YouTube で開く］からも見られます）。`));
   const tabs = el("div", "ovd-tabs");
   tabs.setAttribute("role", "tablist");
   [
