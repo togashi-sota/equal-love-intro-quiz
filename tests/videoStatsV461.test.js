@@ -158,9 +158,10 @@ function testQaWords() {
   assertEqual(mainMvVideoId("tokubechu-shite"), MV, "質問AI：テストの動画はとくべチュの公式 MV");
   setOfficialVideoStats(statsAt("2026-12-22T21:00:00Z"), { now: new Date("2026-12-23T03:00:00Z") });
   const fresh = ask("とくべチュのMVって何万回再生？", "2026-12-23").text;
-  assertEqual([fresh.includes("31,234,567回です"), fresh.includes("最新の数ではありません")], [true, false], "質問AI：新しい数字はそのまま（v460 の言い方のまま）");
+  // 【v463 qa11】質問AI の言い方は「約○万回（○月○日 ○時 時点・YouTube）」（正確な数は details）
+  assertEqual([fresh.includes("約3,123万回（12月23日 6時 時点・YouTube）です"), fresh.includes("最新の数ではありません")], [true, false], "質問AI：新しい数字は取得の日時つき（最新の数ではない、と言わない）");
   const old = ask("とくべチュのMVって何万回再生？", "2026-12-27").text;
-  assertEqual([old.includes("2026年12月23日 06:00 時点で 31,234,567回でした"), old.includes("最新の数ではありません")], [true, true], "質問AI：取得から3日を過ぎた数字は「○時点で〜でした。最新の数ではありません」");
+  assertEqual([old.includes("約3,123万回（12月23日 6時 時点・YouTube）でした"), old.includes("最新の数ではありません")], [true, true], "質問AI：取得から3日を過ぎた数字は「○時点で〜でした。最新の数ではありません」");
   resetOfficialVideoStats();
   const descriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");
   return (async () => {

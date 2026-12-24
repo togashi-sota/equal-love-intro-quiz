@@ -310,7 +310,7 @@ export function answerViewsAtLeast(raw, threshold, { today, milestoneFallback = 
   const hits = withCount.filter((row) => row.count.count >= threshold).sort((a, b) => String(b.published?.date ?? "").localeCompare(String(a.published?.date ?? "")));
   const when = fetchedRangePhrase(withCount.map((row) => row.count), today);
   const stale = withCount.some((row) => row.count.stale);
-  const noCountNote = noCount > 0 ? `再生回数を取得できていない${noCount}本は含めていません（0回・届いていない、という意味ではありません）。` : null;
+  const noCountNote = noCount > 0 ? `再生回数を取得できていない${noCount}本は含めていません（数を取得できていないだけで、${thresholdText}に届いていない、という意味ではありません）。` : null;
   const name = (row) => (liveOnly ? `${quote(officialVideoFallbackTitle(row.video))}（${officialVideoBadges(row.video).join("・")}）` : quote(titleOf(row.video.songIds[0])));
   if (!hits.length) {
     return {
@@ -443,7 +443,9 @@ export function answerV463Question(rawText, ctx = {}) {
   }
 
   // 曲の MV を見たい
-  if (songIds.length === 1 && !memberIds.length && MV_WORD.test(raw) && WATCH_WORD.test(raw) && !WATCH_NOT.test(raw)) return answerSongMv(songIds[0], { today, base });
+  // 曲名の中の言葉（「記憶のどこかで」の「どこ」）で外さないよう、曲名を除いて確かめる
+  const withoutTitle = songIds.length === 1 ? raw.replace(titleOf(songIds[0]), "") : raw;
+  if (songIds.length === 1 && !memberIds.length && MV_WORD.test(raw) && WATCH_WORD.test(withoutTitle) && !WATCH_NOT.test(withoutTitle)) return answerSongMv(songIds[0], { today, base });
   return null;
 }
 

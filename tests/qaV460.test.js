@@ -76,7 +76,8 @@ function runViewCountTests() {
   // 取得の数が無いとき：準備中・公式の節目（発表した日）。数を推定しない
   const none = ask("とくべチュのMVって何万回再生？");
   assertEqual(none.intent, "mvViewCount", "qaV460: とくべチュの再生回数の質問を読む");
-  assertEqual(/準備中/.test(none.text), true, "qaV460: 取得の数が無いときは「準備中」");
+  // 【v463 qa11】言い方を「準備中」→「今は再生回数を取得できていません」に変えた（本人の依頼【8】の決まり）
+  assertEqual(/今は再生回数を取得できていません/.test(none.text), true, "qaV460: 取得の数が無いときは「今は再生回数を取得できていません」");
   assertEqual(/3,000万回再生を公式が発表（2026年1月7日/.test(all(none)), true, "qaV460: 公式の節目を発表の日つきで出す");
   assertEqual(/約|およそ|推定/.test(none.text.replace("推定の数は答えません", "")), false, "qaV460: 数を推定しない");
   assertEqual(/0回/.test(all(none)), false, "qaV460: 0回と言わない");
@@ -90,11 +91,16 @@ function runViewCountTests() {
   assertEqual(/公式の発表は、アプリに登録されていません（まだ届いていない、という意味ではありません）/.test(ask("しゅきぴのMV3000万回いった？").text), true, "qaV460: 発表が無い節目は「届いていない」と言わない");
   // 取得の数があるとき：数と取得の日時（日本時間）
   setOfficialVideoStats(FAKE_STATS, { now: new Date("2026-12-23T03:00:00Z") });
-  assertEqual(ask("とくべチュのMVって何万回再生？").text, "「とくべチュ、して」の公式 MV の再生回数は、31,234,567回です（YouTube から自動で取得した数：2026年12月23日 06:00 時点。今はもっと増えているかもしれません）。", "qaV460: 取得の数と取得の日時");
-  assertEqual(/取得できませんでした/.test(ask("しゅきぴのMV再生回数").text), true, "qaV460: 返ってこなかった動画は「取得できませんでした」");
-  assertEqual(/対象に入っていない/.test(ask("絶アイのMV再生回数").text), true, "qaV460: 取得に入っていない動画は数を言わない");
-  // 30日を過ぎた数は今の数として言わない
-  assertEqual(/31,234,567/.test(ask("とくべチュのMVって何万回再生？", "2027-01-30").text), false, "qaV460: 30日を過ぎた数を言わない");
+  // 【v463 qa11】文は「約○万回（○月○日 ○時 時点・YouTube）」、正確な数と取得の日時（分まで）は details に
+  const fetched = ask("とくべチュのMVって何万回再生？");
+  assertEqual(fetched.text, "「とくべチュ、して」の公式 MV の再生回数は、約3,123万回（12月23日 6時 時点・YouTube）です。", "qaV460: 取得の数と取得の日時");
+  assertEqual(all(fetched).includes("正確な数：31,234,567回（2026年12月23日 06:00 時点）"), true, "qaV460: 正確な数と取得の日時も添える");
+  const unavailable = ask("しゅきぴのMV再生回数");
+  assertEqual([/今は再生回数を取得できていません（前回の自動の取得で、動画の情報が返ってきませんでした）/.test(unavailable.text), /\d回/.test(unavailable.text)], [true, false], "qaV460: 返ってこなかった動画は数を言わない");
+  assertEqual(/今は再生回数を取得できていません（自動の取得の対象に入っていません/.test(ask("絶アイのMV再生回数").text), true, "qaV460: 取得に入っていない動画は数を言わない");
+  // 30日を過ぎた数は今の数として言わない（文にも details にも、正確な数も約の数も出さない）
+  const expired = all(ask("とくべチュのMVって何万回再生？", "2027-01-30"));
+  assertEqual([/31,234,567/.test(expired), /3,123万/.test(expired)], [false, false], "qaV460: 30日を過ぎた数を言わない");
   resetOfficialVideoStats();
   // 順位・比べは作らない（数の順に並べない）
   ["一番再生されてるMVは？", "再生回数ランキング教えて", "人気のMVは？", "とくべチュとしゅきぴどっちが再生されてる？", "再生数が多い順にMVを並べて"].forEach((question) => {
@@ -103,8 +109,9 @@ function runViewCountTests() {
     assertEqual(answer.links.some((link) => link.target?.action?.tab === "memorial") || answer.links.some((link) => link.target?.action?.type === "officialVideos"), true, `qaV460: 「${question}」に図鑑・メモリアルの行き先`);
   });
   // 「1000万回いったMVは？」：公式の発表がある曲だけ、曲の発売の順
+  // 【v463 qa11】今の数で答える（js/qaV463.js）。数が取れていないときは「取得できていません」と言い、公式の発表で答える
   const milestone = ask("1000万回いったMVは？");
-  assertEqual(milestone.intent, "mvMilestoneSongs", "qaV460: 1000万回いったMV（公式の発表）");
+  assertEqual([milestone.intent, /今は再生回数を取得できていない/.test(milestone.text)], ["mvViewsAtLeast", true], "qaV460: 1000万回いったMV（数が無いときは公式の発表）");
   const order = listMilestoneSongs().filter((row) => row.milestones.some((entry) => entry.kind === "mv" && entry.views >= 10_000_000)).map((row) => `「${row.song.title}」`).join("・");
   assertEqual(milestone.text.includes(order), true, "qaV460: 曲の発売の順（数の順ではない）");
   assertEqual(readViewThreshold("3,000万回いった？"), 30_000_000, "qaV460: 3,000万回を読む");

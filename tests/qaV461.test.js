@@ -33,17 +33,20 @@ function runViewCountTests() {
   ["とくべチュの再生回数は？", "とくべチュ、してのMV何回再生されてる？", "とくべちゅのMVの再生数", "「とくべチュ、して」って何万回再生？"].forEach((question) => {
     const answer = ask(question);
     assertEqual([answer.intent, answer.answerSongId], ["mvViewCount", "tokubechu-shite"], `qaV461: 「${question}」→ とくべチュの再生回数`);
-    assertEqual(/準備中/.test(answer.text), true, `qaV461: 「${question}」取得の数が無いときは準備中`);
+    // 【v463 qa11】「準備中」→「今は再生回数を取得できていません」（本人の依頼【8】の決まり）
+    assertEqual(/今は再生回数を取得できていません/.test(answer.text), true, `qaV461: 「${question}」取得の数が無いときは「今は再生回数を取得できていません」`);
     assertEqual(/(^|[^\d,])0回/.test(all(answer)), false, `qaV461: 「${question}」0回と言わない`);
     assertEqual(hasYoutube(answer), true, `qaV461: 「${question}」公式 MV を YouTube で開くリンク`);
     assertEqual(actionsOf(answer).some((action) => action.type === "officialVideos" && action.songId === "tokubechu-shite"), true, `qaV461: 「${question}」図鑑の曲のページへ`);
   });
   setOfficialVideoStats(FAKE_STATS, { now: new Date("2026-12-23T03:00:00Z") });
   const fresh = ask("とくべチュの再生回数は？");
-  assertEqual(/31,234,567回です（YouTube から自動で取得した数：2026年12月23日 06:00 時点/.test(fresh.text), true, "qaV461: 取得の数は取得の日時（日本時間）つき");
+  // 【v463 qa11】「約○万回（○月○日 ○時 時点・YouTube）」。正確な数（分までの日時）は details
+  assertEqual([/約3,123万回（12月23日 6時 時点・YouTube）です/.test(fresh.text), all(fresh).includes("31,234,567回（2026年12月23日 06:00 時点）")], [true, true], "qaV461: 取得の数は取得の日時（日本時間）つき");
   const stale = ask("とくべチュの再生回数は？", "2026-12-28");
-  assertEqual(/時点で 31,234,567回でした（自動の取得が止まっているため、最新の数ではありません）/.test(stale.text), true, "qaV461: 3日を過ぎた数は「最新の数ではありません」");
-  assertEqual(/31,234,567/.test(ask("とくべチュの再生回数は？", "2027-01-25").text), false, "qaV461: 30日を過ぎた数は言わない");
+  assertEqual(/約3,123万回（12月23日 6時 時点・YouTube）でした（自動の取得が止まっているため、最新の数ではありません）/.test(stale.text), true, "qaV461: 3日を過ぎた数は「最新の数ではありません」");
+  const expired = all(ask("とくべチュの再生回数は？", "2027-01-25"));
+  assertEqual([/31,234,567/.test(expired), /3,123万/.test(expired)], [false, false], "qaV461: 30日を過ぎた数は言わない");
   resetOfficialVideoStats();
 }
 
