@@ -3,7 +3,8 @@
 // 【形】画面全体を覆うシート（.modal-overlay）。背景のページは js/scrollLock.js が止める（.modal-overlay を見ている）。
 //   上の帯（題名・［‹ 一覧へ］・［×］）は position: sticky で、下まで動かしても見える。時計・ホームバーの分は安全領域の余白をとる。
 //   端末の「戻る」は js/appHistory.js が「-close」で終わる ID のボタンを押す：曲のページでは［‹ 一覧へ］、一覧では［×］。
-// 【見せ方】3つのタブ：曲から探す（発売順）／公演から探す（年の順）／MV メモリアル（公式が発表した節目）。
+// 【見せ方】3つのタブ：曲から探す（発売順）／公演から探す（年の順）／MV ギャラリー（【v463 mvg11】前の「MV メモリアル」を置きかえた。
+//   中身は js/mvGalleryScreen.js・js/mvGalleryModel.js・css/mvGallery.css で、ギャラリーを初めて開いたときに import() で読む。tab "memorial" は別名）。
 //   曲のページ：公式 MV（再生回数と取得の日時）→ 種類ごとの動画。どれも YouTube へのリンクと、押したときだけ読み込む埋め込み（youtube-nocookie）。
 // 【しないこと】再生回数の順の並び・順位・人気の札・点数。動画や音のダウンロード。
 // 【v461 mvui10】動画のカードを作り直した（本人：「黒い再生ボタンが並んでいて、どの動画か分かりにくい」）。
@@ -27,7 +28,6 @@ import {
   memberNames,
   listSongsWithOfficialVideos,
   listShowsWithOfficialVideos,
-  listMilestoneSongs,
   milestonesForSong,
   formatMilestoneViews,
   loadOfficialVideoStats,
@@ -58,7 +58,7 @@ const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const FILTER_KINDS = ["mv", "dance-practice", "dance", "live", "singing", "making", "other"];
 
 let overlay = null;
-let state = { tab: "songs", kind: null, query: "", songId: null, listScroll: 0 };
+let state = { tab: "songs", kind: null, query: "", songId: null, listScroll: 0, gallery: null, galleryRequest: null };
 let options = {};
 let lastFocus = null;
 let stopperRegistered = false;
@@ -135,7 +135,8 @@ function unwatchScreenChange() {
 
 // ---- 開く・閉じる ----
 
-// opts：{ songId（その曲のページを開く）, tab（"songs"｜"shows"｜"memorial"）, playClickSound, playBackSound }
+// opts：{ songId（その曲のページを開く）, tab（"songs"｜"shows"｜"gallery"｜"memorial"＝gallery の別名｜"gallery:recent" など）, section・minViews（ギャラリーの中の行き先）,
+//   playClickSound, playBackSound }。ギャラリーの行き先の決まりは C:\EqualLove-ai-lab\v463\mvg11\INTERFACE.md
 // 中身はすぐ作るが、見せるのは CSS が届いてから（waitOfficialVideosPanelShown() で待てる）
 let openToken = 0;
 let stylesReady = false;
@@ -153,7 +154,11 @@ export function openOfficialVideosPanel(opts = {}) {
   }
   if (!overlay || !overlay.isConnected) buildOverlay(); // 外から画面ごと消された（テストなど）ときは作り直す
   lastFocus = document.activeElement;
-  state = { tab: opts.tab ?? "songs", kind: null, query: "", songId: opts.songId && SONG_BY_ID.has(opts.songId) ? opts.songId : null, listScroll: 0 };
+  // 【v463 mvg11】"memorial"（v460〜v462 のお知らせ・質問AI のリンク）と "gallery:…" は MV ギャラリーのタブ。中の行き先はギャラリーの部品が読む
+  const galleryTab = isGalleryTab(opts.tab);
+  state = { tab: galleryTab ? "gallery" : opts.tab ?? "songs", kind: null, query: "", songId: opts.songId && SONG_BY_ID.has(opts.songId) ? opts.songId : null, listScroll: 0 };
+  state.gallery = null; // ギャラリーの状態（表示の形・絞り込み・並び）。開くたびに作り直す（ギャラリーの部品を読んでから作る）
+  state.galleryRequest = galleryTab ? { tab: opts.tab, section: opts.section ?? null, minViews: opts.minViews ?? null } : null;
   // 【v461 link10 の依頼】ライブ履歴・メンバーのページから開いたときの行き先（その動画・その公演）。ふちの色で示し、開いたときにそこへ送る。
   //   一覧へ戻る・タブを変えると消える（v461\link10\NOTES.md §3）
   state.focusVideoId = state.songId && opts.focusVideoId ? opts.focusVideoId : null;
@@ -223,6 +228,14 @@ function buildOverlay() {
   back.addEventListener("click", () => {
     options.playBackSound?.();
     stopEmbeds();
+    // 【v463 mvg11】ギャラリーの中の画面（［すべて見る］・再生記念）からは、ギャラリーの最初へ
+    if (isGallerySubView()) {
+      state.gallery.view = "top";
+      state.gallery.directView = false;
+      render();
+      overlay.querySelector(".ovd-body").scrollTop = state.gallery.topScroll ?? 0;
+      return;
+    }
     state.songId = null;
     state.focusVideoId = null;
     state.directSongId = null;
@@ -256,7 +269,7 @@ function buildOverlay() {
   overlay.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       event.stopPropagation();
-      if (state.songId) back.click();
+      if (!back.hidden) back.click(); // 曲のページ・ギャラリーの中の画面では［‹］と同じ
       else close.click();
     }
   });
@@ -280,13 +293,22 @@ function render({ keepScroll = false } = {}) {
   updateOfflineNotice();
   const body = overlay.querySelector(".ovd-body");
   const scroll = body.scrollTop;
-  const backButton = overlay.querySelector(".ovd-back");
-  backButton.hidden = !state.songId;
-  // 端末の「戻る」（js/appHistory.js）は ID が -close で終わるボタンを押す。直接開いた曲のページでは［‹ 一覧へ］をその対象から外し、［×］が押されるようにする
-  backButton.id = state.songId && state.songId === state.directSongId ? "ovd-back-to-list" : "ovd-back-to-list-close";
-  overlay.querySelector(".ovd-title").textContent = state.songId ? SONG_BY_ID.get(state.songId).title : "MV・公式動画図鑑";
   body.replaceChildren(state.songId ? renderSongPage(state.songId) : renderTop());
+  updateHead();
   if (keepScroll) body.scrollTop = scroll;
+}
+
+// 上の帯：［‹ 一覧へ］（曲のページ）・［‹ ギャラリーへ］（ギャラリーの中の画面）と題名
+function updateHead() {
+  const backButton = overlay.querySelector(".ovd-back");
+  const gallerySub = isGallerySubView();
+  backButton.hidden = !state.songId && !gallerySub;
+  backButton.textContent = !state.songId && gallerySub ? "‹ ギャラリーへ" : "‹ 一覧へ";
+  // 端末の「戻る」（js/appHistory.js）は ID が -close で終わるボタンを押す。直接開いた曲のページでは［‹ 一覧へ］をその対象から外し、［×］が押されるようにする
+  //   【v463 mvg11】外（質問AI など）からギャラリーの中の画面を直接開いたときも同じ（戻る1回で閉じる）
+  const direct = state.songId ? state.songId === state.directSongId : gallerySub && state.gallery.directView;
+  backButton.id = direct ? "ovd-back-to-list" : "ovd-back-to-list-close";
+  overlay.querySelector(".ovd-title").textContent = state.songId ? SONG_BY_ID.get(state.songId).title : "MV・公式動画図鑑";
 }
 
 function renderTop() {
@@ -298,7 +320,7 @@ function renderTop() {
   [
     ["songs", "曲から探す"],
     ["shows", "公演から探す"],
-    ["memorial", "MVメモリアル"],
+    ["gallery", "MVギャラリー"],
   ].forEach(([tab, label]) => {
     const button = el("button", "ovd-tab", label);
     button.type = "button";
@@ -309,13 +331,17 @@ function renderTop() {
       options.playClickSound?.();
       state.tab = tab;
       state.focusLiveId = null;
+      if (tab === "gallery" && state.gallery) {
+        state.gallery.view = "top";
+        state.gallery.directView = false;
+      }
       render();
     });
     tabs.append(button);
   });
   wrap.append(tabs);
   if (state.tab === "shows") wrap.append(renderShows());
-  else if (state.tab === "memorial") wrap.append(renderMemorial());
+  else if (state.tab === "gallery") wrap.append(renderGalleryHost());
   else wrap.append(renderSongList());
   wrap.append(renderFootnote());
   return wrap;
@@ -413,26 +439,125 @@ function renderShows() {
   return box;
 }
 
-function renderMemorial() {
-  const box = el("div", "ovd-memorial");
-  box.append(el("p", "ovd-note", "公式（＝LOVE 公式 X・レーベルのお知らせ）が発表した、MV の再生回数の節目です。日付は発表の日です（達成した日時ではありません）。発表が見つからない節目は載せていません。"));
-  const list = el("ul", "ovd-memorial-list");
-  listMilestoneSongs().forEach(({ song, milestones }) => {
-    const item = el("li", "ovd-memorial-song");
-    const head = el("button", "ovd-memorial-song-title", song.title);
-    head.type = "button";
-    head.addEventListener("click", () => {
-      options.playClickSound?.();
-      state.listScroll = overlay.querySelector(".ovd-body").scrollTop;
-      state.songId = song.id;
-      render();
-      overlay.querySelector(".ovd-body").scrollTop = 0;
+// ---- MV ギャラリー（【v463 mvg11】前の MV メモリアルのタブ） ----
+// 中身は js/mvGalleryScreen.js（画面）と js/mvGalleryModel.js（データの計算）。初めてタブを開いたときに import() で読む。
+// ここは「読む・置く・行き先へ送る」だけ（再生の枠・案内には触らない）
+let galleryModule = null;
+let galleryPromise = null;
+
+function isGalleryTab(tab) {
+  return tab === "memorial" || /^gallery(:|$)/.test(String(tab ?? ""));
+}
+
+function isGallerySubView() {
+  return !state.songId && state.tab === "gallery" && Boolean(state.gallery) && state.gallery.view !== "top";
+}
+
+// テスト用：ギャラリーの部品を読み終えるのを待つ（読んでいなければ null）
+export function waitOfficialVideosGallery() {
+  return galleryPromise ?? Promise.resolve(null);
+}
+
+function loadGalleryModule() {
+  if (!galleryPromise) {
+    galleryPromise = (options.loadGallery ?? (() => import("./mvGalleryScreen.js")))()
+      .then(async (module) => {
+        await module.ensureMvGalleryStyles();
+        galleryModule = module;
+        return module;
+      })
+      .catch((error) => {
+        galleryPromise = null; // 次に開いたとき、もう一度読む
+        throw error;
+      });
+  }
+  return galleryPromise;
+}
+
+function renderGalleryHost() {
+  const host = el("div", "ovd-gallery-host");
+  if (galleryModule) {
+    drawGallery(host);
+    return host;
+  }
+  host.append(el("p", "ovd-note", "MV ギャラリーを読み込み中…"));
+  const token = openToken;
+  loadGalleryModule()
+    .then(() => {
+      if (!host.isConnected || token !== openToken) return;
+      drawGallery(host);
+      updateHead();
+    })
+    .catch(() => {
+      if (host.isConnected) host.replaceChildren(el("p", "ovd-note", "MV ギャラリーを読み込めませんでした。電波のよい所で、もう一度開いてください。"));
     });
-    item.append(head, buildMilestoneList(milestones));
-    list.append(item);
+  return host;
+}
+
+function drawGallery(host) {
+  if (!state.gallery) {
+    state.gallery = galleryModule.createMvGalleryState(state.galleryRequest ?? {});
+    state.gallery.directView = state.gallery.view !== "top"; // 外から中の画面を直接開いた（端末の戻る1回で閉じる）
+  }
+  galleryModule.renderMvGallery(host, {
+    state: state.gallery,
+    openTarget: openGalleryTarget,
+    changeView: changeGalleryView,
+    playClickSound: options.playClickSound,
+    thumbnailUrl: options.thumbnailUrl ?? null,
+    isOnline: isOnlineNow,
   });
-  box.append(list);
-  return box;
+  // 入口で「すべての MV」を頼まれたときは、そこまで送る（図鑑が見えてから）
+  if (state.gallery.scrollTo) {
+    const section = state.gallery.scrollTo;
+    state.gallery.scrollTo = null;
+    shownPromise.then(() => host.querySelector(`[data-gallery-section="${section}"]`)?.scrollIntoView({ block: "start" }));
+  }
+}
+
+// ギャラリーの中の画面へ（［すべて見る］・再生記念）。戻ったときのために、最初の画面の位置を覚える
+function changeGalleryView(view) {
+  const body = overlay.querySelector(".ovd-body");
+  if (state.gallery.view === "top") state.gallery.topScroll = body.scrollTop;
+  state.gallery.view = view;
+  state.gallery.directView = false;
+  render();
+  body.scrollTop = 0;
+}
+
+// ギャラリーのカードの行き先：曲のページのその動画／公演から探すのその動画（曲につながない公演の映像）
+function openGalleryTarget(target) {
+  const body = overlay.querySelector(".ovd-body");
+  if (target?.songId && SONG_BY_ID.has(target.songId)) {
+    state.listScroll = body.scrollTop;
+    state.songId = target.songId;
+    state.focusVideoId = target.focusVideoId ?? null;
+    render();
+    body.scrollTop = 0;
+    // いちばん上の動画（公式 MV）なら送らない（上の「収録作品・発売日」の行が隠れないように）
+    const focus = overlay.querySelector(".ovd-body .ovd-video.is-focus");
+    if (focus && focus !== overlay.querySelector(".ovd-body .ovd-video")) focus.scrollIntoView({ block: "start" });
+    return;
+  }
+  if (target?.tab === "shows") {
+    state.tab = "shows";
+    state.focusLiveId = null;
+    render();
+    body.scrollTop = 0;
+    const item = [...overlay.querySelectorAll(".ovd-show .ovd-video")].find((node) => node.dataset.videoId === target.focusVideoId);
+    item?.classList.add("is-focus");
+    item?.scrollIntoView({ block: "start" });
+  }
+}
+
+// 再生回数を読み終えたら、ギャラリーの数・公開日を入れ替える（ギャラリーに再生の枠は無いので、位置を保って描き直す）
+function refreshGallery() {
+  const host = overlay.querySelector(".ovd-gallery-host");
+  if (!host || !galleryModule || !state.gallery) return;
+  const body = overlay.querySelector(".ovd-body");
+  const scroll = body.scrollTop;
+  drawGallery(host);
+  body.scrollTop = scroll;
 }
 
 function buildMilestoneList(milestones) {
@@ -481,7 +606,8 @@ function renderSongPage(songId) {
   const milestones = milestonesForSong(songId);
   if (milestones.length) {
     const memorial = el("section", "ovd-kind ovd-kind--memorial");
-    memorial.append(el("h3", "ovd-kind-title", "MVメモリアル（公式の発表）"));
+    // 【v463 mvg11】前の「MVメモリアル」。最近の再生記念は MV ギャラリーに出し、曲のページでは全部の記録を「過去の再生記念」として見られる
+    memorial.append(el("h3", "ovd-kind-title", "過去の再生記念（公式の発表）"));
     memorial.append(buildMilestoneList(milestones));
     page.append(memorial);
   }
@@ -721,6 +847,7 @@ function refreshStatsLines() {
     } else warn?.remove();
   });
   overlay.querySelectorAll(".ovd-foot-stats").forEach((line) => (line.textContent = describeStatsState(getOfficialVideoStatsState())));
+  if (state.tab === "gallery" && !state.songId) refreshGallery();
 }
 
 let videoByIdCache = null;
@@ -736,7 +863,7 @@ function renderFootnote() {
     el(
       "p",
       null,
-      `載せているのは、公式のチャンネルが投稿したと確かめた動画だけです（${formatDate(OFFICIAL_VIDEOS_VERIFIED_ON)}に確認。MV メモリアルは${formatDate(MV_MILESTONES_CHECKED_ON)}に確認）。再生回数の順位や人気の比べはしていません。`
+      `載せているのは、公式のチャンネルが投稿したと確かめた動画だけです（${formatDate(OFFICIAL_VIDEOS_VERIFIED_ON)}に確認。再生記念は${formatDate(MV_MILESTONES_CHECKED_ON)}に確認）。再生回数の順位や人気の比べはしていません。`
     )
   );
   const terms = el("p");

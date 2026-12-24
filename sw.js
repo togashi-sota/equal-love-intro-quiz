@@ -682,6 +682,10 @@ const APP_SHELL_FILES = [
   "./js/officialVideoCounts.js",
   "./js/data/mvMilestones.js",
   "./css/officialVideos.css",
+  // 【v463 mvg11】MV ギャラリー（図鑑の3つ目のタブ。ギャラリーを開いたときに読む。オフラインでも開けるよう、ここに入れる。サムネイル・再生回数は入れない）
+  "./js/mvGalleryScreen.js",
+  "./js/mvGalleryModel.js",
+  "./css/mvGallery.css",
   // 【v461 link10】ライブ履歴・メンバーのページから図鑑への入口（どちらも、その画面を開いたときに読む）
   "./js/officialVideoLinks.js",
   "./js/officialVideoLinksView.js",
