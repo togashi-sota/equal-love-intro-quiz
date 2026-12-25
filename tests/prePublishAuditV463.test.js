@@ -6,6 +6,8 @@
 //   5. 知らせの文（Summary・Issue）：「何が・どこ・なぜ直す・直し方」と印・印は並びの順に左右されない
 //   6. データを書き換えない（点検の前後で、データの写しが同じ）
 //   7. ワークフロー（.github/workflows/deploy-pages.yml）：点検の手順（id: audit）の場所・止める分岐・run に ${{ }} が無い
+//   【v465 audit12】4・5・7 を「点検できていない日（道具の失敗）も公開を止める・3つの分け方（block・warn・incomplete）・例外は audit_override の1回だけ」に合わせた
+//     （v463 の「道具が落ちても止めない」の確かめは、本人の依頼【5】で意図して変えた。変えた期待値は v465\audit12\NOTES.md に一覧）
 // データは読むだけ。Firebase・端末の保存場所・外の通信には触れない（同じサイトのファイルを fetch で読むだけ）。
 import { runAuditDataChecks, defaultAuditSources, HTTPS_HOSTS } from "../tools/data-check/auditChecks.mjs";
 import { runDataChecks, INCOMPLETE } from "../tools/data-check/checks.mjs";
@@ -13,13 +15,19 @@ import { runPropagationChecks } from "../tools/data-check/propagationChecks.mjs"
 import {
   AUDIT_ISSUE_TITLE,
   AUDIT_TOOL_ISSUE_TITLE,
+  AUDIT_TOOL_ISSUE_LEGACY_TITLE,
   AUDIT_KEY_PREFIX,
+  AUDIT_STATUS,
+  EXPECTED_SOURCES,
   GATE,
+  OUTPUT_KEYS,
   auditKey,
   classifyFindings,
   decideAudit,
   decisionForToolFailure,
+  findMissingChecks,
   gateOf,
+  isOverrideRequest,
   renderIssueBody,
   renderOutputs,
   renderSummary,
@@ -171,7 +179,8 @@ export async function runPrePublishAuditV463Tests() {
   // ---- 4. 止めるかの決まり ----
   const blockItem = { gate: GATE.BLOCK, source: "audit", area: "video", id: "OFFICIAL_VIDEOS[3]", message: "同じ動画 ID が1件目にもある", file: "js/data/officialVideos.js" };
   const warnItem = { gate: GATE.WARN, source: "audit", area: "link", id: "x", message: "空", file: "js/data/x.js" };
-  const pick = (decision) => [decision.block, decision.found, decision.overridden, decision.completed];
+  const toolError = { source: "index", label: "索引", message: "落ちた" };
+  const pick = (decision) => [decision.block, decision.found, decision.overridden, decision.completed, decision.status];
   assertEqual(
     [
       pick(decideAudit({ items: [blockItem, warnItem], event: "push" })),
@@ -179,22 +188,68 @@ export async function runPrePublishAuditV463Tests() {
       pick(decideAudit({ items: [blockItem], event: "workflow_dispatch", override: "true" })),
       pick(decideAudit({ items: [blockItem], event: "workflow_dispatch", override: "false" })),
       pick(decideAudit({ items: [warnItem], event: "workflow_dispatch", override: "true" })),
-      pick(decideAudit({ items: [warnItem], toolErrors: [{ source: "index", label: "索引", message: "落ちた" }] })),
-      pick(decisionForToolFailure()),
+      pick(decideAudit({ items: [] })),
     ],
     [
-      [true, true, false, true],
-      [true, true, false, true],
-      [false, true, true, true],
-      [true, true, false, true],
-      [false, false, false, true],
-      [false, false, false, false],
-      [false, false, false, false],
+      [true, true, false, true, AUDIT_STATUS.BLOCK],
+      [true, true, false, true, AUDIT_STATUS.BLOCK],
+      [false, true, true, true, AUDIT_STATUS.BLOCK],
+      [true, true, false, true, AUDIT_STATUS.BLOCK],
+      [false, false, false, true, AUDIT_STATUS.WARN],
+      [false, false, false, true, AUDIT_STATUS.OK],
     ],
-    "公開前の点検：止めるのは止める理由があるときだけ・印は手動の実行のときだけ効く・知らせるだけでは止めない・道具が落ちても止めない"
+    "公開前の点検：重大な食い違いで止める・印は手動の実行のときだけ効く・軽い警告では止めない（status は block・warn・ok）"
   );
-  assertEqual(renderOutputs(decideAudit({ items: [blockItem] })), "block=true\nfound=true\ncompleted=true\noverridden=false\n", "公開前の点検：GITHUB_OUTPUT の行（block は 'true' か 'false'）");
-  assertEqual(renderOutputs(decisionForToolFailure()), "block=false\nfound=false\ncompleted=false\noverridden=false\n", "公開前の点検：道具が落ちたときの GITHUB_OUTPUT（止めない）");
+  // 【v465 audit12】点検できていない（道具が落ちた）日は止める（v463 は止めなかった。本人の依頼【5】で変えた）
+  assertEqual(
+    [
+      pick(decideAudit({ items: [warnItem], toolErrors: [toolError] })),
+      pick(decideAudit({ items: [warnItem], toolErrors: [toolError], event: "schedule" })),
+      pick(decideAudit({ items: [warnItem], toolErrors: [toolError], event: "push", override: "true" })),
+      pick(decideAudit({ items: [warnItem], toolErrors: [toolError], event: "workflow_dispatch", override: "true" })),
+      pick(decideAudit({ items: [blockItem], toolErrors: [toolError], event: "push" })),
+      pick(decisionForToolFailure()),
+      pick(decisionForToolFailure({ event: "schedule", override: "true" })),
+      pick(decisionForToolFailure({ event: "workflow_dispatch", override: "true" })),
+    ],
+    [
+      [true, false, false, false, AUDIT_STATUS.INCOMPLETE],
+      [true, false, false, false, AUDIT_STATUS.INCOMPLETE],
+      [true, false, false, false, AUDIT_STATUS.INCOMPLETE],
+      [false, false, true, false, AUDIT_STATUS.INCOMPLETE],
+      [true, true, false, false, AUDIT_STATUS.BLOCK],
+      [true, false, false, false, AUDIT_STATUS.INCOMPLETE],
+      [true, false, false, false, AUDIT_STATUS.INCOMPLETE],
+      [false, false, true, false, AUDIT_STATUS.INCOMPLETE],
+    ],
+    "公開前の点検（v465）：点検できていない日（道具の一部・スクリプトそのものが落ちた）は止める（status=incomplete）・印は手動の実行のときだけ効く・食い違いと道具の失敗が両方の日は status=block・completed=false"
+  );
+  assertEqual(
+    [isOverrideRequest("workflow_dispatch", "true"), isOverrideRequest("workflow_dispatch", true), isOverrideRequest("workflow_dispatch", "false"), isOverrideRequest("workflow_dispatch", ""), isOverrideRequest("push", "true"), isOverrideRequest("schedule", "true"), isOverrideRequest("workflow_dispatch", " true")],
+    [true, true, false, false, false, false, false],
+    "公開前の点検：audit_override の印は、手動の実行で値がちょうど true のときだけ（bash の [ = \"true\" ] と同じ）"
+  );
+  assertEqual(renderOutputs(decideAudit({ items: [blockItem] })), "block=true\nfound=true\ncompleted=true\noverridden=false\nstatus=block\n", "公開前の点検：GITHUB_OUTPUT の行（block は 'true' か 'false'・status は分け方）");
+  assertEqual(renderOutputs(decideAudit({ items: [warnItem] })), "block=false\nfound=false\ncompleted=true\noverridden=false\nstatus=warn\n", "公開前の点検：軽い警告だけの日の GITHUB_OUTPUT（止めない）");
+  assertEqual(renderOutputs(decisionForToolFailure()), "block=true\nfound=false\ncompleted=false\noverridden=false\nstatus=incomplete\n", "公開前の点検（v465）：道具が落ちたときの GITHUB_OUTPUT（点検できていない → 止める）");
+  assertEqual(
+    [OUTPUT_KEYS, renderOutputs(decisionForToolFailure()).trim().split("\n").map((line) => line.split("=")[0]), Object.values(AUDIT_STATUS).sort()],
+    [["block", "found", "completed", "overridden", "status"], ["block", "found", "completed", "overridden", "status"], ["block", "incomplete", "ok", "warn"]],
+    "公開前の点検：出力の名前は5つ（この順）・分け方は4つ"
+  );
+  // 黙って飛ばされた点検は「最後まで動いた」と数えない
+  const allGroups = EXPECTED_SOURCES.map((source) => ({ source, findings: [] }));
+  assertEqual(
+    [
+      findMissingChecks({ groups: allGroups }),
+      findMissingChecks({ groups: allGroups.filter((group) => group.source !== "index") }),
+      findMissingChecks({ groups: allGroups.filter((group) => group.source !== "audit"), toolErrors: [{ source: "audit", label: "x", message: "読めない" }] }),
+      findMissingChecks({ groups: [{ source: "load", findings: [{ level: "error", area: "load" }] }] }),
+      findMissingChecks({ groups: [{ source: "load", findings: [{ level: "warn", area: "load" }] }] }),
+    ],
+    [[], ["index"], [], [], EXPECTED_SOURCES.filter((source) => source !== "load")],
+    "公開前の点検（v465）：結果も失敗の記録も無い点検を見つける（読み込みで止めた日は、わざと飛ばすので数えない）"
+  );
 
   // ---- 5. 知らせの文 ----
   const decision = decideAudit({ items: [blockItem, warnItem] });
@@ -222,8 +277,53 @@ export async function runPrePublishAuditV463Tests() {
     [true, false, false, true],
     "公開前の点検：印は並びの順に左右されない・止める理由が変われば変わる・印で止めなかった回は別の印・知らせるだけの件は印に入れない"
   );
-  const toolIssue = renderToolIssueBody([{ source: "index", label: "作り直し忘れの索引", message: "時間切れ" }]);
-  assertEqual([toolIssue.includes("これだけでは公開を止めていません"), toolIssue.includes(`<!-- ${toolKey([{ source: "index", label: "作り直し忘れの索引", message: "時間切れ" }])} -->`), toolKey([]).startsWith(`${AUDIT_KEY_PREFIX}tool-`)], [true, true, true], "公開前の点検：道具の Issue は「止めていない」と書き、印を付ける");
+  const indexError = [{ source: "index", label: "作り直し忘れの索引", message: "時間切れ" }];
+  const toolIssue = renderToolIssueBody(indexError);
+  const toolIssueOverridden = renderToolIssueBody(indexError, { overridden: true });
+  assertEqual(
+    [
+      toolIssue.startsWith(`## ${AUDIT_TOOL_ISSUE_TITLE}\n`),
+      toolIssue.includes("この回は公開しませんでした（サイトは前のまま）"),
+      toolIssue.includes("重大なデータの食い違い」ではなく"),
+      toolIssue.includes("audit_override"),
+      toolIssue.includes("自動でやり直します"),
+      toolIssue.includes(`<!-- ${toolKey(indexError)} -->`),
+      toolKey([]).startsWith(`${AUDIT_KEY_PREFIX}tool-`),
+      toolIssue.includes("これだけでは公開を止めていません"),
+    ],
+    [true, true, true, true, true, true, true, false],
+    "公開前の点検（v465）：道具の Issue は「点検できなかったので公開しなかった」「食い違いではない」「自動でやり直す」「急ぐときは audit_override」と書き、印を付ける（v463 の「止めていない」は書かない）"
+  );
+  assertEqual(
+    [toolIssueOverridden.includes("この1回は点検できていないまま公開しました"), toolIssueOverridden.includes("この回は公開しませんでした"), toolKey(indexError) === toolKey(indexError, { overridden: true }), toolIssueOverridden.includes(`<!-- ${toolKey(indexError, { overridden: true })} -->`)],
+    [true, false, false, true],
+    "公開前の点検（v465）：印で止めなかった回の道具の Issue は「点検できていないまま公開した」と書き、別の印（同じ知らせにまとめない）"
+  );
+  assertEqual([AUDIT_TOOL_ISSUE_TITLE === AUDIT_TOOL_ISSUE_LEGACY_TITLE, AUDIT_TOOL_ISSUE_LEGACY_TITLE, AUDIT_ISSUE_TITLE], [false, "公開前のデータ点検：点検の道具が途中で終わりました", "公開前のデータ点検：公開を止めました"], "公開前の点検（v465）：道具の Issue の題を変えた（v463 の題は閉じるために覚えておく）・食い違いの Issue の題は今までどおり");
+  // Summary の結果の1行と分け方（3つをはっきり分ける）
+  const summaryOf = (items, toolErrors = [], extra = {}) => renderSummary({ items, decision: decideAudit({ items, toolErrors, ...extra }), groups: [], toolErrors, today: TODAY });
+  const sBlock = summaryOf([blockItem]);
+  const sWarn = summaryOf([warnItem]);
+  const sOk = summaryOf([]);
+  const sTool = summaryOf([warnItem], [toolError]);
+  const sToolOverride = summaryOf([], [toolError], { event: "workflow_dispatch", override: "true" });
+  const sBoth = summaryOf([blockItem], [toolError]);
+  assertEqual(
+    [
+      sBlock.includes("**重大なデータの食い違い 1件 → 公開を止める**"),
+      sBlock.includes("#### 重大なデータの食い違い（公開を止める理由・1件）"),
+      sWarn.includes("軽い警告だけ。公開は止めない") && sWarn.includes("#### 軽い警告：知らせるだけ（公開は止めない・1件）"),
+      sOk.includes("公開を止める食い違いは無い（問題なし）"),
+      sTool.includes("**点検できていない（道具の失敗）→ 公開を止める**") && sTool.includes("#### 点検できていない部分（道具の失敗・1件。データの食い違いではない）") && sTool.includes("この回は公開しない（サイトは前のまま）"),
+      sToolOverride.includes("点検できていない部分（道具の失敗）があるが、**手動の実行の印（audit_override）で、この1回は止めずに公開する**"),
+      sBoth.includes("重大なデータの食い違い 1件 → 公開を止める**（点検できていない部分もある）"),
+      [sBlock, sWarn, sOk, sTool].every((text) => text.includes("分け方：**重大なデータの食い違い（block）**＝公開を止める／**軽い警告（warn）**＝知らせるだけ")),
+    ],
+    [true, true, true, true, true, true, true, true],
+    "公開前の点検（v465）：Summary の結果の1行で、重大な食い違い・軽い警告・点検できていない・問題なし・印で止めない、を書き分け、分け方の説明を毎回出す"
+  );
+  const issueBoth = renderIssueBody({ items: [blockItem], decision: decideAudit({ items: [blockItem], toolErrors: [toolError] }) });
+  assertEqual([issueBoth.includes("「重大なデータの食い違い（block）」"), issueBoth.includes("点検できていない部分もあります"), issue.includes("点検できていない部分もあります")], [true, true, false], "公開前の点検（v465）：食い違いの Issue に「重大なデータの食い違い」と書き、道具の失敗もある日はそう書く");
 
   // ---- 6. データを書き換えない ----
   const snapshot = () => JSON.stringify([defaultAuditSources(), Object.entries(data.modules).map(([name, exports]) => [name, Object.entries(exports)])]);
@@ -253,25 +353,68 @@ export async function runPrePublishAuditV463Tests() {
     [true, true, true, true, true],
     "ワークフロー：点検の手順は「Node を用意」の後・データを取る前、その次が点検の知らせ"
   );
+  const auditRun = runOf(auditStep);
   assertEqual(
-    [/\n {8}id: audit\n/.test(auditStep), /continue-on-error: true/.test(auditStep), /timeout-minutes: \d+/.test(auditStep), runOf(auditStep).includes('DIR="$RUNNER_TEMP/pre-publish-audit"'), runOf(auditStep).includes('--out-dir "$DIR"'), runOf(auditStep).includes('echo "block=false"')],
-    [true, true, true, true, true, true],
-    "ワークフロー：点検は id: audit・失敗しても次へ進む・時間の上限・結果は $RUNNER_TEMP・道具が落ちたら block=false"
+    [/\n {8}id: audit\n/.test(auditStep), /continue-on-error: true/.test(auditStep), /timeout-minutes: \d+/.test(auditStep), auditRun.includes('DIR="$RUNNER_TEMP/pre-publish-audit"'), auditRun.includes('--out-dir "$DIR"')],
+    [true, true, true, true, true],
+    "ワークフロー：点検は id: audit・失敗しても次へ進む・時間の上限・結果は $RUNNER_TEMP"
+  );
+  // 【v465 audit12】道具が落ちた・時間切れ・出力が欠けたときは「点検できていない」として止める（印のときだけ止めない）
+  const stepMinutes = Number((/timeout-minutes: (\d+)/.exec(auditStep) ?? [])[1]);
+  const innerSeconds = Number((/AUDIT_TIME_LIMIT_SECONDS: "(\d+)"/.exec(auditStep) ?? [])[1]);
+  assertEqual(
+    [
+      auditRun.includes('timeout --kill-after=10s "${AUDIT_TIME_LIMIT_SECONDS:-150}s" node scripts/checks/pre-publish-audit.mjs'),
+      innerSeconds > 0 && innerSeconds + 10 < stepMinutes * 60,
+      auditRun.includes('if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$AUDIT_OVERRIDE_REQUEST" = "true" ]; then OVERRIDE=true; fi'),
+      auditRun.includes('if [ "$OVERRIDE" = "true" ]; then BLOCK=false; else BLOCK=true; fi'),
+      auditRun.includes('echo "block=$BLOCK"') && auditRun.includes('echo "status=incomplete"') && auditRun.includes('echo "completed=false"'),
+      auditRun.includes('echo "block=false"'),
+      auditRun.includes(`for KEY in ${OUTPUT_KEYS.join(" ")}; do`),
+      auditRun.includes(`status=(${[AUDIT_STATUS.OK, AUDIT_STATUS.WARN, AUDIT_STATUS.BLOCK, AUDIT_STATUS.INCOMPLETE].join("|")})`),
+      auditRun.includes('[ "$(wc -l < "$F" | tr -d \' \')" = "5" ]') && OUTPUT_KEYS.length === 5,
+      auditRun.includes('rm -f "$DIR/outputs.txt"'),
+    ],
+    [true, true, true, true, true, false, true, true, true, true],
+    "ワークフロー（v465）：点検は timeout の中で動かし（手順の上限より短い）、落ちた・時間切れ・出力が欠けた／形が違うときは status=incomplete・block=true（印〈手動の実行〉のときだけ false）。出力の名前と値は点検の道具と同じ"
   );
   assertEqual([runOf(auditStep).includes("${{"), runOf(noticeStep).includes("${{"), runOf(auditStep) !== "" && runOf(noticeStep) !== ""], [false, false, true], "ワークフロー：点検と知らせの run に ${{ }} を直接書かない（値は環境変数で受ける）");
+  const noticeRun = runOf(noticeStep);
   assertEqual(
-    [noticeStep.includes(`TITLE="${AUDIT_ISSUE_TITLE}"`), noticeStep.includes(`TOOL_TITLE="${AUDIT_TOOL_ISSUE_TITLE}"`), noticeStep.includes(`grep -o '${AUDIT_KEY_PREFIX}[0-9a-z-]*'`), noticeStep.includes("回復しました"), /continue-on-error: true/.test(noticeStep)],
-    [true, true, true, true, true],
-    "ワークフロー：Issue の題・印の探し方が点検の道具と同じ・回復で閉じる・知らせの失敗で止めない"
+    [
+      noticeStep.includes(`TITLE="${AUDIT_ISSUE_TITLE}"`),
+      noticeStep.includes(`TOOL_TITLE="${AUDIT_TOOL_ISSUE_TITLE}"`),
+      noticeStep.includes(`LEGACY_TOOL_TITLE="${AUDIT_TOOL_ISSUE_LEGACY_TITLE}"`),
+      noticeStep.includes(`grep -o '${AUDIT_KEY_PREFIX}[0-9a-z-]*'`),
+      noticeStep.includes("回復しました"),
+      /continue-on-error: true/.test(noticeStep),
+      noticeStep.includes("AUDIT_OVERRIDDEN: ${{ steps.audit.outputs.overridden }}"),
+      noticeRun.indexOf('if [ "$AUDIT_FOUND" = "true" ]') >= 0 && noticeRun.indexOf('if [ "$AUDIT_FOUND" = "true" ]') < noticeRun.indexOf('if [ "$AUDIT_COMPLETED" != "true" ]'),
+      noticeRun.includes('close_issue "$LEGACY_TOOL_TITLE"'),
+      noticeRun.includes('grep -qF -- "$KEY -->"') && !noticeRun.includes('grep -q "$KEY"'),
+    ],
+    [true, true, true, true, true, true, true, true, true, true],
+    "ワークフロー：Issue の題・印の探し方が点検の道具と同じ・回復で閉じる・知らせの失敗で止めない・（v465）食い違いは道具が一部落ちた回でも知らせる・v463 の題の Issue は閉じる・前と同じ印かは「印 -->」のまるごと一致で見る（tool-crash と tool-crash-overridden を取り違えない）"
   );
   const publishRun = runOf(publishStep);
   const dryAt = publishRun.indexOf('"$DRY_RUN" = "true"');
-  const auditBranchAt = publishRun.indexOf('elif [ "$AUDIT_BLOCK" = "true" ]; then');
+  const auditBranchAt = publishRun.indexOf('elif [ "$AUDIT_BLOCK" != "false" ]; then');
+  const newsBranchAt = publishRun.indexOf('elif [ "$NEWS_BLOCK" != "false" ]; then');
   assertEqual(
-    [publishStep.includes("AUDIT_BLOCK: ${{ steps.audit.outputs.block }}"), dryAt >= 0 && auditBranchAt > dryAt, auditBranchAt >= 0 && auditBranchAt < publishRun.indexOf('"$NEWS_BLOCK" != "false"'), publishRun.slice(auditBranchAt, publishRun.indexOf("elif", auditBranchAt + 5)).includes('echo "deploy=false" >> "$GITHUB_OUTPUT"')],
-    [true, true, true, true],
-    "ワークフロー：「公開するかを決める」は AUDIT_BLOCK を環境変数で受け、dry_run の次に、'true' のときだけ deploy=false"
+    [
+      publishStep.includes("AUDIT_BLOCK: ${{ steps.audit.outputs.block }}"),
+      publishStep.includes("AUDIT_STATUS: ${{ steps.audit.outputs.status }}"),
+      dryAt >= 0 && auditBranchAt > dryAt,
+      auditBranchAt >= 0 && auditBranchAt < newsBranchAt,
+      publishRun.slice(auditBranchAt, newsBranchAt).includes('echo "deploy=false" >> "$GITHUB_OUTPUT"'),
+      publishRun.slice(auditBranchAt, newsBranchAt).includes("deploy=true"),
+      publishRun.includes('elif [ "$AUDIT_BLOCK" = "true" ]; then'),
+    ],
+    [true, true, true, true, true, false, false],
+    "ワークフロー（v465）：「公開するかを決める」は dry_run の次（最新情報・カレンダーより前。順番は v463 のまま）に、AUDIT_BLOCK が 'false' でなければ（true・空・おかしな値）deploy=false"
   );
+  const ytexpiryStep = steps[stepIndex("YouTube のデータの期限の守り")] ?? "";
+  assertEqual([ytexpiryStep.includes("AUDIT_STATUS: ${{ steps.audit.outputs.status }}"), runOf(ytexpiryStep).includes('--audit-status "$AUDIT_STATUS"')], [true, true], "ワークフロー（v465）：期限の守りに点検の分け方（status）を渡す（点検できていないだけの回は、27日以上の自動の強制を許す）");
   const overrideInput = (/\n {6}audit_override:\n([\s\S]*?)\n {6}\S/.exec(workflow) ?? ["", ""])[1];
   assertEqual([/type: boolean/.test(overrideInput), /default: false/.test(overrideInput), /required: false/.test(overrideInput)], [true, true, true], "ワークフロー：手動の入力 audit_override は真偽・既定 false（その1回だけ効く）");
 }

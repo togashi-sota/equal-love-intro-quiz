@@ -4,13 +4,15 @@
 // 使い方（リポジトリの一番上で）：
 //   node scripts/checks/pre-publish-audit.mjs                 … 手元で流す（結果を画面に出す。止める理由があっても終了コードは 0）
 //   node scripts/checks/pre-publish-audit.mjs --out-dir <dir> --summary <file> --event <名前> --override <true|false> --run-url <URL>
-//     --out-dir  … result.json（全部の結果）・outputs.txt（block=・found=・completed=・overridden=）・issue.md・tool-issue.md を書く。
+//     --out-dir  … result.json（全部の結果）・outputs.txt（block=・found=・completed=・overridden=・status=）・issue.md・tool-issue.md を書く。
 //                  リポジトリの外（ワークフローでは $RUNNER_TEMP）を渡す。公開物に入れない
 //     --summary  … GitHub の Summary（$GITHUB_STEP_SUMMARY）に日本語のまとめを足す
-//     --event・--override … 手動の実行（workflow_dispatch）で audit_override に印があるときだけ、止める理由があっても block=false にする
+//     --event・--override … 手動の実行（workflow_dispatch）で audit_override に印があるときだけ、止める理由（重大な食い違い・点検できていない）があっても block=false にする
 //     --today=YYYY-MM-DD … 「今日」を決めて流す（試験用。ふだんは日本の今日）
 //     --json     … 結果の JSON を画面に出す
-// 終了コード：0＝最後まで動いた（止めるかは outputs.txt の block）／2＝道具が途中で終わった（ワークフローは止めずに知らせる）。
+// 終了コード：0＝点検を最後まで決めた（止めるかは outputs.txt の block・分け方は status）／2＝スクリプトそのものが途中で終わった（outputs.txt は書かない）。
+//   【v465 audit12】点検の一部の道具が落ちた日は、終了コード 0・status=incomplete・block=true（点検できていない → 公開を止める）。
+//   スクリプトそのものが落ちた・時間切れ・outputs.txt が欠けた日は、ワークフローの手順が status=incomplete・block=true を書く（どちらも印のときだけ止めない）。
 //
 // 【決まり】
 //   ・リポジトリのファイルは1つも書き換えない・作らない・消さない。作り直す索引は一時フォルダ（--out-dir か OS の一時フォルダ）で作って比べ、最後に消す。
@@ -41,13 +43,13 @@ const JSON_FILES = Object.freeze([
   { file: "data/review/decisions.json", gate: "warn", note: "人の判断のファイル（壊れた日は、毎日の候補探しが索引を作らず公開中の索引のまま。v461 auto10 の守り）" },
 ]);
 
-// 点検の道具（tools/data-check・tools/song-add）
+// 点検の道具（tools/data-check・tools/song-add）。3つ目は、その道具が読めないと動かない点検の元（source）
 const TOOL_FILES = Object.freeze([
-  ["checks", "tools/data-check/checks.mjs"],
-  ["propagation", "tools/data-check/propagationChecks.mjs"],
-  ["propagationMap", "tools/data-check/propagationMap.mjs"],
-  ["audit", "tools/data-check/auditChecks.mjs"],
-  ["songAdd", "tools/song-add/songAddCheck.mjs"],
+  ["checks", "tools/data-check/checks.mjs", "data-check"],
+  ["propagation", "tools/data-check/propagationChecks.mjs", "propagation"],
+  ["propagationMap", "tools/data-check/propagationMap.mjs", "map"],
+  ["audit", "tools/data-check/auditChecks.mjs", "audit"],
+  ["songAdd", "tools/song-add/songAddCheck.mjs", "song-add"],
 ]);
 
 // データから作る索引（作り直しを一時フォルダで行い、git の中のものと比べる）
@@ -177,11 +179,11 @@ async function main() {
 
   if (data.findings.length === 0) {
     // 点検の道具を1つずつ読む（1つが壊れても、ほかの点検は流す）。
-    // 読めないときに、文が js/data を指していれば「アプリが読む名前（export）がデータのファイルに無い」＝アプリが壊れる側（止める）。
-    // それ以外は道具の壊れ（止めない。Summary と Issue で知らせる）
+    // 読めないときに、文が js/data を指していれば「アプリが読む名前（export）がデータのファイルに無い」＝アプリが壊れる側（重大な食い違い）。
+    // それ以外は道具の壊れ（点検できていない＝公開を止める。Summary と Issue で知らせる）
     const tools = {};
     const exportProblems = new Set();
-    for (const [name, file] of TOOL_FILES) {
+    for (const [name, file, source] of TOOL_FILES) {
       try {
         tools[name] = await importRepo(file);
       } catch (problem) {
@@ -193,7 +195,7 @@ async function main() {
             groups[0].findings.push({ level: "error", area: "load", id: dataFile, file: dataFile, message: `アプリが読む名前（export）がデータのファイルに無い・読めない：${message}` });
           }
         } else {
-          toolErrors.push({ source: "tool", label: `点検の道具の読み込み（${file}）`, message });
+          toolErrors.push({ source, label: `点検の道具の読み込み（${file}）`, message });
         }
       }
     }
@@ -225,6 +227,9 @@ async function main() {
     }
   }
 
+  // 【v465 audit12】毎回動くはずの点検が、結果も失敗の記録も無く飛ばされていたら、道具の失敗として数える（「最後まで動いた」と書かない）
+  core.findMissingChecks({ groups, toolErrors }).forEach((source) => toolErrors.push({ source, label: `点検「${source}」`, message: "結果が無い（飛ばされた理由が記録されていない。点検の道具の作りのまちがい）" }));
+
   const items = core.classifyFindings(groups);
   const decision = core.decideAudit({ items, toolErrors, event, override });
   const seconds = (Date.now() - started) / 1000;
@@ -235,15 +240,16 @@ async function main() {
     await mkdir(outDir, { recursive: true });
     await writeFile(path.join(outDir, "result.json"), `${JSON.stringify(result, null, 1)}\n`, "utf8");
     if (decision.found) await writeFile(path.join(outDir, "issue.md"), core.renderIssueBody({ items, decision }, { runUrl }), "utf8");
-    if (!decision.completed) await writeFile(path.join(outDir, "tool-issue.md"), core.renderToolIssueBody(toolErrors, { runUrl }), "utf8");
+    if (!decision.completed) await writeFile(path.join(outDir, "tool-issue.md"), core.renderToolIssueBody(toolErrors, { runUrl, overridden: decision.overridden }), "utf8");
   }
   if (summaryFile) await appendFile(summaryFile, summary, "utf8");
   if (args.includes("--json")) console.log(JSON.stringify(result, null, 1));
   else {
-    console.log(`公開前のデータ点検（今日＝${today}・${seconds.toFixed(1)} 秒）：止める ${decision.counts.block}件・知らせるだけ ${decision.counts.warn}件・参考 ${decision.counts.info}件${decision.completed ? "" : "・道具が途中で終わった部分あり"}`);
+    const statusLabel = { ok: "問題なし", warn: "軽い警告だけ", block: "重大なデータの食い違い", incomplete: "点検できていない（道具の失敗）" }[decision.status];
+    console.log(`公開前のデータ点検（今日＝${today}・${seconds.toFixed(1)} 秒）：止める ${decision.counts.block}件・知らせるだけ ${decision.counts.warn}件・参考 ${decision.counts.info}件・点検できていない部分 ${toolErrors.length}件 → ${statusLabel}`);
     console.log(decision.block ? "→ 公開を止める" : decision.overridden ? "→ 止める理由はあるが、手動の実行の印で止めない" : "→ 公開を止める食い違いは無い");
     items.filter((item) => item.gate !== core.GATE.INFO).forEach((item) => console.log(`  [${item.gate}] [${item.area}] ${item.file} ${item.id}：${item.message}`));
-    toolErrors.forEach((entry) => console.log(`  [道具] ${entry.label}：${entry.message}`));
+    toolErrors.forEach((entry) => console.log(`  [点検できていない] ${entry.label}：${entry.message}`));
   }
   // outputs.txt は最後に1回だけ書く（途中で落ちたときに半分だけの値が残らないように）
   if (outDir) await writeFile(path.join(outDir, "outputs.txt"), core.renderOutputs(decision), "utf8");
