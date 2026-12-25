@@ -89,6 +89,9 @@ async function testSheetAgree() {
     const text = card.textContent;
     assertEqual(["YouTube API サービス", "IP アドレス", "この端末から YouTube API は呼ばず", "YouTube のアカウントも使いません", "1回だけ", "ほかの機能はそのまま使えます"].filter((word) => !text.includes(word)), [], "同意の画面：何に同意するか（YouTube API サービス・端末から YouTube への通信・API は呼ばない・1回だけ・ほかの機能は使える）");
     assertEqual([YOUTUBE_CONSENT_TEXTS.titleParts.join(""), card.children[1].querySelectorAll("wbr").length], [YOUTUBE_CONSENT_TEXTS.title, 1], "同意の画面：題名は「YouTube の機能を／使う前に」の所で折れる（<wbr> 1つ。字は title と同じ）");
+    // 「何に同意するか」の文とリンクは前置きのすぐ後（SE でも［同意して開く］と同じ最初の画面に見える）。読み上げでも続けて読む
+    assertEqual([...card.children].map((child) => child.className.split(" ").find((name) => name.startsWith("youtube-consent-") || name === "modal-close-button")), ["modal-close-button", "youtube-consent-title", "youtube-consent-lead", "youtube-consent-ask", "youtube-consent-links", "youtube-consent-points", "youtube-consent-note", "youtube-consent-actions"], "同意の画面：並びは［×］→題名→前置き→何に同意するか→リンク→通信の説明→注記→ボタン");
+    assertEqual(card.getAttribute("aria-describedby"), `${YOUTUBE_CONSENT_OVERLAY_ID}-lead ${YOUTUBE_CONSENT_OVERLAY_ID}-ask`, "同意の画面：読み上げでは、前置きと「何に同意するか」の文を読む");
     const actionsStyle = getComputedStyle(card.querySelector(".youtube-consent-actions"));
     assertEqual([actionsStyle.position, actionsStyle.bottom], ["sticky", "-20px"], "同意の画面：ボタンの段はカードの下に貼りつく（説明が長い SE でも、ボタンがいつも見える）");
     const links = [...card.querySelectorAll("a")].map((link) => [link.getAttribute("href"), link.getAttribute("target"), /noopener/.test(link.getAttribute("rel") ?? "")]);

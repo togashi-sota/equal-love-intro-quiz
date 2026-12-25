@@ -113,7 +113,8 @@ function buildConsentSheet(doc, answer) {
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", `${YOUTUBE_CONSENT_OVERLAY_ID}-title`);
-  card.setAttribute("aria-describedby", `${YOUTUBE_CONSENT_OVERLAY_ID}-lead`);
+  // 読み上げでは、前置きと「何に同意するか」の文を続けて読む
+  card.setAttribute("aria-describedby", `${YOUTUBE_CONSENT_OVERLAY_ID}-lead ${YOUTUBE_CONSENT_OVERLAY_ID}-ask`);
 
   const closeButton = el(doc, "button", "modal-close-button", "×");
   closeButton.type = "button";
@@ -132,6 +133,7 @@ function buildConsentSheet(doc, answer) {
   const points = el(doc, "ul", "youtube-consent-points");
   YOUTUBE_CONSENT_TEXTS.points.forEach((text) => points.append(el(doc, "li", null, text)));
   const ask = el(doc, "p", "youtube-consent-ask", YOUTUBE_CONSENT_TEXTS.ask);
+  ask.id = `${YOUTUBE_CONSENT_OVERLAY_ID}-ask`;
 
   // 読むための3つのリンク。このアプリのページは同じタブ（ほかの入口と同じ。ページの［← アプリに戻る］で戻る）
   const links = el(doc, "ul", "youtube-consent-links");
@@ -155,8 +157,10 @@ function buildConsentSheet(doc, answer) {
   actions.append(declineButton, agreeButton);
 
   // 先頭は［×］（共通の形：カードを下まで動かしても右上に見える）、そのすぐ後が題名。
+  // 「何に同意するか」の文とリンクは、前置きのすぐ後に置く（SE でも、［同意して開く］と同じ最初の画面に見える。
+  // 下に置くと、同意の相手を読まずにボタンを押せてしまう）。通信の説明（points）はその後。
   // ボタンの段はカードの下に貼りつける（SE など、説明が1画面に入らないときも、ボタンがいつも見える。css/style.css）
-  card.append(closeButton, title, lead, points, ask, links, note, actions);
+  card.append(closeButton, title, lead, ask, links, points, note, actions);
   overlay.append(card);
   // 外側（暗い所）を押したら「今は使わない」（ほかのモーダルと同じ。同意したことにはしない）
   overlay.addEventListener("click", (event) => {
