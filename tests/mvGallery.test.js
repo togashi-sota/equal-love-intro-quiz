@@ -185,7 +185,8 @@ function testRecentVideos() {
 // ---- 【v465 gal12】最初の列（音楽の動画・公開から1年以内・同じ企画は2本まで）と［すべて見る］の種類 ----
 const ALL_VIDEOS = listAllOfficialVideos();
 const VIDEO_BY_ID = new Map(ALL_VIDEOS.map((video) => [video.id, video]));
-const SOREDEWA_IDS = ALL_VIDEOS.filter((video) => video.variant === "soredewa").map((video) => video.id);
+// 「それでは聴いてください」のトーク（今は variant "soredewa"。info12 が種類 talk を足したあとは kind "talk" でも見つける）
+const SOREDEWA_IDS = ALL_VIDEOS.filter((video) => video.variant === "soredewa" || video.kind === "talk").map((video) => video.id);
 const TOPIC_IDS = ALL_VIDEOS.filter(officialVideoIsTopicAudio).map((video) => video.id);
 // 音楽の動画の種類（テストの側でも、入れる種類を並べて書く。種類が増えても〈例：トーク talk〉ここに無いものは音楽ではない）
 const MUSIC_KIND_SPEC = ["mv", "dance-practice", "dance", "live", "concert", "singing", "acoustic", "making"];

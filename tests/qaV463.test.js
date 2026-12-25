@@ -311,12 +311,12 @@ const ALL_KINDS_Q = ["最近公開された公式動画は？", "最近公開さ
 function makeAllKindsStats() {
   const stats = makeStats();
   listAllOfficialVideos().forEach((video) => {
-    if (video.variant === "soredewa") stats.videos[video.id].publishedOn = "2026-12-23";
+    if (video.variant === "soredewa" || video.kind === "talk") stats.videos[video.id].publishedOn = "2026-12-23"; // トーク（info12 の種類 talk でも）
     if (officialVideoIsTopicAudio(video)) stats.videos[video.id].publishedOn = "2026-12-22";
   });
   return stats;
 }
-const TALK_COUNT = listAllOfficialVideos().filter((video) => video.variant === "soredewa").length;
+const TALK_COUNT = listAllOfficialVideos().filter((video) => video.variant === "soredewa" || video.kind === "talk").length;
 const TOPIC_COUNT = listAllOfficialVideos().filter(officialVideoIsTopicAudio).length;
 function runRecentAllKindsTests() {
   resetOfficialVideoStats();
