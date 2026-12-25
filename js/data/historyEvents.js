@@ -162,15 +162,16 @@ export const HISTORY_EVENTS = [
     sourceUrls: ["https://equal-love.jp/news/detail/12408"],
     lastVerifiedDate: "2026-12-05",
   },
+  // 【2026-12-25 v465 info12】披露曲『とくべチュ、して』（公式 NEWS 12572・2026-12-18）を説明に足した。放送前なので「披露曲が発表された」と書く（披露したとは書かない）
   {
     date: "2026-12-31",
     type: HISTORY_EVENT_TYPE.MILESTONE,
     status: HISTORY_EVENT_STATUS.SCHEDULED,
     title: "NHK紅白歌合戦に初出場（出演予定）",
-    description: "NHK「第77回NHK紅白歌合戦」（2026年12月31日 19:20〜23:45・生放送）に出演予定。2026年11月13日に初出場が決定した。",
+    description: "NHK「第77回NHK紅白歌合戦」（2026年12月31日 19:20〜23:45・生放送）に出演予定。2026年11月13日に初出場が決定し、12月18日に披露曲『とくべチュ、して』が発表された。",
     sourceType: "official",
-    sourceUrls: ["https://equal-love.jp/news/detail/12408", "https://equal-love.jp/schedule/detail/12409"],
-    lastVerifiedDate: "2026-12-05",
+    sourceUrls: ["https://equal-love.jp/news/detail/12408", "https://equal-love.jp/schedule/detail/12409", "https://equal-love.jp/news/detail/12572"],
+    lastVerifiedDate: "2026-12-25",
   },
   {
     // 【2026-12-05 v438】状態の欄（予定）を足し、公式の公演名「＝LOVE in TOKYO DOME「全ては＝LOVE」」を説明に入れた

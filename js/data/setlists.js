@@ -1812,20 +1812,24 @@ export const LIVE_VIDEO_PRODUCTS = [
     title: "＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」",
     productCodes: "完全生産限定盤 VVXL-317～320／DAY1・DAY2 別売 Blu-ray VVXL-321・322／DVD VVBL-235・236",
     releaseDate: "2026-12-23",
-    status: "upcoming",
+    // 【2026-12-25 v465 info12】発売日（12/23）を過ぎ、公式の DISCOGRAPHY に5形態とも「RELEASE 2026.12.23」で載ったので released にした
+    // （延期・中止の告知は無い）。形態ごとの公式ページ（discography/detail/153〜157）を editions の url に入れた。
+    status: "released",
     // 【2026-12-05 v438 更新漏れの修正】公式 NEWS 12483（2026-11-23「映像商品アートワーク・収録内容公開！」）で収録内容が公開された。
     // DAY1・DAY2 とも公演の全曲を、披露の順に収録（公演のセットリストと1曲ずつ照合して一致）。DISC3（TYPE-A）はメイキング映像。
     note: "DAY1・DAY2 とも公演の全曲を収録（TYPE-A の DISC3 はメイキング映像）。",
     sourceUrl: "https://equal-love.jp/news/detail/12483",
     editions: [
-      { label: "TYPE-A 完全生産限定盤", format: "Blu-ray（3枚組）", productCode: "VVXL-317～320", url: null },
-      { label: "TYPE-B 初回仕様限定盤 DAY1", format: "Blu-ray", productCode: "VVXL-321", url: null },
-      { label: "TYPE-C 初回仕様限定盤 DAY2", format: "Blu-ray", productCode: "VVXL-322", url: null },
-      { label: "TYPE-D 初回仕様限定盤 DAY1", format: "DVD", productCode: "VVBL-235", url: null },
-      { label: "TYPE-E 初回仕様限定盤 DAY2", format: "DVD", productCode: "VVBL-236", url: null },
+      { label: "TYPE-A 完全生産限定盤", format: "Blu-ray（3枚組）", productCode: "VVXL-317～320", url: "https://equal-love.jp/discography/detail/153/" },
+      { label: "TYPE-B 初回仕様限定盤 DAY1", format: "Blu-ray", productCode: "VVXL-321", url: "https://equal-love.jp/discography/detail/154/" },
+      { label: "TYPE-C 初回仕様限定盤 DAY2", format: "Blu-ray", productCode: "VVXL-322", url: "https://equal-love.jp/discography/detail/155/" },
+      { label: "TYPE-D 初回仕様限定盤 DAY1", format: "DVD", productCode: "VVBL-235", url: "https://equal-love.jp/discography/detail/156/" },
+      // 公式 DISCOGRAPHY の TYPE-E のページは品番を「VVXL-236」と書いているが、NEWS 12483・12551 の「VVBL-236」（DVD の品番の形）のままにした
+      { label: "TYPE-E 初回仕様限定盤 DAY2", format: "DVD", productCode: "VVBL-236", url: "https://equal-love.jp/discography/detail/157/" },
     ],
     // 【2026-12-23 v460 auto9】note の「発売前」は日付を過ぎると古くなるので外した（配信は今も未確認）
-    streaming: { status: "unknown", note: null, sourceUrl: null },
+    // 【2026-12-25 v465 info12】公式 NEWS 12483・DISCOGRAPHY に映像の配信の記載が無い。8周年の横浜スタジアム公演と同じ書き方（日付つき）にした
+    streaming: { status: "none", note: "映像の配信の告知は見つからず（2026年12月25日時点）", sourceUrl: null },
     coverage: [
       { performanceId: "perf-stadium-beyond-kyun-day1", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "love-song-ni-osowareru", "umi-to-lemon-tea", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "love"] },
       { performanceId: "perf-stadium-beyond-kyun-day2", note: "公式の収録内容（公式 NEWS 12483）", ordered: true, songIds: ["overture", "tokubechu-shite", "oh-darling", "natsumatope", "heroines", "ohimesama-ni-shiteyo", "be-selfish", "bokura-no-seifuku-christmas", "love-song-ni-osowareru", "want-you-want-you", "queens", "mayonaka-mermaid", "gekiyaku-chudoku", "drive-date-tonai", "shukipi", "komorebi-mezzoforte", "nakanaori-shu-cream", "ohimesama-no-tsukurikata", "chotokkyu-tousouchu", "naisho-banashi", "junkies", "moratorium", "seishun-subliminal", "natsumatsuri-koishitau", "zettai-idol-yamenaide", "dakaratote", "kono-sora-ga-trigger", "sagase-diamond-lily", "egao-no-recipe", "love", "start"] },
