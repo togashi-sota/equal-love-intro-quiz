@@ -42,6 +42,8 @@ export const MV_GALLERY_RECENT_MV_DAYS = 365;
 export const MV_GALLERY_RECENT_VIDEO_DAYS = MV_GALLERY_RECENT_MV_DAYS;
 // 【v465 gal12】最初の列に、同じ企画（同じ曲の一連の動画・同じ公演の映像）から出す本数（js/officialVideos.js の pickOfficialVideosBySeries）
 export const MV_GALLERY_RECENT_PER_SERIES = 2;
+// 【v465 取りまとめ】企画が違っても、同じ曲（songIds の1つ目）は最初の列に2本まで（本番のデータで「恋、はじめました。」が8本中3本になったため）
+export const MV_GALLERY_RECENT_PER_SONG = 2;
 // 【v465 gal12】［すべて見る］の種類の絞り込み。value は選ぶ欄の値。最初は "music"（最初の列と同じ、音楽の動画）
 //   "all" で全部の種類（トーク・Topic の音源も）。種類の分け方は js/officialVideos.js の OFFICIAL_VIDEO_KINDS・variant・Topic の判定のまま
 //   label は SE 320 の選ぶ欄でも切れない短さにする（何が入るかは画面の注記に書く）
@@ -351,10 +353,11 @@ export function listRecentOfficialVideos({ limit = null, kinds = null, mainMvOnl
 //   1. 音楽の動画だけ（js/officialVideos.js の isMusicOfficialVideo。トーク・Topic の音源は［すべて見る］で見る）
 //   2. 公開から days 日（365日）以内だけ（古い動画を最近に見せない）
 //   3. 同じ企画（同じ曲の一連の動画・同じ公演の映像）は perSeries 本（2本）まで。公式 MV の本編があれば、それを先に選ぶ
+//   3b.【v465 取りまとめ】企画が違っても、同じ曲は perSong 本（2本）まで（公式 MV の本編を先に選ぶ）
 //   4. 並びは公開日の新しい順（人気・再生回数の順にはしない）。limit 本（8本）まで
 // 戻り値：{ videos, inWindow（期間内の音楽の動画の数）, latest（期間に関係なく、いちばん新しい音楽の動画。無い列の案内に使う）,
 //          hiddenOtherCount（期間内の「そのほか」の数）, hiddenAudioCount（期間内の Topic の音源の数）, days }
-export function listRecentMusicStrip({ now = new Date(), limit = MV_GALLERY_RECENT_VIDEO_LIMIT, days = MV_GALLERY_RECENT_VIDEO_DAYS, perSeries = MV_GALLERY_RECENT_PER_SERIES } = {}) {
+export function listRecentMusicStrip({ now = new Date(), limit = MV_GALLERY_RECENT_VIDEO_LIMIT, days = MV_GALLERY_RECENT_VIDEO_DAYS, perSeries = MV_GALLERY_RECENT_PER_SERIES, perSong = MV_GALLERY_RECENT_PER_SONG } = {}) {
   const today = todayJst(now);
   const within = (video) => {
     const age = daysBetween(video.publishedOn, today);
@@ -366,7 +369,7 @@ export function listRecentMusicStrip({ now = new Date(), limit = MV_GALLERY_RECE
   const byId = new Map(listAllOfficialVideos().map((video) => [video.id, video]));
   const picked = pickOfficialVideosBySeries(
     inWindow.map((row) => ({ video: byId.get(row.videoId), row })),
-    { perSeries, limit }
+    { perSeries, perSong, limit }
   ).map((entry) => entry.row);
   const hidden = all.filter((video) => !video.isMusic && within(video));
   return {

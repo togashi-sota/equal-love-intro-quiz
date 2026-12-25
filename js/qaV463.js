@@ -203,7 +203,8 @@ export function answerRecentVideos(raw, { today } = {}) {
   }
   const recent = dated.filter((entry) => daysBetween(entry.published.date, today) <= QA_GALLERY_RECENT_VIDEO_DAYS);
   // 【v465】種類を言わない聞き方では、ギャラリーの最初の列と同じく、同じ企画（同じ曲の一連の動画・同じ公演の映像）は2本までにして紹介する
-  const shown = target.musicFirst && recent.length ? pickOfficialVideosBySeries(recent, { perSeries: QA_GALLERY_RECENT_PER_SERIES, limit: 5 }) : (recent.length ? recent : dated).slice(0, 5);
+  //   【v465 取りまとめ】企画が違っても同じ曲は2本まで（ギャラリーの最初の列と同じ）
+  const shown = target.musicFirst && recent.length ? pickOfficialVideosBySeries(recent, { perSeries: QA_GALLERY_RECENT_PER_SERIES, perSong: QA_GALLERY_RECENT_PER_SERIES, limit: 5 }) : (recent.length ? recent : dated).slice(0, 5);
   const line = (entry) => {
     const video = entry.video;
     const kind = target.key === "mv" ? "" : `［${officialVideoBadges(video).join("・")}］`;

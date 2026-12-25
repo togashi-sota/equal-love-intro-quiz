@@ -22,6 +22,7 @@ import {
   MV_GALLERY_RECENT_MILESTONE_DAYS,
   MV_GALLERY_RECENT_VIDEO_DAYS,
   MV_GALLERY_RECENT_PER_SERIES,
+  MV_GALLERY_RECENT_PER_SONG,
   MV_GALLERY_RECENT_VIDEO_LIMIT,
   MV_GALLERY_RECENT_TYPES,
   listRecentMusicStrip,
@@ -271,6 +272,18 @@ function testMusicKinds() {
   assertEqual(pickOfficialVideosBySeries(entries, { perSeries: 2 }).map((entry) => entry.video.id), ["a1", "b1", "a0"], "v465 選び方：同じ企画は2本まで。公式 MV の本編を先に選び、残りは新しい順。並びは新しい順のまま");
   assertEqual(pickOfficialVideosBySeries(entries, { perSeries: 2, limit: 2 }).map((entry) => entry.video.id), ["a1", "b1"], "v465 選び方：limit で先頭から");
   assertEqual(pickOfficialVideosBySeries(entries, { perSeries: 1 }).map((entry) => entry.video.id), ["b1", "a0"], "v465 選び方：1本までなら MV の本編");
+  // 【v465 取りまとめ】企画が違っても同じ曲は perSong 本まで（公式 MV の本編を先に選ぶ）
+  const crossShow = [
+    { video: { id: "L1", songIds: ["s1"], kind: "live", show: "x" } },
+    { video: { id: "M1", songIds: ["s1"], kind: "making" } },
+    { video: { id: "B1", songIds: ["s2"], kind: "mv", isMainMv: true } },
+    { video: { id: "V1", songIds: ["s1"], kind: "mv", isMainMv: true } },
+    { video: { id: "L2", songIds: ["s3"], kind: "live", show: "x" } },
+    { video: { id: "L3", songIds: ["s4"], kind: "live", show: "x" } },
+  ];
+  assertEqual(pickOfficialVideosBySeries(crossShow, { perSeries: 2 }).map((entry) => entry.video.id), ["L1", "M1", "B1", "V1", "L2"], "v465 選び方：perSong を渡さなければ、同じ曲が企画をまたいで3本並ぶこともある（前のまま）");
+  assertEqual(pickOfficialVideosBySeries(crossShow, { perSeries: 2, perSong: 2 }).map((entry) => entry.video.id), ["L1", "B1", "V1", "L2"], "v465 選び方：perSong 2 なら同じ曲は2本まで。MV の本編を残し、残りは新しい順（メイキングが外れる）");
+  assertEqual(MV_GALLERY_RECENT_PER_SONG, 2, "v465 最初の列：企画が違っても同じ曲は2本まで");
 }
 
 function testRecentMusicStrip() {

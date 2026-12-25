@@ -252,18 +252,24 @@ export function officialVideoSeriesKey(video) {
 }
 
 // 同じ企画は perSeries 本まで選ぶ（公式 MV の本編があれば、それを先に選ぶ：曲のいちばん中心の動画なので）。
+// 【v465 取りまとめ】perSong（省略で制限なし）を渡すと、企画が違っても同じ曲（songIds の1つ目）は perSong 本までにする
+//   （例：同じ曲の MV・メイキングと、別の公演のライブ映像で、8本中3本が同じ曲になるのを防ぐ）。このときも公式 MV の本編を先に選ぶ。
+// 選ぶ順：公式 MV の本編（新しい順）→ ほかの動画（新しい順）。perSong を渡さなければ、v465 gal12 の選び方と同じ結果になる。
 // entries は { video, ... } の配列で、公開日の新しい順に並べて渡す。戻り値も同じ順（並べ替えない）。limit を渡せば先頭からその本数
-export function pickOfficialVideosBySeries(entries, { perSeries = 2, limit = null } = {}) {
-  const groups = new Map();
-  entries.forEach((entry) => {
-    const key = officialVideoSeriesKey(entry.video);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(entry);
-  });
+export function pickOfficialVideosBySeries(entries, { perSeries = 2, perSong = null, limit = null } = {}) {
+  const seriesCount = new Map();
+  const songCount = new Map();
+  const songLimit = Number.isFinite(perSong) && perSong > 0 ? perSong : Infinity;
+  const ordered = [...entries.filter((entry) => entry.video.isMainMv), ...entries.filter((entry) => !entry.video.isMainMv)];
   const chosen = new Set();
-  groups.forEach((list) => {
-    const ordered = [...list.filter((entry) => entry.video.isMainMv), ...list.filter((entry) => !entry.video.isMainMv)];
-    ordered.slice(0, perSeries).forEach((entry) => chosen.add(entry));
+  ordered.forEach((entry) => {
+    const seriesKey = officialVideoSeriesKey(entry.video);
+    const songKey = entry.video.songIds?.[0] ?? null;
+    if ((seriesCount.get(seriesKey) ?? 0) >= perSeries) return;
+    if (songKey && (songCount.get(songKey) ?? 0) >= songLimit) return;
+    seriesCount.set(seriesKey, (seriesCount.get(seriesKey) ?? 0) + 1);
+    if (songKey) songCount.set(songKey, (songCount.get(songKey) ?? 0) + 1);
+    chosen.add(entry);
   });
   const picked = entries.filter((entry) => chosen.has(entry));
   return Number.isFinite(limit) && limit > 0 ? picked.slice(0, limit) : picked;
