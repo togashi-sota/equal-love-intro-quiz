@@ -51,12 +51,16 @@
 # - 公開を止める（block=true）のは、アプリが壊れるか、はっきり間違った情報を出す重大な食い違いだけ
 #   （データのファイルが読めない・ID の重なり・参照先が無い・あり得ない日付・作り直し忘れの索引など。決まりは scripts/checks/prePublishAuditCore.mjs）。
 #   日付で変わるもの・書き方の揺れ・人が確かめる候補は Summary に書くだけ。止めたら Issue「公開前のデータ点検：公開を止めました」
-# - 点検の道具が途中で終わったとき（失敗・時間切れ）は止めない。Summary と Issue「公開前のデータ点検：点検の道具が途中で終わりました」で知らせる
-# - 点検がまちがって止めたと分かったときだけ、手動の実行で audit_override に印を付けると、その1回は止めずに公開する
+# - 【v465 audit12・本人の依頼【5】】点検の道具が途中で終わったとき（落ちた・時間切れ・Node が無い・出力が欠けた）は「点検できていない」として公開を止める
+#   （v463 は止めなかった。点検していない版を出さない＝サイトは前のまま。定期の実行で自動でやり直す）。
+#   出力の status で3つを分ける：block（重大なデータの食い違い）・warn（軽い警告。止めない）・incomplete（点検できていない）。
+#   点検できていない日は Issue「公開前のデータ点検：点検できなかったので公開を止めました」
+# - 点検のまちがい・道具の失敗と確かめて急ぐときだけ、手動の実行で audit_override に印を付けると、その1回は止めずに公開する
 # 【v463 ytp11・2026-12-24 本人の依頼【1】】YouTube のデータの期限の守り（手順「YouTube のデータの期限の守り」・scripts/youtube/expiryGuard.mjs）
 # - 公開物で前のデータを使い回してよいのは、取得から27日未満まで（実行の抜け・遅れがあっても Pages の上で30日を超えないための余裕）
 # - 公開しない回（deploy=false）が続いても、公開中の YouTube のデータが27日以上なら、外した公開を強制する
-#   （dry_run・古いコード・最新情報やカレンダーの block・公開前の点検の block のときは強制しない。強制できないときは YouTube の Issue で知らせる）
+#   （dry_run・古いコード・最新情報やカレンダーの block・公開前の点検の重大な食い違いのときは強制しない。強制できないときは YouTube の Issue で知らせる。
+#    【v465 audit12】公開前の点検が「点検できていない」だけの日は、この期限の強制だけは許す＝YouTube の決まりを先に守る）
 # - 手動の実行の remove_youtube_data に印：YouTube API のデータを全部外して公開する（やめるとき・止まったとき。block のときは公開しない＝記事を失わない側）
 name: Deploy to GitHub Pages
 
@@ -202,29 +206,59 @@ jobs:
           node-version: "22"
 
       # 【v463 audit11】公開前のデータ点検（git の中のデータだけ。外へは行かない・リポジトリに何も書かない）。ふだんは数秒
-      # - 出力：block（"true"＝公開を止める。下の「公開するかを決める」と ytp11 の手順が読む）・found（止める理由があった）・
-      #   completed（道具が最後まで動いた）・overridden（audit_override の印で止めなかった）
-      # - 道具が落ちた・時間切れのときは block=false（止めない）・completed=false。結果の JSON は $RUNNER_TEMP（公開物に入れない）
-      # - dry_run の手動実行でも流す（Issue も書く。ほかの知らせと同じ）
-      - name: 公開前のデータを点検する（重大な食い違いだけ公開を止める）
+      # - 出力：block（"true"＝公開を止める。下の「公開するかを決める」と ytp11 の手順が読む）・found（重大な食い違いがあった）・
+      #   completed（道具が最後まで動いた）・overridden（audit_override の印で止めなかった）・status（v465：ok・warn・block・incomplete）
+      # - 【v465 audit12】点検できていない日（道具が落ちた・時間切れ・Node が無い・出力が欠けた／形が違う）も公開を止める（block=true・status=incomplete）。
+      #   点検していない版を出さない（サイトは前のまま）。定期の実行（1日2回と外からの合図）で自動でやり直す。例外は audit_override の印の1回だけ
+      # - 時間の上限は、この中の timeout で切る（手順そのものの時間切れ〈timeout-minutes〉で、下の「出力が無いとき」の行まで届かずに終わらないように）。
+      #   それでも出力が空になった回は、「公開するかを決める」が止める側に倒す（"false" のときだけ止めていない）
+      # - 結果の JSON は $RUNNER_TEMP（公開物に入れない）。dry_run の手動実行でも流す（Issue も書く。ほかの知らせと同じ）
+      - name: 公開前のデータを点検する（重大な食い違いと、点検できていない日は公開を止める）
         id: audit
         continue-on-error: true
         timeout-minutes: 3
         env:
           AUDIT_OVERRIDE_REQUEST: ${{ inputs.audit_override }}
+          # 点検のスクリプトの時間の上限（秒）。ふだんは数秒。手順の上限（3分）より短くし、時間切れでも下の行で「点検できていない」を書く
+          AUDIT_TIME_LIMIT_SECONDS: "150"
         run: |
           DIR="$RUNNER_TEMP/pre-publish-audit"
           mkdir -p "$DIR"
-          if node scripts/checks/pre-publish-audit.mjs --out-dir "$DIR" --summary "$GITHUB_STEP_SUMMARY" --event "$EVENT_NAME" --override "$AUDIT_OVERRIDE_REQUEST" --run-url "$RUN_URL" && [ -s "$DIR/outputs.txt" ]; then
+          rm -f "$DIR/outputs.txt" "$DIR/issue.md" "$DIR/tool-issue.md"
+          # 手動の実行で audit_override に印があるか（push・定期実行・外からの合図では、値があっても効かない）
+          OVERRIDE=false
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$AUDIT_OVERRIDE_REQUEST" = "true" ]; then OVERRIDE=true; fi
+          # 点検の出力（outputs.txt）を使ってよいか：5つの名前がちょうど1回ずつ・決まった値・5行だけ（途中で切れた・壊れた出力は使わない）。
+          # 止める理由（status が block・incomplete）があるのに block=false なのは、印のある回（overridden=true）だけ
+          usable_outputs() {
+            F="$DIR/outputs.txt"
+            [ -s "$F" ] || return 1
+            [ "$(wc -l < "$F" | tr -d ' ')" = "5" ] || return 1
+            for KEY in block found completed overridden status; do [ "$(grep -c "^$KEY=" "$F")" = "1" ] || return 1; done
+            [ "$(grep -cxE '(block|found|completed|overridden)=(true|false)|status=(ok|warn|block|incomplete)' "$F")" = "5" ] || return 1
+            if grep -qxE 'status=(block|incomplete)' "$F" && grep -qx 'block=false' "$F"; then
+              [ "$OVERRIDE" = "true" ] && grep -qx 'overridden=true' "$F" || return 1
+            fi
+            return 0
+          }
+          if timeout --kill-after=10s "${AUDIT_TIME_LIMIT_SECONDS:-150}s" node scripts/checks/pre-publish-audit.mjs --out-dir "$DIR" --summary "$GITHUB_STEP_SUMMARY" --event "$EVENT_NAME" --override "$AUDIT_OVERRIDE_REQUEST" --run-url "$RUN_URL" && usable_outputs; then
             cat "$DIR/outputs.txt" >> "$GITHUB_OUTPUT"
           else
-            { echo "block=false"; echo "found=false"; echo "completed=false"; echo "overridden=false"; } >> "$GITHUB_OUTPUT"
-            echo "公開前のデータ点検：点検の道具が途中で終わった（公開は止めない。実行の記録のログを見る）" | tee -a "$GITHUB_STEP_SUMMARY"
+            # 点検できていない（スクリプトが落ちた・時間切れ・Node が無い・出力が欠けた）。「点検が成功した」扱いにしない → 公開を止める（印のある回だけ止めない）
+            if [ "$OVERRIDE" = "true" ]; then BLOCK=false; else BLOCK=true; fi
+            { echo "block=$BLOCK"; echo "found=false"; echo "completed=false"; echo "overridden=$OVERRIDE"; echo "status=incomplete"; } >> "$GITHUB_OUTPUT"
+            if [ "$OVERRIDE" = "true" ]; then
+              echo "公開前のデータ点検：点検できていない（点検のスクリプトが最後まで動かなかった・時間切れ・出力が欠けた）が、audit_override の印で、この1回は止めずに公開する" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "公開前のデータ点検：点検できていない（点検のスクリプトが最後まで動かなかった・時間切れ・出力が欠けた）ので、この回は公開しない（サイトは前のまま。次の実行でやり直す。実行の記録のログを見る）" | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
           fi
 
       # 【v463 audit11】点検の知らせ（題の完全一致で探す。同じ中身〈同じ印〉ならコメントを重ねない。止める理由が無くなったら「回復しました」で閉じる）。
-      # 止める理由の Issue を閉じるのは、点検が最後まで動いた回だけ（道具が落ちた回は、理由が残っているか分からないので閉じない）。
-      # この手順が失敗しても公開は止めない
+      # 【v465 audit12】3つの分け方に合わせる：重大な食い違い（found）→ Issue「公開を止めました」／点検できていない（completed が true でない）→
+      #   Issue「点検できなかったので公開を止めました」／軽い警告だけ → Issue は書かない（Summary だけ）。両方ある日は両方に書く。
+      # 止める理由の Issue を閉じるのは、点検が最後まで動いて食い違いが無い回だけ。道具の Issue を閉じるのは、点検が最後まで動いた回だけ。
+      # この手順が失敗しても公開は止めない（止めるかは「公開するかを決める」が決める）
       - name: 知らせる（Issue・公開前のデータ点検）
         # 点検の手順が動かなかった回（その前の手順が失敗）は書かない（その失敗は YouTube の知らせの手順が受ける）
         if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
@@ -233,11 +267,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AUDIT_FOUND: ${{ steps.audit.outputs.found }}
           AUDIT_COMPLETED: ${{ steps.audit.outputs.completed }}
+          AUDIT_OVERRIDDEN: ${{ steps.audit.outputs.overridden }}
         run: |
           TITLE="公開前のデータ点検：公開を止めました"
-          TOOL_TITLE="公開前のデータ点検：点検の道具が途中で終わりました"
+          TOOL_TITLE="公開前のデータ点検：点検できなかったので公開を止めました"
+          # v463 の道具の Issue の題（開いたままなら閉じる。続きは新しい題に書く）
+          LEGACY_TOOL_TITLE="公開前のデータ点検：点検の道具が途中で終わりました"
           DIR="$RUNNER_TEMP/pre-publish-audit"
           open_issue() { gh issue list --state open --limit 100 --json number,title --jq ".[] | select(.title == \"$1\") | .number" | head -1; }
+          close_issue() {
+            NUMBER=$(open_issue "$1")
+            if [ -n "$NUMBER" ]; then gh issue close "$NUMBER" --comment "$2"; fi
+          }
           post_issue() {
             KEY=$(grep -o 'pre-publish-audit-key:[0-9a-z-]*' "$2" | head -1 || true)
             NUMBER=$(open_issue "$1")
@@ -249,23 +290,40 @@ jobs:
               gh issue create --title "$1" --body-file "$2"
             fi
           }
+          # 1. 重大なデータの食い違い（道具が一部落ちた回でも、見つかった食い違いは知らせる）
+          if [ "$AUDIT_FOUND" = "true" ] && [ -s "$DIR/issue.md" ]; then post_issue "$TITLE" "$DIR/issue.md"; fi
+          # 2. 点検できていない（出力が空の回も含む）。止めた理由の Issue は閉じない（理由が残っているか分からない）
           if [ "$AUDIT_COMPLETED" != "true" ]; then
             BODY_FILE="$DIR/tool-issue.md"
             mkdir -p "$DIR"
             if [ ! -s "$BODY_FILE" ]; then
-              printf '%s\n\n%s\n\n%s\n\n%s\n' "## 公開前のデータ点検：点検の道具が途中で終わりました" "点検のスクリプトが途中で終わりました（失敗・時間切れ）。これだけでは公開を止めていません。実行の記録：$RUN_URL" "手元で node scripts/checks/pre-publish-audit.mjs を動かして、同じエラーが出るか確かめてください。" "<!-- pre-publish-audit-key:tool-crash -->" > "$BODY_FILE"
+              # スクリプトそのものが落ちて本文が無いときの短い本文（同じ扱いなら同じ印＝重ねない）
+              KEY=tool-crash
+              if [ "$AUDIT_OVERRIDDEN" = "true" ]; then KEY=tool-crash-overridden; fi
+              {
+                echo "## $TOOL_TITLE"
+                echo ""
+                echo "点検のスクリプトが最後まで動きませんでした（落ちた・時間切れ・Node が無い・出力が欠けた）。点検できていないので、データの食い違いがあるかどうか分かりません（食い違いが見つかったわけではありません）。"
+                if [ "$AUDIT_OVERRIDDEN" = "true" ]; then
+                  echo "手動の実行の印（audit_override）で、この1回は点検できていないまま公開しました。"
+                else
+                  echo "点検していない版を出さないため、**この回は公開しませんでした（サイトは前のまま）**。定期の実行で自動でやり直し、点検が最後まで動けば公開され、この Issue は閉じます。"
+                fi
+                echo ""
+                echo "- 続くとき：手元で node scripts/checks/pre-publish-audit.mjs を動かして、同じエラーが出るか確かめる（実行の記録：$RUN_URL）"
+                echo "- 急いで公開するとき（本人の判断）：Actions の Run workflow で「公開前のデータ点検で止めずに公開する」（audit_override）に印（その1回だけ）"
+                echo ""
+                echo "<!-- pre-publish-audit-key:$KEY -->"
+              } > "$BODY_FILE"
             fi
             post_issue "$TOOL_TITLE" "$BODY_FILE"
+            close_issue "$LEGACY_TOOL_TITLE" "題を「$TOOL_TITLE」に変えました（v465）。続きはそちらに書きます（実行の記録：$RUN_URL）"
             exit 0
           fi
-          NUMBER=$(open_issue "$TOOL_TITLE")
-          if [ -n "$NUMBER" ]; then gh issue close "$NUMBER" --comment "回復しました：点検の道具が最後まで動きました（実行の記録：$RUN_URL）"; fi
-          if [ "$AUDIT_FOUND" = "true" ] && [ -s "$DIR/issue.md" ]; then
-            post_issue "$TITLE" "$DIR/issue.md"
-          else
-            NUMBER=$(open_issue "$TITLE")
-            if [ -n "$NUMBER" ]; then gh issue close "$NUMBER" --comment "回復しました：公開を止める食い違いは無くなりました（実行の記録：$RUN_URL）"; fi
-          fi
+          # 3. 点検が最後まで動いた：道具の Issue を閉じる。重大な食い違いが無ければ、止めた理由の Issue も閉じる
+          close_issue "$TOOL_TITLE" "回復しました：点検の道具が最後まで動きました（実行の記録：$RUN_URL）"
+          close_issue "$LEGACY_TOOL_TITLE" "回復しました：点検の道具が最後まで動きました（実行の記録：$RUN_URL）"
+          if [ "$AUDIT_FOUND" != "true" ]; then close_issue "$TITLE" "回復しました：公開を止める食い違いは無くなりました（実行の記録：$RUN_URL）"; fi
 
       - name: YouTube のデータを作る
         id: youtube
@@ -542,14 +600,22 @@ jobs:
           NEWS_BLOCK: ${{ steps.news_keep.outputs.block }}
           # 【v449 ops3・N1 案】カレンダーの前のデータを入れ直せなかった（block）
           CALENDAR_BLOCK: ${{ steps.calendar_keep.outputs.block }}
-          # 【v463 audit11】公開前のデータ点検が止めた（"true" のときだけ止める。空＝道具が落ちた・時間切れは止めない）
+          # 【v463 audit11】公開前のデータ点検が止めた。
+          # 【v465 audit12】"false" のときだけ止めていない。"true"（重大な食い違い・点検できていない）も、空・おかしな値（点検の結果が無い）も止める側
           AUDIT_BLOCK: ${{ steps.audit.outputs.block }}
+          AUDIT_STATUS: ${{ steps.audit.outputs.status }}
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$DRY_RUN" = "true" ]; then
             # 【2026-12-04 v437】確かめるだけの手動実行（dry_run）：公開しない
             echo "確かめるだけの実行なので公開しない"; echo "deploy=false" >> "$GITHUB_OUTPUT"
-          elif [ "$AUDIT_BLOCK" = "true" ]; then
-            echo "公開前のデータ点検が、公開を止める重大な食い違いを見つけたので公開しない（サイトは前のまま。何を直すかは上の「公開前のデータ点検」と Issue「公開前のデータ点検：公開を止めました」）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
+          elif [ "$AUDIT_BLOCK" != "false" ]; then
+            # 【v465 audit12】点検の分け方ごとに理由を書く（どれも公開しない＝サイトは前のまま。印〈audit_override〉の回は点検の手順が block=false を書く）
+            case "$AUDIT_STATUS" in
+              block) WHY="公開前のデータ点検が、公開を止める重大なデータの食い違いを見つけたので公開しない（サイトは前のまま。何を直すかは上の「公開前のデータ点検」と Issue「公開前のデータ点検：公開を止めました」）" ;;
+              incomplete) WHY="公開前のデータ点検が最後まで動かなかった（点検できていない・道具の失敗）ので公開しない（サイトは前のまま。次の実行でやり直す。急ぐときだけ audit_override。Issue「公開前のデータ点検：点検できなかったので公開を止めました」）" ;;
+              *) WHY="公開前のデータ点検の結果が無い（手順の時間切れ・失敗）ので、点検できていない扱いで公開しない（サイトは前のまま。次の実行でやり直す）" ;;
+            esac
+            echo "$WHY" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
           elif [ "$NEWS_BLOCK" != "false" ]; then
             echo "最新情報の前のデータが読めない（hold=$NEWS_HOLD）ので公開しない（サイトは前のまま）" | tee -a "$GITHUB_STEP_SUMMARY"; echo "deploy=false" >> "$GITHUB_OUTPUT"
           elif [ "$CALENDAR_BLOCK" != "false" ]; then
@@ -585,7 +651,9 @@ jobs:
       # - 公開する回：この回の公開物から、取得から27日以上の YouTube のデータを外す（手動の remove_youtube_data なら全部外す）。新しい数字・題は作らない
       # - 公開しない回：公開中の YouTube のデータ（出演図鑑・再生回数・索引の MV の項目）が取得から27日以上なら、外した公開を強制する（force=true）。
       #   強制しない：dry_run・古いコード（この手順でも master の先頭と比べる）・最新情報／カレンダーの block（入れ直せない＝外すと記事・予定が失われる）・
-      #   公開前の点検の block（steps.audit.outputs.block。空＝点検の手順が無い版なので止めていない扱い）。強制できないときは YouTube の Issue で知らせる（alert=true）
+      #   公開前の点検の重大な食い違い（steps.audit.outputs.block=true かつ status が incomplete でない）。強制できないときは YouTube の Issue で知らせる（alert=true）
+      #   【v465 audit12】公開前の点検が「点検できていない」だけ（status=incomplete・出力が空）の回は、27日以上の自動の強制だけは許す
+      #   （YouTube の決まり〈30日〉を先に守る。点検していない版が出ることは Summary と YouTube の Issue に書く）。手動の remove_youtube_data は audit_override も要る
       # - 判断は scripts/youtube/expiryGuard.mjs（テストあり）。ログ・Summary・Issue には数と日数だけ（題・説明・再生回数は書かない）
       # - この手順が途中で落ちたら：強制はしない・知らせる（ほかの公開は止めない）
       - name: YouTube のデータの期限の守り（取得から27日以上は外して公開する）
@@ -599,6 +667,7 @@ jobs:
           NEWS_BLOCK: ${{ steps.news_keep.outputs.block }}
           CALENDAR_BLOCK: ${{ steps.calendar_keep.outputs.block }}
           AUDIT_BLOCK: ${{ steps.audit.outputs.block }}
+          AUDIT_STATUS: ${{ steps.audit.outputs.status }}
           REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: |
           # 古いコードかどうか：「古いコードで公開しない」の手順が動いた回はその答え、動かなかった回（公開しない回）はここで同じ比べ方をする
@@ -608,7 +677,7 @@ jobs:
             if [ -n "$HEAD_SHA" ] && [ "$HEAD_SHA" != "$GITHUB_SHA" ]; then STALE=true; else STALE=false; fi
           fi
           node scripts/youtube/expiry-guard.mjs --site "$SITE" --event "$EVENT_NAME" --dry-run "$DRY_RUN" --remove "$REMOVE_YOUTUBE_DATA" \
-            --publish-deploy "$PUBLISH_DEPLOY" --stale "$STALE" --news-block "$NEWS_BLOCK" --calendar-block "$CALENDAR_BLOCK" --audit-block "$AUDIT_BLOCK" \
+            --publish-deploy "$PUBLISH_DEPLOY" --stale "$STALE" --news-block "$NEWS_BLOCK" --calendar-block "$CALENDAR_BLOCK" --audit-block "$AUDIT_BLOCK" --audit-status "$AUDIT_STATUS" \
             --report "$RUNNER_TEMP/youtube-issue.md" \
             || { echo "force=false" >> "$GITHUB_OUTPUT"; echo "alert=true" >> "$GITHUB_OUTPUT"; echo "YouTube のデータの期限の守りの手順が途中で終わった（この回は外した公開を強制しない）" | tee -a "$GITHUB_STEP_SUMMARY"; printf '\nYouTube のデータの期限の守りの手順が途中で終わりました（実行の記録：%s）。\n' "$RUN_URL" >> "$RUNNER_TEMP/youtube-issue.md"; }
 
