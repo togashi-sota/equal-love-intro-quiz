@@ -229,6 +229,7 @@ export function officialVideoBadges(video) {
 // 本人の依頼（2026-12-25【1】）：最初の列は「音楽に直接関係する公式動画」を優先する。
 //   入れる：公式 MV（本編・別バージョン）・ライブ映像・公演の映像・Dance Practice・ダンス映像（FAN CAM・Dance Focus などを含む）・歌唱映像・アコースティック・メイキング
 //   入れない：「そのほか」（それでは聴いてください のトーク・MV 解説・リハーサル映像）と、Topic の音源（YouTube が配信の音源から自動で作る静止画の動画）
+//   入れる種類を並べる形にしている（外す種類を並べる形にしない）：あとで種類が増えても（例：トーク talk）、ここに足すまでは音楽の動画に入らない
 //   種類（kind）は js/data/officialVideos.js の持ち主（info の係）が決める。ここは種類で分けるだけ（題名から推測しない）
 export const OFFICIAL_VIDEO_MUSIC_KINDS = Object.freeze(["mv", "dance-practice", "dance", "live", "concert", "singing", "acoustic", "making"]);
 export function isMusicOfficialVideo(video) {

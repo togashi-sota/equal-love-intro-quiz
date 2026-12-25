@@ -55,7 +55,7 @@ export const MV_GALLERY_RECENT_TYPES = Object.freeze([
   Object.freeze({ value: "fancam", label: "FAN CAM" }),
   Object.freeze({ value: "singing", label: "歌唱映像" }),
   Object.freeze({ value: "making", label: "メイキング" }),
-  Object.freeze({ value: "other", label: "そのほか（トークなど）" }), // それでは聴いてください・MV 解説・リハーサル映像
+  Object.freeze({ value: "other", label: "そのほか（トークなど）" }), // 音楽の種類に入らないものすべて（それでは聴いてください のトーク・MV 解説・リハーサル映像。あとで足す種類 talk など）
   Object.freeze({ value: "audio", label: "音源（Topic）" }),
 ]);
 // 再生回数の節目の絞り込み。2026-12-24 の公開データの分布（公式 MV 79本：100万以上 69・500万以上 27・1,000万以上 12・2,000万以上 5・3,000万以上 2・5,000万以上 1）から、
@@ -288,7 +288,9 @@ export function recentVideoMatchesType(video, type) {
     case "audio":
       return topic;
     case "other":
-      return !topic && video.kind === "other";
+      // 音楽の種類（入れる種類を並べた OFFICIAL_VIDEO_MUSIC_KINDS）に入らないものは、みな「そのほか」。
+      // 種類が増えても（例：トーク talk）、最初の列には混ざらず、ここで見られる
+      return !topic && !isMusicOfficialVideo(video);
     case "mv":
       return !topic && video.kind === "mv";
     case "live":

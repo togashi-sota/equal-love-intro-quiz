@@ -187,7 +187,10 @@ const ALL_VIDEOS = listAllOfficialVideos();
 const VIDEO_BY_ID = new Map(ALL_VIDEOS.map((video) => [video.id, video]));
 const SOREDEWA_IDS = ALL_VIDEOS.filter((video) => video.variant === "soredewa").map((video) => video.id);
 const TOPIC_IDS = ALL_VIDEOS.filter(officialVideoIsTopicAudio).map((video) => video.id);
-const OTHER_IDS = ALL_VIDEOS.filter((video) => video.kind === "other" && !officialVideoIsTopicAudio(video)).map((video) => video.id);
+// 音楽の動画の種類（テストの側でも、入れる種類を並べて書く。種類が増えても〈例：トーク talk〉ここに無いものは音楽ではない）
+const MUSIC_KIND_SPEC = ["mv", "dance-practice", "dance", "live", "concert", "singing", "acoustic", "making"];
+// 「そのほか」＝音楽の種類に入らず、Topic の音源でもないもの（今は kind "other"。info の係が足す talk もここに入る）
+const OTHER_IDS = ALL_VIDEOS.filter((video) => !MUSIC_KIND_SPEC.includes(video.kind) && !officialVideoIsTopicAudio(video)).map((video) => video.id);
 const KOI = "koi-hajimemashita";
 const KOI_MV = mainMvVideoId(KOI);
 // 同じ曲の一連の動画（MV の別バージョン・ダンス・Dance Practice・メイキング。ライブ映像は公演のまとまりなので除く）
@@ -233,7 +236,20 @@ function fakeMilestone(now, daysAgo) {
 function testMusicKinds() {
   assertEqual([MV_GALLERY_RECENT_VIDEO_DAYS, MV_GALLERY_RECENT_PER_SERIES, MV_GALLERY_RECENT_VIDEO_LIMIT], [365, 2, 8], "v465 最初の列：期間 365日（質問AI と同じ）・同じ企画は2本まで・8本まで");
   assertEqual([...OFFICIAL_VIDEO_MUSIC_KINDS].sort(), ["acoustic", "concert", "dance", "dance-practice", "live", "making", "mv", "singing"], "v465 音楽の動画の種類：MV・ライブ・公演・Dance Practice・ダンス・歌唱・アコースティック・メイキング");
-  assertEqual(ALL_VIDEOS.filter((video) => !officialVideoIsTopicAudio(video) && video.kind !== "other").every(isMusicOfficialVideo), true, "v465 音楽の動画：MV（別バージョンも）・ライブ映像・ダンス映像・メイキングなどは全部入る");
+  assertEqual(ALL_VIDEOS.filter((video) => !officialVideoIsTopicAudio(video) && MUSIC_KIND_SPEC.includes(video.kind)).every(isMusicOfficialVideo), true, "v465 音楽の動画：MV（別バージョンも）・ライブ映像・ダンス映像・メイキングなどは全部入る");
+  assertEqual(ALL_VIDEOS.filter((video) => !MUSIC_KIND_SPEC.includes(video.kind)).some(isMusicOfficialVideo), false, "v465 音楽の動画：音楽の種類に無い種類の動画は、1本も入らない");
+  // 入れる種類を並べる形か：知らない種類（あとで足す talk、今の other、まだ無い種類）は、最初の列にも「音楽の動画」にも入らず、「そのほか」で見られる
+  const unknownKinds = [
+    { id: "gal12-talk", songIds: [KOI], kind: "talk", variant: "soredewa" },
+    { id: "gal12-other", songIds: [KOI], kind: "other" },
+    { id: "gal12-new", songIds: [KOI], kind: "brand-new-kind" },
+    { id: "gal12-nokind", songIds: [KOI] },
+  ];
+  assertEqual(unknownKinds.map(isMusicOfficialVideo), [false, false, false, false], "v465 音楽の動画：知らない種類（talk・other・新しい種類・種類なし）は入らない");
+  assertEqual(unknownKinds.map((video) => recentVideoMatchesType(video, "music")), [false, false, false, false], "v465［すべて見る］「音楽の動画」：知らない種類は入らない");
+  assertEqual(unknownKinds.map((video) => recentVideoMatchesType(video, "other")), [true, true, true, true], "v465［すべて見る］：知らない種類は「そのほか（トークなど）」で見られる");
+  assertEqual(unknownKinds.map((video) => recentVideoMatchesType(video, "all")), [true, true, true, true], "v465［すべて見る］：知らない種類も「すべての種類」で見られる");
+  assertEqual(pickOfficialVideosBySeries([{ video: unknownKinds[0] }, { video: VIDEO_BY_ID.get(KOI_MV) }].filter((entry) => isMusicOfficialVideo(entry.video)), { perSeries: 2 }).map((entry) => entry.video.id), [KOI_MV], "v465 最初の列の選び方：トーク（talk）を入れても、列に出るのは音楽の動画だけ");
   assertEqual(SOREDEWA_IDS.length > 0 && OTHER_IDS.length >= SOREDEWA_IDS.length && OTHER_IDS.every((id) => !isMusicOfficialVideo(VIDEO_BY_ID.get(id))), true, "v465 音楽の動画：「そのほか」（それでは聴いてください・MV 解説など）は入れない");
   assertEqual(TOPIC_IDS.length > 0 && TOPIC_IDS.every((id) => !isMusicOfficialVideo(VIDEO_BY_ID.get(id))), true, "v465 音楽の動画：Topic の音源は入れない");
   const fancams = ALL_VIDEOS.filter((video) => video.variant === "fancam");
@@ -260,7 +276,7 @@ function testRecentMusicStrip() {
   setOfficialVideoStats(fakeStats({ dates: recentDates(NOW) }), { now: NOW });
   const strip = listRecentMusicStrip({ now: NOW });
   assertEqual(strip.videos.length > 0 && strip.videos.length <= MV_GALLERY_RECENT_VIDEO_LIMIT, true, "v465 最初の列：8本まで");
-  assertEqual(strip.videos.every((video) => video.isMusic && !video.isTopicAudio && video.kind !== "other"), true, "v465 最初の列：トーク・Topic の音源は、いちばん新しくても出さない");
+  assertEqual(strip.videos.every((video) => video.isMusic && !video.isTopicAudio && MUSIC_KIND_SPEC.includes(video.kind)), true, "v465 最初の列：トーク・Topic の音源は、いちばん新しくても出さない（音楽の種類だけ）");
   const series = {};
   strip.videos.forEach((video) => (series[video.seriesKey] = (series[video.seriesKey] ?? 0) + 1));
   assertEqual(Object.values(series).every((count) => count <= MV_GALLERY_RECENT_PER_SERIES), true, "v465 最初の列：同じ企画は2本まで");
@@ -415,7 +431,7 @@ async function testScreen(screen) {
   assertEqual(/人気|ランキング|\d+位/.test(text), false, "画面：順位・人気の言葉を出さない");
   // 【v465】最初の列：音楽の動画だけ・同じ企画は2本まで・データの関数と同じ並び・期間を書く
   const stripCards = [...overlay.querySelectorAll(".mvg-strip .mvg-card")];
-  assertEqual(stripCards.every((card) => !["other", "audio"].includes(card.dataset.kind)), true, "v465 画面：最初の列にトーク・Topic の音源を出さない");
+  assertEqual(stripCards.every((card) => MUSIC_KIND_SPEC.includes(card.dataset.kind)), true, "v465 画面：最初の列にトーク・Topic の音源を出さない（音楽の種類だけ）");
   const stripSeries = {};
   stripCards.forEach((card) => (stripSeries[card.dataset.series] = (stripSeries[card.dataset.series] ?? 0) + 1));
   assertEqual(Object.values(stripSeries).every((count) => count <= MV_GALLERY_RECENT_PER_SERIES), true, "v465 画面：最初の列は同じ企画が2本まで");
@@ -466,9 +482,9 @@ async function testScreen(screen) {
   };
   assertEqual(overlay.querySelector(".mvg-recent-type")?.value, "music", "v465［すべて見る］：最初は音楽の動画");
   assertEqual(overlay.querySelector(".mvg-recent-type").getBoundingClientRect().height >= 44, true, "v465［すべて見る］：種類の選ぶ欄は押せる高さ");
-  assertEqual(pageCards().length > 0 && pageCards().every((card) => !["other", "audio"].includes(card.dataset.kind)), true, "v465［すべて見る］：音楽の動画にトーク・音源は入らない");
+  assertEqual(pageCards().length > 0 && pageCards().every((card) => MUSIC_KIND_SPEC.includes(card.dataset.kind)), true, "v465［すべて見る］：音楽の動画にトーク・音源は入らない（音楽の種類だけ）");
   chooseType("all");
-  assertEqual([pageCards().filter((card) => card.dataset.kind === "other").length, pageCards().filter((card) => card.dataset.kind === "audio").length], [SOREDEWA_IDS.length, TOPIC_IDS.length], "v465［すべて見る］：「すべての種類」でトーク・Topic の音源も見られる（データは消していない）");
+  assertEqual([pageCards().filter((card) => !MUSIC_KIND_SPEC.includes(card.dataset.kind) && card.dataset.kind !== "audio").length, pageCards().filter((card) => card.dataset.kind === "audio").length], [SOREDEWA_IDS.length, TOPIC_IDS.length], "v465［すべて見る］：「すべての種類」でトーク・Topic の音源も見られる（データは消していない）");
   assertEqual(overlay.querySelector(".mvg-page--recent .mvg-count").textContent, `${listRecentOfficialVideos({ type: "all" }).length}本`, "v465［すべて見る］：「すべての種類」の本数");
   chooseType("audio");
   assertEqual(pageCards().length === TOPIC_IDS.length && pageCards().every((card) => card.dataset.kind === "audio"), true, "v465［すべて見る］：種類で絞り込める（音源）");
