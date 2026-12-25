@@ -4,6 +4,7 @@
 // ・更新漏れの点検（buildFreshnessChecks）が、スタジアム公演の2件を今日はもう出さない（データを直したので自動で片づく）
 // ・判断のファイルに足した5行が正しい形で読める（本人の判断が要るものは足していない）
 // ・「それでは聴いてください」6本は歌の映像ではなく「トーク」（新しい種類のキー talk）。札・見出し・絞り込み・質問AI がそれに合う
+// ・地図の［ピンの見方］（開け閉めできる・初めは閉じる）：色・字ごとの説明・字の無いピン・いちばん前の字だけ・320px と 393px で横にはみ出さない
 import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
 import { OFFICIAL_VIDEO_KINDS, listAllOfficialVideos, officialVideosForSong, groupVideosByKind, officialVideoBadges } from "../js/officialVideos.js";
 import { buildFreshnessChecks, readReviewDecisions } from "../js/autoFeedCore.js";
@@ -16,6 +17,9 @@ import { UPCOMING_RELEASE } from "../js/data/upcomingRelease.js";
 import { ANNIVERSARY_EVENTS } from "../js/data/anniversaryHistory.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
 import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
+import { SEICHI_PLACE_ROLE_LABELS, SEICHI_PLACE_ROLE_TEXTS } from "../js/seichiSchema.js";
+import { openSeichi } from "../js/seichiScreen.js";
+import { setupSeichiScreenForTest, measureInFrame } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
 
 const ask = (question, today = "2026-12-25") => answerQuestion(question, { today, conversation: createQaConversation() });
@@ -92,9 +96,53 @@ function runTalkKindTests() {
   assertEqual([singing.intent, /登録がありません/.test(singing.text), /トーク 3本/.test((singing.details ?? []).join("\n"))], ["officialVideos", true, true], "infoV465: 「歌唱映像」にトークを数えない（ほかの公式動画として「トーク 3本」）");
 }
 
+// ---- 5. 地図の［ピンの見方］ ----
+async function runMapLegendTests() {
+  const screen = setupSeichiScreenForTest();
+  const { main } = screen;
+  try {
+    openSeichi({ returnScreen: "start" });
+    main.querySelector('[data-seichi-tab="map"]').click();
+    // 今までの2行の凡例はそのまま（名前だけの短い行）
+    assertEqual([...main.querySelectorAll("#seichi-map-legend li")].map((item) => item.textContent), ["確認済み", "推定", "行きたい", "行った"], "infoV465: 地図の凡例（色と形）は今まで通り");
+    assertEqual(main.querySelectorAll("#seichi-map-legend-roles li").length, 5, "infoV465: 地図の凡例（中の字）は5つのまま");
+    const help = main.querySelector("#seichi-map-legend-help");
+    assertEqual([help?.tagName, help?.open, help?.querySelector("summary")?.textContent], ["DETAILS", false, "ピンの見方（色・中の字の意味）"], "infoV465: ［ピンの見方］は開け閉めでき、初めは閉じている（地図を狭くしない）");
+    // 凡例の後ろ・地図の説明（選んだ場所）の前に置く
+    const order = [...main.querySelectorAll("#seichi-map-legend, #seichi-map-legend-roles, #seichi-map-legend-help, #seichi-map-selected")].map((node) => node.id);
+    assertEqual(order, ["seichi-map-legend", "seichi-map-legend-roles", "seichi-map-legend-help", "seichi-map-selected"], "infoV465: ［ピンの見方］は2行の凡例のすぐ下");
+    const colors = [...help.querySelectorAll("#seichi-map-legend-help-colors li")].map((item) => item.textContent);
+    assertEqual([colors.length, /確認済み/.test(colors[0]), /推定/.test(colors[1]) && /根拠/.test(colors[1]) && /不確かな理由/.test(colors[1]), /紫/.test(colors[2]), /♥/.test(colors[3]) && /✓/.test(colors[3])], [4, true, true, true, true], "infoV465: 色の意味（推定は［詳しく見る］で根拠と不確かな理由が出る・紫は選んでいる場所・♥ ✓ は字の代わり）");
+    const roles = [...help.querySelectorAll("#seichi-map-legend-help-roles li")];
+    const roleIds = ["upcoming", "collab", "venue", "filming", "visit"];
+    assertEqual(roles.map((item) => item.textContent), [...roleIds.map((id) => `${SEICHI_PLACE_ROLE_LABELS[id]}：${SEICHI_PLACE_ROLE_TEXTS[id]}`), `中が白い点（字なし）＝${SEICHI_PLACE_ROLE_LABELS.featured}：${SEICHI_PLACE_ROLE_TEXTS.featured}`], "infoV465: 字ごとの説明（詳しい画面と同じ文）と、字の無いピン＝取り上げられた場所");
+    assertEqual(roles.slice(0, 5).map((item) => [...item.querySelector(".seichi-pin-wrap").classList].find((name) => name.startsWith("is-role-"))), roleIds.map((id) => `is-role-${id}`), "infoV465: 説明の横のピンは地図と同じ字のピン");
+    assertEqual(/予→コ→会→撮→訪 の順で、いちばん前の字だけ/.test(help.querySelector("#seichi-map-legend-help-order")?.textContent ?? ""), true, "infoV465: 種類が2つ以上なら、いちばん前の字だけ（押すと全部）");
+
+    // 本物の CSS で：閉じた［ピンの見方］は 44px 以上・開いても横にはみ出さない・凡例の字つきピンの字は 10px（前は 12px で欠けていた）
+    for (const width of [320, 393]) {
+      const report = await measureInFrame(main, width, (doc, win) => {
+        const frameHelp = doc.getElementById("seichi-map-legend-help");
+        const closedHeight = frameHelp.querySelector("summary").getBoundingClientRect().height;
+        frameHelp.open = true;
+        const viewWidth = doc.documentElement.clientWidth;
+        const outside = [...frameHelp.querySelectorAll("*"), ...doc.querySelectorAll("#seichi-map-legend-roles *")].filter((node) => node.getBoundingClientRect().right > viewWidth + 0.5).length;
+        const legendPin = doc.querySelector("#seichi-map-legend-roles .seichi-pin-wrap.is-role-filming .seichi-pin");
+        const pinSize = Math.round(legendPin.getBoundingClientRect().width * 10) / 10;
+        const glyph = win.getComputedStyle(legendPin, "::after").fontSize;
+        return { closedHeight: closedHeight >= 44, outside, scrollWide: doc.documentElement.scrollWidth > viewWidth, glyph, pinBigEnough: pinSize >= 18 };
+      });
+      assertEqual(report, { closedHeight: true, outside: 0, scrollWide: false, glyph: "10px", pinBigEnough: true }, `infoV465: ${width}px：［ピンの見方］は押しやすく（44px 以上）、開いても横にはみ出さない・凡例の字は 10px で欠けない`);
+    }
+  } finally {
+    screen.cleanup();
+  }
+}
+
 export async function runInfoV465Tests() {
   runDataTests();
   await runDecisionTests();
   runSeichiTests();
   runTalkKindTests();
+  await runMapLegendTests();
 }

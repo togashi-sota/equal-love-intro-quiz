@@ -2896,6 +2896,39 @@ function snsBadge(entry) {
 // 地図
 // ======================================================================
 
+// 【2026-12-25 v465 info12】ピンの見方（開け閉めできる・初めは閉じる）。上の2行の凡例は名前だけなので、
+//   色の意味（推定は押すと根拠・不確かな理由が出る）・字ごとの説明・字の無い白い丸・いちばん前の字だけ出す決まり・紫・数字の丸をここに書く。
+//   地図は狭くしない（地図の下に置き、閉じているときは1行）
+const legendPin = (className) => h("span", { class: `seichi-pin-wrap ${className}`.trim(), "aria-hidden": "true" }, h("span", { class: "seichi-pin" }));
+function mapLegendHelp() {
+  const markedRoles = SEICHI_PLACE_ROLES.filter((id) => SEICHI_PLACE_ROLE_MARKS[id]);
+  const order = markedRoles.map((id) => SEICHI_PLACE_ROLE_MARKS[id]).join("→");
+  const row = (pin, title, text) => h("li", { class: "seichi-map-legend-help-row" }, pin, h("span", { class: "seichi-map-legend-help-text" }, h("b", { text: title }), text));
+  return h(
+    "details",
+    { class: "seichi-map-legend-help", id: "seichi-map-legend-help" },
+    h("summary", { text: "ピンの見方（色・中の字の意味）" }),
+    h("p", { class: "seichi-map-legend-help-title", text: "ピンの色" }),
+    h(
+      "ul",
+      { class: "seichi-map-legend-help-list", id: "seichi-map-legend-help-colors" },
+      row(legendPin(""), "確認済み：", "公式の発表・メンバー本人の投稿・施設の公式などで、場所を確かめています。"),
+      row(legendPin("is-probable"), "推定：", "ファンの調査などによる場所です（公式の確認はありません）。ピンを押して［詳しく見る］を開くと、根拠と、不確かな理由が出ます。"),
+      row(legendPin("is-selected"), "紫の大きいピン：", "いま選んでいる場所です（地図の下に説明が出ます）。"),
+      row(h("span", { class: "seichi-map-legend-help-pair", "aria-hidden": "true" }, legendPin("is-wish"), legendPin("is-visited")), "行きたい（♥）・行った（✓）：", "自分で入れた印です。中の字の代わりに出ます。"),
+    ),
+    h("p", { class: "seichi-map-legend-help-title", text: "ピンの中の字（何の場所か）" }),
+    h(
+      "ul",
+      { class: "seichi-map-legend-help-list", id: "seichi-map-legend-help-roles" },
+      markedRoles.map((id) => row(legendPin(`is-role-${id}`), `${SEICHI_PLACE_ROLE_LABELS[id]}：`, SEICHI_PLACE_ROLE_TEXTS[id])),
+      row(legendPin(""), `中が白い点（字なし）＝${SEICHI_PLACE_ROLE_LABELS.featured}：`, SEICHI_PLACE_ROLE_TEXTS.featured),
+    ),
+    h("p", { class: "seichi-map-legend-help-note", id: "seichi-map-legend-help-order", text: `種類が2つ以上ある場所は、${order} の順で、いちばん前の字だけをピンに出します。ピンを押すと、全部の種類が出ます。` }),
+    h("p", { class: "seichi-map-legend-help-note", text: "数字の丸は、近くの場所のまとまりです。押すと、中の場所の一覧が出ます。" }),
+  );
+}
+
 function buildMapPanel(panel) {
   put(
     panel,
@@ -2933,6 +2966,7 @@ function buildMapPanel(panel) {
       { class: "seichi-map-legend seichi-map-legend--roles", id: "seichi-map-legend-roles", "aria-label": "ピンの中の字の意味" },
       SEICHI_PLACE_ROLES.filter((id) => SEICHI_PLACE_ROLE_MARKS[id]).map((id) => h("li", {}, h("span", { class: `seichi-pin-wrap is-role-${id}`, "aria-hidden": "true" }, h("span", { class: "seichi-pin" })), SEICHI_PLACE_ROLE_LABELS[id])),
     ),
+    mapLegendHelp(),
     h("div", { class: "seichi-map-selected", id: "seichi-map-selected", "aria-live": "polite" }),
     h("div", { class: "seichi-map-unknown", id: "seichi-map-unknown", hidden: true }),
     // 【v439】地図の画像の通信と、現在地を送らないことの違い

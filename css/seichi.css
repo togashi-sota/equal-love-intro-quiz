@@ -7023,6 +7023,109 @@
 .seichi-map-legend--roles {
   margin-top: 4px;
 }
+/* 【2026-12-25 v465 info12】凡例の字つきピンを少し大きくして、字が欠けないようにする
+   （前は 16px のピンに地図のピンと同じ 12px の字が入り、「撮」「訪」などが枠からはみ出していた） */
+.seichi-map-legend--roles .seichi-pin-wrap,
+.seichi-map-legend-help .seichi-pin-wrap {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.seichi-map-legend--roles .seichi-pin,
+.seichi-map-legend-help .seichi-pin {
+  width: 18px;
+  height: 18px;
+  margin: 2px;
+  border-width: 1.5px;
+}
+.seichi-map-legend .seichi-pin-wrap[class*="is-role-"] .seichi-pin::after,
+.seichi-map-legend-help .seichi-pin-wrap[class*="is-role-"] .seichi-pin::after {
+  font-size: 10px;
+}
+.seichi-map-legend-help .seichi-pin::after {
+  width: 5px;
+  height: 5px;
+}
+.seichi-map-legend-help .is-wish .seichi-pin::after,
+.seichi-map-legend-help .is-visited .seichi-pin::after {
+  width: auto;
+  height: auto;
+  font-size: 9px;
+}
+/* 選んでいるピン（紫）の見本は、ほかの見本と同じ大きさで描く（地図の上では大きくなる） */
+.seichi-map-legend-help .is-selected .seichi-pin {
+  width: 18px;
+  height: 18px;
+  margin: 2px;
+}
+
+/* 【v465 info12】ピンの見方（開け閉めできる。初めは閉じて1行。地図は狭くしない） */
+.seichi-map-legend-help {
+  margin-top: 4px;
+  border-radius: 12px;
+  background: var(--color-surface-glass);
+  padding: 0 10px;
+  font-size: 0.76rem;
+  color: var(--seichi-sub);
+}
+.seichi-map-legend-help > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--seichi-lilac);
+  cursor: pointer;
+}
+.seichi-map-legend-help > summary::-webkit-details-marker {
+  display: none;
+}
+.seichi-map-legend-help > summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1.1em;
+  color: var(--color-primary-dark);
+}
+.seichi-map-legend-help[open] > summary::before {
+  content: "▾";
+}
+.seichi-map-legend-help[open] {
+  padding-bottom: 10px;
+}
+.seichi-map-legend-help-title {
+  margin: 6px 0 2px;
+  font-weight: 800;
+  color: var(--seichi-ink);
+}
+.seichi-map-legend-help-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seichi-map-legend-help-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  line-height: 1.5;
+}
+.seichi-map-legend-help-pair {
+  display: inline-flex;
+  flex: none;
+}
+.seichi-map-legend-help-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.seichi-map-legend-help-text b {
+  color: var(--seichi-ink);
+}
+.seichi-map-legend-help-note {
+  margin: 6px 0 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 
 /* ピンのプレビュー：種類の札・推定の精度 */
 .seichi-map-preview-roles {
