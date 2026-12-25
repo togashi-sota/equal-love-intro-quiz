@@ -18,6 +18,34 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v465】公開した日（2026-12-25）で書く
+    id: "v465-mv-gallery-music",
+    version: "v465",
+    date: "2026-12-25",
+    title: "MVギャラリー：「最近公開」を音楽の動画中心に",
+    change: "changed",
+    description: "MVギャラリーの「最近公開された公式動画」に、MV・ライブ映像・ダンス映像・Dance Practice・歌唱映像・FAN CAM・メイキングなど音楽の動画だけを、公開から1年以内・新しい順で並べるようにしました。同じ曲・同じ公演の動画は2本までにしています。「それでは聴いてください」はトークの動画として分け、トークや YouTube の「音源」（Topic）は［すべて見る］の種類の選ぶ欄から見られます。再生記念は、最近60日に公式の発表が無いときは1行にまとめ、新しい発表があったときは大きなお祝いのカードで出します。",
+    links: [{ label: "MVギャラリーを開く", target: { kind: "feature", action: { type: "officialVideos", songId: null, tab: "gallery" } } }],
+  },
+  {
+    id: "v465-youtube-consent",
+    version: "v465",
+    date: "2026-12-25",
+    title: "YouTube の機能を使う前の確認・プライバシーポリシーの書き足し",
+    change: "added",
+    description: "MV・公式動画図鑑と YouTube 出演図鑑を初めて開くときに、YouTube 利用規約とプライバシーポリシーへの同意を1回だけ確かめるようにしました（記録はこの端末の中だけ。同意しなくても、ほかの機能はそのまま使えます）。プライバシーポリシーには、問い合わせのしかた（GitHub の Issues は誰でも見られるので、連絡先・ID・引き継ぎコードなどは書かないこと）と、自分では消せないオンラインの記録を消してほしいときの方法を書き足しました。",
+    links: [{ label: "プライバシーポリシーを開く", target: { kind: "feature", action: { type: "click", selector: "#settings-privacy-link" } } }],
+  },
+  {
+    id: "v465-seichi-pin-guide",
+    version: "v465",
+    date: "2026-12-25",
+    title: "聖地巡礼：ピンの見方・カラフルタウン岐阜",
+    change: "added",
+    description: "地図の凡例の下に［ピンの見方］を足し、印の字（予・コ・会・撮・訪）や色の意味をその場で確かめられるようにしました。期間限定のコラボの場所に、カラフルタウン岐阜（2027年1月8日〜20日）を足し、全部で586か所です（行った記録・お気に入りはそのまま残ります）。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     // 【v463】公開した日（2026-12-24）で書く
     id: "v463-mv-gallery",
     version: "v463",
