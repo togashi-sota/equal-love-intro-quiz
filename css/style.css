@@ -23831,3 +23831,108 @@ button.search-mode-tab:active {
 }
 
 /* .tv-chips は css/historyPages.css（あとで読まれる）で同じように直した */
+
+/* 【2026-12-25 v465 pp12】YouTube の機能の同意（js/youtubeConsent.js。MV・公式動画図鑑／YouTube 出演図鑑を初めて開くときだけ、1回）。
+   形は共通のモーダル（.modal-overlay・.modal-card・先頭の［×］）。押せる所は 44px 以上。
+   SE（320px）でも、ボタンの字が2行に折れないよう、狭い画面ではボタンを縦に並べる（押す順は DOM のまま：今は使わない → 同意して開く）。 */
+.youtube-consent-card {
+  max-width: 420px;
+}
+
+.modal-card > .modal-close-button:first-child + .youtube-consent-title {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--color-primary-dark);
+}
+
+/* 題名は「YouTube の機能を／使う前に」の所でだけ折る（間の <wbr>）。1つの部分が1行に入らないときだけ、字の間で折る */
+.youtube-consent-title-part {
+  white-space: nowrap;
+}
+
+@media (max-width: 280px) {
+  .youtube-consent-title-part {
+    white-space: normal;
+  }
+}
+
+.youtube-consent-lead,
+.youtube-consent-ask {
+  margin: 8px 0;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.youtube-consent-ask {
+  font-weight: 700;
+}
+
+.youtube-consent-points {
+  margin: 6px 0 8px;
+  padding-left: 1.2em;
+  font-size: 0.85rem;
+  line-height: 1.65;
+}
+
+.youtube-consent-points li + li {
+  margin-top: 4px;
+}
+
+.youtube-consent-links {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.youtube-consent-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary-dark);
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.youtube-consent-note {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+/* ボタンの段は、カードの下に貼りつける（position: sticky）。説明を読みながら、いつでも選べる。
+   カードの下の余白（20px）の分だけ下へ・左右の余白の分だけ横へ広げて白で塗り、流れてくる説明が段の後ろに隠れるようにする */
+.youtube-consent-actions {
+  position: sticky;
+  bottom: -20px;
+  z-index: 3;
+  margin: 14px -20px -20px;
+  padding: 12px 20px 16px;
+  background: var(--color-surface);
+  box-shadow: 0 -1px 0 rgba(122, 59, 143, 0.12);
+}
+
+.youtube-consent-actions .secondary-button,
+.youtube-consent-actions .primary-button {
+  min-height: 48px;
+}
+
+@media (max-width: 360px) {
+  .youtube-consent-actions {
+    flex-direction: column;
+  }
+
+  /* 縦に並べたときは、.button-row の flex: 1 を高さに効かせない（字の高さのまま） */
+  .youtube-consent-actions .secondary-button,
+  .youtube-consent-actions .primary-button {
+    flex: none;
+    width: 100%;
+  }
+}

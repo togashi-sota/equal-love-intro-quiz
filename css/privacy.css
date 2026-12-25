@@ -251,3 +251,25 @@ h1 {
   font-size: 0.82rem;
   color: var(--pp-text-sub);
 }
+
+/* 【2026-12-25 v465 pp12】消し方の手順（番号つき）・Firebase に残るもの・Issue に書かないことの一覧 */
+.pp-card ol.pp-steps {
+  margin: 0 0 10px;
+  padding-left: 1.6em;
+}
+.pp-steps li {
+  margin: 0 0 8px;
+}
+.pp-remain-list li,
+.pp-ng-list li {
+  margin-bottom: 4px;
+}
+.pp-ng-list {
+  padding: 8px 12px 8px calc(12px + 1.25em);
+  border-radius: 12px;
+  background: #fff7f6;
+  border: 1px dashed #ffc9c2;
+}
+.pp-card ul.pp-ng-list {
+  padding-left: calc(12px + 1.25em);
+}
