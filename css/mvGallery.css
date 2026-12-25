@@ -438,12 +438,15 @@
 /* ---- 【v465】最近60日に公式の発表があるときの、大きいお祝いのカード（ふだんの一覧と見た目を変える） ----
    ピンクの地（#b0306a → #c93d7f → #9b3fb5。白い字との差 4.5 以上）に白い字。サムネイルは上に大きく、白いふち。
    小さな白い丸（紙吹雪のつもり）は背景だけで描く（画像・動きは使わない） */
+/* auto-fit：発表が1件だけなら、広い画面でも半分の幅にならず、横いっぱいに広げる */
 .mvg-cele-list--hero {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 12px;
 }
 
+/* カードの中の並べ方は、画面の幅ではなく「カードの幅」で決める（2件並んだときに、サムネイルが小さくならないように） */
 .mvg-cele--hero {
+  container: mvgcele / inline-size;
   border: 0;
   border-radius: 18px;
   background:
@@ -586,7 +589,10 @@
   .mvg-strip {
     grid-auto-columns: minmax(160px, 23%);
   }
-  /* お祝いのカードは、サムネイルと字を横に並べる（縦に長くしない） */
+}
+
+/* ---- 【v465】お祝いのカードが広いとき（iPad・横向きで1件だけのとき）：サムネイルと字を横に並べる（縦に長くしない） ---- */
+@container mvgcele (min-width: 34rem) {
   .mvg-cele--hero .mvg-cele-main {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     align-items: center;
