@@ -139,7 +139,8 @@ const before = extractRun(masterDeploy, "公開するかを決める");
 const after = extractRun(proposalDeploy, "公開するかを決める");
 check(Boolean(before && after), "C 「公開するかを決める」の手順を両方で見つけた");
 if (before && after) {
-  const base = { EVENT_NAME: "schedule", DRY_RUN: "", YOUTUBE_DEPLOY: "", YOUTUBE_KEEP_OK: "", NEWS_FRESH: "", CALENDAR_FRESH: "", NEWS_HOLD: "", NEWS_BLOCK: "false", CALENDAR_BLOCK: "false" };
+  // 【v465 audit12】公開前の点検の出力（AUDIT_BLOCK・AUDIT_STATUS）も「止めていない」の値を入れる（v465 から、空は止める側）
+  const base = { EVENT_NAME: "schedule", DRY_RUN: "", YOUTUBE_DEPLOY: "", YOUTUBE_KEEP_OK: "", NEWS_FRESH: "", CALENDAR_FRESH: "", NEWS_HOLD: "", NEWS_BLOCK: "false", CALENDAR_BLOCK: "false", AUDIT_BLOCK: "false", AUDIT_STATUS: "ok" };
   const table = [];
   for (const EVENT_NAME of ["schedule", "push", "workflow_dispatch"])
     for (const DRY_RUN of ["", "true"])
@@ -155,6 +156,15 @@ if (before && after) {
   check(failSafe, "C block が空・true・おかしな値（手順が落ちた）なら公開しない（止める側に倒れる）");
   const pushBlocked = !decide(after, { ...base, EVENT_NAME: "push", YOUTUBE_DEPLOY: "true", NEWS_BLOCK: "true" });
   console.log(`事実：アプリの更新（push）でも、NEWS の前のデータを入れ直せない回は公開しない＝${pushBlocked ? "はい（アプリの更新も止まる。本人の判断が要る）" : "いいえ"}`);
+  // 【v465 audit12】公開前の点検：AUDIT_BLOCK が "false" のときだけ止めていない（点検できていない・結果が無い・おかしな値は止める側）。
+  // 点検の手順が無い本番の版（v463 より前）には AUDIT_BLOCK が無いので、案のときだけ確かめる
+  if (/AUDIT_BLOCK/.test(after)) {
+    const auditCases = [["true", "block"], ["true", "incomplete"], ["", ""], ["garbage", "ok"]];
+    const auditSafe = auditCases.every(([AUDIT_BLOCK, AUDIT_STATUS]) => ["schedule", "push", "workflow_dispatch"].every((EVENT_NAME) => !decide(after, { ...base, EVENT_NAME, YOUTUBE_DEPLOY: "true", AUDIT_BLOCK, AUDIT_STATUS }) && !decide(after, { ...base, EVENT_NAME, YOUTUBE_KEEP_OK: "true", NEWS_FRESH: "true", AUDIT_BLOCK, AUDIT_STATUS })));
+    check(auditSafe, "C 公開前の点検が止めた・点検できていない・結果が無い（空）・おかしな値なら、push・定期・手動のどれでも公開しない（止める側に倒れる）");
+    check(decide(after, { ...base, YOUTUBE_DEPLOY: "true", AUDIT_BLOCK: "false", AUDIT_STATUS: "incomplete" }), "C 点検できていないが audit_override の印で block=false の回は、ほかの判定どおり公開する（例外は印の1回だけ）");
+    console.log(`事実：アプリの更新（push）でも、公開前の点検が点検できていない回は公開しない＝${!decide(after, { ...base, EVENT_NAME: "push", YOUTUBE_DEPLOY: "true", AUDIT_BLOCK: "true", AUDIT_STATUS: "incomplete" }) ? "はい（v465 の決まり。急ぐときは手動の実行の audit_override）" : "いいえ"}`);
+  }
 }
 
 // ---- D. news_keep・calendar_keep が、どの道でも block= を書く ----

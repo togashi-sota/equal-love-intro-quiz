@@ -2,8 +2,11 @@
  * YouTube 出演図鑑の自動更新の「外からの合図」（Google Apps Script。2026-11-03）
  *
  * 本人の Google アカウントの Apps Script で、週1回、GitHub の公開の仕組み（workflow_dispatch）を動かす。
- * GitHub の定期実行（schedule）は、公開リポジトリで60日間動きが無いと止まるが、外からの合図（workflow_dispatch）には
- * その決まりが無いので、何か月もアプリを更新しなくても更新が続く。
+ * GitHub の定期実行（schedule）は、公開リポジトリで60日間動きが無いと止まる。
+ * 【2026-12-25 v465 直し】前は「外からの合図（workflow_dispatch）には、その決まりが無い」と書いていたが、
+ * 60日でこの workflow ごと無効になり、外からの合図も HTTP 422 で断られる、という開発者の報告がある（GitHub の文書には明記なし・本番では未確認）。
+ * 安全側に「合図も止まることがある」と考える。422 はやり直さずにメールで知らせるので、届いたら GitHub の Actions で［Enable workflow］を押して戻す。
+ * （この注記を直しただけで、動きは変えていない。Apps Script に貼ってあるものを貼り直す必要はない）
  *
  * 置くもの（scripts/youtube/SETUP.md の手順）：
  *  - スクリプト プロパティ GITHUB_TOKEN：fine-grained personal access token（このリポジトリだけ・Actions: Read and write だけ・期限なし）

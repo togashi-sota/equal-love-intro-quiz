@@ -9,7 +9,15 @@
 //   info（参考）……………… 直さなくてよいことが多いもの（https の無い古いサイトの http など）
 //   ・日がたつだけで block になる点検は入れない（テストで「3年後の今日」でも止める理由が増えないことを確かめる）。
 //   ・外のサイトへの通信は、どの点検にも入れない（リンクの生き死には見ない）。
-//   ・点検の道具が途中で終わったときは止めない（completed=false。Summary と Issue で知らせる）。
+//
+// 【点検の結果の3つの分け方（v465 audit12・本人の依頼【5】）】出力の status・Summary・Issue で、はっきり分ける
+//   block（重大なデータの食い違い）……… 公開を止める。Issue「公開前のデータ点検：公開を止めました」
+//   warn（軽い警告）…………………………… 公開は止めない。Summary に並べるだけ（Issue は作らない）
+//   incomplete（点検できていない）……… 点検の道具が落ちた・時間切れ・出力が無い・Node が無い など。
+//       v463 は「止めない」だったが、v465 から **公開を止める**（点検していない版を出さない。サイトは前のまま）。
+//       定期の実行（1日2回と外からの合図）で自動でやり直す。Issue「公開前のデータ点検：点検できなかったので公開を止めました」
+//   ・例外として公開するのは、手動の実行（workflow_dispatch）で audit_override に印を付けた、その1回だけ（block・incomplete のどちらも）。
+//   ・道具の失敗は「点検が成功した」扱いにしない：結果が無い・欠けた・形が違う出力は、ワークフローの側でも incomplete として止める。
 //
 // 【点検の元（source）ごとの扱い】
 //   load        js/data のファイルが読めない → block。git の JSON：カレンダーの土台 → block（アプリが読む）、人の判断のファイル → warn
@@ -23,9 +31,18 @@
 //   song-add    tools/song-add の新曲の反映の漏れ → warn（音源の前の新曲など、途中の状態がふつうにあるため）
 
 export const AUDIT_ISSUE_TITLE = "公開前のデータ点検：公開を止めました";
-export const AUDIT_TOOL_ISSUE_TITLE = "公開前のデータ点検：点検の道具が途中で終わりました";
+// 【v465 audit12】点検できていない日も公開を止めるようにしたので、題にもそう書く
+export const AUDIT_TOOL_ISSUE_TITLE = "公開前のデータ点検：点検できなかったので公開を止めました";
+// v463 の題（開いたままのものは、ワークフローの知らせの手順が、回復のときと新しい題で知らせるときに閉じる）
+export const AUDIT_TOOL_ISSUE_LEGACY_TITLE = "公開前のデータ点検：点検の道具が途中で終わりました";
 export const AUDIT_KEY_PREFIX = "pre-publish-audit-key:";
 export const GATE = Object.freeze({ BLOCK: "block", WARN: "warn", INFO: "info" });
+// 点検の結果の分け方（出力の status）。ワークフローの手順は、この4つのほかの値を「点検できていない」として扱う
+export const AUDIT_STATUS = Object.freeze({ OK: "ok", WARN: "warn", BLOCK: "block", INCOMPLETE: "incomplete" });
+// GITHUB_OUTPUT に書く名前（この順）。ワークフローは5つがちょうど1回ずつ・決まった値のときだけ出力を使う
+export const OUTPUT_KEYS = Object.freeze(["block", "found", "completed", "overridden", "status"]);
+// 毎回かならず動くはずの点検の元（データのファイルが読めない日は、ほかをわざと飛ばすので除く）
+export const EXPECTED_SOURCES = Object.freeze(["load", "data-check", "propagation", "map", "audit", "song-add", "index"]);
 // Summary に並べる数の上限（長すぎる Summary を避ける。全部は $RUNNER_TEMP の result.json）
 export const SUMMARY_LIMITS = Object.freeze({ block: 40, warn: 30, info: 15 });
 
@@ -59,7 +76,7 @@ export const AREA_GUIDE = Object.freeze({
   "show-not-linked": { label: "公式動画の公演とライブ履歴", file: "js/data/officialVideos.js", why: "ライブ履歴から、その公演の映像へ進めない", fix: "同じ公演なら liveId を書く" },
   "held-no-record": { label: "記録の無い公演", file: "js/data/setlists.js・officialVideos.js", why: "参考の数", fix: "急がない" },
   "song-add": { label: "新曲の反映", file: "tools/song-add/README.md のチェックリスト", why: "新曲が一部の画面・モードに出ない（音源の前などの途中の状態のこともある）", fix: "`node tools/song-add/check-new-song.mjs <曲id>` で漏れを確かめる" },
-  tool: { label: "点検の道具", file: "scripts/checks/pre-publish-audit.mjs・tools/data-check", why: "点検が最後まで動かなかった（公開は止めない）", fix: "実行の記録のログを見る。手元で `node scripts/checks/pre-publish-audit.mjs` を動かして同じエラーが出るか確かめる" },
+  tool: { label: "点検の道具", file: "scripts/checks/pre-publish-audit.mjs・tools/data-check", why: "点検が最後まで動かなかった（点検できていないので、公開を止める。データの食い違いとは限らない）", fix: "実行の記録のログを見る。手元で `node scripts/checks/pre-publish-audit.mjs` を動かして同じエラーが出るか確かめる" },
 });
 
 const guideOf = (area) => AREA_GUIDE[area] ?? { label: area, file: "（文に書いた場所）", why: "データの食い違い", fix: "文に書いた直す先を直す" };
@@ -107,36 +124,64 @@ export function classifyFindings(groups) {
   return items;
 }
 
-// 止めるかを決める。override は手動の実行（workflow_dispatch）の入力 audit_override が "true" のときだけ効く
+// 手動の実行（workflow_dispatch）で audit_override に印があるか（push・定期実行・外からの合図では、値があっても効かない）。
+// ワークフローの手順（bash）も同じ決まり：[ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$AUDIT_OVERRIDE_REQUEST" = "true" ]
+export function isOverrideRequest(event, override) {
+  return event === "workflow_dispatch" && String(override ?? "") === "true";
+}
+
+// 止めるかを決める。
+//   status：block（重大なデータの食い違いがある）／incomplete（食い違いは見つかっていないが、点検できていない部分がある）／warn（軽い警告だけ）／ok
+//   block（公開を止めるか）：食い違いがある か 点検できていない部分がある とき true。audit_override の印（手動の実行）のときだけ false（overridden=true）
+//   食い違いがあり、点検できていない部分もある日は status=block・completed=false（どちらも Summary と Issue に出す）
 export function decideAudit({ items = [], toolErrors = [], event = "", override = "" } = {}) {
   const blocks = items.filter((item) => item.gate === GATE.BLOCK);
+  const warns = items.filter((item) => item.gate === GATE.WARN).length;
   const found = blocks.length > 0;
-  const overridden = found && event === "workflow_dispatch" && String(override) === "true";
+  const completed = toolErrors.length === 0;
+  const status = found ? AUDIT_STATUS.BLOCK : !completed ? AUDIT_STATUS.INCOMPLETE : warns > 0 ? AUDIT_STATUS.WARN : AUDIT_STATUS.OK;
+  const stops = found || !completed;
+  const overridden = stops && isOverrideRequest(event, override);
   return {
-    block: found && !overridden,
+    block: stops && !overridden,
     found,
     overridden,
-    completed: toolErrors.length === 0,
+    completed,
+    status,
     counts: {
       block: blocks.length,
-      warn: items.filter((item) => item.gate === GATE.WARN).length,
+      warn: warns,
       info: items.filter((item) => item.gate === GATE.INFO).length,
     },
   };
 }
 
-// 道具が落ちたとき（ワークフローの手順の外側で使う形。公開は止めない）
-export function decisionForToolFailure() {
-  return { block: false, found: false, overridden: false, completed: false, counts: { block: 0, warn: 0, info: 0 } };
+// 点検のスクリプトそのものが落ちた・時間切れ・出力が無いときの形（点検できていない → 公開を止める。印のときだけ止めない）。
+// ワークフローの手順は、node が動かないときに備えて同じ決まりを bash でも書いている（tests で同じかを確かめる）
+export function decisionForToolFailure({ event = "", override = "" } = {}) {
+  const overridden = isOverrideRequest(event, override);
+  return { block: !overridden, found: false, overridden, completed: false, status: AUDIT_STATUS.INCOMPLETE, counts: { block: 0, warn: 0, info: 0 } };
 }
 
-// GITHUB_OUTPUT に書く行（ytp11 の手順は block を「公開前の点検が止めた」の印として読む）
+// 毎回動くはずの点検のうち、結果も「道具の失敗」の記録も無いもの（＝黙って飛ばされた）を探す。
+// 見つかったら道具の失敗として数える（点検していない部分があるのに「最後まで動いた」と書かないため）。
+// データのファイルが読めない・アプリが読む名前が無い日（load の error）は、ほかの点検をわざと飛ばすので数えない（その日は block）
+export function findMissingChecks({ groups = [], toolErrors = [] } = {}) {
+  const loadBlocked = groups.some((group) => group.source === "load" && (group.findings ?? []).some((finding) => finding.level === "error"));
+  if (loadBlocked) return [];
+  const seen = new Set([...groups.map((group) => group.source), ...toolErrors.map((entry) => entry.source)]);
+  return EXPECTED_SOURCES.filter((source) => !seen.has(source));
+}
+
+// GITHUB_OUTPUT に書く行（OUTPUT_KEYS の順）。ytp11 の手順は block と status を読む
+//   （status=block＝重大な食い違いで止めた → YouTube のデータの期限の強制もしない／incomplete＝点検できていない → 期限の強制だけは許す）
 export function renderOutputs(decision) {
   return [
     `block=${decision.block ? "true" : "false"}`,
     `found=${decision.found ? "true" : "false"}`,
     `completed=${decision.completed ? "true" : "false"}`,
     `overridden=${decision.overridden ? "true" : "false"}`,
+    `status=${decision.status}`,
   ].join("\n") + "\n";
 }
 
@@ -161,9 +206,10 @@ export function auditKey(items, decision) {
   return `${AUDIT_KEY_PREFIX}${shortHash(`${lines.join("\n")}\noverridden=${Boolean(decision?.overridden)}`)}`;
 }
 
-export function toolKey(toolErrors) {
+// 道具の失敗の印（同じ壊れ・同じ扱いなら同じ印。印で止めなかった回は別の印＝「止めずに公開した」と1回書く）
+export function toolKey(toolErrors, { overridden = false } = {}) {
   const lines = (toolErrors ?? []).map((entry) => `${entry.source}|${entry.message}`).sort();
-  return `${AUDIT_KEY_PREFIX}tool-${shortHash(lines.join("\n"))}`;
+  return `${AUDIT_KEY_PREFIX}tool-${shortHash(`${lines.join("\n")}${overridden ? "\noverridden=true" : ""}`)}`;
 }
 
 const escapeCell = (text) => String(text ?? "").replace(/\r?\n/g, " ").replace(/\|/g, "／");
@@ -184,6 +230,22 @@ function blockLines(item, index) {
   ];
 }
 
+// 3つの分け方の説明（Summary の頭に毎回出す）
+export const AUDIT_LEGEND = "分け方：**重大なデータの食い違い（block）**＝公開を止める／**軽い警告（warn）**＝知らせるだけ（公開は止めない）／**点検できていない（道具の失敗・時間切れ）**＝公開を止める（サイトは前のまま。次の実行でやり直す）。例外の公開は、手動の実行の audit_override の印の1回だけ";
+
+// 結果の1行（status と印から）
+function headlineOf(decision, blockCount) {
+  const partial = decision.status === AUDIT_STATUS.BLOCK && !decision.completed ? "（点検できていない部分もある）" : "";
+  if (decision.overridden) {
+    const what = decision.status === AUDIT_STATUS.BLOCK ? `重大なデータの食い違い ${blockCount}件${partial}` : "点検できていない部分（道具の失敗）";
+    return `- 結果：${what}があるが、**手動の実行の印（audit_override）で、この1回は止めずに公開する**`;
+  }
+  if (decision.status === AUDIT_STATUS.BLOCK) return `- 結果：**重大なデータの食い違い ${blockCount}件 → 公開を止める**${partial}（サイトは前のまま）`;
+  if (decision.status === AUDIT_STATUS.INCOMPLETE) return "- 結果：**点検できていない（道具の失敗）→ 公開を止める**（データの食い違いが見つかったわけではない。点検していない版を出さないため。サイトは前のまま・次の実行でやり直す）";
+  if (decision.status === AUDIT_STATUS.WARN) return "- 結果：公開を止める食い違いは無い（軽い警告だけ。公開は止めない）";
+  return "- 結果：公開を止める食い違いは無い（問題なし）";
+}
+
 // GitHub の Summary（日本語）。result：{ items, decision, groups, toolErrors, seconds, today, loadedFiles }
 export function renderSummary(result) {
   const { items = [], decision, groups = [], toolErrors = [], seconds = null, today = "", loadedFiles = null } = result;
@@ -191,24 +253,29 @@ export function renderSummary(result) {
   const warns = items.filter((item) => item.gate === GATE.WARN);
   const infos = items.filter((item) => item.gate === GATE.INFO);
   const lines = ["### 公開前のデータ点検", ""];
-  if (decision.block) lines.push(`- 結果：**公開を止める**（重大な食い違い ${blocks.length}件。サイトは前のまま）`);
-  else if (decision.overridden) lines.push(`- 結果：重大な食い違い ${blocks.length}件があるが、**手動の実行の印（audit_override）で、この1回は止めずに公開する**`);
-  else lines.push("- 結果：公開を止める食い違いは無い");
-  lines.push(`- 件数：止める ${decision.counts.block}件・知らせるだけ ${decision.counts.warn}件・参考 ${decision.counts.info}件${seconds != null ? `（${seconds.toFixed(1)} 秒）` : ""}`);
+  lines.push(headlineOf(decision, blocks.length));
+  lines.push(`- ${AUDIT_LEGEND}`);
+  lines.push(`- 件数：重大な食い違い（止める）${decision.counts.block}件・軽い警告（知らせるだけ）${decision.counts.warn}件・参考 ${decision.counts.info}件・点検できていない部分 ${toolErrors.length}件${seconds != null ? `（${seconds.toFixed(1)} 秒）` : ""}`);
   lines.push(`- 見たもの：git の中のデータ（js/data${loadedFiles ? ` ${loadedFiles}ファイル` : ""}・data/ の JSON）だけ。外のサイトへは行かない・何も書き換えない。今日＝${today}（日本時間）`);
   if (groups.length > 0) lines.push(`- 点検：${groups.map((group) => `${group.label} ${group.findings.length}件`).join("／")}`);
   if (toolErrors.length > 0) {
-    lines.push("", `**点検の道具が途中で終わった部分がある**（その部分は見ていない。これだけでは公開を止めない）：`);
+    lines.push("", `#### 点検できていない部分（道具の失敗・${toolErrors.length}件。データの食い違いではない）`);
     toolErrors.forEach((entry) => lines.push(`- ${entry.label}：${clip(entry.message, 300)}`));
+    lines.push(
+      "",
+      decision.overridden
+        ? "この部分は点検していないが、audit_override の印で、この1回は止めずに公開する。"
+        : `この部分は点検していないので、この回は公開しない（サイトは前のまま）。定期の実行で自動でやり直す。続くときは：${AREA_GUIDE.tool.fix}。`
+    );
   }
   if (blocks.length > 0) {
-    lines.push("", `#### 公開を止める理由（${blocks.length}件）`);
+    lines.push("", `#### 重大なデータの食い違い（公開を止める理由・${blocks.length}件）`);
     blocks.slice(0, SUMMARY_LIMITS.block).forEach((item, index) => lines.push(...blockLines(item, index)));
     if (blocks.length > SUMMARY_LIMITS.block) lines.push(`- ほか ${blocks.length - SUMMARY_LIMITS.block}件（全部は実行の一時フォルダの result.json・手元で同じコマンド）`);
     lines.push("", `直したら：${LOCAL_CHECK}。直すまで、定期の更新も公開されない（サイトは前のまま）。`);
   }
   if (warns.length > 0) {
-    lines.push("", `#### 知らせるだけ（公開は止めない・${warns.length}件）`);
+    lines.push("", `#### 軽い警告：知らせるだけ（公開は止めない・${warns.length}件）`);
     warns.slice(0, SUMMARY_LIMITS.warn).forEach((item) => lines.push(`- [${guideOf(item.area).label}] ${clip(where(item), 120)}：${clip(item.message)}`));
     if (warns.length > SUMMARY_LIMITS.warn) lines.push(`- ほか ${warns.length - SUMMARY_LIMITS.warn}件`);
   }
@@ -232,6 +299,9 @@ export function renderIssueBody(result, { runUrl = "" } = {}) {
       ? "公開を止める重大な食い違いが見つかりましたが、手動の実行の印（audit_override）で、この1回は止めずに公開しました。食い違いは残っています。"
       : "公開の前に git の中のデータを点検し、アプリが壊れるか、はっきり間違った情報を出す食い違いが見つかったので、**公開しませんでした（サイトは前のまま）**。直すまで、定期の更新も公開されません。",
     "",
+    `この知らせは「重大なデータの食い違い（block）」です（軽い警告は Summary だけ。点検の道具の失敗は別の Issue「${AUDIT_TOOL_ISSUE_TITLE}」）。`,
+    ...(decision.completed ? [] : ["この回は点検できていない部分もあります（道具の失敗。別の Issue に書きます）。"]),
+    "",
     ...(decision.overridden ? [] : ["止めている間は、毎日の更新（YouTube のデータ・最新情報・カレンダー）も公開されません。YouTube のデータには期限があるので、何日も止めたままにしないでください。", ""]),
     `### 止めた理由（${blocks.length}件）`,
   ];
@@ -252,23 +322,35 @@ export function renderIssueBody(result, { runUrl = "" } = {}) {
   return `${lines.join("\n")}\n`;
 }
 
-// Issue「公開前のデータ点検：点検の道具が途中で終わりました」の本文
-export function renderToolIssueBody(toolErrors, { runUrl = "" } = {}) {
+// Issue「公開前のデータ点検：点検できなかったので公開を止めました」の本文（点検できていない部分があるときだけ作る）。
+// ワークフローの知らせの手順には、スクリプトそのものが落ちて、この本文が無いとき用の短い本文（印 tool-crash）もある
+export function renderToolIssueBody(toolErrors, { runUrl = "", overridden = false } = {}) {
   const lines = [
-    "## 公開前のデータ点検：点検の道具が途中で終わりました",
+    `## ${AUDIT_TOOL_ISSUE_TITLE}`,
     "",
-    "公開前のデータ点検の道具が、最後まで動きませんでした。**これだけでは公開を止めていません**（データの食い違いとは限らないため）。",
-    "道具が動かなかった部分の点検はしていないので、データの食い違いが見落とされているかもしれません。",
+    "公開前のデータ点検の道具が最後まで動かず、**点検できていない部分**があります。",
+    overridden
+      ? "手動の実行の印（audit_override）で、この1回は点検できていないまま公開しました（点検していない版が公開されています）。"
+      : "点検していない版を出さないため、**この回は公開しませんでした（サイトは前のまま）**。",
+    "",
+    "- これは「重大なデータの食い違い」ではなく、点検の道具の失敗です（食い違いが見つかったときは別の Issue「公開前のデータ点検：公開を止めました」）。",
+    "- 一時的なこと（実行の混み・時間切れ）が多いので、定期の実行（1日2回と外からの合図）で自動でやり直します。点検が最後まで動けば公開され、この Issue は「回復しました」と書いて自動で閉じます。",
     "",
   ];
   if ((toolErrors ?? []).length > 0) {
-    lines.push("### 途中で終わった部分");
+    lines.push("### 点検できていない部分");
     toolErrors.forEach((entry) => lines.push(`- ${entry.label}：${clip(entry.message, 300)}`));
   } else {
     lines.push("点検のスクリプトそのものが途中で終わりました（実行の記録のログを見てください）。");
   }
-  lines.push("", "### すること", `- ${AREA_GUIDE.tool.fix}`, "- 次の実行で道具が最後まで動けば、この Issue は「回復しました」と書いて自動で閉じます。");
+  lines.push(
+    "",
+    "### すること",
+    `- 次の実行でも同じ知らせが続くとき：${AREA_GUIDE.tool.fix}。道具を直してもらう（tools/data-check・scripts/checks）。`,
+    "- 急いで公開するとき（本人の判断）：Actions の「Deploy to GitHub Pages」を手動で動かし、「公開前のデータ点検で止めずに公開する」（audit_override）に印を付ける。その1回だけ、点検していない版が公開されます。",
+    "- 公開しない日が続くと、毎日の更新（YouTube のデータ・最新情報・カレンダー）も公開されません。公開中の YouTube のデータが取得から27日以上になったときだけは、YouTube の決まり（取得から30日を超えて残さない）を守るため、点検できていなくても YouTube のデータを外した版を公開します（YouTube の Issue でも知らせます）。"
+  );
   if (runUrl) lines.push("", `実行の記録：${runUrl}`);
-  lines.push("", `<!-- ${toolKey(toolErrors)} -->`);
+  lines.push("", `<!-- ${toolKey(toolErrors, { overridden })} -->`);
   return `${lines.join("\n")}\n`;
 }

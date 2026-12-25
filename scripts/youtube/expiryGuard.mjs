@@ -9,7 +9,10 @@
 //   data/official-video-stats.json（再生回数：動画ごとの取得の日時つき）
 //   data/auto-feed.json の kind "mv" の項目（索引の MV：題・公開日）。索引のほかの項目は公式サイトのデータなので残す
 // 【強制しないとき】dry_run・古いコードの実行（新しい push の実行が公開する）・最新情報やカレンダーの block（入れ直せない＝外すと記事・予定が失われる）・
-//   公開前の点検の block。強制できないときは知らせる（YouTube 出演図鑑の Issue。新しい種類の通知は作らない）
+//   公開前の点検の重大なデータの食い違い。強制できないときは知らせる（YouTube 出演図鑑の Issue。新しい種類の通知は作らない）
+// 【v465 audit12】公開前の点検が「点検できていない」（道具の失敗・時間切れ・出力が無い）だけの回は、取得から27日以上の自動の強制だけ許す
+//   （YouTube の決まり〈30日〉を先に守る。点検していない版が出ることを Summary と Issue に書く）。手動の remove_youtube_data だけの回は、
+//   audit_override の印も要る（点検できていない日の例外の公開は、本人の印の1回だけ）
 // 【手動で外す】workflow_dispatch の入力 remove_youtube_data＝true：YouTube のデータを全部外して公開する（block のときは公開しない＝記事を失わない側）
 import { YOUTUBE_DATA_MAX_AGE_DAYS, YOUTUBE_DATA_REUSE_DAYS } from "../../js/youtubeAppearanceData.js";
 
@@ -86,18 +89,30 @@ export function describePublished(read, now) {
 
 const isTrue = (value) => String(value ?? "").trim() === "true";
 
+// 公開前の点検（steps.audit.outputs の block と status）を3つに分ける（v465 audit12）。
+//   "pass"      … block=false（止めていない。audit_override の印で止めなかった回も）
+//   "block"     … block=true で status が incomplete でない（重大なデータの食い違い。v463 の出力〈status が無い〉の true もこれ）
+//   "unchecked" … block=true・status=incomplete（点検できていない）／block が空・おかしな値（点検の結果が無い）
+export function auditStateOf(auditBlock, auditStatus) {
+  const block = String(auditBlock ?? "").trim();
+  if (block === "false") return "pass";
+  if (block === "true" && String(auditStatus ?? "").trim() !== "incomplete") return "block";
+  return "unchecked";
+}
+
 // 公開する回か・強制するか・知らせるかを決める。
 // 入力（ワークフローの値は文字のまま渡してよい）：
 //   event（github.event_name）・dryRun・removeRequested（workflow_dispatch の入力。手動の実行のときだけ効く）・
 //   publishDeploy（steps.publish.outputs.deploy）・stale（古いコード）・newsBlock・calendarBlock（"false" のときだけ「止めていない」）・
-//   auditBlock（公開前の点検。"true" のときだけ止める。空＝点検の手順が無い版）・published（describePublished の結果）
+//   auditBlock・auditStatus（公開前の点検。auditStateOf で分ける）・published（describePublished の結果）
 // 戻り値：{ deploy（この回は公開するか）, force（公開しない回を、外した公開に変えるか）, mode（"trim"＝27日以上を外す／"remove-all"＝全部外す）,
-//          alert（本人に知らせるか）, reason, needs（外したい理由の一覧）, blockers（強制できない理由の一覧） }
-export function decideExpiryGuard({ event, dryRun, removeRequested, publishDeploy, stale, newsBlock, calendarBlock, auditBlock, published = {} }) {
+//          alert（本人に知らせるか）, reason, needs（外したい理由の一覧）, blockers（強制できない理由の一覧）,
+//          notes（強制するが、本人に伝えておくこと。点検できていないまま公開するなど） }
+export function decideExpiryGuard({ event, dryRun, removeRequested, publishDeploy, stale, newsBlock, calendarBlock, auditBlock, auditStatus, published = {} }) {
   const manual = event === "workflow_dispatch";
   const remove = manual && isTrue(removeRequested);
   const mode = remove ? "remove-all" : "trim";
-  const base = { mode, needs: [], blockers: [] };
+  const base = { mode, needs: [], blockers: [], notes: [] };
   if (manual && isTrue(dryRun)) {
     return { ...base, deploy: false, force: false, alert: false, reason: `確かめるだけの実行（dry_run）なので公開しない${remove ? "（YouTube のデータを外す公開もしない）" : ""}` };
   }
@@ -116,16 +131,21 @@ export function decideExpiryGuard({ event, dryRun, removeRequested, publishDeplo
   if (isTrue(stale)) {
     return { ...base, needs, deploy: false, force: false, alert: false, reason: "この実行のコードは master の先頭より古いので強制しない（新しい push の実行が公開する）" };
   }
+  // 自動の強制（取得から27日以上）か。手動の指示だけで外すときは false
+  const automatic = needs.some((need) => need.startsWith("公開中の"));
+  const audit = auditStateOf(auditBlock, auditStatus);
   const blockers = [];
   if (String(newsBlock ?? "") !== "false") blockers.push("最新情報の前のデータを入れ直せない（外して公開すると、取得済みの記事が公開から消えて戻らない）");
   if (String(calendarBlock ?? "") !== "false") blockers.push("カレンダーの前のデータを入れ直せない（外して公開すると、取得済みの予定が公開から消える）");
-  if (isTrue(auditBlock)) blockers.push("公開前のデータの点検が公開を止めた");
+  if (audit === "block") blockers.push("公開前のデータの点検が、重大なデータの食い違いで公開を止めた（壊れると分かっている版は出さない）");
+  if (audit === "unchecked" && !automatic) blockers.push("公開前のデータの点検ができていない（道具の失敗）。手動で YouTube のデータを外して公開するときは、audit_override にも印を付ける");
   if (blockers.length) {
     return { ...base, needs, blockers, deploy: false, force: false, alert: true, reason: `YouTube のデータを外して公開したいが、公開できない：${blockers.join("／")}` };
   }
+  // 点検できていないまま、期限のために公開する（YouTube の決まりを先に守る）。本人に伝える
+  const notes = audit === "unchecked" ? ["公開前のデータの点検ができていない（道具の失敗）が、YouTube のデータの期限（取得から30日を超えて残さない）を守るため、外した公開を先にする（点検していない版が公開される）"] : [];
   // 自動で強制したときは知らせる（取得が長く止まっている印）。手動の指示だけで外したときは知らせない（本人が決めたこと）
-  const automatic = needs.some((need) => need.startsWith("公開中の"));
-  return { ...base, needs, deploy: false, force: true, alert: automatic, reason: `この回は公開しない予定だったが、${needs.join("・")}ので、YouTube のデータを外して公開する` };
+  return { ...base, needs, notes, deploy: false, force: true, alert: automatic, reason: `この回は公開しない予定だったが、${needs.join("・")}ので、YouTube のデータを外して公開する${notes.length ? `（${notes.join("・")}）` : ""}` };
 }
 
 // この回の公開物（手元のファイル）を、決まりに合わせる。中身は変えず、外す・項目を抜くだけ（新しい数字・題は作らない）。
@@ -201,12 +221,13 @@ export function describeGuardForIssue({ decision, published, runUrl = "" }) {
   if (ages.length) lines.push(`- 公開中の YouTube のデータ：${ages.join("・")}`);
   if (decision.force) {
     lines.push(`- この回は公開しない予定でしたが、取得から${EXPIRY_GUARD_LIMIT_DAYS}日以上のデータがあるので、YouTube のデータを外して（${EXPIRY_GUARD_LIMIT_DAYS}日未満のものだけにして）公開します（このあとの Pages への公開が成功すれば、サイトから外れます。失敗したときは別の知らせが出ます）。`);
-    lines.push("- YouTube の取得が長く止まっています。この Issue の前の知らせと、実行の記録を見てください（キー・割り当て・合図の止まり）。");
+    (decision.notes ?? []).forEach((note) => lines.push(`- 注意：${note}。点検の道具の知らせ（Issue「公開前のデータ点検：点検できなかったので公開を止めました」）も見てください。`));
+    lines.push("- YouTube の取得・公開が長く止まっています。この Issue の前の知らせと、実行の記録を見てください（キー・割り当て・合図の止まり・公開前の点検）。");
   } else {
     lines.push(`- 公開中の YouTube のデータが取得から${EXPIRY_GUARD_LIMIT_DAYS}日以上ですが、この回は公開できませんでした（サイトは前のまま）。`);
     decision.blockers.forEach((blocker) => lines.push(`  - 止めた理由：${blocker}`));
     lines.push("- 本人がすること：");
-    lines.push("  1. 止めた理由を直す（最新情報・カレンダーの「読めない」は、公開中のサイトが開けるか・実行の記録のその行を見る。点検なら、点検の知らせの直し方）。直れば次の実行で自動で外れます。");
+    lines.push("  1. 止めた理由を直す（最新情報・カレンダーの「読めない」は、公開中のサイトが開けるか・実行の記録のその行を見る。点検なら、点検の知らせの直し方。点検できていないだけで手動で外すときは audit_override にも印）。直れば次の実行で自動で外れます。");
     lines.push("  2. 取得から30日に近づいても直らないとき：［Settings］→［Pages］で公開を止めると、YouTube のデータも消えます（アプリ全体が見られなくなります。本人の判断）。");
     lines.push("  3. 詳しくは scripts/youtube/SETUP.md の「YouTube のデータの期限」。");
   }
