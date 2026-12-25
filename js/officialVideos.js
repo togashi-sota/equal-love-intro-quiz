@@ -225,6 +225,45 @@ export function officialVideoBadges(video) {
   return variant && variant !== kind ? [kind, variant] : [kind];
 }
 
+// ---- 音楽の動画・同じ企画【v465 gal12】（MV ギャラリーの「最近公開」の列と質問AI で同じ決まりにするため、ここに置く） ----
+// 本人の依頼（2026-12-25【1】）：最初の列は「音楽に直接関係する公式動画」を優先する。
+//   入れる：公式 MV（本編・別バージョン）・ライブ映像・公演の映像・Dance Practice・ダンス映像（FAN CAM・Dance Focus などを含む）・歌唱映像・アコースティック・メイキング
+//   入れない：「そのほか」（それでは聴いてください のトーク・MV 解説・リハーサル映像）と、Topic の音源（YouTube が配信の音源から自動で作る静止画の動画）
+//   種類（kind）は js/data/officialVideos.js の持ち主（info の係）が決める。ここは種類で分けるだけ（題名から推測しない）
+export const OFFICIAL_VIDEO_MUSIC_KINDS = Object.freeze(["mv", "dance-practice", "dance", "live", "concert", "singing", "acoustic", "making"]);
+export function isMusicOfficialVideo(video) {
+  return Boolean(video) && !officialVideoIsTopicAudio(video) && OFFICIAL_VIDEO_MUSIC_KINDS.includes(video.kind);
+}
+
+// 「同じ企画」のまとまりの名前。最初の列に同じ企画の動画ばかり並ばないように使う。
+//   同じ公演のライブ映像・公演の映像 → "show:公演"（例：ツアーの映像を毎日1曲ずつ公開したもの）
+//   それ以外で曲のある動画 → "song:曲"（同じ曲の MV・別バージョン・ダンス・Dance Practice・メイキングなど、発売に合わせた一連の動画）
+//   どちらでもない → "video:動画 ID"（1本で1つ）
+export function officialVideoSeriesKey(video) {
+  if (video?.show && (video.kind === "live" || video.kind === "concert")) return `show:${video.show}`;
+  if (video?.songIds?.length) return `song:${video.songIds[0]}`;
+  if (video?.show) return `show:${video.show}`;
+  return `video:${video?.id ?? ""}`;
+}
+
+// 同じ企画は perSeries 本まで選ぶ（公式 MV の本編があれば、それを先に選ぶ：曲のいちばん中心の動画なので）。
+// entries は { video, ... } の配列で、公開日の新しい順に並べて渡す。戻り値も同じ順（並べ替えない）。limit を渡せば先頭からその本数
+export function pickOfficialVideosBySeries(entries, { perSeries = 2, limit = null } = {}) {
+  const groups = new Map();
+  entries.forEach((entry) => {
+    const key = officialVideoSeriesKey(entry.video);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  });
+  const chosen = new Set();
+  groups.forEach((list) => {
+    const ordered = [...list.filter((entry) => entry.video.isMainMv), ...list.filter((entry) => !entry.video.isMainMv)];
+    ordered.slice(0, perSeries).forEach((entry) => chosen.add(entry));
+  });
+  const picked = entries.filter((entry) => chosen.has(entry));
+  return Number.isFinite(limit) && limit > 0 ? picked.slice(0, limit) : picked;
+}
+
 // 公演の開催日。ライブ履歴にある公演（liveId）はライブ履歴の日を読む（同じ日を2か所に書かない）。
 // ライブ履歴に無い公演は、公演のデータに書いた日（mvdata10 が足す startDate／endDate）だけ。どちらも無ければ null
 // ※ js/officialVideoCounts.js からも、この関数をそのまま渡している（v461 統合で1つにした）
