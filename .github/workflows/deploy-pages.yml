@@ -284,7 +284,8 @@ jobs:
             NUMBER=$(open_issue "$1")
             if [ -n "$NUMBER" ]; then
               LAST=$(gh issue view "$NUMBER" --json body,comments --jq '([.body] + [.comments[].body]) | last')
-              if [ -n "$KEY" ] && printf '%s' "$LAST" | grep -q "$KEY"; then echo "前と同じ知らせなので書かない（$1）"; return 0; fi
+              # 【v465 audit12】印は「<!-- 印 -->」の形で、まるごと一致を見る（tool-crash が tool-crash-overridden の頭に含まれて、別の知らせを書き漏らさない）
+              if [ -n "$KEY" ] && printf '%s' "$LAST" | grep -qF -- "$KEY -->"; then echo "前と同じ知らせなので書かない（$1）"; return 0; fi
               gh issue comment "$NUMBER" --body-file "$2"
             else
               gh issue create --title "$1" --body-file "$2"

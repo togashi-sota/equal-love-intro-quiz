@@ -391,9 +391,10 @@ export async function runPrePublishAuditV463Tests() {
       noticeStep.includes("AUDIT_OVERRIDDEN: ${{ steps.audit.outputs.overridden }}"),
       noticeRun.indexOf('if [ "$AUDIT_FOUND" = "true" ]') >= 0 && noticeRun.indexOf('if [ "$AUDIT_FOUND" = "true" ]') < noticeRun.indexOf('if [ "$AUDIT_COMPLETED" != "true" ]'),
       noticeRun.includes('close_issue "$LEGACY_TOOL_TITLE"'),
+      noticeRun.includes('grep -qF -- "$KEY -->"') && !noticeRun.includes('grep -q "$KEY"'),
     ],
-    [true, true, true, true, true, true, true, true, true],
-    "ワークフロー：Issue の題・印の探し方が点検の道具と同じ・回復で閉じる・知らせの失敗で止めない・（v465）食い違いは道具が一部落ちた回でも知らせる・v463 の題の Issue は閉じる"
+    [true, true, true, true, true, true, true, true, true, true],
+    "ワークフロー：Issue の題・印の探し方が点検の道具と同じ・回復で閉じる・知らせの失敗で止めない・（v465）食い違いは道具が一部落ちた回でも知らせる・v463 の題の Issue は閉じる・前と同じ印かは「印 -->」のまるごと一致で見る（tool-crash と tool-crash-overridden を取り違えない）"
   );
   const publishRun = runOf(publishStep);
   const dryAt = publishRun.indexOf('"$DRY_RUN" = "true"');
