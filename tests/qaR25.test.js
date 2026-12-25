@@ -14,6 +14,7 @@ import { SEICHI_APPEARANCES } from "../js/data/seichiAppearances.js";
 import { MEMBERS } from "../js/data/members.js";
 import { SONGS } from "../js/data/songs.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
+import { LIVE_VIDEO_PRODUCTS } from "../js/data/setlists.js"; // 【v465 info12】STADIUM LIVE の映像を発売前に戻す見本
 import { loadSeedCalendarForQaTests } from "./qaNatural.test.js";
 import { QA_FAKE_YOUTUBE, QA_FAKE_NEWS } from "./fixtures/qa/qaFakeSources.js";
 import { assertEqual } from "./test-utils.js";
@@ -34,8 +35,20 @@ function runStatusTests() {
   assertEqual([dome.intent, /開催予定/.test(dome.text), /1月19日/.test(dome.text)], ["recordStatus", true, true], "R25 状態：開催前のライブは「開催予定」と日にち");
   const seventh = askOne("7周年のコンサートってもう終わってる？");
   assertEqual([seventh.intent, /開催済み/.test(seventh.text)], ["recordStatus", true], "R25 状態：開催したライブは「開催済み」");
-  const video = askOne("Beyond KYUNの円盤ってもう出てる？");
-  assertEqual([video.intent, /発売予定/.test(video.text), /12月23日/.test(video.text)], ["recordStatus", true, true], "R25 状態：発売前の映像は「発売予定」と発売日");
+  // 【2026-12-25 v465 info12】STADIUM LIVE の映像は公式で発売を確かめて released にしたので、発売前の答え方は
+  //   データを一時的に発売前（upcoming）に戻した見本で確かめる（質問AI はデータの物をそのまま読む。終わったら必ず元に戻す）
+  const stadiumVideo = LIVE_VIDEO_PRODUCTS.find((product) => product.id === "video-stadium-beyond-kyun");
+  const savedStatus = stadiumVideo.status;
+  stadiumVideo.status = "upcoming";
+  let video;
+  try {
+    video = askOne("Beyond KYUNの円盤ってもう出てる？");
+  } finally {
+    stadiumVideo.status = savedStatus;
+  }
+  assertEqual([video.intent, /発売予定/.test(video.text), /12月23日/.test(video.text)], ["recordStatus", true, true], "R25 状態：発売前の映像は「発売予定」と発売日（見本）");
+  const videoNow = answerQuestion("Beyond KYUNの円盤ってもう出てる？", { today: "2026-12-25", conversation: createQaConversation() });
+  assertEqual([videoNow.intent, /発売済み/.test(videoNow.text), /12月23日/.test(videoNow.text)], ["recordStatus", true, true], "R25 状態：公式で発売を確かめた映像（2026-12-25）は「発売済み」と発売日");
   const ig = askOne("IGアリーナ公演のBlu-rayはもう発売された？");
   assertEqual([ig.intent, /発売済み/.test(ig.text)], ["recordStatus", true], "R25 状態：発売した映像は「発売済み」");
   assertEqual(/継続中/.test(askOne("とちぎ未来大使って今もやってる？").text), true, "R25 状態：続いている活動は「継続中」");

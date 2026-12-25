@@ -75,7 +75,11 @@ function runLiveHubHelperTests() {
   assertEqual([firstLinks.length, firstLinks[0].label], [1, "公式商品ページ（Blu-ray・DVD（2枚組））"], "A: 同じ商品ページを指す形態は1つにまとめる");
   const allLinks = LIVE_VIDEO_PRODUCTS.flatMap((video) => buildOfficialProductLinks(video));
   assertEqual(allLinks.filter((link) => link.label.includes("購入")), [], "A: リンクに「購入」と書かない");
-  assertEqual(buildOfficialProductLinks(stadium).map((link) => link.label), ["公式の告知ページ"], "A: 商品ページが無い（発売前）ときは公式の告知ページ");
+  // 【2026-12-25 v465 info12】STADIUM LIVE の映像は発売され、形ごとの公式 DISCOGRAPHY のページ（153〜157）を入れた。
+  //   商品ページが無い（発売前）ときの告知ページは、商品ページを外した写し（見本）で確かめる
+  const stadiumBeforePages = { ...stadium, status: "upcoming", editions: stadium.editions.map((edition) => ({ ...edition, url: null })) };
+  assertEqual(buildOfficialProductLinks(stadiumBeforePages).map((link) => link.label), ["公式の告知ページ"], "A: 商品ページが無い（発売前）ときは公式の告知ページ（見本）");
+  assertEqual(buildOfficialProductLinks(stadium).map((link) => link.url), [153, 154, 155, 156, 157].map((id) => `https://equal-love.jp/discography/detail/${id}/`), "A: 発売後の STADIUM LIVE の映像は、形ごとの公式商品ページ（DISCOGRAPHY）");
 
   // 次のライブ・セットリストのボタン
   const events = [
@@ -114,10 +118,14 @@ function runVideoCardTests() {
   assertEqual(plain.textContent.includes("映像収録確認済み") || plain.textContent.includes("収録位置"), false, "B: 曲を指定しない一覧では収録の表示を出さない");
   // 【2026-12-05 v438】STADIUM LIVE の映像は収録内容が公開されたので、未発表の表示は見本（曲目を外した写し）で確かめる
   const stadiumVideo = LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-stadium-beyond-kyun");
-  const stadium = buildVideoCard({ ...stadiumVideo, coverage: stadiumVideo.coverage.map((cover) => ({ ...cover, songIds: null })) }, { songId: "love", today: "2026-10-28" });
+  // 【2026-12-25 v465 info12】発売を確かめて released にしたので、発売前の表示は status を upcoming に戻した写し（見本）で確かめる
+  const stadiumBeforeRelease = { ...stadiumVideo, status: "upcoming" };
+  const stadium = buildVideoCard({ ...stadiumBeforeRelease, coverage: stadiumVideo.coverage.map((cover) => ({ ...cover, songIds: null })) }, { songId: "love", today: "2026-10-28" });
   assertEqual([stadium.textContent.includes("収録曲未発表"), stadium.textContent.includes("映像収録確認済み"), stadium.textContent.includes("発売予定")], [true, false, true], "B: 発売前・曲目未発表の映像は「収録曲未発表」「発売予定」（見本）");
-  const stadiumNow = buildVideoCard(stadiumVideo, { songId: "love", today: "2026-12-05" });
-  assertEqual([stadiumNow.textContent.includes("収録曲未発表"), stadiumNow.textContent.includes("発売予定")], [false, true], "B: 公式の収録内容が出た発売前の映像は「収録曲未発表」と出さない（発売予定のまま）");
+  const stadiumNow = buildVideoCard(stadiumBeforeRelease, { songId: "love", today: "2026-12-05" });
+  assertEqual([stadiumNow.textContent.includes("収録曲未発表"), stadiumNow.textContent.includes("発売予定")], [false, true], "B: 公式の収録内容が出た発売前の映像は「収録曲未発表」と出さない（発売予定のまま・見本）");
+  const stadiumReleased = buildVideoCard(stadiumVideo, { songId: "love", today: "2026-12-25" });
+  assertEqual([stadiumReleased.textContent.includes("収録曲未発表"), stadiumReleased.textContent.includes("発売予定"), stadiumReleased.textContent.includes("映像収録確認済み")], [false, false, true], "B: 発売後（v465 で released）の STADIUM LIVE の映像は「発売予定」と出さない");
 }
 
 function runLiveHubScreenTests() {

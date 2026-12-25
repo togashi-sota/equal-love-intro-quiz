@@ -118,7 +118,7 @@ function testCandidates() {
   assertEqual(classifyOfficialVideoTitle("＝LOVE（イコールラブ）/ Dance Practice『ラブソングに襲われる』", opts).kind, "dance-practice", "候補：Dance Practice");
   assertEqual(Boolean(classifyOfficialVideoTitle("＝LOVE（イコールラブ）/ 21st Single『恋、はじめました。』【MV full】", opts).skip), true, "候補：本編の MV は新しい MV の仕組みに任せる（二重に出さない）");
   assertEqual(Boolean(classifyOfficialVideoTitle("MV公開中💘 #イコラブ #恋はじめました", opts).skip), true, "候補：ハッシュタグのショート・告知は出さない");
-  assertEqual(classifyOfficialVideoTitle("＝LOVE（イコールラブ）/ それでは聴いてください #05 佐々木舞香×野口衣織『劇薬中毒』", opts).kind, "other", "候補：「#05」は回の番号（ショートではない）。【v463 info11】種類は図鑑のデータに合わせて「そのほか」（トークの回）");
+  assertEqual(classifyOfficialVideoTitle("＝LOVE（イコールラブ）/ それでは聴いてください #05 佐々木舞香×野口衣織『劇薬中毒』", opts).kind, "talk", "候補：「#05」は回の番号（ショートではない）。【v463 info11・v465 info12】種類は図鑑のデータに合わせて「トーク」（トークの回）");
   assertEqual(Boolean(classifyOfficialVideoTitle("【密着】一日警察署長のお仕事に密着！！", opts).skip), true, "候補：曲の決まらない密着は出さない");
   assertEqual(Boolean(classifyOfficialVideoTitle("≠ME『愛くださいませ』THE FIRST TAKE 収録の裏側", opts).skip), true, "候補：別のグループの動画は出さない");
   assertEqual(Boolean(classifyOfficialVideoTitle("【=LOVE】君と夏フェス 踊ってみた", opts).skip), true, "候補：ほかの歌手の曲の踊ってみたは出さない");

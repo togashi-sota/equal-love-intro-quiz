@@ -730,6 +730,21 @@ export const VOICE_APPEARANCES = [
     lastVerifiedDate: "2026-12-05",
   },
   {
+    // 【2026-12-25 v465 info12】＝LOVE 公式 NEWS 12524（2026-12-08）で確認：ラウラ役。地上波最速は TOKYO MX 2027年1月4日（月）22:00〜（ほか順次）
+    id: "voice-zatsuyo-fuyo-2027",
+    category: VOICE_CATEGORY.TV_ANIME,
+    title: "雑用付与術師が自分の最強に気付くまで",
+    yearLabel: "2027年1月4日から放送予定",
+    sortKey: "2027-01-04",
+    description: "2027年1月4日（月）22:00から TOKYO MX ほかで順次放送予定。",
+    casts: [cast(ID.noguchi, "ラウラ")],
+    links: [
+      { label: OFFICIAL, url: "https://zatsuyofuyo-pr.com/" },
+      { label: EL_INFO, url: "https://equal-love.jp/news/detail/12524" },
+    ],
+    lastVerifiedDate: "2026-12-25",
+  },
+  {
     id: "voice-houkago-idol-2027",
     category: VOICE_CATEGORY.TV_ANIME,
     title: "放課後のアイドルには秘密がある",

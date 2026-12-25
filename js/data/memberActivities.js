@@ -1322,6 +1322,25 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-10-27",
   },
   {
+    // 【2026-12-25 v465 info12】＝LOVE公式ニュース12548（2026-12-14）で確認：Netflixシリーズ「フジヤマBOY」に小雪役で出演、
+    // 2027年1月21日（木）世界独占配信。Netflix の作品ページは種類を「TVドラマ」としている（実写のドラマ。声の出演ではないので memberStageVoice.js には入れない）。
+    // ドラマ（TVで代用）。配信開始の前なので UPCOMING。配信開始のあとは自動の点検（activity-started）が知らせるので、
+    // 配信を公式で確かめて status を PAST・endDate を配信日に直す（映画『GROTESQQQUE』と同じ。UPCOMING のままだと「継続中」と出るため）。
+    id: "otani-drama-fujiyama-boy",
+    memberId: "otani-emiri",
+    relatedMemberIds: [],
+    title: "Netflixシリーズ「フジヤマBOY」（ドラマ）",
+    type: ACTIVITY_TYPE.TV,
+    description: "Netflixシリーズ（2027年1月21日から世界独占配信予定）に小雪役で出演する。",
+    url: "https://equal-love.jp/news/detail/12548",
+    status: ACTIVITY_STATUS.UPCOMING,
+    startDate: "2027-01-21",
+    endDate: null,
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/news/detail/12548"],
+    lastVerifiedDate: "2026-12-25",
+  },
+  {
     // ＝LOVE公式ニュース3694（2021-01-17）で確認。書籍の種別は無いため OTHER。
     id: "otani-photobook-sukinahito",
     // 【2026-11-03 R10 メンバー紹介3】「これまでの代表的な活動」に出すメンバーと、選んだ理由（知名度では選ばない）

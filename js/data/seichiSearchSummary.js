@@ -588,4 +588,5 @@ export const SEICHI_SEARCH_SPOTS = [
   ["united-cinema-aquacity-odaiba","ユナイテッド・シネマ アクアシティお台場","東京都","港区","イベント会場",[],["noguchi-iori"]],
   ["purikura-land-noa-harajuku","プリクラLAND NOA（原宿・竹下通り）","東京都","渋谷区","YouTubeロケ地",[],["morohashi-sana","noguchi-iori","otoshima-risa","satake-nonno"]],
   ["tokyo-station-granroof","東京駅八重洲口 グランルーフ（歩行者デッキ）","東京都","千代田区","YouTubeロケ地",[],["otoshima-risa","takiwaki-shoko"]],
+  ["colorful-town-gifu","カラフルタウン岐阜","岐阜県","岐阜市","コラボ店舗",[],[]],
 ];

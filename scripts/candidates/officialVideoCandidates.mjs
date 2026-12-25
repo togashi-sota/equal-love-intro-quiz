@@ -86,7 +86,8 @@ const KIND_RULES = [
   { test: /(korean|english|chinese)\s*version/i, kind: "mv", variant: "alt-language" },
   { test: /360°?\s*video/i, kind: "mv", variant: "vr360" },
   // 【v463 info11】「それでは聴いてください」は歌詞についてのトークの回（公式の説明に「前口上 mini podcast」）。図鑑のデータと同じ「そのほか」
-  { test: /それでは聴いてください/, kind: "other", variant: "soredewa" },
+  // 【v465 info12】種類「トーク」（talk）を足したので、図鑑のデータと同じ「トーク」に
+  { test: /それでは聴いてください/, kind: "talk", variant: "soredewa" },
   { test: /the\s*first\s*take/i, kind: "singing", variant: "first-take" },
   { test: /live\s*(ver\.?|version)?\s*full|live\s*ver\.|\blive\s*at\b|from\s+.*(tour|ツアー|anniversary|concert|コンサート|フェス|festival)/i, kind: "live" },
 ];
@@ -106,7 +107,8 @@ export function classifyOfficialVideoTitle(title, { songs = [], members = [] } =
   if (!rule && !soloMv) return { skip: "曲の映像の種類が題から決まらない" };
   const songIds = detectSongIds(text, songs);
   // 曲が決まらない密着・メイキング・解説は候補にしない（バラエティ・お仕事の密着が多く、曲の映像ではないことが多い）
-  if (!songIds.length && rule && (["making", "other"].includes(rule.kind) || rule.requireSong)) return { skip: "曲が題から決まらない密着・メイキング・踊ってみた" };
+  // 【v465 info12】トーク（talk）は前の「そのほか」と同じ扱い（曲が題から決まらなければ候補にしない）
+  if (!songIds.length && rule && (["making", "other", "talk"].includes(rule.kind) || rule.requireSong)) return { skip: "曲が題から決まらない密着・メイキング・踊ってみた・トーク" };
   const kind = soloMv ? "mv" : rule.kind;
   const variant = soloMv ? "solo" : rule.variant ?? null;
   return {

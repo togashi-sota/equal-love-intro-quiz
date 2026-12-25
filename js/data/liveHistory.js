@@ -540,7 +540,9 @@ export const LIVE_EVENTS = [
     // まだ発売前なので blurayReleased は false のまま。videoReleaseDate を見て画面に「映像化決定（発売予定）」を出す。
     // 【2026-12-23 v460 auto9】発売日（12/23）を迎えた。画面の言い方は日付で変わる（js/releaseStatus.js）。
     // blurayReleased を true にするのは、人が公式で発売を確かめたとき（自動の点検 check:live-video-date:… が知らせる）。
-    blurayReleased: false,
+    // 【2026-12-25 v465 info12】公式の DISCOGRAPHY に5形態とも「RELEASE 2026.12.23」で載り（discography/detail/153〜157）、
+    // 公式 NEWS 12483・12550・12551（発売記念のキャンペーン・店舗特典）にも延期・中止の記載が無いので、発売済みにした。
+    blurayReleased: true,
     videoReleaseDate: "2026-12-23",
     productLinks: [
       {
@@ -554,7 +556,7 @@ export const LIVE_EVENTS = [
     episodeNote: null,
     sourceType: "official",
     sourceUrls: ["https://prtimes.jp/main/html/rd/p/000004904.000013546.html", "https://equal-love.jp/news/detail/12281"],
-    lastVerifiedDate: "2026-10-23",
+    lastVerifiedDate: "2026-12-25",
   },
   {
     id: "live-9th-anniversary-premium-concert",

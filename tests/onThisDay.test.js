@@ -188,10 +188,12 @@ function runRealDataTests() {
   assertEqual([sep6Today.isToday, sep6Today.past.find((event) => event.date === "2017-09-06")?.yearsAgoLabel], [true, "9年前の今日"], "何の日：日本時間の今日が 9/6 なら「9年前の今日」");
   assertEqual([sep6.isToday, eventsOnDay(12, 23, { now }).today[0]?.yearsAgoLabel, eventsOnDay(12, 23, { now: new Date("2026-12-20T03:00:00Z") }).today[0]?.yearsAgoLabel], [false, "今日", "今年の12月23日"], "何の日：今年の分も、今日でない日は「今年の12月23日」");
   assertEqual(sep6.past.every((event, i, list) => i === 0 || list[i - 1].date >= event.date), true, "何の日：過去の出来事は新しい年から並ぶ");
-  // 2026-12-23：スタジアムの映像作品の発売日は「今日の予定」（発売済みの印が無いので過去にも実績にもしない）
+  // 2026-12-23：スタジアムの映像作品の発売日は「今日」の分（ライブの記録へ）
+  // 【2026-12-25 v465 info12】前は発売済みの印が無く「予定」（planned）だった。公式 DISCOGRAPHY（RELEASE 2026.12.23）で発売を確かめて
+  //   released にしたので、今は「済み」（done）。印が無いうちは予定のまま、という決まりは見本の点検（releaseStatusV460 の H）で確かめている
   const dec23 = eventsOnDay(12, 23, { now });
   const video = dec23.today.find((event) => event.sources.includes("liveVideo"));
-  assertEqual([video?.kindLabel, video?.status, video?.target?.liveId], ["発売日", "planned", "live-stadium-beyond-kyun"], "何の日：12/23 はライブの映像作品の発売日（今日の予定・ライブの記録へ）");
+  assertEqual([video?.kindLabel, video?.status, video?.target?.liveId], ["発売日", "done", "live-stadium-beyond-kyun"], "何の日：12/23 はライブの映像作品の発売日（今日の分・発売を確かめた印があるので済み・ライブの記録へ）");
 
   const index = getOtdIndex(jstDateParts(now).iso);
   const songIds = new Set(SONGS.map((song) => song.id));

@@ -62,11 +62,15 @@ export async function runSearchFeaturesTests() {
 
   const stadium = findLive("live-stadium-beyond-kyun");
   assertEqual(stadium.status, LIVE_STATUS.HELD, "A: 国立競技場公演は開催済み");
-  assertEqual(stadium.blurayReleased, false, "A: 国立競技場の映像はまだ発売前（発売済みにしていない）");
+  // 【2026-12-25 v465 info12】公式 DISCOGRAPHY（153〜157 の RELEASE 2026.12.23）で発売を確かめて blurayReleased を true にした
+  assertEqual(stadium.blurayReleased, true, "A: 国立競技場の映像は発売済み（公式で確かめてから印を付けた）");
   assertEqual(stadium.videoReleaseDate, "2026-12-23", "A: 国立競技場の映像は2026-12-23発売予定");
   assertEqual(stadium.productLinks.map((link) => link.url), ["https://equal-love.jp/news/detail/12281"], "A: 国立競技場の映像は公式ニュース（12281）へ");
-  assertEqual(describeLiveVideo(stadium, TODAY), "映像化決定（2026年12月23日発売予定）", "A: 発売日前は「発売予定」と表示");
-  assertEqual(describeLiveVideo(stadium, "2026-12-24"), "映像化決定（発売日：2026年12月23日）", "A: 発売日を過ぎても「発売済み」とは断定しない表記");
+  // 発売前・発売日の後で印がまだ無いときの言い方は、印を外した写し（見本）で確かめる
+  const stadiumBeforeRelease = { ...stadium, blurayReleased: false };
+  assertEqual(describeLiveVideo(stadiumBeforeRelease, TODAY), "映像化決定（2026年12月23日発売予定）", "A: 発売日前は「発売予定」と表示（見本）");
+  assertEqual(describeLiveVideo(stadiumBeforeRelease, "2026-12-24"), "映像化決定（発売日：2026年12月23日）", "A: 発売日を過ぎても、印が無いうちは「発売済み」とは断定しない表記（見本）");
+  assertEqual(describeLiveVideo(stadium, "2026-12-25"), "映像作品あり（Blu-ray／DVD）", "A: 印を付けた国立競技場の映像は「映像作品あり」");
   assertEqual(describeLiveVideo(yokohama, TODAY), "映像作品あり（Blu-ray／DVD）", "A: 発売済みは「映像作品あり」");
 
   const ninth = findLive("live-9th-anniversary-premium-concert");

@@ -9,6 +9,7 @@
     { "id": "seichi-place-equal-love-news-12576", "decision": "rejected", "reason": "LINE MUSIC の配信キャンペーン。場所の話ではない", "decidedOn": "2026-12-23" },
     { "id": "seichi-place-equal-love-news-12508", "decision": "rejected", "reason": "AOKI のキャンペーンキャラクターの就任。場所の決まった出来事は告知に無い（店頭の広告は全国の店）", "decidedOn": "2026-12-23" },
     { "id": "seichi-auto-youtube-aeEFlg79r9Y", "decision": "on-hold", "reason": "韓国での夜ご飯の回（髙松瞳と ≠ME・≒JOY のメンバー）。説明欄にもファンの調査にも店の名前が無く、店が決まらない（v461 seichi10）", "decidedOn": "2026-12-23" },
-    { "id": "seichi-auto-youtube-1-W0VbO9Y6I", "decision": "rejected", "reason": "岡崎ロケの帰りのうなぎのショート。本編「岡崎旅行」の出演は ≒JOY の4人で、＝LOVE の回ではない（v461 seichi10）。店の名前も無い", "decidedOn": "2026-12-23" }
+    { "id": "seichi-auto-youtube-1-W0VbO9Y6I", "decision": "rejected", "reason": "岡崎ロケの帰りのうなぎのショート。本編「岡崎旅行」の出演は ≒JOY の4人で、＝LOVE の回ではない（v461 seichi10）。店の名前も無い", "decidedOn": "2026-12-23" },
+    { "id": "seichi-watch-colorful-town-gifu-collab-2027", "decision": "registered", "reason": "施設のイベントページ（colorfultown.jp eventnews 261218）に期間・場所・内容が出たので、ほかの三井の施設と同じ形で colorful-town-gifu を足した（v465 info12）", "decidedOn": "2026-12-25" }
   ]
 }

@@ -63,9 +63,10 @@ function runTvPropagationTests() {
 function runOfficialVideoTests() {
   const byId = new Map(OFFICIAL_VIDEOS.map((video) => [video.id, video]));
   const added = ["66TRIhLISBY", "VOgnz5VXBJI"].map((id) => byId.get(id));
-  assertEqual(added.map((video) => video ? [video.channel, video.kind, video.variant, video.songIds.every((id) => songIds.has(id))] : null), [["equallove", "other", "soredewa", true], ["equallove", "other", "soredewa", true]], "公式動画：「それでは聴いてください」#05・#06 を登録した（曲につながる）");
+  assertEqual(added.map((video) => video ? [video.channel, video.kind, video.variant, video.songIds.every((id) => songIds.has(id))] : null), [["equallove", "talk", "soredewa", true], ["equallove", "talk", "soredewa", true]], "公式動画：「それでは聴いてください」#05・#06 を登録した（曲につながる）");
   const soredewa = OFFICIAL_VIDEOS.filter((video) => video.variant === "soredewa");
-  assertEqual([soredewa.length, soredewa.every((video) => video.kind === "other")], [6, true], "公式動画：「それでは聴いてください」は6本とも、トークの回として「そのほか」（歌の映像に数えない）");
+  // 【v465 info12】種類「トーク」（talk）を足したので、「そのほか」から「トーク」に（歌の映像に数えないのは同じ）
+  assertEqual([soredewa.length, soredewa.every((video) => video.kind === "talk")], [6, true], "公式動画：「それでは聴いてください」は6本とも、トークの回として「トーク」（歌の映像に数えない）");
   assertEqual(OFFICIAL_VIDEOS.every((video) => !("publishedOn" in video) && !("title" in video)), true, "公式動画：題・公開日は git のデータに書かない（YouTube のデータは30日を超えて残さない）");
   assertEqual(
     [isMvTitle("＝LOVE（イコールラブ）/ 見本の曲【MV off-shot Edit】"), isMvTitle("＝LOVE / 見本の曲 MV OFF SHOT"), isMvTitle("＝LOVE（イコールラブ）/ 見本の曲【MV】"), isMvTitle("＝LOVE / 見本の曲【MV full】")],

@@ -165,8 +165,9 @@ function runDataTests() {
   const collabs = SEICHI_APPEARANCES.filter((item) => /--tokyo-dome-collab-2027$/.test(item.appearanceId));
   assertEqual(
     [collabs.length, collabs.every((item) => item.kind === "collab" && item.date === "2027-01-08" && item.memberIds.length === 0 && /2027-01-08〜01-20/.test(item.scene) && /来場は書かれていない/.test(item.evidence))],
-    [21, true],
-    "コラボの登場 21件（v460 の新しい 11＋木更津・ららぽーと豊洲、v461 seichi10 で残りの施設 8 を足した）：2027-01-08 から・メンバーの来場とは書かない",
+    [22, true],
+    // 【2026-12-25 v465 info12】最後の施設のカラフルタウン岐阜（施設のイベントページが出た）を足して 22件（三井の実施施設 22 がそろった）
+    "コラボの登場 22件（v460 の新しい 11＋木更津・ららぽーと豊洲、v461 seichi10 で残りの施設 8、v465 info12 でカラフルタウン岐阜を足した）：2027-01-08 から・メンバーの来場とは書かない",
   );
   assertEqual(isUpcomingAppearance(collabs[0], "2026-12-23"), true, "コラボはまだ始まっていない予定として扱う（日付で表示が変わる）");
 

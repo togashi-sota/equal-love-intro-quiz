@@ -334,7 +334,9 @@ function runLiveStatsTests() {
   const stadiumSong = SETLIST_PERFORMANCES.find((performance) => performance.id === "perf-stadium-beyond-kyun-day1").items.find((item) => item.songId && item.songId !== "overture").songId;
   // 【2026-12-05 v438】STADIUM LIVE の映像は収録内容が公式に公開されたので「収録曲未発表」ではなく、収録された映像として出る
   assertEqual(findVideosForSong(stadiumSong).undisclosed.some((entry) => entry.video.id === "video-stadium-beyond-kyun"), false, "F: 収録内容が公開された映像は「収録曲未発表」に入れない");
-  const upcoming = LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-stadium-beyond-kyun");
+  // 【2026-12-25 v465 info12】STADIUM LIVE の映像は公式 DISCOGRAPHY（RELEASE 2026.12.23）で発売を確かめて released にしたので、
+  //   「発売予定」の言い方は発売前の写し（見本：status を upcoming に戻したもの）で確かめる
+  const upcoming = { ...LIVE_VIDEO_PRODUCTS.find((video) => video.id === "video-stadium-beyond-kyun"), status: "upcoming" };
   assertEqual([describeVideoRelease(upcoming, "2026-10-27"), describeVideoRelease({ status: "released", releaseDate: "2021-03" })], ["2026年12月23日発売予定", "2021年3月発売"], "F: 発売予定・年月だけの発売日の言い方");
 }
 

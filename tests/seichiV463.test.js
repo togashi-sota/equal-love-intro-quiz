@@ -220,7 +220,8 @@ function runHeldTests() {
   // 元の記録は tools/seichi/held-spots.json に残す（node のテストでは読まない。NOTES.md に戻し方）
   // 数・全体検索・質問AI・最近の追加
   const shownCount = SEICHI_SPOTS.filter(isShown).length;
-  assertEqual([SEICHI_SPOTS.length, shownCount, SEICHI_SHOWN_SPOT_COUNT, index.entries.length, SEICHI_SEARCH_SPOTS.length, SEICHI_APPEARANCES.length], [585, 585, 585, 585, 585, 781], "場所の数：585（ホームの数・全体検索と同じ）・登場 781");
+  // 【v465 info12】カラフルタウン岐阜（東京ドーム公演の開催記念コラボ）を足して 585→586 か所・登場 781→782
+  assertEqual([SEICHI_SPOTS.length, shownCount, SEICHI_SHOWN_SPOT_COUNT, index.entries.length, SEICHI_SEARCH_SPOTS.length, SEICHI_APPEARANCES.length], [586, 586, 586, 586, 586, 782], "場所の数：586（ホームの数・全体検索と同じ）・登場 782");
   assertEqual([SEICHI_SEARCH_SPOTS.some((item) => item[0] === GCT), QA_SEICHI_TRAITS_TEXT.includes(`${GCT}:`)], [false, false], "全体検索・質問AI の表に外した場所が無い");
   assertEqual(SEICHI_RECENT_ADDITIONS.some((group) => group.spotIds.includes(GCT) || group.appearances.some((item) => item.spotId === GCT)), false, "最近追加した場所の控えに外した場所が無い");
   assertEqual(SEICHI_MV_LEDGER.find((item) => item.songId === "koi-hajimemashita")?.locationResearch, "not-found", "MV の台帳：恋、はじめました。は撮影地を載せていない（not-found）");

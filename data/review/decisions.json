@@ -1,5 +1,11 @@
 {
   "schema": 1,
   "note": "自動で見つけた確認待ち（毎日の Issue・確認待ちの一覧の Issue・アプリの管理者の画面・data/auto-feed.json）への人の判断。key には【 】の中の印をそのまま写す（アプリの管理者の画面の［判断の行をコピー］でも作れる）。state：registered＝図鑑（js/data）に登録した（自動の欄に出さない）／verified＝公式で確かめた（図鑑には入れない。知らせない）／on-hold＝保留（今は判断しない。知らせない）／rejected＝却下・誤検出（自動の欄にも出さない）／needs-fix＝図鑑の訂正が必要（直すまで一覧に残る。2026-12-05 v438）。判断の行が無いもの＝未確認。判断のあとで公式の内容（題・日付・会場など）が変わると、自動で「訂正が必要」に戻って知らせが出る。確かめ直したら decidedOn を新しい日付に書き換える。decidedOn は YYYY-MM-DD、note は短いメモ（任意）。このファイルは公開サイトにも載るので、個人の情報・秘密は書かない。例：{ \"key\": \"news:12508\", \"state\": \"registered\", \"decidedOn\": \"2026-12-04\", \"note\": \"commercials.js に登録\" }",
-  "decisions": []
+  "decisions": [
+    { "key": "live:808cd966", "state": "verified", "decidedOn": "2026-12-25", "note": "公式 NEWS 12552・SCHEDULE 12553 で確認（TBS の CDTV の合同イベント・Kアリーナ横浜・3/27 に出演）。liveHistory.js は合同フェスを入れない決まりなので入れない。カレンダー・自動の欄には出る" },
+    { "key": "news:12572", "state": "registered", "decidedOn": "2026-12-25", "note": "初出場は v438 で historyEvents.js・anniversaryHistory.js に登録済み。12-31 の予定の説明に披露曲『とくべチュ、して』と出典を足した（v465 info12）" },
+    { "key": "news:12576", "state": "verified", "decidedOn": "2026-12-25", "note": "レーベルの音源の販促（LINE MUSIC の再生回数に応じた抽選・12/31 まで）。commercials.js の決まり（CD の販促・景品中心の企画は載せない）で入れない" },
+    { "key": "news:12548", "state": "registered", "decidedOn": "2026-12-25", "note": "実写のドラマなので memberActivities.js（ドラマは TV で代用）に otani-drama-fujiyama-boy で登録（v465 info12）" },
+    { "key": "news:12524", "state": "registered", "decidedOn": "2026-12-25", "note": "memberStageVoice.js に voice-zatsuyo-fuyo-2027 で登録（v465 info12）" }
+  ]
 }

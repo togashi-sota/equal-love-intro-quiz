@@ -227,10 +227,16 @@ function runRecentSeichiTests() {
   // 「訪れた」は打ち消しの形だけ（コラボ・予定の会場を訪れた聖地と言わない）
   const visits = text.match(/[^。]*訪れ[^。]*/g) ?? [];
   assertEqual(visits.every((sentence) => /ではありません|とは言えません|ではない/.test(sentence)), true, "qaV461: 「訪れた」と言い切らない");
-  assertEqual(/その前の追加：v460/.test(text), true, "qaV461: その前の回の追加も");
+  // 【v465 info12】v465 でカラフルタウン岐阜（コラボ 1 か所）を足し、いちばん新しい回が v461 から v465 になった。
+  //   「その前の追加」は、いちばん新しい回の1つ前の回（今は v461）から書く。決め打ちの v460 ではなく控えの並びで確かめる
+  const previous = SEICHI_RECENT_ADDITIONS[1];
+  assertEqual(Boolean(previous) && text.includes(`その前の追加：${previous.version}（`), true, "qaV461: その前の回の追加も（1つ前の回から）");
   assertEqual(answer.links.filter((link) => link.target?.kind === "seichi").length >= 1, true, "qaV461: 聖地のその場所へ");
   const linked = answer.links.filter((link) => link.target?.kind === "seichi").map((link) => link.target.spotId);
-  assertEqual(linked.every((id) => latest.spotIds.includes(id) && latest.placeTypes[id] === "other"), true, "qaV461: 行き先はロケ地・会場（コラボでない場所）を先に");
+  // 行き先はいちばん新しい回の場所だけ。ロケ地・会場（コラボでない場所＝other）があれば、それを先に（v465 はコラボだけなので、コラボの場所へ）
+  const otherIds = latest.spotIds.filter((id) => !latest.placeTypes[id] || latest.placeTypes[id] === "other");
+  assertEqual(linked.every((id) => latest.spotIds.includes(id)), true, "qaV461: 行き先はいちばん新しい回の場所");
+  assertEqual(linked.slice(0, Math.min(otherIds.length, linked.length)).every((id) => otherIds.includes(id)), true, "qaV461: 行き先はロケ地・会場（コラボでない場所）を先に");
 }
 
 // ---- 8. 今日発売されたものは？ ----

@@ -28,7 +28,10 @@ export const OFFICIAL_VIDEO_KINDS = Object.freeze({
   singing: Object.freeze({ label: "歌唱映像", order: 6 }),
   acoustic: Object.freeze({ label: "アコースティック", order: 7 }),
   making: Object.freeze({ label: "メイキング", order: 8 }),
-  other: Object.freeze({ label: "そのほか", order: 9 }),
+  // 【v465 info12】トーク（歌の映像ではない、メンバーのおしゃべりの回。例：「それでは聴いてください」＝歌詞について2人で話す前口上の回）。
+  //   前は「そのほか」に入れていた。MV ギャラリーの新着の列（音楽の種類だけ）には入れない。［すべて］と［トーク］の絞り込み・曲のページでは見られる
+  talk: Object.freeze({ label: "トーク", order: 9 }),
+  other: Object.freeze({ label: "そのほか", order: 10 }),
 });
 
 export const OFFICIAL_VIDEO_SCOPES = Object.freeze(["song", "multi", "medley", "digest"]);
@@ -143,7 +146,8 @@ export function officialVideosForSong(songId) {
 // 種類ごとにまとめる（曲のページの見出し用）。[{ kind, label, videos }]
 // 【v463 mvui11】Topic の音源（データの種類は "other" のまま）は、見出しだけ「音源」に分ける（kind "audio"・「そのほか」の前）。
 //   データの種類・絞り込みのボタン（「そのほか」に入る）・質問AI の数え方は変えない
-const AUDIO_GROUP = Object.freeze({ kind: "audio", label: OFFICIAL_VIDEO_AUDIO_BADGE, order: (OFFICIAL_VIDEO_KINDS.other.order ?? 9) - 0.5 });
+// 【v465 info12】「トーク」の種類を足したので、音源（音楽）はトークの前（メイキングとトークの間）に置く
+const AUDIO_GROUP = Object.freeze({ kind: "audio", label: OFFICIAL_VIDEO_AUDIO_BADGE, order: (OFFICIAL_VIDEO_KINDS.talk.order ?? 9) - 0.5 });
 export function groupVideosByKind(videos) {
   const groups = new Map();
   videos.forEach((video) => {
