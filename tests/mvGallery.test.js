@@ -523,7 +523,8 @@ async function testGalleryRender() {
   await gallery.ensureMvGalleryStyles();
   const realNow = new Date();
   const host = document.createElement("div");
-  host.style.width = "390px";
+  // テストのページの body は flex なので、幅の指定が縮まないよう流れから外す（iPhone 13・15 の幅 390px で測る）
+  host.style.cssText = "position:absolute;left:0;top:0;width:390px;";
   document.body.append(host);
   const ctxOf = (extra = {}) => ({ state: gallery.createMvGalleryState(), openTarget() {}, changeView() {}, thumbnailUrl: TEST_OPTS.thumbnailUrl, now: () => realNow, ...extra });
   try {
@@ -540,7 +541,9 @@ async function testGalleryRender() {
     assertEqual([fake.querySelector(".mvg-cele-title").textContent, fake.querySelector(".mvg-cele-source").getAttribute("href"), fake.querySelector(".mvg-cele-badge").textContent], ["とくべチュ、して", "https://example.com/mv-gallery-test", "お祝い・公式の発表"], "v465 お祝い：曲名・発表へのリンク・札");
     const heroStyle = getComputedStyle(fake);
     assertEqual([heroStyle.backgroundImage.includes("linear-gradient"), getComputedStyle(fake.querySelector(".mvg-cele-views")).color], [true, "rgb(255, 255, 255)"], "v465 お祝い：ピンクの地に白い字（ふだんの一覧と見た目を変える）");
-    assertEqual(fake.querySelector(".mvg-thumb").getBoundingClientRect().width >= 300, true, "v465 お祝い：サムネイルを大きく（iPhone の幅で 300px 以上）");
+    const thumbWidth = Math.round(fake.querySelector(".mvg-thumb").getBoundingClientRect().width);
+    const heroWidth = Math.round(fake.getBoundingClientRect().width);
+    assertEqual(thumbWidth >= heroWidth * 0.85, true, `v465 お祝い：サムネイルを大きく（カードの幅いっぱい。サムネイル ${thumbWidth}px／カード ${heroWidth}px）`);
     assertEqual([fake.querySelector(".mvg-cele-main").getBoundingClientRect().height >= 44, fake.querySelector(".mvg-cele-source").getBoundingClientRect().height >= 44], [true, true], "v465 お祝い：押す所は 44px 以上");
     assertEqual(section.querySelector(".mvg-cele-row").textContent, `過去の再生記念${MV_MILESTONES.length + 1 - recentCount}件を見る ›`, "v465 お祝いのあるとき：下に「過去の再生記念　N件を見る ›」");
     // 再生記念の画面：最近はお祝いのカード、過去は今の一覧（全部残る）
