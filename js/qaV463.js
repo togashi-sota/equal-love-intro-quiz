@@ -234,7 +234,13 @@ export function answerRecentVideos(raw, { today } = {}) {
       ...musicNotes,
       countsWhen,
       addedNote,
-      datesFromStats ? `公開日は YouTube から自動で取得した日です（日本時間）${fromLedger ? "。取得できていない MV は、アプリの MV の台帳の日です" : ""}。` : target.key === "mv" ? "公開日はアプリの MV の台帳の日です（今は YouTube から公開日を取得できていません）。" : null,
+      datesFromStats
+        ? `公開日は YouTube から自動で取得した日です（日本時間）${fromLedger ? "。取得できていない MV は、アプリの MV の台帳の日です" : ""}。`
+        : target.key === "mv"
+          ? "公開日はアプリの MV の台帳の日です（今は YouTube から公開日を取得できていません）。"
+          : target.musicFirst
+            ? "今は YouTube から公開日を取得できていないため、公式 MV だけを、アプリの MV の台帳の日で答えています（MV ギャラリーの最初の列と同じ）。"
+            : null,
       undated > 0 && target.key !== "mv" ? `公開日を取得できていない${undated}本は含めていません。` : null,
       target.key === "live" ? "Blu-ray・DVD の映像商品は、「ライブの映像商品は？」と聞くと答えます（ライブ履歴の［ライブ映像］でも見られます）。" : null,
     ].filter(Boolean),

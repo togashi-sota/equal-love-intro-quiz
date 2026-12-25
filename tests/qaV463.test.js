@@ -16,11 +16,12 @@ import {
   galleryViewsLink,
   QA_GALLERY_RECENT_MILESTONE_DAYS,
   QA_GALLERY_RECENT_VIDEO_DAYS,
+  QA_GALLERY_RECENT_PER_SERIES,
   QA_GALLERY_VIEW_STEPS,
 } from "../js/qaV463.js";
 import { approxViewCount, fetchedAtShort, viewCountPhrase } from "../js/qaV460.js";
 import { nicknameReadNote } from "../js/qaV461.js";
-import { setOfficialVideoStats, resetOfficialVideoStats, listAllOfficialVideos, officialVideoPublishedOn, mainMvVideoId } from "../js/officialVideos.js";
+import { setOfficialVideoStats, resetOfficialVideoStats, listAllOfficialVideos, officialVideoPublishedOn, mainMvVideoId, isMusicOfficialVideo, officialVideoIsTopicAudio, officialVideoSeriesKey } from "../js/officialVideos.js";
 import { MV_MILESTONES } from "../js/data/mvMilestones.js";
 import { SONGS } from "../js/data/songs.js";
 import { assertEqual } from "./test-utils.js";
@@ -304,6 +305,51 @@ function runLinkTests() {
   assertEqual(["今日の予定は？", "衣織の誕生日は？", "とくべチュのセンターは？"].some(needsGalleryStats), false, "qaV463: 関係ない質問では数を読まない");
 }
 
+// ---- 9b.【v465 gal12】種類を言わない「最近公開された公式動画は？」：音楽の動画を先に・同じ企画は2本まで・トークと音源の本数を添える ----
+// 合成の公開日：「それでは聴いてください」（トーク）6本と Topic の音源をいちばん新しくする（前はこれが答えの全部になっていた）
+const ALL_KINDS_Q = ["最近公開された公式動画は？", "最近公開された動画は？", "新しい公式動画ある？", "最近アップされた公式の映像は？"];
+function makeAllKindsStats() {
+  const stats = makeStats();
+  listAllOfficialVideos().forEach((video) => {
+    if (video.variant === "soredewa") stats.videos[video.id].publishedOn = "2026-12-23";
+    if (officialVideoIsTopicAudio(video)) stats.videos[video.id].publishedOn = "2026-12-22";
+  });
+  return stats;
+}
+const TALK_COUNT = listAllOfficialVideos().filter((video) => video.variant === "soredewa").length;
+const TOPIC_COUNT = listAllOfficialVideos().filter(officialVideoIsTopicAudio).length;
+function runRecentAllKindsTests() {
+  resetOfficialVideoStats();
+  setOfficialVideoStats(makeAllKindsStats(), { now: NOW });
+  try {
+    const byId = new Map(listAllOfficialVideos().map((video) => [video.id, video]));
+    ALL_KINDS_Q.forEach((question) => {
+      const answer = ask(question);
+      assertEqual([answer.intent, answer.status], ["mvRecentVideos", "answer"], `qaV463 v465: 「${question}」→ 最近公開された公式動画`);
+      assertEqual(/音楽の公式動画（MV・ライブ・ダンスなど）は\d+本です（公開日の新しい順）/.test(answer.text), true, `qaV463 v465: 「${question}」音楽の動画を先に答える`);
+      const rows = answer.details.filter((line) => /公開/.test(line) && /^「.*［/.test(line));
+      assertEqual(rows.length > 0 && rows.every((line) => !/［そのほか|［音源/.test(line)), true, `qaV463 v465: 「${question}」紹介する動画にトーク・Topic の音源を入れない（いちばん新しくても）`);
+      assertEqual(/それでは聴いてください/.test(answer.text), false, `qaV463 v465: 「${question}」答えの1文目にトークを出さない`);
+      assertEqual(answer.details.some((line) => line.includes(`「そのほか」の動画が${TALK_COUNT}本`) && line.includes(`Topic の音源が${TOPIC_COUNT}本`) && line.includes("「すべての種類」")), true, `qaV463 v465: 「${question}」トーク・音源もあると、本数と見る場所を添える`);
+      assertEqual(tabsOf(answer)[0], "gallery:recent", `qaV463 v465: 「${question}」ギャラリーへのボタンの行き先は今まで通り（gallery:recent）`);
+      const first = byId.get(youtubeIds(answer)[0]);
+      assertEqual(Boolean(first) && isMusicOfficialVideo(first), true, `qaV463 v465: 「${question}」YouTube のボタンも音楽の動画`);
+      assertEqual(saysZero(all(answer)), false, `qaV463 v465: 「${question}」0回と言わない`);
+    });
+    // 種類を言う聞き方（MV・ライブ映像）は今まで通り（音楽の動画の決まりを足さない）
+    assertEqual(/音楽の公式動画/.test(ask("最近公開されたMVは？").text), false, "qaV463 v465: 「最近公開されたMVは？」は今まで通り（公式 MV だけ）");
+    assertEqual(/音楽の公式動画/.test(ask("最近追加されたライブ映像は？").text), false, "qaV463 v465: 「最近追加されたライブ映像は？」は今まで通り");
+  } finally {
+    resetOfficialVideoStats();
+  }
+  // 公開日が読めないとき：MV の本編（台帳の日）だけで答え、トークの本数は添えない（日が分からないものを数えない）
+  const noStats = ask("最近公開された公式動画は？");
+  assertEqual([noStats.status, noStats.details.some((line) => /「そのほか」の動画が/.test(line))], ["answer", false], "qaV463 v465: 公開日が読めないときは、日の分からない種類（トーク・音源）を数えない");
+  assertEqual(noStats.details.some((line) => /公式 MV だけを、アプリの MV の台帳の日で答えています/.test(line)), true, "qaV463 v465: 公開日が読めないときは、MV だけ（台帳の日）で答えていると添える（ギャラリーの注記と同じ）");
+  const noStatsRows = noStats.details.filter((line) => /^「.*］：/.test(line));
+  assertEqual(noStatsRows.length > 0 && noStatsRows.every((line) => /［MV］/.test(line)), true, "qaV463 v465: 公開日が読めないときに紹介するのは MV の本編だけ");
+}
+
 // ---- 10. MV ギャラリーのデータの関数（js/mvGalleryModel.js・mvg11）と同じ決まりか（統合後に比べる） ----
 async function runGalleryModelAgreementTests() {
   let model = null;
@@ -318,6 +364,24 @@ async function runGalleryModelAgreementTests() {
     return;
   }
   assertEqual(model.MV_GALLERY_RECENT_MILESTONE_DAYS, QA_GALLERY_RECENT_MILESTONE_DAYS, "qaV463: 最近の再生記念の日数がギャラリーと同じ");
+  // 【v465 gal12】最初の列と質問AI の「最近公開された公式動画は？」は同じ決まり（期間・同じ企画の本数・並び）
+  if (model.listRecentMusicStrip) {
+    assertEqual([model.MV_GALLERY_RECENT_VIDEO_DAYS, model.MV_GALLERY_RECENT_PER_SERIES], [QA_GALLERY_RECENT_VIDEO_DAYS, QA_GALLERY_RECENT_PER_SERIES], "qaV463 v465: 最近の期間（365日）と同じ企画の本数（2本）がギャラリーの最初の列と同じ");
+    resetOfficialVideoStats();
+    setOfficialVideoStats(makeAllKindsStats(), { now: NOW });
+    try {
+      const strip = model.listRecentMusicStrip({ now: NOW, limit: 5 });
+      const answer = ask("最近公開された公式動画は？");
+      assertEqual(answer.text.includes(`は${strip.inWindow}本です`), true, "qaV463 v465: 質問AI の本数＝ギャラリーの期間内の音楽の動画の数");
+      assertEqual(youtubeIds(answer)[0], strip.videos[0].videoId, "qaV463 v465: 質問AI のいちばん上＝ギャラリーの最初の列のいちばん左");
+      const rows = answer.details.filter((line) => /^「.*［.*］：\d{4}年/.test(line));
+      assertEqual(rows.length, strip.videos.length, "qaV463 v465: 質問AI が紹介する本数（5本）＝ギャラリーの列の先頭5本");
+      const series = new Set(strip.videos.map((video) => video.seriesKey));
+      assertEqual(series.size <= strip.videos.length && strip.videos.every((video) => officialVideoSeriesKey(listAllOfficialVideos().find((v) => v.id === video.videoId)) === video.seriesKey), true, "qaV463 v465: 同じ企画のまとまりは js/officialVideos.js の1か所で決める");
+    } finally {
+      resetOfficialVideoStats();
+    }
+  }
   if (model.MV_GALLERY_VIEW_STEPS) assertEqual([...model.MV_GALLERY_VIEW_STEPS].join(), QA_GALLERY_VIEW_STEPS.join(), "qaV463: 再生回数の絞り込みの節目がギャラリーと同じ（違えば js/qaV463.js の QA_GALLERY_VIEW_STEPS を合わせる）");
   if (model.formatApproxViewCount) [9_999, 55_440_000, 55_449_999, 123_456_789].forEach((count) => assertEqual(model.formatApproxViewCount(count), approxViewCount(count), `qaV463: 「約○万回」の書き方がギャラリーと同じ（${count}）`));
   if (model.parseMvGalleryTab) {
@@ -342,6 +406,7 @@ export async function runQaV463Tests() {
   runNoMvTests();
   runKeepTests();
   runLinkTests();
+  runRecentAllKindsTests();
   await runGalleryModelAgreementTests();
   resetOfficialVideoStats();
 }
