@@ -3,8 +3,7 @@
 //
 // 使い方（ワークフローの値は文字のまま渡す）：
 //   node scripts/youtube/expiry-guard.mjs --site <公開中のサイト> --event <github.event_name> --dry-run <true|false|空> --remove <true|false|空>
-//     --publish-deploy <steps.publish.outputs.deploy> --stale <true|false> --news-block <..> --calendar-block <..> --audit-block <..> --audit-status <..>
-//     （--audit-status は v465 audit12：公開前の点検の分け方。incomplete＝点検できていない だけの回は、27日以上の自動の強制を許す）
+//     --publish-deploy <steps.publish.outputs.deploy> --stale <true|false> --news-block <..> --calendar-block <..> --audit-block <..>
 //     [--report <Issue の本文のファイル（足す）>]
 // すること：
 //   1. 公開中の3つのファイル（出演図鑑・再生回数・索引）を読み、YouTube のデータの取得からの日数を見る（中身は表示しない）
@@ -59,7 +58,6 @@ const decision = decideExpiryGuard({
   newsBlock: argValue("--news-block"),
   calendarBlock: argValue("--calendar-block"),
   auditBlock: argValue("--audit-block"),
-  auditStatus: argValue("--audit-status"),
   published,
 });
 

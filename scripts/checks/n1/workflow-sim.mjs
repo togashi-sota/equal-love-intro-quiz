@@ -193,8 +193,6 @@ function readOutputs(file) {
 
 // 動かす手順（N1 に関係するもの）。ほかは skipped として記録する
 export const RUN_STEP_IDS = new Set(["youtube", "news", "news_keep", "calendar", "calendar_keep", "youtube_keep", "publish"]);
-// 動かさない「公開前のデータを点検する」（id: audit）の出力（止めていない・最後まで動いた）
-const AUDIT_PASSED_OUTPUTS = Object.freeze({ block: "false", found: "false", completed: "true", overridden: "false", status: "ok" });
 
 // build の仕事を1回動かす。返り値：{ steps, deploy, uploadedCalendar, log }
 // runStepIds：動かす手順の id（【v452 ops】長期の模擬では、gate が読む自動取得の索引も作るので candidates・auto_feed_keep を足す）
@@ -231,10 +229,8 @@ export async function runBuild({ workflowText, repo, runnerTemp, event, port, sc
       continue;
     }
     if (!runStepIds.has(id)) {
-      // 動かさない手順（Issue・git・索引）。「古いコードで公開しない」は stale=false。
-      // 【v465 audit12】「公開前のデータを点検する」は止めていない（block=false・status=ok）として扱う
-      //   （v465 から、点検の結果が無い〈空〉回は「公開するかを決める」が止める側に倒すため。N1 は前のデータを失わないかだけを見る）
-      ctx.steps[id] = { outputs: id === "latest" ? { stale: "false" } : id === "audit" ? { ...AUDIT_PASSED_OUTPUTS } : {}, outcome: "success" };
+      // 動かさない手順（Issue・git・索引）。「古いコードで公開しない」は stale=false
+      ctx.steps[id] = { outputs: id === "latest" ? { stale: "false" } : {}, outcome: "success" };
       log.push(`（動かさない）${step.name}`);
       continue;
     }
