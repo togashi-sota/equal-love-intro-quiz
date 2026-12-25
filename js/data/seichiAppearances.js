@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 781 件（tv 146・youtube 132・event 123・live 114・mv 100・collab 59・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【件数】登場 782 件（tv 146・youtube 132・event 123・live 114・mv 100・collab 60・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-25）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v465 info12：カラフルタウン岐阜（東京ドーム公演の開催記念コラボ。施設のイベントページの詳細が公開された））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：根拠の足りないみなとみらいグランドセントラルタワーを一覧から外し、元の記録を tools/seichi/held-spots.json へ（名前は js/data/seichiHeldSpots.js））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：推定の3か所の根拠の見直し（2か所は推定のまま根拠・不確かな理由を書き直し、みなとみらいグランドセントラルタワーは確認候補へ）・しょこりさんぽの出演者・握手会のあった店の確認の範囲）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-23）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v461 seichi10：東京ドーム公演の開催記念コラボの残り（8か所）・東京ドームシティのコラボ・アクアシティお台場の上映会（予定）・公式 YouTube と MV のロケ地（推定 3か所）・登場の公開日と URL の直し・施設のリンクの見直し）。既存の spotId・appearanceId は変えていない。
@@ -25566,5 +25567,43 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "fan-research",
     "addedOn": "2026-12-23",
     "addedIn": "v461"
+  },
+  {
+    "appearanceId": "colorful-town-gifu--tokyo-dome-collab-2027",
+    "spotId": "colorful-town-gifu",
+    "kind": "collab",
+    "title": "東京ドーム公演 開催記念",
+    "date": "2027-01-08",
+    "endDate": "2027-01-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": null,
+    "timeSeconds": null,
+    "scene": "東京ドーム公演に合わせたコラボ。この施設ではフォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映（2027-01-08〜01-20 の予定）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式のお知らせと三井ショッピングパークの特設ページに施設名があり、施設のイベントページにこの施設での内容がある。メンバーの来場は書かれていない",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設と期間 2027-01-08〜01-20。カラフルタウン岐阜でも開催）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 特設ページ（コラボの内容・施設ごとの企画）",
+        "url": "https://mitsui-shopping-park.com/mop/special/2612_equal-love/",
+        "kind": "company"
+      },
+      {
+        "label": "カラフルタウン岐阜 イベントページ（＝LOVE コラボの内容：フォトスポット（大型フォトバナー・ライブ会場風ののぼり）・ノベルティ（引き換えは1階 スポーツDEPO前の特設カウンター）・館内BGM・メンバーのメッセージ動画と過去のライブ映像の特別な動画の放映）",
+        "url": "https://www.colorfultown.jp/eventnews/detail/261218.html",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "東京ドーム公演の開催記念コラボ",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-25",
+    "addedIn": "v465"
   }
 ];

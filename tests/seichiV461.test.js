@@ -43,6 +43,8 @@ const COLLAB_IDS = [
 // 【v463 seichi11】v461 で足した 13 か所のうち、みなとみらいグランドセントラルタワーは根拠を確かめ直して一覧から外した
 //   （アプリのデータから外し、元の記録は tools/seichi/held-spots.json・名前は js/data/seichiHeldSpots.js。tests/seichiV463.test.js）。ここでは残りの 12 か所を確かめる
 const HELD_IN_V463 = "minatomirai-grand-central-tower";
+// 【v465 info12】v465 で足した場所（東京ドーム公演の開催記念コラボの最後の施設）
+const V465_NEW_ID = "colorful-town-gifu";
 const NEW_IDS = [...COLLAB_IDS, "tokyo-dome-city-collab", "united-cinema-aquacity-odaiba", "purikura-land-noa-harajuku", "tokyo-station-granroof"];
 // 都道府県ごとのおおよその範囲（座標の打ち間違いを見つける）
 const PREF_BOX = {
@@ -58,7 +60,9 @@ function runAddedDateTests() {
   assertEqual(SEICHI_APPEARANCES.filter((item) => !item.addedOn || !item.addedIn).map((item) => item.appearanceId), [], "全部の登場に addedOn・addedIn がある");
   // 聖地巡礼が入った日（2026-12-03・v428）より前の日付は無い・今日より後の日付も無い（捏造の見張り）
   const dates = [...SEICHI_SPOTS, ...SEICHI_APPEARANCES].map((item) => item.addedOn);
-  assertEqual([dates.every((date) => date >= "2026-12-03"), dates.every((date) => date <= TODAY)], [true, true], "addedOn は 2026-12-03〜今日の間");
+  // 【v465 info12】v465 で 2026-12-25 の場所（カラフルタウン岐阜）を足したので、上の端はこのテストの固定日（12-23）ではなく本当の今日（日本時間）で見る
+  const realToday = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  assertEqual([dates.every((date) => date >= "2026-12-03"), dates.every((date) => date <= realToday)], [true, true], "addedOn は 2026-12-03〜今日の間");
   // 今日の日付は今回（v461）と前の回（v460：同じ日に統合）のものだけ。古い場所に今日の日付を入れていない
   const todays = SEICHI_SPOTS.filter((item) => item.addedOn === TODAY);
   assertEqual(todays.every((item) => ["v460", "v461"].includes(item.addedIn)), true, "今日の日付の場所は v460・v461 で足したものだけ");
@@ -75,10 +79,12 @@ function runAddedDateTests() {
   const index = buildSeichiIndex({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, lives: LIVE_EVENTS });
   const added = filterSeichiEntries(index, { ...DEFAULT_SEICHI_FILTERS, sort: "added" });
   assertEqual(added.length, filterSeichiEntries(index, DEFAULT_SEICHI_FILTERS).length, "最近追加した順：数は北からと同じ（並びだけが変わる）");
-  assertEqual(added.slice(0, 31).every((entry) => entry.latestAddedOn === TODAY), true, "最近追加した順：先頭に今日足した場所・登場のある場所（v463 で1か所を外して 31）");
+  // 【v465 info12】いちばん先頭は v465（2026-12-25）で足したカラフルタウン岐阜。その次から v461 の日（12-23）の場所
+  assertEqual([added[0]?.id, added[0]?.latestAddedOn], [V465_NEW_ID, "2026-12-25"], "最近追加した順：いちばん先頭は v465 で足した場所（12/25）");
+  assertEqual(added.slice(1, 32).every((entry) => entry.latestAddedOn === TODAY), true, "最近追加した順：その次に今日（12/23）足した場所・登場のある場所（v463 で1か所を外して 31）");
   assertEqual(added.every((entry, i) => i === 0 || String(added[i - 1].latestAddedOn) >= String(entry.latestAddedOn)), true, "最近追加した順：日付の新しい順");
   // 同じ日（12/23）は新しい版（v461）が先：先頭の 13 か所は今回足した場所
-  assertEqual(added.slice(0, NEW_IDS.length).map((entry) => entry.id).sort(), [...NEW_IDS].sort(), "最近追加した順：同じ日は新しい版（v461）の場所が先");
+  assertEqual(added.slice(1, 1 + NEW_IDS.length).map((entry) => entry.id).sort(), [...NEW_IDS].sort(), "最近追加した順：同じ日は新しい版（v461）の場所が先（v465 の1か所の次）");
   // 既存の場所に新しい登場を足したときも先頭に来る（紅白の NHKホールは場所は古いが登場は v460）
   assertEqual(index.byId.get("nhk-hall")?.latestAddedOn, TODAY, "NHKホール：場所は前からあるが、紅白の登場を足した日で並ぶ");
   assertEqual([latestAddedOnOf({ addedOn: "2026-12-05" }, [{ addedOn: "2026-12-15" }, {}]), latestAddedOnOf({}, [])], ["2026-12-15", null], "latestAddedOnOf：新しい方・無ければ null（日付を作らない）");
@@ -86,17 +92,19 @@ function runAddedDateTests() {
   assertEqual([sanitizeSeichiFilters({ sort: "added" }).sort, sanitizeSeichiFilters({ sort: "near" }).sort], ["added", "north"], "保存された並び：最近追加した順は戻す・近い順は戻さない（今まで通り）");
 
   // 最近の追加の控え：データと同じ（作り直し忘れの見張り）・新しい版が先頭・placeTypes
-  assertEqual(SEICHI_RECENT_ADDITIONS.map((group) => group.version), ["v461", "v460", "v450", "v449"], "控え：新しい版から 4 回分");
+  // 【v465 info12】v465 の追加（カラフルタウン岐阜）が先頭に入り、4 回分から v449 が外れた
+  assertEqual(SEICHI_RECENT_ADDITIONS.map((group) => group.version), ["v465", "v461", "v460", "v450"], "控え：新しい版から 4 回分");
+  assertEqual([SEICHI_RECENT_ADDITIONS[0].spotIds, SEICHI_RECENT_ADDITIONS[0].placeTypes[V465_NEW_ID]], [[V465_NEW_ID], "collab"], "控え：v465 はカラフルタウン岐阜 1 か所（コラボ）");
   SEICHI_RECENT_ADDITIONS.forEach((group) => {
     const spots = SEICHI_SPOTS.filter((item) => item.addedIn === group.version).map((item) => item.spotId);
     assertEqual(group.spotIds, spots, `控え ${group.version}：新しい場所がデータと同じ`);
     const onExisting = SEICHI_APPEARANCES.filter((item) => item.addedIn === group.version && !spots.includes(item.spotId)).map((item) => [item.appearanceId, item.spotId, item.title]);
     assertEqual(group.appearances.map((item) => [item.id, item.spotId, item.title]), onExisting, `控え ${group.version}：すでにある場所に足した登場がデータと同じ`);
   });
-  const v461 = SEICHI_RECENT_ADDITIONS[0];
+  const v461 = SEICHI_RECENT_ADDITIONS.find((group) => group.version === "v461");
   assertEqual([...COLLAB_IDS, "tokyo-dome-city-collab"].every((id) => v461.placeTypes[id] === "collab"), true, "控え：コラボの施設は collab（メンバーが訪れた場所と混ぜない）");
   assertEqual([v461.placeTypes["united-cinema-aquacity-odaiba"], v461.placeTypes["purikura-land-noa-harajuku"]], ["upcoming", "other"], "控え：これからの上映会は upcoming・YouTube のロケは other");
-  assertEqual(SEICHI_RECENT_ADDITIONS[1].placeTypes["nhk-hall"], "upcoming", "控え：v460 の紅白（12/31・足した日より後）は upcoming");
+  assertEqual(SEICHI_RECENT_ADDITIONS.find((group) => group.version === "v460")?.placeTypes["nhk-hall"], "upcoming", "控え：v460 の紅白（12/31・足した日より後）は upcoming");
 }
 
 function runDataTests() {
@@ -190,11 +198,14 @@ function runToolTests() {
   const closedSpot = { spotId: "c", name: "C", closed: "closed", lastChecked: "2026-12-03", sources: [] };
   assertEqual([findRecheckCandidates({ spots: [closedSpot], today: TODAY }).length, findRecheckCandidates({ spots: [closedSpot], today: "2027-03-10" }).length], [0, 1], "見直し：閉館の印は確かめてから 90 日を過ぎたら");
   assertEqual([linkSignalOf(404), linkSignalOf(410), linkSignalOf("ENOTFOUND"), linkSignalOf(403), linkSignalOf("通信エラー")], ["strong", "strong", "strong", "weak", "weak"], "リンクの見直し：ページが無い・ドメインが無いは強い印、拒否・通信エラーは弱い印");
-  assertEqual(recentAdditionsInfo({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES }), { version: "v461", addedOn: TODAY, spots: 12, appearances: 12 }, "最近の追加の数：v461 の場所 12・登場 12（v463 で1か所を外した）");
+  // 【v465 info12】いちばん新しい版は v465（カラフルタウン岐阜の場所 1・登場 1）。v461 の数（場所 12・登場 12）は下で版を決めて確かめる
+  assertEqual(recentAdditionsInfo({ spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES }), { version: "v465", addedOn: "2026-12-25", spots: 1, appearances: 1 }, "最近の追加の数：いちばん新しい v465 の場所 1・登場 1");
+  const onlyV461 = (item) => item.addedIn !== "v465";
+  assertEqual(recentAdditionsInfo({ spots: SEICHI_SPOTS.filter(onlyV461), appearances: SEICHI_APPEARANCES.filter(onlyV461) }), { version: "v461", addedOn: TODAY, spots: 12, appearances: 12 }, "最近の追加の数：v461 の場所 12・登場 12（v463 で1か所を外した）");
   // まとめ：読めなかった入力を「0件」と取り違えない・種類ごとの件数の上限
   const result = buildSeichiAutoCandidates({ newsData: null, calendarData: null, youtubeData: null, fixed: { spots: SEICHI_SPOTS, appearances: SEICHI_APPEARANCES, liveEvents: LIVE_EVENTS }, watch, today: "2026-12-25", missingInputs: ["SCHEDULE（ファイルが無い）"] });
   const text = describeSeichiAutoCandidates(result, { maxPerKind: 1 });
-  assertEqual([result.schema, result.inputs.missing, result.candidates.every((row) => row.review === "pending"), /読めなかった入力.*SCHEDULE/.test(text), /最近の追加（データ）：v461/.test(text)], [2, ["SCHEDULE（ファイルが無い）"], true, true, true], "まとめ：形の版 2・読めない入力の行・最近の追加の行・候補はみな未確認");
+  assertEqual([result.schema, result.inputs.missing, result.candidates.every((row) => row.review === "pending"), /読めなかった入力.*SCHEDULE/.test(text), /最近の追加（データ）：v465/.test(text)], [2, ["SCHEDULE（ファイルが無い）"], true, true, true], "まとめ：形の版 2・読めない入力の行・最近の追加の行・候補はみな未確認");
   assertEqual(Object.values(SEICHI_AUTO_KIND_LABELS).every((label) => text.includes(label)), true, "まとめ：新しい種類（予定を過ぎた・控え・点検）の見出しもある");
 }
 
