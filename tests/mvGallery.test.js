@@ -12,9 +12,21 @@ import {
   setOfficialVideoStats,
   resetOfficialVideoStats,
   OFFICIAL_VIDEO_STATS_SCHEMA,
+  OFFICIAL_VIDEO_MUSIC_KINDS,
+  isMusicOfficialVideo,
+  officialVideoIsTopicAudio,
+  officialVideoSeriesKey,
+  pickOfficialVideosBySeries,
 } from "../js/officialVideos.js";
 import {
   MV_GALLERY_RECENT_MILESTONE_DAYS,
+  MV_GALLERY_RECENT_VIDEO_DAYS,
+  MV_GALLERY_RECENT_PER_SERIES,
+  MV_GALLERY_RECENT_VIDEO_LIMIT,
+  MV_GALLERY_RECENT_TYPES,
+  listRecentMusicStrip,
+  listRecentVideoTypeOptions,
+  recentVideoMatchesType,
   MV_GALLERY_VIEW_STEPS,
   parseMvGalleryTab,
   normalizeViewStep,
@@ -38,11 +50,12 @@ const MAIN_MV_IDS = SONGS.map((song) => mainMvVideoId(song.id)).filter(Boolean);
 
 // 試験用の再生回数のファイル（v462 の scripts/youtube/videoStatsCore.mjs が作る形：viewCount・fetchedAt・publishedOn）。
 // 数は動画ごとに違う作りもの（動画 ID の並びの番号から作る）。skip に入れた動画は「取れていない」
-function fakeStats({ fetchedAt = new Date(NOW.getTime() - 2 * 60 * 60 * 1000), skip = [], withPublished = true, extra = null, unavailable = [] } = {}) {
+// 【v465】dates：動画 ID → 公開日（"YYYY-MM-DD"）。渡した動画だけ公開日を差しかえる（最近の列の試験に使う）
+function fakeStats({ fetchedAt = new Date(NOW.getTime() - 2 * 60 * 60 * 1000), skip = [], withPublished = true, extra = null, unavailable = [], dates = null } = {}) {
   const videos = {};
   listAllOfficialVideos().forEach((video, index) => {
     if (skip.includes(video.id) || unavailable.includes(video.id)) return;
-    const published = new Date(Date.UTC(2017, 8, 6) + index * 11 * DAY).toISOString().slice(0, 10);
+    const published = dates?.[video.id] ?? new Date(Date.UTC(2017, 8, 6) + index * 11 * DAY).toISOString().slice(0, 10);
     videos[video.id] = {
       viewCount: String(1_000_000 + index * 487_919),
       fetchedAt: fetchedAt.toISOString(),
@@ -169,6 +182,171 @@ function testRecentVideos() {
   resetOfficialVideoStats();
 }
 
+// ---- 【v465 gal12】最初の列（音楽の動画・公開から1年以内・同じ企画は2本まで）と［すべて見る］の種類 ----
+const ALL_VIDEOS = listAllOfficialVideos();
+const VIDEO_BY_ID = new Map(ALL_VIDEOS.map((video) => [video.id, video]));
+// 「それでは聴いてください」のトーク（今は variant "soredewa"。info12 が種類 talk を足したあとは kind "talk" でも見つける）
+const SOREDEWA_IDS = ALL_VIDEOS.filter((video) => video.variant === "soredewa" || video.kind === "talk").map((video) => video.id);
+const TOPIC_IDS = ALL_VIDEOS.filter(officialVideoIsTopicAudio).map((video) => video.id);
+// 音楽の動画の種類（テストの側でも、入れる種類を並べて書く。種類が増えても〈例：トーク talk〉ここに無いものは音楽ではない）
+const MUSIC_KIND_SPEC = ["mv", "dance-practice", "dance", "live", "concert", "singing", "acoustic", "making"];
+// 「そのほか」＝音楽の種類に入らず、Topic の音源でもないもの（今は kind "other"。info の係が足す talk もここに入る）
+const OTHER_IDS = ALL_VIDEOS.filter((video) => !MUSIC_KIND_SPEC.includes(video.kind) && !officialVideoIsTopicAudio(video)).map((video) => video.id);
+const KOI = "koi-hajimemashita";
+const KOI_MV = mainMvVideoId(KOI);
+// 同じ曲の一連の動画（MV の別バージョン・ダンス・Dance Practice・メイキング。ライブ映像は公演のまとまりなので除く）
+const KOI_SPINOFFS = ALL_VIDEOS.filter((video) => video.songIds[0] === KOI && !video.isMainMv && isMusicOfficialVideo(video) && !["live", "concert"].includes(video.kind)).map((video) => video.id);
+const AR2025_IDS = ALL_VIDEOS.filter((video) => video.show === "ar2025" && video.kind === "live").map((video) => video.id);
+
+// now の日本時間の今日から days 日前の "YYYY-MM-DD"
+function ymdBefore(now, days) {
+  return new Date(now.getTime() + 9 * 60 * 60 * 1000 - days * DAY).toISOString().slice(0, 10);
+}
+// 最近の列の試験の公開日（作ったデータ）：トークと音源をいちばん新しくして、列から外れることを確かめる。
+// 恋はじの一連の動画は新しく、その公式 MV だけ古い（MV を先に選ぶか）。アリーナツアー2025 のライブ映像を毎日1曲ずつ（同じ公演は2本まで）。ほかは全部 2018年
+function recentDates(now) {
+  const dates = {};
+  ALL_VIDEOS.forEach((video) => (dates[video.id] = "2018-01-01"));
+  SOREDEWA_IDS.forEach((id, index) => (dates[id] = ymdBefore(now, 1 + (index % 3))));
+  TOPIC_IDS.forEach((id) => (dates[id] = ymdBefore(now, 2)));
+  KOI_SPINOFFS.forEach((id, index) => (dates[id] = ymdBefore(now, 10 + index)));
+  dates[KOI_MV] = ymdBefore(now, 100);
+  AR2025_IDS.forEach((id, index) => (dates[id] = ymdBefore(now, 30 + index)));
+  return dates;
+}
+// 期間内に音楽の動画が無い日付（作ったデータ）：トークだけ新しい。いちばん新しい音楽の動画は latestId（2019年）
+function noRecentMusicDates(now, latestId) {
+  const dates = {};
+  ALL_VIDEOS.forEach((video) => (dates[video.id] = "2018-01-01"));
+  SOREDEWA_IDS.forEach((id) => (dates[id] = ymdBefore(now, 1)));
+  dates[latestId] = "2019-05-05";
+  return dates;
+}
+// 作った再生記念（テスト用の架空の発表。公式の記録 js/data/mvMilestones.js には入れない）
+function fakeMilestone(now, daysAgo) {
+  return Object.freeze({
+    songId: "tokubechu-shite",
+    videoId: mainMvVideoId("tokubechu-shite"),
+    kind: "mv",
+    views: 100_000_000,
+    announcedOn: ymdBefore(now, daysAgo),
+    source: Object.freeze({ type: "test", label: "テスト用の架空の発表", url: "https://example.com/mv-gallery-test" }),
+  });
+}
+
+function testMusicKinds() {
+  assertEqual([MV_GALLERY_RECENT_VIDEO_DAYS, MV_GALLERY_RECENT_PER_SERIES, MV_GALLERY_RECENT_VIDEO_LIMIT], [365, 2, 8], "v465 最初の列：期間 365日（質問AI と同じ）・同じ企画は2本まで・8本まで");
+  assertEqual([...OFFICIAL_VIDEO_MUSIC_KINDS].sort(), ["acoustic", "concert", "dance", "dance-practice", "live", "making", "mv", "singing"], "v465 音楽の動画の種類：MV・ライブ・公演・Dance Practice・ダンス・歌唱・アコースティック・メイキング");
+  assertEqual(ALL_VIDEOS.filter((video) => !officialVideoIsTopicAudio(video) && MUSIC_KIND_SPEC.includes(video.kind)).every(isMusicOfficialVideo), true, "v465 音楽の動画：MV（別バージョンも）・ライブ映像・ダンス映像・メイキングなどは全部入る");
+  assertEqual(ALL_VIDEOS.filter((video) => !MUSIC_KIND_SPEC.includes(video.kind)).some(isMusicOfficialVideo), false, "v465 音楽の動画：音楽の種類に無い種類の動画は、1本も入らない");
+  // 入れる種類を並べる形か：知らない種類（あとで足す talk、今の other、まだ無い種類）は、最初の列にも「音楽の動画」にも入らず、「そのほか」で見られる
+  const unknownKinds = [
+    { id: "gal12-talk", songIds: [KOI], kind: "talk", variant: "soredewa" },
+    { id: "gal12-other", songIds: [KOI], kind: "other" },
+    { id: "gal12-new", songIds: [KOI], kind: "brand-new-kind" },
+    { id: "gal12-nokind", songIds: [KOI] },
+  ];
+  assertEqual(unknownKinds.map(isMusicOfficialVideo), [false, false, false, false], "v465 音楽の動画：知らない種類（talk・other・新しい種類・種類なし）は入らない");
+  assertEqual(unknownKinds.map((video) => recentVideoMatchesType(video, "music")), [false, false, false, false], "v465［すべて見る］「音楽の動画」：知らない種類は入らない");
+  assertEqual(unknownKinds.map((video) => recentVideoMatchesType(video, "other")), [true, true, true, true], "v465［すべて見る］：知らない種類は「そのほか（トークなど）」で見られる");
+  assertEqual(unknownKinds.map((video) => recentVideoMatchesType(video, "all")), [true, true, true, true], "v465［すべて見る］：知らない種類も「すべての種類」で見られる");
+  assertEqual(pickOfficialVideosBySeries([{ video: unknownKinds[0] }, { video: VIDEO_BY_ID.get(KOI_MV) }].filter((entry) => isMusicOfficialVideo(entry.video)), { perSeries: 2 }).map((entry) => entry.video.id), [KOI_MV], "v465 最初の列の選び方：トーク（talk）を入れても、列に出るのは音楽の動画だけ");
+  assertEqual(SOREDEWA_IDS.length > 0 && OTHER_IDS.length >= SOREDEWA_IDS.length && OTHER_IDS.every((id) => !isMusicOfficialVideo(VIDEO_BY_ID.get(id))), true, "v465 音楽の動画：「そのほか」（それでは聴いてください・MV 解説など）は入れない");
+  assertEqual(TOPIC_IDS.length > 0 && TOPIC_IDS.every((id) => !isMusicOfficialVideo(VIDEO_BY_ID.get(id))), true, "v465 音楽の動画：Topic の音源は入れない");
+  const fancams = ALL_VIDEOS.filter((video) => video.variant === "fancam");
+  assertEqual(fancams.length > 0 && fancams.every(isMusicOfficialVideo), true, "v465 音楽の動画：FAN CAM は入る（ダンス映像の1つ）");
+  // 同じ企画のまとまり
+  assertEqual(AR2025_IDS.length >= 3 && AR2025_IDS.every((id) => officialVideoSeriesKey(VIDEO_BY_ID.get(id)) === "show:ar2025"), true, "v465 同じ企画：同じ公演のライブ映像は1つのまとまり");
+  assertEqual([KOI_MV, ...KOI_SPINOFFS].every((id) => officialVideoSeriesKey(VIDEO_BY_ID.get(id)) === `song:${KOI}`) && KOI_SPINOFFS.length >= 3, true, "v465 同じ企画：同じ曲の MV・別バージョン・ダンス・メイキングは1つのまとまり");
+  const digest = ALL_VIDEOS.find((video) => video.scope === "digest" && video.show);
+  assertEqual(officialVideoSeriesKey(digest), `show:${digest.show}`, "v465 同じ企画：曲の無い公演のダイジェストは、その公演のまとまり");
+  // 選び方の単体（作った5本。渡した順＝新しい順）
+  const entries = [
+    { video: { id: "a1", songIds: ["s1"], kind: "dance" } },
+    { video: { id: "a2", songIds: ["s1"], kind: "making" } },
+    { video: { id: "b1", songIds: ["s2"], kind: "mv", isMainMv: true } },
+    { video: { id: "a3", songIds: ["s1"], kind: "dance-practice" } },
+    { video: { id: "a0", songIds: ["s1"], kind: "mv", isMainMv: true } },
+  ];
+  assertEqual(pickOfficialVideosBySeries(entries, { perSeries: 2 }).map((entry) => entry.video.id), ["a1", "b1", "a0"], "v465 選び方：同じ企画は2本まで。公式 MV の本編を先に選び、残りは新しい順。並びは新しい順のまま");
+  assertEqual(pickOfficialVideosBySeries(entries, { perSeries: 2, limit: 2 }).map((entry) => entry.video.id), ["a1", "b1"], "v465 選び方：limit で先頭から");
+  assertEqual(pickOfficialVideosBySeries(entries, { perSeries: 1 }).map((entry) => entry.video.id), ["b1", "a0"], "v465 選び方：1本までなら MV の本編");
+}
+
+function testRecentMusicStrip() {
+  setOfficialVideoStats(fakeStats({ dates: recentDates(NOW) }), { now: NOW });
+  const strip = listRecentMusicStrip({ now: NOW });
+  assertEqual(strip.videos.length > 0 && strip.videos.length <= MV_GALLERY_RECENT_VIDEO_LIMIT, true, "v465 最初の列：8本まで");
+  assertEqual(strip.videos.every((video) => video.isMusic && !video.isTopicAudio && MUSIC_KIND_SPEC.includes(video.kind)), true, "v465 最初の列：トーク・Topic の音源は、いちばん新しくても出さない（音楽の種類だけ）");
+  const series = {};
+  strip.videos.forEach((video) => (series[video.seriesKey] = (series[video.seriesKey] ?? 0) + 1));
+  assertEqual(Object.values(series).every((count) => count <= MV_GALLERY_RECENT_PER_SERIES), true, "v465 最初の列：同じ企画は2本まで");
+  assertEqual([series[`song:${KOI}`], series["show:ar2025"]], [2, 2], "v465 最初の列：同じ曲の一連の動画・同じ公演の映像は2本ずつ");
+  assertEqual(strip.videos.map((video) => video.videoId), [KOI_SPINOFFS[0], AR2025_IDS[0], AR2025_IDS[1], KOI_MV], "v465 最初の列：決まりどおり（曲の新しい1本＋公式 MV、公演の新しい2本。並びは公開日の新しい順）");
+  assertEqual(strip.videos.every((video, index) => index === 0 || strip.videos[index - 1].publishedOn >= video.publishedOn), true, "v465 最初の列：公開日の新しい順");
+  assertEqual([strip.inWindow, strip.hiddenOtherCount, strip.hiddenAudioCount], [KOI_SPINOFFS.length + 1 + AR2025_IDS.length, SOREDEWA_IDS.length, TOPIC_IDS.length], "v465 最初の列：期間内の音楽の動画の数・外したトークと音源の数");
+  // 並びに再生回数を使わない：数を逆にしても同じ
+  const reversed = fakeStats({ dates: recentDates(NOW) });
+  const ids = Object.keys(reversed.videos);
+  const counts = ids.map((id) => reversed.videos[id].viewCount).reverse();
+  ids.forEach((id, index) => (reversed.videos[id].viewCount = counts[index]));
+  setOfficialVideoStats(reversed, { now: NOW });
+  assertEqual(listRecentMusicStrip({ now: NOW }).videos.map((video) => video.videoId), strip.videos.map((video) => video.videoId), "v465 最初の列：再生回数で並びが変わらない（人気順にしない）");
+  // 期間の境目：公開から365日目までは入り、366日目からは入れない。未来の日（取得のずれ）も入れない
+  const edgeIn = ALL_VIDEOS.find((video) => video.kind === "dance-practice" && video.songIds[0] !== KOI);
+  const edgeOut = ALL_VIDEOS.find((video) => video.kind === "making" && ![KOI, edgeIn.songIds[0]].includes(video.songIds[0]) && video.songIds.length);
+  const future = ALL_VIDEOS.find((video) => video.kind === "dance" && ![KOI, edgeIn.songIds[0], edgeOut.songIds[0]].includes(video.songIds[0]) && video.songIds.length);
+  setOfficialVideoStats(fakeStats({ dates: { ...recentDates(NOW), [edgeIn.id]: ymdBefore(NOW, MV_GALLERY_RECENT_VIDEO_DAYS), [edgeOut.id]: ymdBefore(NOW, MV_GALLERY_RECENT_VIDEO_DAYS + 1), [future.id]: ymdBefore(NOW, -3) } }), { now: NOW });
+  const edge = listRecentMusicStrip({ now: NOW, limit: 99 }).videos.map((video) => video.videoId);
+  assertEqual([edge.includes(edgeIn.id), edge.includes(edgeOut.id), edge.includes(future.id)], [true, false, false], "v465 最初の列：365日目までは入り、366日目と未来の日は入れない（古い動画を最近に見せない）");
+  // 期間内に音楽の動画が無い：列は空。いちばん新しい音楽の動画（期間の外）を案内に使う
+  setOfficialVideoStats(fakeStats({ dates: noRecentMusicDates(NOW, edgeIn.id) }), { now: NOW });
+  const none = listRecentMusicStrip({ now: NOW });
+  assertEqual([none.videos.length, none.inWindow, none.hiddenOtherCount], [0, 0, SOREDEWA_IDS.length], "v465 最初の列：期間内に音楽の動画が無ければ空（トークで埋めない・古い動画を出さない）");
+  assertEqual([none.latest?.videoId, none.latest?.publishedOn], [edgeIn.id, "2019-05-05"], "v465 最初の列が空のとき：いちばん新しい音楽の動画を案内に使う");
+  // 公開日を読めていない（再生回数のファイルが無い）：MV の本編だけ（台帳の日）を、同じ期間で
+  resetOfficialVideoStats();
+  const ledger = listRecentMusicStrip({ now: NOW });
+  const ledgerAge = (video) => (Date.parse(`${ymdBefore(NOW, 0)}T00:00:00Z`) - Date.parse(`${video.publishedOn}T00:00:00Z`)) / DAY;
+  assertEqual(ledger.videos.every((video) => video.isMainMv && ledgerAge(video) >= 0 && ledgerAge(video) <= MV_GALLERY_RECENT_VIDEO_DAYS), true, "v465 公開日を読めていないとき：MV の本編だけを、台帳の日で同じ期間に");
+  resetOfficialVideoStats();
+}
+
+function testRecentTypes() {
+  setOfficialVideoStats(fakeStats(), { now: NOW });
+  const all = listRecentOfficialVideos({ type: "all", now: NOW });
+  assertEqual(all.length, ALL_VIDEOS.length, `v465［すべて見る］：「すべての種類」で全部（Topic の音源・トークも。${ALL_VIDEOS.length}本。データは消さない）`);
+  const list = (type) => listRecentOfficialVideos({ type, now: NOW });
+  assertEqual(list("music").length + list("other").length + list("audio").length, all.length, "v465［すべて見る］：音楽の動画＋そのほか＋音源＝全部（取りこぼし・重なりなし）");
+  assertEqual(list("music").every((video) => video.isMusic), true, "v465［すべて見る］：音楽の動画");
+  assertEqual(list("other").map((video) => video.videoId).sort(), OTHER_IDS.slice().sort(), "v465［すべて見る］：そのほか（トーク・MV 解説など）");
+  assertEqual(list("audio").map((video) => video.videoId).sort(), TOPIC_IDS.slice().sort(), "v465［すべて見る］：音源（Topic）");
+  assertEqual(list("fancam").length > 0 && list("fancam").every((video) => video.variant === "fancam"), true, "v465［すべて見る］：FAN CAM");
+  assertEqual(list("live").length > 0 && list("live").every((video) => ["live", "concert"].includes(video.kind)), true, "v465［すべて見る］：ライブ・公演の映像");
+  assertEqual(list("mv").length > 0 && list("mv").every((video) => video.kind === "mv" && !video.isTopicAudio), true, "v465［すべて見る］：MV（別バージョンも）");
+  assertEqual(MV_GALLERY_RECENT_TYPES.every((type) => list(type.value).length === ALL_VIDEOS.filter((video) => recentVideoMatchesType(video, type.value)).length), true, "v465［すべて見る］：どの種類も、判定と同じ本数");
+  const options = listRecentVideoTypeOptions({ now: NOW });
+  assertEqual(options.slice(0, 2).map((option) => option.value), ["music", "all"], "v465 種類の選ぶ欄：最初は音楽の動画、次にすべての種類");
+  assertEqual(options.every((option) => option.count === list(option.value).length), true, "v465 種類の選ぶ欄：本数がその種類の一覧と同じ");
+  assertEqual(options.some((option) => /人気|順位|ランキング|再生回数/.test(option.label)), false, "v465 種類の選ぶ欄：人気・順位・再生回数の順は無い");
+  // 字の幅の目安：全角1・半角0.55。選ぶ欄（SE 320 で幅およそ 290px・16px の字）に本数の「（000）」と一緒に入る長さ
+  const width = (text) => [...text].reduce((sum, char) => sum + (/[\x20-\x7e]/.test(char) ? 0.55 : 1), 0);
+  assertEqual(options.every((option) => width(option.label) <= 12), true, "v465 種類の選ぶ欄：名前は短く（SE 320 でも切れない）");
+  assertEqual(listRecentOfficialVideos({ now: NOW }).some((video) => video.isTopicAudio), false, "v465：type を渡さない呼び方は v463 のまま（Topic の音源を入れない）");
+  resetOfficialVideoStats();
+  assertEqual(listRecentVideoTypeOptions({ now: NOW }).map((option) => option.value), ["music", "all", "mv"], "v465 公開日を読めていないとき：選べるのは MV（台帳の日）だけ");
+}
+
+function testMilestonesFake() {
+  const total = MV_MILESTONES.length;
+  const entries = [...MV_MILESTONES, fakeMilestone(NOW, 3)];
+  const recent = listRecentMvMilestones({ now: NOW, entries });
+  const past = listPastMvMilestones({ now: NOW, entries });
+  assertEqual([recent.length, recent[0]?.views, past.length], [1, 100_000_000, total], "v465 再生記念（作ったデータ）：最近60日の発表は最近、公式の記録はすべて過去のまま");
+  assertEqual(MV_MILESTONES.length, total, "v465 再生記念：作ったデータは公式の記録に入らない（記録は変えない）");
+  assertEqual(listRecentMvMilestones({ now: NOW, entries: [fakeMilestone(NOW, MV_GALLERY_RECENT_MILESTONE_DAYS + 1)] }).length, 0, "v465 再生記念（作ったデータ）：61日前の発表は最近にしない");
+}
+
 function testMilestones() {
   const total = MV_MILESTONES.length;
   const recent = listRecentMvMilestones({ now: NOW });
@@ -233,7 +411,9 @@ async function openGallery(screen, extra = {}) {
 }
 
 async function testScreen(screen) {
-  setOfficialVideoStats(fakeStats({ skip: [MAIN_MV_IDS[1]] }), { now: new Date() });
+  // 【v465】公開日は今日から数えた作ったデータ（トーク・音源がいちばん新しい。最初の列から外れるか）。取得の日時も今日から2時間前
+  const realNow = new Date();
+  setOfficialVideoStats(fakeStats({ skip: [MAIN_MV_IDS[1]], fetchedAt: new Date(realNow.getTime() - 2 * 60 * 60 * 1000), dates: recentDates(realNow) }), { now: realNow });
   let overlay = await openGallery(screen);
   const tabs = [...overlay.querySelectorAll(".ovd-tab")].map((tab) => [tab.dataset.tab, tab.textContent]);
   assertEqual(tabs, [["songs", "曲から探す"], ["shows", "公演から探す"], ["gallery", "MVギャラリー"]], "画面：タブは 曲から探す・公演から探す・MVギャラリー");
@@ -250,6 +430,24 @@ async function testScreen(screen) {
   assertEqual(overlay.querySelectorAll("iframe").length, 0, "画面：ギャラリーでは埋め込みを読まない");
   const text = overlay.querySelector(".mvg").textContent;
   assertEqual(/人気|ランキング|\d+位/.test(text), false, "画面：順位・人気の言葉を出さない");
+  // 【v465】最初の列：音楽の動画だけ・同じ企画は2本まで・データの関数と同じ並び・期間を書く
+  const stripCards = [...overlay.querySelectorAll(".mvg-strip .mvg-card")];
+  assertEqual(stripCards.every((card) => MUSIC_KIND_SPEC.includes(card.dataset.kind)), true, "v465 画面：最初の列にトーク・Topic の音源を出さない（音楽の種類だけ）");
+  const stripSeries = {};
+  stripCards.forEach((card) => (stripSeries[card.dataset.series] = (stripSeries[card.dataset.series] ?? 0) + 1));
+  assertEqual(Object.values(stripSeries).every((count) => count <= MV_GALLERY_RECENT_PER_SERIES), true, "v465 画面：最初の列は同じ企画が2本まで");
+  assertEqual(stripCards.map((card) => card.dataset.videoId), listRecentMusicStrip().videos.map((video) => video.videoId), "v465 画面：最初の列はデータの関数（listRecentMusicStrip）と同じ");
+  assertEqual(overlay.querySelector(".mvg-sec--recent .mvg-sec-sub")?.textContent.includes("公開から1年以内"), true, "v465 画面：最初の列の期間を書く");
+  // 【v465】再生記念：最近60日の公式の発表が無ければ1行（「再生記念　27件を見る ›」）。あれば大きいお祝いのカード
+  const celeSection = overlay.querySelector(".mvg-sec--cele");
+  const recentMilestones = listRecentMvMilestones();
+  if (recentMilestones.length === 0) {
+    assertEqual([celeSection.dataset.celeMode, celeSection.querySelectorAll(".mvg-cele").length, celeSection.querySelectorAll(".mvg-cele-row").length], ["compact", 0, 1], "v465 画面：最近の発表が無いときは、再生記念は1行だけ");
+    assertEqual(celeSection.querySelector(".mvg-cele-row").textContent, `再生記念${MV_MILESTONES.length}件を見る ›`, "v465 画面：1行は「再生記念　27件を見る ›」");
+  } else {
+    assertEqual(celeSection.querySelectorAll(".mvg-cele--hero").length, recentMilestones.length, "v465 画面：最近の発表があるときは、お祝いのカード");
+  }
+  assertEqual(celeSection.querySelector(".mvg-cele-row").getBoundingClientRect().height >= 44, true, "v465 画面：再生記念の1行は押せる高さ（44px 以上）");
   // 絞り込み：1,000万回以上（取れていない MV の注記）
   const select = overlay.querySelector(".mvg-filter");
   select.value = "views:10000000";
@@ -276,6 +474,25 @@ async function testScreen(screen) {
   overlay.querySelector(".mvg-sec--recent .mvg-more").click();
   assertEqual(overlay.querySelector(".mvg").dataset.view, "recent", "画面：［すべて見る］で最近公開の全部");
   assertEqual([overlay.querySelector(".ovd-back").hidden, overlay.querySelector(".ovd-back").textContent, overlay.querySelector(".ovd-back").id], [false, "‹ ギャラリーへ", "ovd-back-to-list-close"], "画面：中の画面では［‹ ギャラリーへ］（端末の戻るでも戻る）");
+  // 【v465】［すべて見る］の種類：最初は音楽の動画。「すべての種類」でトーク・Topic の音源も見られる。種類で絞り込める
+  const pageCards = () => [...overlay.querySelectorAll(".mvg-page--recent .mvg-card")];
+  const chooseType = (value) => {
+    const typeSelect = overlay.querySelector(".mvg-recent-type");
+    typeSelect.value = value;
+    typeSelect.dispatchEvent(new Event("change"));
+  };
+  assertEqual(overlay.querySelector(".mvg-recent-type")?.value, "music", "v465［すべて見る］：最初は音楽の動画");
+  assertEqual(overlay.querySelector(".mvg-recent-type").getBoundingClientRect().height >= 44, true, "v465［すべて見る］：種類の選ぶ欄は押せる高さ");
+  assertEqual(pageCards().length > 0 && pageCards().every((card) => MUSIC_KIND_SPEC.includes(card.dataset.kind)), true, "v465［すべて見る］：音楽の動画にトーク・音源は入らない（音楽の種類だけ）");
+  chooseType("all");
+  assertEqual([pageCards().filter((card) => !MUSIC_KIND_SPEC.includes(card.dataset.kind) && card.dataset.kind !== "audio").length, pageCards().filter((card) => card.dataset.kind === "audio").length], [SOREDEWA_IDS.length, TOPIC_IDS.length], "v465［すべて見る］：「すべての種類」でトーク・Topic の音源も見られる（データは消していない）");
+  assertEqual(overlay.querySelector(".mvg-page--recent .mvg-count").textContent, `${listRecentOfficialVideos({ type: "all" }).length}本`, "v465［すべて見る］：「すべての種類」の本数");
+  chooseType("audio");
+  assertEqual(pageCards().length === TOPIC_IDS.length && pageCards().every((card) => card.dataset.kind === "audio"), true, "v465［すべて見る］：種類で絞り込める（音源）");
+  chooseType("fancam");
+  assertEqual(pageCards().length > 0 && pageCards().every((card) => VIDEO_BY_ID.get(card.dataset.videoId)?.variant === "fancam"), true, "v465［すべて見る］：種類で絞り込める（FAN CAM）");
+  chooseType("music");
+  assertEqual(overlay.querySelector(".mvg-recent-type").value, "music", "v465［すべて見る］：音楽の動画に戻せる");
   const firstRecent = overlay.querySelector(".mvg-page--recent .mvg-card");
   const recentId = firstRecent.dataset.videoId;
   firstRecent.click();
@@ -317,15 +534,83 @@ async function testScreen(screen) {
   resetOfficialVideoStats();
 }
 
+// 【v465】ギャラリーの部品を直接描く（作った再生記念・作った公開日。図鑑のシートは開かない）
+async function testGalleryRender() {
+  const gallery = await import("../js/mvGalleryScreen.js");
+  await gallery.ensureMvGalleryStyles();
+  const realNow = new Date();
+  const host = document.createElement("div");
+  // テストのページの body は flex なので、幅の指定が縮まないよう流れから外す（iPhone 13・15 の幅 390px で測る）
+  host.style.cssText = "position:absolute;left:0;top:0;width:390px;";
+  document.body.append(host);
+  const ctxOf = (extra = {}) => ({ state: gallery.createMvGalleryState(), openTarget() {}, changeView() {}, thumbnailUrl: TEST_OPTS.thumbnailUrl, now: () => realNow, ...extra });
+  try {
+    setOfficialVideoStats(fakeStats({ fetchedAt: new Date(realNow.getTime() - 2 * 60 * 60 * 1000), dates: recentDates(realNow) }), { now: realNow });
+    // 1. 最近60日に公式の発表がある（作ったデータ：3日前の「MV 1億回再生 突破」）→ 大きいお祝いのカード
+    const entries = [...MV_MILESTONES, fakeMilestone(realNow, 3)];
+    const recentCount = listRecentMvMilestones({ now: realNow, entries }).length;
+    gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries }));
+    const section = host.querySelector(".mvg-sec--cele");
+    const heroes = [...section.querySelectorAll(".mvg-cele--hero")];
+    assertEqual([section.dataset.celeMode, heroes.length], ["recent", recentCount], "v465 お祝い（作ったデータ）：最近の発表は大きいお祝いのカード");
+    const fake = heroes.find((card) => card.querySelector(".mvg-cele-views").textContent === "MV 1億回再生 突破");
+    assertEqual(Boolean(fake) && fake.querySelector("img").getAttribute("src").includes(mainMvVideoId("tokubechu-shite")) && fake.dataset.videoId === mainMvVideoId("tokubechu-shite"), true, "v465 お祝い：サムネイルはお祝いの対象の動画");
+    assertEqual([fake.querySelector(".mvg-cele-title").textContent, fake.querySelector(".mvg-cele-source").getAttribute("href"), fake.querySelector(".mvg-cele-badge").textContent], ["とくべチュ、して", "https://example.com/mv-gallery-test", "お祝い・公式の発表"], "v465 お祝い：曲名・発表へのリンク・札");
+    const heroStyle = getComputedStyle(fake);
+    assertEqual([heroStyle.backgroundImage.includes("linear-gradient"), getComputedStyle(fake.querySelector(".mvg-cele-views")).color], [true, "rgb(255, 255, 255)"], "v465 お祝い：ピンクの地に白い字（ふだんの一覧と見た目を変える）");
+    const thumbWidth = Math.round(fake.querySelector(".mvg-thumb").getBoundingClientRect().width);
+    const heroWidth = Math.round(fake.getBoundingClientRect().width);
+    assertEqual(thumbWidth >= heroWidth * 0.85, true, `v465 お祝い：サムネイルを大きく（カードの幅いっぱい。サムネイル ${thumbWidth}px／カード ${heroWidth}px）`);
+    assertEqual([fake.querySelector(".mvg-cele-main").getBoundingClientRect().height >= 44, fake.querySelector(".mvg-cele-source").getBoundingClientRect().height >= 44], [true, true], "v465 お祝い：押す所は 44px 以上");
+    assertEqual(section.querySelector(".mvg-cele-row").textContent, `過去の再生記念${MV_MILESTONES.length + 1 - recentCount}件を見る ›`, "v465 お祝いのあるとき：下に「過去の再生記念　N件を見る ›」");
+    // 再生記念の画面：最近はお祝いのカード、過去は今の一覧（全部残る）
+    const pageState = gallery.createMvGalleryState({ tab: "gallery:milestones" });
+    gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries, state: pageState }));
+    assertEqual([host.querySelectorAll(".mvg-page--cele .mvg-cele--hero").length, host.querySelectorAll(".mvg-page--cele .mvg-cele").length], [recentCount, entries.length], "v465 再生記念の画面：最近はお祝いのカード、過去もすべて");
+    const pastCard = host.querySelector(".mvg-page--cele .mvg-cele--past");
+    assertEqual(Boolean(pastCard) && !getComputedStyle(pastCard).backgroundImage.includes("gradient"), true, "v465 再生記念の画面：過去のカードはふだんの白い見た目のまま");
+    // 2. ふだん（公式の記録だけ・最後の発表から61日後）→ 1行
+    const latestOn = [...MV_MILESTONES].sort((a, b) => b.announcedOn.localeCompare(a.announcedOn))[0].announcedOn;
+    const quiet = new Date(Date.parse(`${latestOn}T12:00:00+09:00`) + (MV_GALLERY_RECENT_MILESTONE_DAYS + 1) * DAY);
+    gallery.renderMvGallery(host, ctxOf({ now: () => quiet }));
+    const quietSection = host.querySelector(".mvg-sec--cele");
+    assertEqual([quietSection.dataset.celeMode, quietSection.querySelectorAll(".mvg-cele").length, quietSection.querySelector(".mvg-cele-row").textContent], ["compact", 0, `再生記念${MV_MILESTONES.length}件を見る ›`], "v465 ふだん：再生記念は1行「再生記念　27件を見る ›」");
+    const quietPage = gallery.createMvGalleryState({ tab: "gallery:milestones" });
+    gallery.renderMvGallery(host, ctxOf({ now: () => quiet, state: quietPage }));
+    assertEqual(host.querySelector(".mvg-page--cele .mvg-note--box")?.textContent.includes(`最後の発表：${formatGalleryDateForTest(latestOn)}`), true, "v465 ふだんの再生記念の画面：最近の発表が無いことと最後の発表の日");
+    // 3. 期間内に音楽の動画が無い（作ったデータ）→ 古い動画を並べず、無いと分かる案内
+    const latestMusic = ALL_VIDEOS.find((video) => video.kind === "dance-practice" && video.songIds.length);
+    setOfficialVideoStats(fakeStats({ fetchedAt: new Date(realNow.getTime() - 2 * 60 * 60 * 1000), dates: noRecentMusicDates(realNow, latestMusic.id) }), { now: realNow });
+    gallery.renderMvGallery(host, ctxOf());
+    const recentSection = host.querySelector(".mvg-sec--recent");
+    assertEqual([recentSection.dataset.recentState, recentSection.querySelector(".mvg-strip")], ["none", null], "v465 最初の列が空：カードを出さない（トークで埋めない・古い動画を最近に見せない）");
+    assertEqual(/最近1年に公開された音楽の公式動画はありません。いちばん新しいのは.+（2019年5月5日 公開）/.test(recentSection.textContent), true, "v465 最初の列が空：無いことと、いちばん新しい音楽の動画の日を書く");
+    assertEqual(Boolean(recentSection.querySelector(".mvg-more")), true, "v465 最初の列が空でも［すべて見る］で前の動画を見られる");
+  } finally {
+    host.remove();
+    resetOfficialVideoStats();
+  }
+}
+
+function formatGalleryDateForTest(ymd) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return `${y}年${m}月${d}日`;
+}
+
 export async function runMvGalleryTests() {
   console.log("--- MV ギャラリー（v463 mvg11） ---");
   testCards();
   testViewCounts();
   testRecentVideos();
+  testMusicKinds();
+  testRecentMusicStrip();
+  testRecentTypes();
   testMilestones();
+  testMilestonesFake();
   testEntryArgs();
   if (typeof document === "undefined") return;
   const screen = await import("../js/officialVideosScreen.js");
   resetOfficialVideoStats();
   await testScreen(screen);
+  await testGalleryRender();
 }

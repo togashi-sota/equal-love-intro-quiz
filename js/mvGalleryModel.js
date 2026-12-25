@@ -25,6 +25,10 @@ import {
   getOfficialVideoStatsState,
   formatMilestoneViews,
   formatFetchedAtJst,
+  officialVideoIsTopicAudio,
+  isMusicOfficialVideo,
+  officialVideoSeriesKey,
+  pickOfficialVideosBySeries,
 } from "./officialVideos.js";
 
 // 発表からこの日数までを「最近の再生記念」とする（2026年の公式の発表の間隔は長くて約2か月。古い発表を最近と見せない）
@@ -33,6 +37,27 @@ export const MV_GALLERY_RECENT_MILESTONE_DAYS = 60;
 export const MV_GALLERY_RECENT_VIDEO_LIMIT = 8;
 // 絞り込み「最近公開された MV」の期間（公開からの日数）
 export const MV_GALLERY_RECENT_MV_DAYS = 365;
+// 【v465 gal12】最初の列「最近公開された公式動画」の期間。公開からこの日数より前の動画は、列に出さない（古い動画を最近に見せない）。
+// 質問AI の「最近」（js/qaV463.js の QA_GALLERY_RECENT_VIDEO_DAYS）・絞り込み「最近1年に公開」と同じ 365日にそろえる（1つの意味にする。NOTES §2）
+export const MV_GALLERY_RECENT_VIDEO_DAYS = MV_GALLERY_RECENT_MV_DAYS;
+// 【v465 gal12】最初の列に、同じ企画（同じ曲の一連の動画・同じ公演の映像）から出す本数（js/officialVideos.js の pickOfficialVideosBySeries）
+export const MV_GALLERY_RECENT_PER_SERIES = 2;
+// 【v465 gal12】［すべて見る］の種類の絞り込み。value は選ぶ欄の値。最初は "music"（最初の列と同じ、音楽の動画）
+//   "all" で全部の種類（トーク・Topic の音源も）。種類の分け方は js/officialVideos.js の OFFICIAL_VIDEO_KINDS・variant・Topic の判定のまま
+//   label は SE 320 の選ぶ欄でも切れない短さにする（何が入るかは画面の注記に書く）
+export const MV_GALLERY_RECENT_TYPES = Object.freeze([
+  Object.freeze({ value: "music", label: "音楽の動画" }), // MV・ライブ・公演・Dance Practice・ダンス（FAN CAM など）・歌唱・メイキング
+  Object.freeze({ value: "all", label: "すべての種類" }), // トーク・Topic の音源も
+  Object.freeze({ value: "mv", label: "MV" }), // 本編と別バージョン（ソロ Ver.・別の言語の版・360° 映像）
+  Object.freeze({ value: "live", label: "ライブ・公演の映像" }),
+  Object.freeze({ value: "dance-practice", label: "Dance Practice" }),
+  Object.freeze({ value: "dance", label: "ダンス映像" }),
+  Object.freeze({ value: "fancam", label: "FAN CAM" }),
+  Object.freeze({ value: "singing", label: "歌唱映像" }),
+  Object.freeze({ value: "making", label: "メイキング" }),
+  Object.freeze({ value: "other", label: "そのほか（トークなど）" }), // 音楽の種類に入らないものすべて（それでは聴いてください のトーク・MV 解説・リハーサル映像。あとで足す種類 talk など）
+  Object.freeze({ value: "audio", label: "音源（Topic）" }),
+]);
 // 再生回数の節目の絞り込み。2026-12-24 の公開データの分布（公式 MV 79本：100万以上 69・500万以上 27・1,000万以上 12・2,000万以上 5・3,000万以上 2・5,000万以上 1）から、
 // 1本だけになる 5,000万は入れない（2本以上になったら足す）。公式が発表してきた節目（1,000万・2,000万・3,000万）とも合う
 export const MV_GALLERY_VIEW_STEPS = Object.freeze([1_000_000, 5_000_000, 10_000_000, 20_000_000, 30_000_000]);
@@ -254,12 +279,42 @@ function videoTarget(video) {
   return Object.freeze({ url: youtubeWatchUrl(video.id) });
 }
 
-// 公開日の新しい順。limit（件数。省略で全部）・kinds（種類のキーの配列）・mainMvOnly（MV 本編だけ）
-// 入れないもの：公開日の分からない動画、最後の自動の確認で見られなかった動画、Topic の音源（YouTube が自動で作る動画で、公式の投稿ではない）
-export function listRecentOfficialVideos({ limit = null, kinds = null, mainMvOnly = false, now = new Date() } = {}) {
+// 【v465 gal12】［すべて見る］の種類の絞り込み（MV_GALLERY_RECENT_TYPES の value）に当てはまるか
+export function recentVideoMatchesType(video, type) {
+  const topic = officialVideoIsTopicAudio(video);
+  switch (type) {
+    case "all":
+      return true;
+    case "audio":
+      return topic;
+    case "other":
+      // 音楽の種類（入れる種類を並べた OFFICIAL_VIDEO_MUSIC_KINDS）に入らないものは、みな「そのほか」。
+      // 種類が増えても（例：トーク talk）、最初の列には混ざらず、ここで見られる
+      return !topic && !isMusicOfficialVideo(video);
+    case "mv":
+      return !topic && video.kind === "mv";
+    case "live":
+      return !topic && (video.kind === "live" || video.kind === "concert");
+    case "singing":
+      return !topic && (video.kind === "singing" || video.kind === "acoustic");
+    case "fancam":
+      return !topic && video.variant === "fancam";
+    case "dance-practice":
+    case "dance":
+    case "making":
+      return !topic && video.kind === type;
+    default:
+      return isMusicOfficialVideo(video); // "music"・知らない値
+  }
+}
+
+// 公開日の新しい順。limit（件数。省略で全部）・kinds（種類のキーの配列）・mainMvOnly（MV 本編だけ）・type（【v465】［すべて見る］の種類）
+// 入れないもの：公開日の分からない動画、最後の自動の確認で見られなかった動画。
+// Topic の音源（YouTube が自動で作る動画で、公式の投稿ではない）は、type が "all"・"audio" のときだけ入れる（type を渡さないときは v463 のまま入れない）
+export function listRecentOfficialVideos({ limit = null, kinds = null, mainMvOnly = false, type = null, now = new Date() } = {}) {
   const rows = [];
   listAllOfficialVideos().forEach((video, index) => {
-    if (video.channel === "topic") return;
+    if (type ? !recentVideoMatchesType(video, type) : officialVideoIsTopicAudio(video)) return;
     if (mainMvOnly && !video.isMainMv) return;
     if (kinds && !kinds.includes(video.kind)) return;
     if (isVideoReportedUnavailable(video.id)) return;
@@ -281,11 +336,59 @@ export function listRecentOfficialVideos({ limit = null, kinds = null, mainMvOnl
       label: video.label,
       publishedOn,
       isMainMv: Boolean(video.isMainMv),
+      isMusic: isMusicOfficialVideo(video),
+      isTopicAudio: officialVideoIsTopicAudio(video),
+      variant: video.variant ?? null,
+      seriesKey: officialVideoSeriesKey(video),
       thumbnailUrl: officialVideoThumbnailUrl(video.id),
       watchUrl: youtubeWatchUrl(video.id),
       target: videoTarget(video),
     });
   });
+}
+
+// 【v465 gal12】ギャラリーの最初の列「最近公開された公式動画」。決まり（説明できる単純な形。NOTES §2）：
+//   1. 音楽の動画だけ（js/officialVideos.js の isMusicOfficialVideo。トーク・Topic の音源は［すべて見る］で見る）
+//   2. 公開から days 日（365日）以内だけ（古い動画を最近に見せない）
+//   3. 同じ企画（同じ曲の一連の動画・同じ公演の映像）は perSeries 本（2本）まで。公式 MV の本編があれば、それを先に選ぶ
+//   4. 並びは公開日の新しい順（人気・再生回数の順にはしない）。limit 本（8本）まで
+// 戻り値：{ videos, inWindow（期間内の音楽の動画の数）, latest（期間に関係なく、いちばん新しい音楽の動画。無い列の案内に使う）,
+//          hiddenOtherCount（期間内の「そのほか」の数）, hiddenAudioCount（期間内の Topic の音源の数）, days }
+export function listRecentMusicStrip({ now = new Date(), limit = MV_GALLERY_RECENT_VIDEO_LIMIT, days = MV_GALLERY_RECENT_VIDEO_DAYS, perSeries = MV_GALLERY_RECENT_PER_SERIES } = {}) {
+  const today = todayJst(now);
+  const within = (video) => {
+    const age = daysBetween(video.publishedOn, today);
+    return age !== null && age >= 0 && age <= days;
+  };
+  const all = listRecentOfficialVideos({ type: "all", now });
+  const music = all.filter((video) => video.isMusic);
+  const inWindow = music.filter(within);
+  const byId = new Map(listAllOfficialVideos().map((video) => [video.id, video]));
+  const picked = pickOfficialVideosBySeries(
+    inWindow.map((row) => ({ video: byId.get(row.videoId), row })),
+    { perSeries, limit }
+  ).map((entry) => entry.row);
+  const hidden = all.filter((video) => !video.isMusic && within(video));
+  return {
+    videos: picked,
+    inWindow: inWindow.length,
+    latest: music.find((video) => daysBetween(video.publishedOn, today) >= 0) ?? null,
+    hiddenOtherCount: hidden.filter((video) => !video.isTopicAudio).length,
+    hiddenAudioCount: hidden.filter((video) => video.isTopicAudio).length,
+    days,
+  };
+}
+
+// 【v465 gal12】［すべて見る］の種類の選ぶ欄。{ value, label, count } の配列（count は公開日の分かる本数）。
+// 0本の種類は出さない（"music"・"all" はいつも出す）
+export function listRecentVideoTypeOptions({ now = new Date() } = {}) {
+  const all = listRecentOfficialVideos({ type: "all", now });
+  const byId = new Map(listAllOfficialVideos().map((video) => [video.id, video]));
+  return MV_GALLERY_RECENT_TYPES.map((type) => ({
+    value: type.value,
+    label: type.label,
+    count: all.filter((row) => recentVideoMatchesType(byId.get(row.videoId), type.value)).length,
+  })).filter((option) => option.count > 0 || option.value === "music" || option.value === "all");
 }
 
 // ---- 再生記念（公式の発表の記録） ----
@@ -315,22 +418,23 @@ function toMilestone(entry, today, days) {
   });
 }
 
-function allMilestones({ now, days }) {
+// entries：ふだんは公式の発表の記録（js/data/mvMilestones.js）。【v465 gal12】テスト・画面の確かめでは作ったデータを渡せる（記録の方は変えない）
+function allMilestones({ now, days, entries = MV_MILESTONES }) {
   const today = todayJst(now);
-  return MV_MILESTONES.filter((entry) => SONG_BY_ID.has(entry.songId))
+  return entries.filter((entry) => SONG_BY_ID.has(entry.songId))
     .map((entry, index) => ({ milestone: toMilestone(entry, today, days), index }))
     .sort((a, b) => b.milestone.announcedOn.localeCompare(a.milestone.announcedOn) || a.index - b.index)
     .map(({ milestone }) => milestone);
 }
 
 // 最近の再生記念（発表から days 日まで）。発表の新しい順
-export function listRecentMvMilestones({ now = new Date(), days = MV_GALLERY_RECENT_MILESTONE_DAYS } = {}) {
-  return allMilestones({ now, days }).filter((milestone) => milestone.isRecent);
+export function listRecentMvMilestones({ now = new Date(), days = MV_GALLERY_RECENT_MILESTONE_DAYS, entries = MV_MILESTONES } = {}) {
+  return allMilestones({ now, days, entries }).filter((milestone) => milestone.isRecent);
 }
 
 // 過去の再生記念（最近でないもの全部）。発表の新しい順。最近の分と合わせると、記録はいつも全部（今は27件）
-export function listPastMvMilestones({ now = new Date(), days = MV_GALLERY_RECENT_MILESTONE_DAYS } = {}) {
-  return allMilestones({ now, days }).filter((milestone) => !milestone.isRecent);
+export function listPastMvMilestones({ now = new Date(), days = MV_GALLERY_RECENT_MILESTONE_DAYS, entries = MV_MILESTONES } = {}) {
+  return allMilestones({ now, days, entries }).filter((milestone) => !milestone.isRecent);
 }
 
 // ---- 再生回数の1行（ギャラリーの上に1回だけ出す。カードごとに日時を繰り返さない） ----

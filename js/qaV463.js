@@ -12,6 +12,8 @@
 //     無ければ「最近の発表はありません」と、過去の記念の入口を出す。古い発表を「最近」と言わない。
 //   - 公式 MV が無い曲では、Topic の音源・振り付け動画・ライブ映像を MV と言わない。
 //   - 「最近追加された（アプリに登録した）」日はデータに無い。「公開された日」として答え、そう添える（INTERFACE.md §2）。
+//   - 【v465 gal12】種類を言わない「最近公開された公式動画は？」は、MV ギャラリーの最初の列と同じ決まり：音楽の動画（js/officialVideos.js の
+//     isMusicOfficialVideo）を先に、同じ曲・同じ公演は2本まで紹介し、トーク（「そのほか」）・Topic の音源の本数を添える（記録：v465\gal12\NOTES.md）。
 // 【ギャラリーのデータの関数との関係】
 //   ギャラリーの画面は js/mvGalleryModel.js（mvg11）の関数で並べる。質問AI は起動を重くしないよう、同じ決まりを js/officialVideos.js の関数で組む
 //   （期間・節目・数の書き方の値は下の定数。mvGalleryModel.js と同じ値であることを tests/qaV463.test.js が確かめる）。
@@ -33,6 +35,9 @@ import {
   getOfficialVideoStatsState,
   youtubeWatchUrl,
   youtubeVideoIdFromUrl,
+  isMusicOfficialVideo,
+  officialVideoIsTopicAudio,
+  pickOfficialVideosBySeries,
 } from "./officialVideos.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 import { officialVideosLink, readViewThreshold, formatMilestoneViewsQa, viewCountPhrase, statsAtOf, statsUnavailableReason, answerMilestoneSongs, answerRanking, prepareVideoStatsForQuestion } from "./qaV460.js";
@@ -40,7 +45,10 @@ import { officialVideoFocusLink } from "./qaV461.js";
 
 // ---- ギャラリーと同じ値（v463\mvg11\INTERFACE.md） ----
 export const QA_GALLERY_RECENT_MILESTONE_DAYS = 60; // = MV_GALLERY_RECENT_MILESTONE_DAYS（発表からこの日数までを「最近の再生記念」）
-export const QA_GALLERY_RECENT_VIDEO_DAYS = 365; // = ギャラリーの絞り込み「最近公開されたMV」（filter type "recent"：公開から365日）
+export const QA_GALLERY_RECENT_VIDEO_DAYS = 365; // = ギャラリーの絞り込み「最近公開されたMV」（filter type "recent"：公開から365日）・【v465】最初の列 MV_GALLERY_RECENT_VIDEO_DAYS
+// 【v465 gal12】「最近公開された公式動画は？」（種類を言わない聞き方）で紹介するとき、同じ企画（同じ曲の一連の動画・同じ公演の映像）から出す本数
+//   = ギャラリーの最初の列 MV_GALLERY_RECENT_PER_SERIES（tests/qaV463.test.js で同じ値か確かめる）
+export const QA_GALLERY_RECENT_PER_SERIES = 2;
 // 絞り込みの節目（= ギャラリーの MV_GALLERY_VIEW_STEPS。mvg11 が 2026-12-24 の公開データの分布から決めた値。
 // 行き先の札に使うだけ。答えの数は聞かれた数のまま。節目に無い数（5,000万など）は「すべての MV」へ送る）
 export const QA_GALLERY_VIEW_STEPS = Object.freeze([1_000_000, 5_000_000, 10_000_000, 20_000_000, 30_000_000]);
@@ -154,8 +162,20 @@ function readRecentTarget(raw) {
   const kind = RECENT_KIND_WORDS.find(([, pattern]) => pattern.test(raw))?.[0] ?? null;
   if (kind === "fancam") return { key: kind, label: "FAN CAM", filter: (video) => video.variant === "fancam" };
   if (kind) return { key: kind, label: OFFICIAL_VIDEO_KINDS[kind]?.label ?? kind, filter: (video) => video.kind === kind };
-  if (ANY_VIDEO_WORD.test(raw)) return { key: "all", label: "公式動画", filter: () => true };
+  // 【v465 gal12】種類を言わない聞き方は、ギャラリーの最初の列と同じく「音楽の動画」を先に答え、トーク・Topic の音源もあると添える
+  //   （前は全部の種類の新しい順で、「それでは聴いてください」のトークの動画ばかりになっていた）
+  if (ANY_VIDEO_WORD.test(raw)) return { key: "all", label: "音楽の公式動画", filter: isMusicOfficialVideo, musicFirst: true };
   return null;
+}
+
+// 【v465 gal12】音楽の動画の答えに添える「ほかの種類」の1行（公開日の分かる、この1年の動画だけ数える）
+function otherKindsLine(at, today) {
+  const rows = datedVideos((video) => !isMusicOfficialVideo(video), at).filter((entry) => entry.published.date <= today && daysBetween(entry.published.date, today) <= QA_GALLERY_RECENT_VIDEO_DAYS);
+  const audio = rows.filter((entry) => officialVideoIsTopicAudio(entry.video)).length;
+  const other = rows.length - audio;
+  if (!rows.length) return null;
+  const parts = [other ? `トーク（それでは聴いてください など）・MV 解説などの「そのほか」の動画が${other}本` : null, audio ? `Topic の音源が${audio}本` : null].filter(Boolean);
+  return `ほかに、${parts.join("、")}、この1年に公開されています（MV ギャラリーの［すべて見る］で、種類を「すべての種類」にすると見られます）。`;
 }
 export function answerRecentVideos(raw, { today } = {}) {
   const target = readRecentTarget(raw);
@@ -182,7 +202,8 @@ export function answerRecentVideos(raw, { today } = {}) {
     };
   }
   const recent = dated.filter((entry) => daysBetween(entry.published.date, today) <= QA_GALLERY_RECENT_VIDEO_DAYS);
-  const shown = (recent.length ? recent : dated).slice(0, 5);
+  // 【v465】種類を言わない聞き方では、ギャラリーの最初の列と同じく、同じ企画（同じ曲の一連の動画・同じ公演の映像）は2本までにして紹介する
+  const shown = target.musicFirst && recent.length ? pickOfficialVideosBySeries(recent, { perSeries: QA_GALLERY_RECENT_PER_SERIES, limit: 5 }) : (recent.length ? recent : dated).slice(0, 5);
   const line = (entry) => {
     const video = entry.video;
     const kind = target.key === "mv" ? "" : `［${officialVideoBadges(video).join("・")}］`;
@@ -196,9 +217,13 @@ export function answerRecentVideos(raw, { today } = {}) {
   const shownCounts = shown.map((entry) => countOf(entry.video.id, at)).filter(Boolean);
   const countsWhen = shownCounts.length ? `再生回数は${fetchedRangePhrase(shownCounts, today)}の数です（自動で取得した数。今はもっと増えているかもしれません）。` : null;
   const head = recent.length
-    ? `最近（この1年）に公開された${pad(target.label)}は${recent.length}本です（公開日の新しい順）：${shown.slice(0, 3).map((entry) => `${recentVideoName(entry.video)}（${target.key === "mv" ? "" : `${officialVideoBadges(entry.video).slice(-1)[0]}・`}${formatYmd(entry.published.date)}）`).join("・")}${recent.length > 3 ? "など" : ""}。`
+    ? `最近（この1年）に公開された${pad(target.label)}${target.musicFirst ? "（MV・ライブ・ダンスなど）" : ""}は${recent.length}本です（公開日の新しい順）：${shown.slice(0, 3).map((entry) => `${recentVideoName(entry.video)}（${target.key === "mv" ? "" : `${officialVideoBadges(entry.video).slice(-1)[0]}・`}${formatYmd(entry.published.date)}）`).join("・")}${recent.length > 3 ? "など" : ""}。`
     : `最近（この1年）に公開された${pad(target.label)}は、アプリの記録にはありません。いちばん新しいのは${recentVideoName(shown[0].video)}（${formatYmd(shown[0].published.date)}公開）です。`;
   const undated = candidates.length - dated.length;
+  // 【v465】音楽の動画を先に答えたときは、同じ企画を2本までにしたことと、ほかの種類（トーク・音源）があることを添える
+  const musicNotes = target.musicFirst
+    ? [shown.some((entry, index) => entry !== recent[index]) ? `同じ曲・同じ公演の動画は、ここでは${QA_GALLERY_RECENT_PER_SERIES}本までにしています（MV ギャラリーの最初の列と同じ決まり）。` : null, datesFromStats ? otherKindsLine(at, today) : null]
+    : [];
   return {
     ...base,
     status: "answer",
@@ -206,9 +231,16 @@ export function answerRecentVideos(raw, { today } = {}) {
     details: [
       ...shown.map(line),
       recent.length > shown.length ? `ほか${recent.length - shown.length}本は、MV ギャラリーの「最近公開された公式動画」の［すべて見る］で見られます。` : null,
+      ...musicNotes,
       countsWhen,
       addedNote,
-      datesFromStats ? `公開日は YouTube から自動で取得した日です（日本時間）${fromLedger ? "。取得できていない MV は、アプリの MV の台帳の日です" : ""}。` : target.key === "mv" ? "公開日はアプリの MV の台帳の日です（今は YouTube から公開日を取得できていません）。" : null,
+      datesFromStats
+        ? `公開日は YouTube から自動で取得した日です（日本時間）${fromLedger ? "。取得できていない MV は、アプリの MV の台帳の日です" : ""}。`
+        : target.key === "mv"
+          ? "公開日はアプリの MV の台帳の日です（今は YouTube から公開日を取得できていません）。"
+          : target.musicFirst
+            ? "今は YouTube から公開日を取得できていないため、公式 MV だけを、アプリの MV の台帳の日で答えています（MV ギャラリーの最初の列と同じ）。"
+            : null,
       undated > 0 && target.key !== "mv" ? `公開日を取得できていない${undated}本は含めていません。` : null,
       target.key === "live" ? "Blu-ray・DVD の映像商品は、「ライブの映像商品は？」と聞くと答えます（ライブ履歴の［ライブ映像］でも見られます）。" : null,
     ].filter(Boolean),

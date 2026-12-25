@@ -84,6 +84,32 @@
   background: #fff4f8;
 }
 
+/* 【v465】最初の列の下の1行の説明（何を並べているか） */
+.mvg-sec-sub {
+  margin: -2px 0 6px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #8b7083;
+  overflow-wrap: anywhere;
+}
+
+/* 【v465】期間内に音楽の動画が無いとき（古い動画を並べない） */
+.mvg-recent-none {
+  display: grid;
+  gap: 4px;
+}
+
+.mvg-recent-none b {
+  font-size: 0.84rem;
+  color: #8a2f5c;
+}
+
+/* 【v465】［すべて見る］の種類の選ぶ欄（1つだけなので幅いっぱい） */
+.mvg-recent-type {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
 .mvg-strip,
 .mvg-grid,
 .mvg-cele-list {
@@ -409,13 +435,97 @@
   white-space: pre;
 }
 
-/* 最近のお祝いが無いときの1行（枠を大きくしない） */
+/* ---- 【v465】最近60日に公式の発表があるときの、大きいお祝いのカード（ふだんの一覧と見た目を変える） ----
+   ピンクの地（#b0306a → #c93d7f → #9b3fb5。白い字との差 4.7〜6.0。小さい白い丸の上は測っていない）に白い字。サムネイルは上に大きく、白いふち。
+   小さな白い丸（紙吹雪のつもり）は背景だけで描く（画像・動きは使わない） */
+/* auto-fit：発表が1件だけなら、広い画面でも半分の幅にならず、横いっぱいに広げる */
+.mvg-cele-list--hero {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 12px;
+}
+
+/* カードの中の並べ方は、画面の幅ではなく「カードの幅」で決める（2件並んだときに、サムネイルが小さくならないように） */
+.mvg-cele--hero {
+  container: mvgcele / inline-size;
+  border: 0;
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 10% 14%, rgba(255, 255, 255, 0.42) 0 3px, transparent 4px),
+    radial-gradient(circle at 90% 9%, rgba(255, 255, 255, 0.34) 0 4px, transparent 5px),
+    radial-gradient(circle at 82% 58%, rgba(255, 255, 255, 0.24) 0 3px, transparent 4px),
+    radial-gradient(circle at 5% 62%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px),
+    radial-gradient(circle at 50% 4%, rgba(255, 255, 255, 0.28) 0 2px, transparent 3px),
+    linear-gradient(140deg, #b0306a 0%, #c93d7f 55%, #9b3fb5 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(138, 47, 92, 0.3);
+}
+
+.mvg-cele--hero .mvg-cele-main {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 12px 8px;
+}
+
+.mvg-cele--hero .mvg-cele-main:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+
+.mvg-cele--hero .mvg-thumb {
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 12px rgba(60, 10, 40, 0.35);
+}
+
+.mvg-cele--hero .mvg-cele-text {
+  gap: 4px;
+}
+
+.mvg-cele--hero .mvg-cele-badge {
+  background: #fff;
+  color: #b0306a;
+  font-size: 0.72rem;
+}
+
+.mvg-cele--hero .mvg-cele-views {
+  font-size: 1.3rem;
+  line-height: 1.3;
+  color: #fff;
+}
+
+.mvg-cele--hero .mvg-cele-title {
+  font-size: 1rem;
+  color: #fff;
+}
+
+.mvg-cele--hero .mvg-cele-date {
+  font-size: 0.76rem;
+  color: #fff;
+}
+
+.mvg-cele--hero .mvg-cele-source {
+  justify-content: center;
+  margin: 0 12px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 999px;
+  /* 白い字との差を保つため、地を少し暗くする（明るくすると、ピンクの真ん中で差が 3.7 まで下がる） */
+  background: rgba(90, 15, 55, 0.2);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mvg-sec-title--cele {
+  color: #b0306a;
+}
+
+/* 最近のお祝いが無いときの1行（枠を大きくしない。【v465】「再生記念　27件を見る ›」の1行だけ） */
 .mvg-cele-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   width: 100%;
-  min-height: 52px;
+  min-height: 48px;
   padding: 8px 12px;
   border: 1px solid #f3d0e0;
   border-radius: 14px;
@@ -440,6 +550,18 @@
 .mvg-cele-row-text b {
   font-size: 0.9rem;
   color: #8a2f5c;
+}
+
+/* 小さなピンクの丸（お祝いの印。字の前に置く） */
+.mvg-cele-row-text b::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #e0559a;
+  vertical-align: 0.1em;
 }
 
 .mvg-cele-row-text small {
@@ -467,6 +589,18 @@
 @container mvg (min-width: 34rem) {
   .mvg-strip {
     grid-auto-columns: minmax(160px, 23%);
+  }
+}
+
+/* ---- 【v465】お祝いのカードが広いとき（iPad・横向きで1件だけのとき）：サムネイルと字を横に並べる（縦に長くしない） ---- */
+@container mvgcele (min-width: 34rem) {
+  .mvg-cele--hero .mvg-cele-main {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 14px;
+  }
+  .mvg-cele--hero .mvg-cele-views {
+    font-size: 1.45rem;
   }
 }
 
