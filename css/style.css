@@ -23847,6 +23847,17 @@ button.search-mode-tab:active {
   color: var(--color-primary-dark);
 }
 
+/* 題名は「YouTube の機能を／使う前に」の所でだけ折る（間の <wbr>）。1つの部分が1行に入らないときだけ、字の間で折る */
+.youtube-consent-title-part {
+  white-space: nowrap;
+}
+
+@media (max-width: 280px) {
+  .youtube-consent-title-part {
+    white-space: normal;
+  }
+}
+
 .youtube-consent-lead,
 .youtube-consent-ask {
   margin: 8px 0;
@@ -23896,8 +23907,16 @@ button.search-mode-tab:active {
   opacity: 0.85;
 }
 
+/* ボタンの段は、カードの下に貼りつける（position: sticky）。説明を読みながら、いつでも選べる。
+   カードの下の余白（20px）の分だけ下へ・左右の余白の分だけ横へ広げて白で塗り、流れてくる説明が段の後ろに隠れるようにする */
 .youtube-consent-actions {
-  margin-top: 14px;
+  position: sticky;
+  bottom: -20px;
+  z-index: 3;
+  margin: 14px -20px -20px;
+  padding: 12px 20px 16px;
+  background: var(--color-surface);
+  box-shadow: 0 -1px 0 rgba(122, 59, 143, 0.12);
 }
 
 .youtube-consent-actions .secondary-button,

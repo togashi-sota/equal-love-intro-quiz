@@ -31,9 +31,11 @@ export const YOUTUBE_CONSENT_OVERLAY_ID = "youtube-consent-overlay";
 export const YOUTUBE_CONSENT_TEXTS = Object.freeze({
   title: "YouTube の機能を使う前に",
   lead: "「MV・公式動画図鑑」と「YouTube 出演図鑑」は、YouTube API サービスを使っています。",
+  // 題名の折り返しの位置（「YouTube の機能を／使う前に」）。つなげると title と同じ文
+  titleParts: Object.freeze(["YouTube の機能を", "使う前に"]),
   points: Object.freeze([
-    "動画の画像と再生のプレーヤーは、この端末が YouTube から直接読み込みます。そのとき、IP アドレスなどが YouTube（Google）に届きます。",
-    "再生回数などの情報は、アプリを公開する仕組みが取っています。この端末から YouTube API を呼ぶことはなく、YouTube のアカウントも使いません。",
+    "動画の画像とプレーヤーは、この端末が YouTube から直接読み込みます（IP アドレスなどが YouTube〈Google〉に届きます）。",
+    "再生回数などは、アプリを公開する仕組みが取っています。この端末から YouTube API は呼ばず、YouTube のアカウントも使いません。",
   ]),
   ask: "使う前に、YouTube 利用規約と、このアプリのプライバシーポリシーに同意してください。",
   note: "同意は、この端末の中に1回だけ記録します（どこにも送りません）。同意しなくても、ほかの機能はそのまま使えます。",
@@ -118,8 +120,13 @@ function buildConsentSheet(doc, answer) {
   closeButton.setAttribute("aria-label", YOUTUBE_CONSENT_TEXTS.close);
   closeButton.addEventListener("click", () => answer(false));
 
-  const title = el(doc, "h2", "youtube-consent-title", YOUTUBE_CONSENT_TEXTS.title);
+  // 題名は「YouTube の機能を／使う前に」で折る（狭い画面で「YouTube／の機能を…」と折れないように。<wbr> は字を足さない）
+  const title = el(doc, "h2", "youtube-consent-title");
   title.id = `${YOUTUBE_CONSENT_OVERLAY_ID}-title`;
+  YOUTUBE_CONSENT_TEXTS.titleParts.forEach((part, index) => {
+    if (index > 0) title.append(doc.createElement("wbr"));
+    title.append(el(doc, "span", "youtube-consent-title-part", part));
+  });
   const lead = el(doc, "p", "youtube-consent-lead", YOUTUBE_CONSENT_TEXTS.lead);
   lead.id = `${YOUTUBE_CONSENT_OVERLAY_ID}-lead`;
   const points = el(doc, "ul", "youtube-consent-points");
@@ -147,7 +154,8 @@ function buildConsentSheet(doc, answer) {
   agreeButton.addEventListener("click", () => answer(true));
   actions.append(declineButton, agreeButton);
 
-  // 先頭は［×］（共通の形：カードを下まで動かしても右上に見える）、そのすぐ後が題名
+  // 先頭は［×］（共通の形：カードを下まで動かしても右上に見える）、そのすぐ後が題名。
+  // ボタンの段はカードの下に貼りつける（SE など、説明が1画面に入らないときも、ボタンがいつも見える。css/style.css）
   card.append(closeButton, title, lead, points, ask, links, note, actions);
   overlay.append(card);
   // 外側（暗い所）を押したら「今は使わない」（ほかのモーダルと同じ。同意したことにはしない）

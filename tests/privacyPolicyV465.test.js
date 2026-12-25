@@ -87,13 +87,18 @@ async function testSheetAgree() {
     assertEqual(document.activeElement === card.firstElementChild, true, "同意の画面：初めのフォーカスは［×］（Enter で同意してしまわない）");
     assertEqual(card.querySelectorAll("img, iframe, video, picture, source, object, embed").length, 0, "同意の画面：同意の前は、YouTube の画像も動画も読み込まない");
     const text = card.textContent;
-    assertEqual(["YouTube API サービス", "IP アドレス", "この端末から YouTube API を呼ぶことはなく", "YouTube のアカウントも使いません", "1回だけ", "ほかの機能はそのまま使えます"].filter((word) => !text.includes(word)), [], "同意の画面：何に同意するか（YouTube API サービス・端末から YouTube への通信・API は呼ばない・1回だけ・ほかの機能は使える）");
+    assertEqual(["YouTube API サービス", "IP アドレス", "この端末から YouTube API は呼ばず", "YouTube のアカウントも使いません", "1回だけ", "ほかの機能はそのまま使えます"].filter((word) => !text.includes(word)), [], "同意の画面：何に同意するか（YouTube API サービス・端末から YouTube への通信・API は呼ばない・1回だけ・ほかの機能は使える）");
+    assertEqual([YOUTUBE_CONSENT_TEXTS.titleParts.join(""), card.children[1].querySelectorAll("wbr").length], [YOUTUBE_CONSENT_TEXTS.title, 1], "同意の画面：題名は「YouTube の機能を／使う前に」の所で折れる（<wbr> 1つ。字は title と同じ）");
+    const actionsStyle = getComputedStyle(card.querySelector(".youtube-consent-actions"));
+    assertEqual([actionsStyle.position, actionsStyle.bottom], ["sticky", "-20px"], "同意の画面：ボタンの段はカードの下に貼りつく（説明が長い SE でも、ボタンがいつも見える）");
     const links = [...card.querySelectorAll("a")].map((link) => [link.getAttribute("href"), link.getAttribute("target"), /noopener/.test(link.getAttribute("rel") ?? "")]);
     assertEqual(links, [[YOUTUBE_TERMS_URL, "_blank", true], [GOOGLE_PRIVACY_URL, "_blank", true], ["privacy.html#youtube", null, false]], "同意の画面：YouTube 利用規約・Google プライバシーポリシー（新しいタブ）と、このアプリのプライバシーポリシー（同じタブ）");
     assertEqual([YOUTUBE_TERMS_URL, GOOGLE_PRIVACY_URL], ["https://www.youtube.com/t/terms", "https://www.google.com/policies/privacy"], "同意の画面：リンクの URL は privacy.html と同じ");
     const buttons = [...card.querySelectorAll("[data-youtube-consent]")];
     assertEqual(buttons.map((button) => [button.dataset.youtubeConsent, button.textContent]), [["decline", "今は使わない"], ["agree", "同意して開く"]], "同意の画面：ボタンは［今は使わない］［同意して開く］の2つ");
-    const small = [...card.querySelectorAll("a, button")].map((element) => [element.textContent, Math.round(element.getBoundingClientRect().height)]).filter(([, height]) => height < 44);
+    // 高さは offsetHeight（並べたときの大きさ）で測る。カードは出るときに scale(0.98) から大きくなる動き（screenEnter）があり、
+    // 出た直後の getBoundingClientRect は 44px の［×］を 43px と返すため（動きが終われば 44px）
+    const small = [...card.querySelectorAll("a, button")].map((element) => [element.textContent, element.offsetHeight]).filter(([, height]) => height < 44);
     assertEqual(small, [], "同意の画面：押せる所（リンク・ボタン・［×］）はどれも 44px 以上");
     assertEqual(storage.map.size, 0, "同意の画面：出しただけでは何も記録しない");
     card.querySelector('[data-youtube-consent="agree"]').click();
