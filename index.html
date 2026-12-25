@@ -1629,6 +1629,8 @@
           <!-- 復旧依頼番号の表示欄。依頼が成功したときだけ表示する -->
           <div id="data-recovery-code-panel" class="data-recovery-code-panel" hidden>
             <p class="lyrics-import-caption">この番号を、管理者へLINE等でお伝えください。管理者が対応したら、下の「確認する」を押してください。</p>
+            <!-- 【2026-12-25 v465 pp12】問い合わせ先（privacy.html の GitHub の Issue）は、だれでも見られる。番号を公開の場所に書かせない -->
+            <p id="data-recovery-code-public-note" class="lyrics-import-caption">番号は、GitHub の Issue など、だれでも見られる場所には書かないでください。</p>
             <p id="data-recovery-code-display" class="data-recovery-code-display"></p>
             <button id="data-recovery-check-button" class="secondary-button" type="button">確認する</button>
           </div>

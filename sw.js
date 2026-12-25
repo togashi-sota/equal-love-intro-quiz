@@ -32,6 +32,7 @@ const APP_SHELL_FILES = [
   "./privacy.html",
   "./css/privacy.css",
   "./js/privacyPolicyLink.js", // YouTube の2つの画面から privacy.html へつなぐ小さな部品
+  "./js/youtubeConsent.js", // 【2026-12-25 v465 pp12】YouTube の機能を初めて使う前の同意（入口で import() する。オフラインでも出せるように）
   "./manifest.json",
   "./favicon.svg",
   "./assets/icons/apple-touch-icon.png",

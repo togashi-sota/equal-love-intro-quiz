@@ -244,9 +244,11 @@ function testEmbedUrl() {
 async function testEntry() {
   const log = [];
   const target = new EventTarget();
+  // 【v465 pp12】入口は開く前に YouTube の機能の同意を確かめる。ここでは「同意済み」に差し替える（同意の画面の確かめは tests/privacyPolicyV465.test.js）
   initOfficialVideosEntry({
     target,
     playClickSound: () => log.push("click"),
+    ensureConsent: async () => true,
     loadModule: async () => ({ openOfficialVideosPanel: (options) => log.push(["open", options.songId ?? null, typeof options.playBackSound]) }),
   });
   const event = new Event("app-navigate");
@@ -260,7 +262,7 @@ async function testEntry() {
   await new Promise((resolve) => setTimeout(resolve, 0));
   assertEqual(log.length, 1, "入口：ほかの画面への移動では開かない");
   const messages = [];
-  initOfficialVideosEntry({ target: new EventTarget(), alert: (text) => messages.push(text), loadModule: async () => { throw new Error("offline"); } });
+  initOfficialVideosEntry({ target: new EventTarget(), alert: (text) => messages.push(text), ensureConsent: async () => true, loadModule: async () => { throw new Error("offline"); } });
   assertEqual(await openOfficialVideos(), null, "入口：読み込めないときは null");
   assertEqual(messages.length === 1 && messages[0].includes("読み込めませんでした"), true, "入口：読み込めないときは案内を出す");
 }

@@ -397,7 +397,9 @@ import { TV_VARIETY_RECORDS } from "./data/tvVariety.js";
 import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./lazyInfoScreens.js";
 // グッズのデータ（js/data/goods.js）は、ホームの札の数を入れるときに import() で読む（下の「ホームの札：件数」）
 // 【2026-11-02新設】YouTube 出演図鑑
-import { initYoutubeAppearancesScreen, openYoutubeAppearances } from "./youtubeAppearancesScreen.js";
+// 【2026-12-25 v465 pp12】画面を開く関数は showYoutubeAppearances の名前で読む。このファイルの openYoutubeAppearances（下の
+//   「YouTube 出演図鑑」のまとまり）が、初めてのときだけ YouTube の機能の同意を聞いてから開く
+import { initYoutubeAppearancesScreen, openYoutubeAppearances as showYoutubeAppearances } from "./youtubeAppearancesScreen.js";
 import { YOUTUBE_DATA_STATE, loadYoutubeAppearanceData, onYoutubeAppearanceDataChange } from "./youtubeAppearanceData.js";
 // 【2026-11-03追加・R11 D】＝LOVE 最新情報（配線は下の「＝LOVE 最新情報」のまとまり）
 import { initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.js";
@@ -7261,6 +7263,23 @@ initYoutubeAppearancesScreen(
     },
   }
 );
+// 【2026-12-25 v465 pp12】YouTube 出演図鑑を開く（ホーム・メンバーのページ・メンバー一覧・検索の4か所がここを通る）。
+// 初めてのときだけ、YouTube の機能の同意を聞く（YouTube API サービスの開発者ポリシー III.A.2。js/youtubeConsent.js は押したときに読む）。
+// 同意済みなら何も出さずにすぐ開く。［今は使わない］なら開かない（元の画面のまま）。同意の部品を読めないとき（電波が無く、まだ端末に
+// 保存されていない）は開かずに案内する（同意を聞かないまま開かない）。画面を描く途中の失敗は、この案内にまとめない（今までどおり）
+function openYoutubeAppearances(options) {
+  import("./youtubeConsent.js")
+    .then((consent) => consent.ensureYoutubeConsent({ playBackSound: () => playSfx(SFX_EVENTS.UI_BACK) }))
+    .then(
+      (agreed) => {
+        if (agreed) showYoutubeAppearances(options);
+      },
+      (error) => {
+        console.warn("YouTube の機能の同意の画面を読み込めませんでした", error);
+        window.alert("YouTube 出演図鑑を開けませんでした。電波のよい所で、もう一度開いてください。");
+      }
+    );
+}
 document.getElementById("youtube-appearances-home-link").addEventListener("click", () => {
   playClickSound();
   openYoutubeAppearances({ returnScreen: "start" });

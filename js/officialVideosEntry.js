@@ -22,9 +22,20 @@ function loadScreenModule() {
   return loadPromise;
 }
 
+// 【2026-12-25 v465 pp12】YouTube の機能を初めて使う前の同意（YouTube API サービスの開発者ポリシー III.A.2）。
+//   同意の画面（js/youtubeConsent.js）は、ここで初めて読む（起動では読まない）。同意済みなら何も出さずに true。
+//   すべての入口（楽曲・歌詞の画面のボタン・楽曲一覧・質問AI・ホームの楽曲のカード）がこの関数を通る。テストでは deps.ensureConsent で差し替える
+async function confirmYoutubeConsent() {
+  if (deps.ensureConsent) return deps.ensureConsent();
+  const consent = await import("./youtubeConsent.js");
+  return consent.ensureYoutubeConsent({ playClickSound: deps.playClickSound, playBackSound: deps.playBackSound });
+}
+
 // options：{ songId, tab }
 export async function openOfficialVideos(options = {}) {
   try {
+    // 同意しなかった（［今は使わない］など）ときは開かない（元の画面のまま。案内は出さない）
+    if (!(await confirmYoutubeConsent())) return null;
     const module = await loadScreenModule();
     return module.openOfficialVideosPanel({ ...options, playClickSound: deps.playClickSound, playBackSound: deps.playBackSound });
   } catch (error) {
@@ -33,7 +44,8 @@ export async function openOfficialVideos(options = {}) {
   }
 }
 
-// d：{ hubLink（楽曲・歌詞の画面のボタン）, playClickSound, playBackSound, テスト用：loadModule, alert, target（イベントを受ける window） }
+// d：{ hubLink（楽曲・歌詞の画面のボタン）, playClickSound, playBackSound, テスト用：loadModule, alert, target（イベントを受ける window）,
+//      ensureConsent（同意の確かめの差し替え。() => Promise<boolean>） }
 export function initOfficialVideosEntry(d = {}) {
   deps = d;
   loadPromise = null;

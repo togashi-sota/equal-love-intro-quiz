@@ -7,7 +7,10 @@
        アプリ本体と切り離した静的なページ：アプリの JS・Firebase・外部の字体や CDN を読まない（JavaScript を1行も使わない）。
        下の CSP（ページ自身の決まり）で、同じ場所の CSS・字体・画像のほかは、ブラウザが読み込みを止める（うっかり部品を足しても外へ出ない）。
        中身は実際のコードと設定で確かめたことだけ（根拠の表：C:\EqualLove-ai-lab\v463\pp11\NOTES.md）。
-       Service Worker の一覧（sw.js の APP_SHELL_FILES）に入れてあり、オフラインでも開ける。 -->
+       Service Worker の一覧（sw.js の APP_SHELL_FILES）に入れてあり、オフラインでも開ける。
+       【2026-12-25 v465 pp12】本人の依頼【3】：YouTube の機能の使う前の同意（III.A.2。2つの図鑑を初めて開くときだけ・1回・端末に記録。js/youtubeConsent.js）、
+       Firebase に残るもの（アプリから消せないもの）と作者に消してもらう手順（合言葉で本人と確かめる。ID・コードを公開の場所に書かせない）、
+       問い合わせ（GitHub の Issue は公開される場所。書かないことの一覧）を書き足した（根拠：C:\EqualLove-ai-lab\v465\pp12\NOTES.md）。 -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#ff6fa8">
@@ -28,7 +31,7 @@
     <header class="pp-header">
       <p class="pp-eyebrow">PRIVACY POLICY</p>
       <h1>プライバシーポリシー</h1>
-      <p class="pp-updated" id="pp-last-updated">最終更新日：2026年12月24日</p>
+      <p class="pp-updated" id="pp-last-updated">最終更新日：2026年12月25日</p>
     </header>
 
     <section class="pp-card pp-summary" id="summary" aria-labelledby="summary-title">
@@ -39,8 +42,9 @@
         <li>作っているのは、<strong>このアプリの作者（個人）</strong>です。会社ではありません。この文の中の「作者」「管理者」は、どちらもこの人のことです。</li>
         <li>広告と、アクセス解析（訪れた人を数えたり調べたりする仕組み）は使っていません。</li>
         <li>音源・歌詞・写真・動画・聖地巡礼の記録・質問AI に入力した質問は、端末の外へ送りません（マイクで話した声の扱いは「7. マイク・カメラ・位置情報」）。</li>
-        <li>称号・プレイ履歴・自己ベストなどの記録は、なくならないように、<strong>自動でインターネット上（Firebase）にバックアップ</strong>します。</li>
+        <li>称号・プレイ履歴・自己ベストなどの記録は、なくならないように、<strong>自動でインターネット上（Firebase）にバックアップ</strong>します。このバックアップは、今のアプリの中からは消せません（消し方は「9. データを消す方法」）。</li>
         <li>フレンドの公開・ランキング・オンライン対戦を使うと、表示名などが、このアプリを使うほかの人にも見えます。</li>
+        <li>「MV・公式動画図鑑」と「YouTube 出演図鑑」は、<strong>初めて開くときに1回だけ</strong>、YouTube 利用規約とこのページへの同意をお願いしています（「1. YouTube API サービスの利用」）。ほかの機能は、同意しなくても使えます。</li>
       </ul>
     </section>
 
@@ -75,6 +79,17 @@
         <li><a id="pp-google-privacy-link" href="https://www.google.com/policies/privacy" target="_blank" rel="noopener noreferrer">Google プライバシーポリシー</a> <span class="pp-url">https://www.google.com/policies/privacy</span></li>
       </ul>
       <p>YouTube（Google）が受け取った情報は、Google プライバシーポリシーに従って扱われます。</p>
+
+      <h3 id="youtube-consent">使う前の同意</h3>
+      <ul>
+        <li>「MV・公式動画図鑑」と「YouTube 出演図鑑」を<strong>初めて開くとき</strong>に、「YouTube の機能を使う前に」という確認を出します。［同意して開く］を押すと開きます。YouTube API サービスの決まりで、YouTube の機能を使う前に、このプライバシーポリシーへの同意が必要なためです。</li>
+        <li>同意する前は、YouTube から画像も動画も読み込みません。［今は使わない］を押すと、何も記録せずに元の画面に戻ります。ほかの機能は、そのまま使えます。</li>
+        <li>同意したことは、<strong>この端末の中に1回だけ</strong>記録します（Firebase・作者へは送りません。記録のバックアップにも入りません）。次からは聞かずに開きます。別の端末では、また1回聞きます（iPhone・iPad では、ホーム画面のアプリと Safari でも別々です）。</li>
+        <li>このページの大事な所を変えたときは、もう一度お願いすることがあります。</li>
+        <li>同意の印だけを消す操作は、今はアプリにありません。使いたくないときは、2つの図鑑を開かないでください（ブラウザでこのサイトのデータを消すと、ほかの記録といっしょに消えます）。</li>
+        <li>楽曲一覧の MV の画像・聖地巡礼の場所の画像・センターのお祝いなどに出る YouTube の画像は、同意を聞かずに表示します。これらは YouTube API サービスを使わず、動画の画像を YouTube から読み込むだけです（このときも、IP アドレスなどが YouTube に届きます）。</li>
+        <li>ホームの札・メンバーのページ・検索・質問AI では、公開する仕組みが取った YouTube の情報（動画のタイトル・本数・再生回数など）を、文字で出すことがあります。このとき、皆さんの端末は YouTube に接続しません。</li>
+      </ul>
 
       <h3 id="view-counts">再生回数の取得と保存のしかた</h3>
       <ul>
@@ -208,7 +223,7 @@
         <li>対戦の部屋は、最後の人が退出すると消えます。退出しないで閉じた場合などは、残ることがあります。</li>
         <li>招待は5分で使えなくなります（データは、受けた人・送った人のアプリが見たときなどに消します。残ることもあります）。</li>
         <li>引き継ぎコードは、発行から24時間で使えなくなります。</li>
-        <li>記録のバックアップ・ランキングの記録・復旧の依頼には、自動で消す期限はありません。</li>
+        <li>記録のバックアップ・ランキングの記録・復旧の依頼・ユーザーID の付けかえの記録には、自動で消す期限はありません（作者が消すまで残ります。「9. データを消す方法」）。</li>
       </ul>
     </section>
 
@@ -219,7 +234,7 @@
         <li><span class="pp-tag is-device">端末だけ</span>音源・歌詞・コール・コールガイド（データパックから読み込んだもの）</li>
         <li><span class="pp-tag is-device">端末だけ</span>写真・動画・作品・アルバム（推しフォトスタジオ・聖地巡礼の写真）</li>
         <li><span class="pp-tag is-device">端末だけ</span>聖地巡礼の記録（行きたい・行った日・メモ・ルート・自分だけの聖地・新しい聖地の候補。候補をファイルにして作者に送るかは、皆さんが決めます）</li>
-        <li><span class="pp-tag is-device">端末だけ</span>設定（効果音・音量・表示・前に選んだ条件など）と、マイクを使うことへの同意の印</li>
+        <li><span class="pp-tag is-device">端末だけ</span>設定（効果音・音量・表示・前に選んだ条件など）と、マイク・YouTube の機能を使うことへの同意の印</li>
         <li><span class="pp-tag is-device">端末だけ</span>オフラインでも開けるようにするための、アプリのファイル・字体・公開データ（最新情報・カレンダーなど）の控え</li>
         <li><span class="pp-tag">バックアップにも入る</span>遊んだ記録・称号・推しメン・お気に入り・プレイリスト・カレンダーの☆</li>
         <li>Firebase のログインの情報（Firebase の部品が保存します）</li>
@@ -355,31 +370,69 @@
       <p>ブラウザ（または端末）の設定で、このサイトのデータ（「Cookie とサイトデータ」「Web サイトデータ」など）を消すと、端末の中の記録・写真・動画・音源・聖地巡礼の記録などが<strong>すべて消えます</strong>。元に戻せないので、先にバックアップを作ってください。</p>
       <p>端末のデータを消しても、Firebase に保存したもの（下）は残ります。</p>
       <h3 id="delete-firebase">Firebase の側で、アプリから消せないもの</h3>
-      <ul>
-        <li>記録のバックアップ（プレイヤーを消しても、そのプレイヤーのバックアップは残ります）</li>
-        <li>ランキングの記録（公開を OFF にしても残ります）</li>
-        <li>引き継ぎ・復旧の依頼の記録と、ユーザーID の付けかえの記録</li>
-        <li>退出しなかった対戦の部屋・残った招待</li>
-        <li>匿名のアカウントと、「アカウントの保護」のメールアドレス</li>
+      <p>次のものは、Firebase に残ります。消せるのは作者（管理者）だけです。</p>
+      <ul class="pp-remain-list">
+        <li><strong>記録のバックアップ</strong>（プレイヤーごと。プレイヤー名・最推し・称号・プレイ履歴・自己ベストなど）：プレイヤーを消しても、端末のデータを消しても残ります。</li>
+        <li><strong>ランキングの記録</strong>：公開を OFF にしても残ります。前の版のアプリで出した、古い形の記録が残っていることもあります。</li>
+        <li><strong>復旧の依頼</strong>（番号・ユーザーID・時刻）と、<strong>引き継ぎコードの記録</strong>（24時間で使えなくなりますが、記録はバックアップの中に残ります）</li>
+        <li><strong>ユーザーID の付けかえの記録</strong>（機種変更などで ID が変わったときに、前の ID と今の ID をつなぐもの）</li>
+        <li><strong>退出しなかった対戦の部屋・残った招待</strong></li>
+        <li><strong>匿名のアカウント</strong>と、「アカウントの保護」の<strong>メールアドレス</strong></li>
       </ul>
-      <p class="pp-warning">これらは、今のアプリの中からは消せません。消したいときは、下の「問い合わせ」の方法で作者に伝えてください。</p>
+      <p class="pp-warning" id="delete-firebase-warning">これらは、今のアプリの中からは消せません。消したいときは、下の手順で作者に頼んでください。</p>
+
+      <h3 id="delete-request">作者に消してもらう手順</h3>
+      <p>だれの記録かを確かめずに消すと、ほかの人がなりすまして、あなたの記録を消せてしまいます。そのため、<strong>消したい記録が入っている端末</strong>を使って、本人の記録だと確かめてから消します。ユーザーID・引き継ぎコード・復旧の番号を、作者に見せる必要はありません。</p>
+      <ol class="pp-steps">
+        <li>このアプリの GitHub の Issue（「10. 問い合わせ」）に、「Firebase のデータを消してほしい」と、消したいもの（ランキングだけ／全部 など）だけを書きます。名前・ユーザーID・コード・番号は書かないでください。</li>
+        <li>作者が、その Issue に<strong>合言葉</strong>（意味のない短い言葉）を書きます。</li>
+        <li>消したい記録が入っている端末で、通信できる所で、プレイヤーの名前を合言葉に変えて、ホームに戻ります。数秒で、記録のバックアップに合言葉が届きます。終わったら、Issue に「変えました」とだけ書きます。</li>
+        <li>作者は、名前が合言葉になった記録と、同じ端末の記録（同じユーザーID のランキング・公開プロフィールなど）を確かめて、Issue でお知らせします。このあとは、名前を元に戻してかまいません。</li>
+        <li>この端末のデータも消したいときは、ここでブラウザからこのサイトのデータを消してください（このアプリを使い続けると、記録はまた自動でバックアップされます。今は止める設定がありません）。</li>
+        <li>作者が Firebase のデータを消し、Issue でお知らせします。</li>
+      </ol>
+      <ul>
+        <li>ランキングやフレンドに出したくないだけなら、先にフレンドの画面で公開を OFF にしてください（公開プロフィールとオンラインの表示は、その場で消えます）。</li>
+        <li>消したい記録の端末が手元にないとき（機種変更のあと・端末をなくした・サイトのデータを先に消した）は、合言葉で確かめられません。作者と直接やりとりできる方は、いつもの連絡方法で相談してください。それ以外の方は、本人の記録だと確かめる方法が今は無いため、消せないことがあります。</li>
+        <li>作者が個人で対応するため、時間がかかることがあります。</li>
+      </ul>
     </section>
 
     <section class="pp-card" id="contact" aria-labelledby="contact-title">
       <h2 id="contact-title">10. 問い合わせ</h2>
-      <p>このアプリについての質問や、データを消したいときの相談は、次の方法でお願いします。</p>
+      <p>このアプリについての質問・不具合の報告・データを消したいときの相談は、次の方法でお願いします。作者の名前・メールアドレスなどの連絡先は、公開していません。</p>
+
+      <h3 id="contact-issues">GitHub の Issue（だれでも見られる場所）</h3>
       <ul>
-        <li>このアプリの GitHub のページの「Issues」：<a id="pp-contact-issues-link" href="https://github.com/togashi-sota/equal-love-intro-quiz/issues" target="_blank" rel="noopener noreferrer">https://github.com/togashi-sota/equal-love-intro-quiz/issues</a>（書くには GitHub のアカウントが要ります）</li>
-        <li>作者と直接やりとりできる方は、いつもの連絡方法でもかまいません。</li>
+        <li>このアプリの GitHub のページの「Issues」：<a id="pp-contact-issues-link" href="https://github.com/togashi-sota/equal-love-intro-quiz/issues" target="_blank" rel="noopener noreferrer">https://github.com/togashi-sota/equal-love-intro-quiz/issues</a>（書くには GitHub のアカウントが要ります。アカウントの名前も、だれでも見られます）</li>
+        <li>「この情報が違うかも」でコピーした報告の文は、ユーザーID・写真・位置情報を入れない作りなので、そのまま貼れます（補足の欄に、名前や連絡先を書かないでください）。</li>
       </ul>
-      <p class="pp-warning">Issue に書いたことは、だれでも見られます。名前・連絡先・ユーザーID・引き継ぎコード・復旧の番号など、個人や記録が分かることは書かないでください。</p>
+      <p class="pp-warning" id="contact-public-warning">Issue に書いたことは、だれでも見られます。あとで消しても、ほかの人の通知や控えに残ることがあります。次のことは書かないでください。</p>
+      <ul class="pp-ng-list" id="contact-do-not-write">
+        <li>名前・住所・電話番号・メールアドレス・SNS やメッセージアプリのアカウントなどの連絡先</li>
+        <li>ユーザーID（フレンドの画面などに出る、短い印も）</li>
+        <li>引き継ぎコード・復旧の依頼の番号</li>
+        <li>「アカウントの保護」のメールアドレスとパスワード</li>
+        <li>これらが写った画面の写真</li>
+      </ul>
+
+      <h3 id="contact-direct">作者と直接やりとりできる方</h3>
+      <ul>
+        <li>いつもの連絡方法でもかまいません。復旧の依頼の番号は、この方法で伝えてください（公開の場所には書かないでください）。</li>
+      </ul>
+
+      <h3 id="contact-recovery">データの復旧（別の端末へ記録を戻す）</h3>
+      <ul>
+        <li>機種を変えるときは、前の端末が使えるうちに、［設定・データ管理］の［機種変更・データ引き継ぎ］で引き継ぎコードを使ってください。作者の確認が要らず、24時間使えます。<strong>引き継ぎコードは、だれにも送らないでください</strong>（作者に送る必要もありません）。</li>
+        <li>前の端末が使えないときの［復旧を依頼する］は、作者が本人と確かめてから行います。作者と直接やりとりできない方は、本人と確かめる方法が今は無いため、受けられないことがあります。</li>
+      </ul>
       <p>このアプリのことは、＝LOVE の運営・YouTube・Google では答えられません（関係がないためです）。</p>
     </section>
 
     <section class="pp-card" id="updated" aria-labelledby="updated-title">
       <h2 id="updated-title">11. このページの変更・最終更新日</h2>
       <p>アプリの機能が変わったときは、このページを直し、最終更新日を変えます。</p>
-      <p class="pp-updated">最終更新日：2026年12月24日</p>
+      <p class="pp-updated">最終更新日：2026年12月25日</p>
     </section>
 
     <footer class="pp-footer">
