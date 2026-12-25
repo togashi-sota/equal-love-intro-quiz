@@ -41,6 +41,13 @@ import { assertEqual } from "./test-utils.js";
 
 const STADIUM_ID = "video-stadium-beyond-kyun";
 const NOTE_12483 = "公式の収録内容（公式 NEWS 12483）";
+// 【2026-12-25 v465 info12】STADIUM LIVE の映像は、公式 DISCOGRAPHY（153〜157 の RELEASE 2026.12.23）で発売を確かめて
+//   setlists.js を released・liveHistory.js を blurayReleased: true にした。日付で変わる言い方（発売前・当日・後で印が無いとき）は、
+//   発売前の写し（見本：映像を upcoming・ライブ履歴の印を false に戻したもの）で今まで通り確かめる
+const preReleaseVideo = (video) => (video.id === STADIUM_ID ? { ...video, status: "upcoming" } : video);
+const preReleaseLive = (event) => (event.id === "live-stadium-beyond-kyun" ? { ...event, blurayReleased: false } : event);
+const PRE_RELEASE_VIDEOS = LIVE_VIDEO_PRODUCTS.map(preReleaseVideo);
+const PRE_RELEASE_LIVES = LIVE_EVENTS.map(preReleaseLive);
 const fetchText = async (file) => (await fetch(file, { cache: "no-store" })).text();
 
 function runJstBoundaryTests() {
@@ -98,12 +105,14 @@ function runPhaseTests() {
 
 function runStadiumVideoTests() {
   console.log("--- ライブ映像：STADIUM LIVE（本人のスクショの不具合） ---");
-  const stadium = LIVE_VIDEO_PRODUCTS.find((video) => video.id === STADIUM_ID);
+  const released = LIVE_VIDEO_PRODUCTS.find((video) => video.id === STADIUM_ID);
+  const stadium = preReleaseVideo(released);
   assertEqual(
     [describeVideoRelease(stadium, "2026-12-22"), describeVideoRelease(stadium, "2026-12-23"), describeVideoRelease(stadium, "2026-12-24")],
     ["2026年12月23日発売予定", "本日発売（2026年12月23日）", "2026年12月23日発売"],
-    "F: STADIUM LIVE の映像の発売日の言い方（前日・当日・翌日）。データを直さなくても日付で変わる"
+    "F: STADIUM LIVE の映像の発売日の言い方（前日・当日・翌日）。データを直さなくても日付で変わる（見本：発売前のデータ）"
   );
+  assertEqual([released.status, describeVideoRelease(released, "2026-12-25")], ["released", "2026年12月23日発売"], "F: 今のデータ（v465 で released）は「2026年12月23日発売」");
   assertEqual(LIVE_VIDEO_PRODUCTS.every((video) => !describeVideoRelease(video, "2030-01-01").includes("データ未更新")), true, "F: どの映像も「（発売済みかはデータ未更新）」と出さない");
   // 重なりの原因：DAY1・DAY2 の coverage に同じ注記がある
   assertEqual(stadium.coverage.filter((cover) => cover.note === NOTE_12483).length, 2, "F: （原因の確認）DAY1・DAY2 の両方に同じ注記がある");
@@ -126,12 +135,14 @@ function runStadiumVideoTests() {
 
 function runLiveAndSearchTests() {
   console.log("--- ライブ履歴・検索・雑誌・CM も同じ部品 ---");
-  const stadiumLive = LIVE_EVENTS.find((event) => event.id === "live-stadium-beyond-kyun");
+  const stadiumLiveNow = LIVE_EVENTS.find((event) => event.id === "live-stadium-beyond-kyun");
+  const stadiumLive = preReleaseLive(stadiumLiveNow);
   assertEqual(
     [describeLiveVideo(stadiumLive, "2026-12-22"), describeLiveVideo(stadiumLive, "2026-12-23"), describeLiveVideo(stadiumLive, "2026-12-24")],
     ["映像化決定（2026年12月23日発売予定）", "映像化決定（本日発売：2026年12月23日）", "映像化決定（発売日：2026年12月23日）"],
-    "G: 検索のライブの映像化の言い方（前・当日・後）"
+    "G: 検索のライブの映像化の言い方（前・当日・後。見本：発売の印が無いとき）"
   );
+  assertEqual(describeLiveVideo(stadiumLiveNow, "2026-12-25"), "映像作品あり（Blu-ray／DVD）", "G: 今のデータ（v465 で blurayReleased: true）は「映像作品あり」");
   assertEqual(describeLiveVideoStatus({ videoReleaseDate: null }), null, "G: 映像の発売日が無いライブは何も言わない");
   assertEqual((stadiumLive.productLinks ?? []).some((link) => /予定/.test(link.label)), false, "G: ライブ履歴の商品リンクの題に「予定」を書かない（日付を過ぎると古くなる）");
   const announced = { status: "announced", startDate: "2027-01-19", endDate: "2027-01-20" };
@@ -164,9 +175,12 @@ function runFreshnessCheckTests() {
   assertEqual(onDay.filter((item) => /^check:live-video/.test(item.key)).map((item) => item.key), ["check:live-video-released:video-x", "check:live-video-date:live-x"], "H: 発売日の当日から「status を直す」点検を出す（発売済みの映像・映像ありのライブは出さない）");
   assertEqual(onDay.every((item) => item.review === "pending" && item.state === "needs-update" && /^check:[a-z-]+:[A-Za-z0-9_.-]+$/.test(item.key)), true, "H: 点検は確認待ち・更新漏れの疑い・印の形が正しい");
   assertEqual([videos[0].status, events[0].blurayReleased], ["upcoming", false], "H: 点検しても固定データは書き換えない");
-  // 本物のデータ：STADIUM LIVE の映像は 12/23 に点検に入る
-  const real = buildFreshnessChecks({ liveVideos: LIVE_VIDEO_PRODUCTS, liveEvents: LIVE_EVENTS, historyEvents: HISTORY_EVENTS, anniversaryEvents: ANNIVERSARY_EVENTS, today: "2026-12-23" });
-  assertEqual(real.some((item) => item.key === `check:live-video-released:${STADIUM_ID}`), true, "H: 本物のデータで、STADIUM LIVE の映像が当日の点検に入る");
+  // 本物のデータ（発売前の写し）：STADIUM LIVE の映像は 12/23 に点検に入る
+  const real = buildFreshnessChecks({ liveVideos: PRE_RELEASE_VIDEOS, liveEvents: PRE_RELEASE_LIVES, historyEvents: HISTORY_EVENTS, anniversaryEvents: ANNIVERSARY_EVENTS, today: "2026-12-23" });
+  assertEqual(real.some((item) => item.key === `check:live-video-released:${STADIUM_ID}`), true, "H: 本物のデータ（発売前の写し）で、STADIUM LIVE の映像が当日の点検に入る");
+  // 【v465 info12】点検の知らせを受けて公式で確かめ、データを直したので、今のデータではもう出ない（「図鑑が直った」で片づく）
+  const fixed = buildFreshnessChecks({ liveVideos: LIVE_VIDEO_PRODUCTS, liveEvents: LIVE_EVENTS, historyEvents: HISTORY_EVENTS, anniversaryEvents: ANNIVERSARY_EVENTS, today: "2026-12-25" });
+  assertEqual(fixed.filter((item) => item.key.includes("beyond-kyun")).map((item) => item.key), [], "H: データを直したあとは、STADIUM LIVE の点検（映像・ライブ履歴）を出さない");
 }
 
 
@@ -205,10 +219,14 @@ function runVideoDateConsistencyTests() {
   assertEqual(findVideoDateMismatches(LIVE_EVENTS, LIVE_VIDEO_PRODUCTS, SETLIST_PERFORMANCES), [], "J: 全部の映像・ライブで、発売日・発売の状態・商品リンクの日付がそろっている");
   // 見本：片方だけ直したときに見つける
   const stadium = LIVE_VIDEO_PRODUCTS.find((video) => video.id === STADIUM_ID);
-  const shifted = LIVE_VIDEO_PRODUCTS.map((video) => (video.id === STADIUM_ID ? { ...video, releaseDate: "2026-12-30" } : video));
-  assertEqual(findVideoDateMismatches(LIVE_EVENTS, shifted, SETLIST_PERFORMANCES).length >= 2, true, "J: （見本）映像の発売日だけ直すと、ずれを見つける");
-  const releasedOnly = LIVE_VIDEO_PRODUCTS.map((video) => (video.id === STADIUM_ID ? { ...video, status: "released" } : video));
-  assertEqual(findVideoDateMismatches(LIVE_EVENTS, releasedOnly, SETLIST_PERFORMANCES).some((text) => text.includes("blurayReleased が false")), true, "J: （見本）映像を released にしたのにライブ履歴を直し忘れたら見つける");
+  // 【v465 info12】見本は発売前の写し（映像 upcoming・ライブ履歴の印 false）から作る
+  assertEqual(findVideoDateMismatches(PRE_RELEASE_LIVES, PRE_RELEASE_VIDEOS, SETLIST_PERFORMANCES), [], "J: （見本の元）発売前の写しも、そろっている");
+  const shifted = PRE_RELEASE_VIDEOS.map((video) => (video.id === STADIUM_ID ? { ...video, releaseDate: "2026-12-30" } : video));
+  assertEqual(findVideoDateMismatches(PRE_RELEASE_LIVES, shifted, SETLIST_PERFORMANCES).length >= 2, true, "J: （見本）映像の発売日だけ直すと、ずれを見つける");
+  const releasedOnly = PRE_RELEASE_VIDEOS.map((video) => (video.id === STADIUM_ID ? { ...video, status: "released" } : video));
+  assertEqual(findVideoDateMismatches(PRE_RELEASE_LIVES, releasedOnly, SETLIST_PERFORMANCES).some((text) => text.includes("blurayReleased が false")), true, "J: （見本）映像を released にしたのにライブ履歴を直し忘れたら見つける");
+  const liveOnly = LIVE_EVENTS.map((event) => (event.id === "live-stadium-beyond-kyun" ? { ...event, blurayReleased: false } : event));
+  assertEqual(findVideoDateMismatches(liveOnly, LIVE_VIDEO_PRODUCTS, SETLIST_PERFORMANCES).some((text) => text.includes("blurayReleased が false")), true, "J: （見本）今のデータでライブ履歴の印だけ外したら見つける");
   const eventsShifted = LIVE_EVENTS.map((event) => (event.id === "live-stadium-beyond-kyun" ? { ...event, videoReleaseDate: "2027-01-01" } : event));
   assertEqual(findVideoDateMismatches(eventsShifted, LIVE_VIDEO_PRODUCTS, SETLIST_PERFORMANCES).some((text) => text.includes("videoReleaseDate 2027-01-01")), true, `J: （見本）ライブ履歴の日付だけ直したら見つける（${stadium.releaseDate}）`);
 }

@@ -55,7 +55,8 @@ const STYLE_ID = "official-videos-style";
 export const OFFICIAL_VIDEOS_STYLE_WAIT_MS = 1500;
 const PLAYBACK_KEY = "officialVideos";
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
-const FILTER_KINDS = ["mv", "dance-practice", "dance", "live", "singing", "making", "other"];
+// 【v465 info12】「トーク」（talk。「それでは聴いてください」など）を足した。前は「そのほか」に入っていた
+const FILTER_KINDS = ["mv", "dance-practice", "dance", "live", "singing", "making", "talk", "other"];
 
 let overlay = null;
 let state = { tab: "songs", kind: null, query: "", songId: null, listScroll: 0, gallery: null, galleryRequest: null };

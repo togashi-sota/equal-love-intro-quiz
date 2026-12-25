@@ -19,15 +19,36 @@ const ask = (question, today = "2026-12-23", conversation = createQaConversation
 const all = (answer) => [answer.text, ...(answer.details ?? [])].join("\n");
 const status = (question, today) => answerStatusQuestion(question, { today })?.text ?? "";
 
+// 【2026-12-25 v465 info12】STADIUM LIVE の映像は公式 DISCOGRAPHY（RELEASE 2026.12.23）で発売を確かめて released にした。
+//   「データが upcoming のうちは、日付を過ぎても発売済みと言わない」決まりは、データを一時的に発売前に戻した見本で確かめる
+//   （質問AI はデータの物をそのまま読むので、写しではなく元の物の status を戻す。終わったら必ず元に戻す）
+function withStadiumBeforeRelease(check) {
+  const video = LIVE_VIDEO_PRODUCTS.find((product) => product.id === "video-stadium-beyond-kyun");
+  const saved = video.status;
+  video.status = "upcoming";
+  try {
+    return check();
+  } finally {
+    video.status = saved;
+  }
+}
+
 function runReleaseWordTests() {
-  // ---- ライブの映像（Beyond "KYUN"♡。データは upcoming・blurayReleased: false のまま） ----
+  // ---- ライブの映像（Beyond "KYUN"♡。見本：発売前の upcoming に戻したデータ） ----
   const q = "スタジアムの円盤ってもう発売された？";
-  assertEqual(/発売予定です/.test(status(q, "2026-12-22")), true, "qaV460: 12/22 はスタジアムの映像は「発売予定」");
-  assertEqual(/今日（2026年12月23日（水））が発売日です/.test(status(q, "2026-12-23")), true, "qaV460: 12/23 は「今日が発売日」");
-  assertEqual(status(q, "2026-12-24"), "「＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」」の映像は、2026年12月23日発売です（発売日を過ぎています）。", "qaV460: 12/24 は日付だけ（発売日を過ぎています）");
-  assertEqual(/発売済み/.test(status(q, "2027-01-21")), false, "qaV460: 2027-01-21 でも、データが upcoming のうちは「発売済み」と言わない");
-  ["Beyond KYUNのBlu-rayは発売済み？", "スタジアムライブの円盤もう出た？", "ビヨキュンのDVDってもう出てる？"].forEach((question) => {
-    ["2026-12-22", "2026-12-23", "2026-12-24", "2027-01-21"].forEach((today) => assertEqual(/発売済み/.test(status(question, today)), false, `qaV460: 「${question}」（${today}）で「発売済み」と言わない`));
+  withStadiumBeforeRelease(() => {
+    assertEqual(/発売予定です/.test(status(q, "2026-12-22")), true, "qaV460: 12/22 はスタジアムの映像は「発売予定」");
+    assertEqual(/今日（2026年12月23日（水））が発売日です/.test(status(q, "2026-12-23")), true, "qaV460: 12/23 は「今日が発売日」");
+    assertEqual(status(q, "2026-12-24"), "「＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」」の映像は、2026年12月23日発売です（発売日を過ぎています）。", "qaV460: 12/24 は日付だけ（発売日を過ぎています）");
+    assertEqual(/発売済み/.test(status(q, "2027-01-21")), false, "qaV460: 2027-01-21 でも、データが upcoming のうちは「発売済み」と言わない");
+    ["Beyond KYUNのBlu-rayは発売済み？", "スタジアムライブの円盤もう出た？", "ビヨキュンのDVDってもう出てる？"].forEach((question) => {
+      ["2026-12-22", "2026-12-23", "2026-12-24", "2027-01-21"].forEach((today) => assertEqual(/発売済み/.test(status(question, today)), false, `qaV460: 「${question}」（${today}）で「発売済み」と言わない`));
+    });
+  });
+  assertEqual(LIVE_VIDEO_PRODUCTS.find((product) => product.id === "video-stadium-beyond-kyun").status, "released", "qaV460: 見本のあと、データは released に戻っている");
+  // 今のデータ（v465 で released）：発売日の後は「発売済み」
+  ["スタジアムの円盤ってもう発売された？", "Beyond KYUNのBlu-rayは発売済み？", "ビヨキュンのDVDってもう出てる？"].forEach((question) => {
+    assertEqual(status(question, "2026-12-25"), "「＝LOVE STADIUM LIVE「Beyond \"KYUN\"♡」」の映像は発売済みです（2026年12月23日（水）発売）。", `qaV460: 「${question}」（2026-12-25・公式で発売を確かめた後）は「発売済み」`);
   });
   // 発売を確かめた映像（status released）は「発売済み」のまま
   assertEqual(/発売済みです/.test(status("横浜スタジアムの映像ってもう出た？", "2026-12-23")), true, "qaV460: released の映像（横浜スタジアム）は「発売済み」");
@@ -53,10 +74,13 @@ function runReleaseWordTests() {
   assertEqual(/開催日を過ぎています/.test(all(ask("諸橋沙夏の2nd Solo concertはもう開催された？", "2026-12-14"))), true, "qaV460: ソロ公演は「開催日を過ぎています」");
 
   // ---- 映像商品の言葉（qaRelated・qaLiveShows・qaSetlist で共通） ----
-  const beyond = LIVE_VIDEO_PRODUCTS.find((product) => /Beyond/.test(product.title));
+  // 【v465 info12】発売前の言葉は、status を upcoming に戻した写し（見本）で確かめる
+  const beyondNow = LIVE_VIDEO_PRODUCTS.find((product) => /Beyond/.test(product.title));
+  const beyond = { ...beyondNow, status: "upcoming" };
   assertEqual(videoReleaseWord(beyond, "2026-12-22"), "発売予定", "qaV460: 映像の言葉 12/22 発売予定");
   assertEqual(videoReleaseWord(beyond, "2026-12-23"), "発売（今日が発売日）", "qaV460: 映像の言葉 12/23 当日");
   assertEqual(videoReleaseWord(beyond, "2026-12-24"), "発売", "qaV460: 映像の言葉 12/24 は日付だけ（発売済みとは言わない）");
+  assertEqual(videoReleaseWord(beyondNow, "2026-12-25"), "発売", "qaV460: 今のデータ（released）でも映像の言葉は「発売」");
   assertEqual(videoReleaseWord({ ...beyond, status: "postponed" }, "2026-12-24"), "発売の予定（延期）", "qaV460: 延期はデータに書かれたときだけ");
   const list = all(ask("これから発売のライブBlu-rayは？", "2026-12-23"));
   assertEqual(/発売済み/.test(list), false, "qaV460: 映像商品の一覧で「発売済み」と言わない");
