@@ -12,6 +12,7 @@
 //
 // 絵の SVG は決まった文字（データを入れない）なので、innerHTML で入れてよい。データの文字（名前など）はここでは扱わない。
 import { youtubeThumbnailUrl } from "./seichiModel.js";
+import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 
 // ---- 線画のアイコン（24×24。線の色は currentColor） ----
 const ICON_PATHS = {
@@ -146,9 +147,11 @@ export function categoryArt(category, size = "card") {
 // videoId：データの url から取り出した ID（js/seichiModel.js の youtubeVideoIdOf）。fallback：{ tone, icon }。
 // badge：小さな札の文字（カードは「動画」、詳細は「YouTube」）。
 // 画像は表示するときに img.youtube.com を読むだけ（referrer を送らない・遅延読み込み）。アプリ・Service Worker には保存しない
-export function videoThumbElement(videoId, { fallback, size = "card", badge = "動画", onFallback = null } = {}) {
+// 【v467 pp14】YouTube の機能に同意する前は、YouTube の画像を読まずに種類の絵にする（動画 ID は台帳に自分たちで登録したものだが、
+//   画像を読むのは YouTube への通信のため）。canLoadMedia：テストで差し替える
+export function videoThumbElement(videoId, { fallback, size = "card", badge = "動画", onFallback = null, canLoadMedia = canLoadYoutubeMedia } = {}) {
   // 大きく出す所（詳細・作品のいちばん上）は大きめの画像（hqdefault）。一覧の小さな絵は mqdefault
-  const url = youtubeThumbnailUrl(videoId, size === "hero" ? "hq" : "mq");
+  const url = canLoadMedia() ? youtubeThumbnailUrl(videoId, size === "hero" ? "hq" : "mq") : null;
   if (!url) return artElement(fallback ?? { tone: "mv", icon: "play" }, size);
   const box = document.createElement("span");
   box.className = `seichi-thumb seichi-thumb--${size}`;

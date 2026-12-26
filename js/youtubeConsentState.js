@@ -11,12 +11,28 @@
 //   このアプリのプライバシーポリシー）は同じなので、版（-v1）は上げない（同意済みの人に聞き直さない）。
 // 【知らせ】同意したら onYoutubeConsentGranted の受け手を呼ぶ（main.js が、そこで出演図鑑のデータを読み始める）。
 
+// 【v467 pp14・本人の依頼 2026-12-27【4】】
+//   - 取り消し：revokeYoutubeConsent（設定の［同意を取り消す］）。印を消し、onYoutubeConsentRevoked の受け手に知らせる
+//     （受け手が、読み込み済みの YouTube のデータを捨て、画面から YouTube の画像・動画を外す。js/youtubeConsentRevoke.js）。
+//   - 版：印は "agreed-v<版>"。YOUTUBE_CONSENT_VERSION を上げると、前の版の印は「同意の無い扱い」になり、次に使うときに聞き直す
+//     （youtubeConsentStatus が "outdated" を返し、同意の画面が「大事な所が変わった」ことを一言添える）。今は版 1 のまま（聞き直さない）。
+//   - requestYoutubeConsent：同意の画面（js/youtubeConsent.js）を import() で開く。2つの図鑑の入口以外
+//     （楽曲一覧・アプリのお知らせ・設定 など）の「YouTube の機能を使う」から呼ぶ。
+// 【YouTube への通信の決まり（v467）】同意の前は、YouTube の画像（i.ytimg.com・img.youtube.com）も読み込まない。
+//   動画 ID が自分たちで登録したもの（songs.js の youtubeUrl・js/data/officialVideos.js・聖地の台帳）で、YouTube API のデータでなくても、
+//   その ID から画像を読むのは YouTube への通信なので、同意のあと（canLoadYoutubeMedia）だけにする。
+//   ［YouTube で開く］などのリンクを押して YouTube を開くのは、利用者が自分で選んだ移動なので、同意の前でもそのまま使える。
+
 export const YOUTUBE_CONSENT_KEY = "equalLoveIntroQuiz.youtubeConsent";
-export const YOUTUBE_CONSENT_VALUE = "agreed-v1";
+// 同意の版。プライバシーポリシーの YouTube の所を大きく変えて、同意し直してもらうときだけ上げる（上げるとすべての人に聞き直す）
+export const YOUTUBE_CONSENT_VERSION = 1;
+export const YOUTUBE_CONSENT_VALUE = `agreed-v${YOUTUBE_CONSENT_VERSION}`;
+const CONSENT_VALUE_PATTERN = /^agreed-v(\d+)$/;
 
 // このページを開いている間の同意（保存できない端末でも、続けて聞き直さない）
 let agreedInMemory = false;
 const grantedListeners = new Set();
+const revokedListeners = new Set();
 
 function defaultStorage() {
   try {
@@ -36,6 +52,34 @@ export function hasYoutubeConsent(storage = defaultStorage()) {
   }
 }
 
+// YouTube の画像・動画を読み込んでよいか（＝今の版の同意がある）。画像を作る所は、これを見てから URL を入れる
+export function canLoadYoutubeMedia(storage = defaultStorage()) {
+  return hasYoutubeConsent(storage);
+}
+
+// 同意の状態："agreed"（今の版）／"outdated"（前の版の印だけある＝聞き直す）／"none"（印が無い・読めない）
+export function youtubeConsentStatus(storage = defaultStorage()) {
+  if (hasYoutubeConsent(storage)) return "agreed";
+  let value = null;
+  try {
+    value = storage?.getItem(YOUTUBE_CONSENT_KEY) ?? null;
+  } catch {
+    value = null;
+  }
+  const match = CONSENT_VALUE_PATTERN.exec(String(value ?? ""));
+  return match && Number(match[1]) < YOUTUBE_CONSENT_VERSION ? "outdated" : "none";
+}
+
+function notify(listeners) {
+  listeners.forEach((listener) => {
+    try {
+      listener();
+    } catch (error) {
+      console.error(error);
+    }
+  });
+}
+
 // 同意を記録する。端末に書けたら true（書けなくても、このページを開いている間は同意した扱い）。
 // 初めて同意したときだけ、受け手に知らせる（受け手の失敗は、同意の記録に影響させない）
 export function saveYoutubeConsent(storage = defaultStorage()) {
@@ -48,16 +92,42 @@ export function saveYoutubeConsent(storage = defaultStorage()) {
   } catch {
     stored = false;
   }
-  if (!wasAgreed) {
-    grantedListeners.forEach((listener) => {
-      try {
-        listener();
-      } catch (error) {
-        console.error(error);
-      }
-    });
-  }
+  if (!wasAgreed) notify(grantedListeners);
   return stored;
+}
+
+// 同意を取り消す（設定から）。端末の印とメモリーの同意を消し、同意していたときだけ受け手に知らせる。
+// 戻り値：端末の印が消えたら true（保存を使えない端末では、メモリーの同意だけ消える）
+export function revokeYoutubeConsent(storage = defaultStorage()) {
+  const wasAgreed = hasYoutubeConsent(storage);
+  agreedInMemory = false;
+  let removed = false;
+  try {
+    storage?.removeItem(YOUTUBE_CONSENT_KEY);
+    removed = storage ? storage.getItem(YOUTUBE_CONSENT_KEY) === null : false;
+  } catch {
+    removed = false;
+  }
+  if (wasAgreed) notify(revokedListeners);
+  return removed;
+}
+
+// 同意を取り消したときに呼ぶ関数を登録する。戻り値：登録を外す関数
+export function onYoutubeConsentRevoked(listener) {
+  revokedListeners.add(listener);
+  return () => revokedListeners.delete(listener);
+}
+
+// 同意の画面を開く（同意済みなら何も出さずに true）。画面の部品は押したときに読む（起動を重くしない）。
+// options は js/youtubeConsent.js の ensureYoutubeConsent と同じ（playClickSound・playBackSound など）
+export function requestYoutubeConsent(options = {}) {
+  if (hasYoutubeConsent(options.storage ?? defaultStorage())) return Promise.resolve(true);
+  return import("./youtubeConsent.js")
+    .then((consent) => consent.ensureYoutubeConsent(options))
+    .catch((error) => {
+      console.error(error); // 部品が読めない（オフラインで箱にも無い など）：同意したことにはしない
+      return false;
+    });
 }
 
 // 同意したときに呼ぶ関数を登録する。戻り値：登録を外す関数

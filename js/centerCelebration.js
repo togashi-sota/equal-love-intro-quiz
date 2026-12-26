@@ -32,6 +32,7 @@
 // 【複数プレイヤー運用時の注意】既読フラグはプレイヤーごとに別キーで保存するため、
 // 1台の端末を複数プレイヤーで使い分けている場合、プレイヤーごとに独立して表示される。
 
+import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 import { playSfx, SFX_EVENTS } from "./soundManager.js";
 
 // 【2026-09-15追加・本人指示：就活ポートフォリオ公開期間の対応】→【同日 第1回実機QA修正で見直し】
@@ -396,6 +397,17 @@ function renderCelebration(celebration, playerKeyPrefix, elements) {
   // 上下に黒帯が入る）へ自動的に切り替える。黒帯が入っても表示自体は今までどおり成立する
   // ため、実害はない安全なフォールバック。どちらも読み込みに失敗した場合（オフライン等）は
   // 非表示にし、背景画像の点線枠だけが見える状態にする。
+  // 【v467 pp14】YouTube の機能に同意する前は、MV の画像を YouTube から読まない（点線の枠だけ。［MVを見る］はそのまま押せる）。
+  //   動画 ID はアプリのデータ（自分たちの登録）だが、画像を読むのは YouTube への通信のため
+  if (!canLoadYoutubeMedia()) {
+    elements.thumbImage.onerror = null;
+    elements.thumbImage.onload = null;
+    elements.thumbImage.removeAttribute("src");
+    elements.thumbImage.hidden = true;
+    elements.overlay.hidden = false;
+    lockBackgroundScroll();
+    return;
+  }
   elements.thumbImage.hidden = false;
   elements.thumbImage.dataset.triedFallback = "false";
   const fallbackToHqDefault = () => {

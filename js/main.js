@@ -402,7 +402,7 @@ import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./lazyInfoS
 import { initYoutubeAppearancesScreen, openYoutubeAppearances as showYoutubeAppearances } from "./youtubeAppearancesScreen.js";
 import { YOUTUBE_DATA_STATE, loadYoutubeAppearanceData, onYoutubeAppearanceDataChange } from "./youtubeAppearanceData.js";
 // 【v466 pp13】YouTube の機能の同意の印だけを見る小さな部品（同意の画面そのものは、入口を押したときに読む）
-import { hasYoutubeConsent, onYoutubeConsentGranted } from "./youtubeConsentState.js";
+import { hasYoutubeConsent, onYoutubeConsentGranted, onYoutubeConsentRevoked } from "./youtubeConsentState.js";
 // 【2026-11-03追加・R11 D】＝LOVE 最新情報（配線は下の「＝LOVE 最新情報」のまとまり）
 import { initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.js";
 import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onOfficialNewsDataChange } from "./officialNewsData.js";
@@ -7306,8 +7306,27 @@ onYoutubeAppearanceDataChange((snapshot) => {
 // メンバーのページの本数・全体検索・質問AI・聖地の新しい MV には出ない（どこも「データが無い」ときの形のまま）。
 // 同意したら（どちらかの図鑑の入口の同意の画面）、その場で読み始める（同意の前に起動していても、開き直さずに出る）
 const loadYoutubeAppearanceDataAfterConsent = () => loadYoutubeAppearanceData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
+// 【v467 pp14】取り消し（設定）のあとにもう一度同意したときも読むよう、受け手はいつも登録する（同じ回に2回は読まない作り）
 if (hasYoutubeConsent()) loadYoutubeAppearanceDataAfterConsent();
-else onYoutubeConsentGranted(loadYoutubeAppearanceDataAfterConsent);
+onYoutubeConsentGranted(loadYoutubeAppearanceDataAfterConsent);
+
+// 【v467 pp14・本人の依頼【4】】設定・データ管理の［YouTube の機能の同意］：今の状態・取り消し（js/youtubeConsentRevoke.js は押したときに読む）
+const settingsYoutubeConsentDesc = document.getElementById("settings-youtube-consent-desc");
+function updateSettingsYoutubeConsentDesc() {
+  if (settingsYoutubeConsentDesc) settingsYoutubeConsentDesc.textContent = hasYoutubeConsent() ? "同意しています（ここで取り消せます）" : "同意していません（ほかの機能はそのまま使えます）";
+}
+updateSettingsYoutubeConsentDesc();
+onYoutubeConsentGranted(updateSettingsYoutubeConsentDesc);
+onYoutubeConsentRevoked(updateSettingsYoutubeConsentDesc);
+document.getElementById("settings-youtube-consent")?.addEventListener("click", () => {
+  playClickSound();
+  import("./youtubeConsentRevoke.js")
+    .then((module) => module.openYoutubeConsentSettings({ onChange: updateSettingsYoutubeConsentDesc }))
+    .catch((error) => {
+      console.warn("YouTube の機能の同意の設定を読み込めませんでした", error);
+      window.alert("この設定を開けませんでした。電波のよい所で、もう一度開いてください。");
+    });
+});
 
 // 【2026-11-03新設・R11 D】「＝LOVE 最新情報」。入口はホームの小さな行（#home-quick-row）。
 // データ（data/official-news.json：公式サイトの NEWS のタイトル・発表日・カテゴリ・URL）は起動のあとで読む（js/officialNewsData.js）。

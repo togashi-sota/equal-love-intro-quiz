@@ -19,6 +19,7 @@ import { hiatusTimelineEntries } from "./songParticipation.js";
 import { getSongReadiness, buildSongReadinessLine, todayInJapanForSongs } from "./songReadiness.js";
 import { LIVE_STATUS } from "./data/liveHistory.js";
 import { buildMvThumbnailElement } from "./youtubeThumbnail.js";
+import { onYoutubeConsentGranted } from "./youtubeConsentState.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
 import { buildGroupStageSection } from "./memberStageVoiceSection.js";
 // 【v452 research】雑誌の掲載（＝LOVE名義。js/data/magazines.js）
@@ -1590,11 +1591,19 @@ export function renderDiscographyScreen({
   upcomingRelease,
 }) {
   const workSummaries = buildWorkSummaries(songs, discographyEntries);
+  lastAboutTabArgs = [members, groupInfo, groupActivities, sisterGroups];
   renderAboutTab(members, groupInfo, groupActivities, sisterGroups);
   renderHistoryTab(members, workSummaries, historyEvents);
   renderWorksTab(workSummaries, upcomingRelease);
   renderLiveTab(liveEvents);
 }
+
+// 【v467 pp14】YouTube の機能に同意したら、「＝LOVEについて」の合同楽曲の MV の画像を出すため、そのタブだけ描き直す
+//   （同意の前は画像を作らない：js/youtubeThumbnail.js）。取り消したときは、js/youtubeConsentRevoke.js が画面の画像を外す
+let lastAboutTabArgs = null;
+onYoutubeConsentGranted(() => {
+  if (lastAboutTabArgs) renderAboutTab(...lastAboutTabArgs);
+});
 
 // 作品一覧・年表のカードがタップされたときに、作品詳細画面へ渡すデータを組み立てる。
 export function openWorkDetail(songs, discographyEntries, workId) {

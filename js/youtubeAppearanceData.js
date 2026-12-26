@@ -101,6 +101,7 @@ export function validateYoutubePublishedData(data, { now = new Date(), memberIds
 // ---- 読み込み（アプリ） ----
 let snapshot = { state: YOUTUBE_DATA_STATE.IDLE, data: null, videos: [], error: null };
 let loading = null;
+let generation = 0; // 【v467 pp14】同意を取り消すたびに増やす（取り消しの前に始めた読み込みの結果を捨てるため）
 const listeners = new Set();
 
 export function getYoutubeAppearanceSnapshot() {
@@ -139,14 +140,18 @@ export function loadYoutubeAppearanceData({ fetchImpl = (url, init) => fetch(url
   if (loading && !force) return loading;
   if (!force && snapshot.state !== YOUTUBE_DATA_STATE.IDLE && snapshot.state !== YOUTUBE_DATA_STATE.ERROR) return Promise.resolve(snapshot);
   setSnapshot({ ...snapshot, state: YOUTUBE_DATA_STATE.LOADING });
+  const startedGeneration = generation;
+  const settle = (next) => {
+    if (startedGeneration === generation) setSnapshot(next); // 取り消しのあとに届いた結果は使わない
+  };
   loading = (async () => {
     try {
       // 【v463 ytp11】HTTP キャッシュにも残さない（no-store。no-cache だとブラウザのキャッシュに写しが残る）
       const response = await fetchImpl(YOUTUBE_DATA_PATH, { cache: "no-store" });
       if (response.status === 404) {
-        setSnapshot({ state: YOUTUBE_DATA_STATE.MISSING, data: null, videos: [], error: null });
+        settle({ state: YOUTUBE_DATA_STATE.MISSING, data: null, videos: [], error: null });
       } else if (!response.ok) {
-        setSnapshot({ state: YOUTUBE_DATA_STATE.ERROR, data: null, videos: [], error: `HTTP ${response.status}` });
+        settle({ state: YOUTUBE_DATA_STATE.ERROR, data: null, videos: [], error: `HTTP ${response.status}` });
       } else {
         let json = null;
         try {
@@ -154,16 +159,24 @@ export function loadYoutubeAppearanceData({ fetchImpl = (url, init) => fetch(url
         } catch (error) {
           json = undefined;
         }
-        setSnapshot(json === undefined ? { state: YOUTUBE_DATA_STATE.INVALID, data: null, videos: [], error: "JSON を読めない" } : interpretYoutubeData(json, { now: now(), memberIds }));
+        settle(json === undefined ? { state: YOUTUBE_DATA_STATE.INVALID, data: null, videos: [], error: "JSON を読めない" } : interpretYoutubeData(json, { now: now(), memberIds }));
       }
     } catch (error) {
-      setSnapshot({ state: YOUTUBE_DATA_STATE.ERROR, data: null, videos: [], error: String(error?.message ?? error) });
+      settle({ state: YOUTUBE_DATA_STATE.ERROR, data: null, videos: [], error: String(error?.message ?? error) });
     } finally {
-      loading = null;
+      if (startedGeneration === generation) loading = null;
     }
     return snapshot;
   })();
   return loading;
+}
+
+// 【v467 pp14】YouTube の機能の同意を取り消したとき：読み込んだ動画の情報（API のデータ）をメモリーから捨て、
+//   「まだ読んでいない」に戻す（受け手に知らせる：ホームの札・検索・質問AI などが出さなくなる）。読み込みの途中なら、その結果も捨てる。
+export function clearYoutubeAppearanceData() {
+  generation += 1;
+  loading = null;
+  setSnapshot({ state: YOUTUBE_DATA_STATE.IDLE, data: null, videos: [], error: null });
 }
 
 // テスト用：状態を直接入れる・初めに戻す
