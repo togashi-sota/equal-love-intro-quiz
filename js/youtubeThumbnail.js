@@ -8,6 +8,7 @@
 // youtubeUrlを渡すだけでサムネイル付きリンク要素を組み立てられる関数として切り出した。
 
 import { buildImageFallback, watchImageFailure } from "./imageFallback.js";
+import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 
 // youtubeUrl（例："https://www.youtube.com/watch?v=xxxx"）から動画IDだけを取り出す。
 // 形式が想定と違う場合はnullを返し、呼び出し側でサムネイル表示自体をスキップする。
@@ -32,9 +33,15 @@ export function extractYoutubeVideoId(youtubeUrl) {
 // options.failMode: "hide" なら、読めないときに代わりの表示を出さず隠す（すぐ近くに同じ行き先のボタンがある画面用。v452 ux）
 // options.onBeforeNavigate: サムネイルをタップした瞬間に呼ぶコールバック（省略可）。
 //   収録曲一覧では、試聴中の音とMVの音が重ならないよう試聴を止める用途で使う。
+// options.canLoadMedia: YouTube の画像を読んでよいか（省略時は同意の状態。テストで差し替える）
+// 【v467 pp14】YouTube の機能に同意する前は、画像を作らない（null）。動画 ID は songs.js などに自分たちで登録したもの
+//   （YouTube API のデータではない）だが、その ID から画像を読むのは YouTube（img.youtube.com）への通信なので、同意のあとだけにする。
+//   呼び出し側（楽曲一覧・＝LOVEについて）は、すぐ下に同じ行き先の［MVを見る］があるので、画像が無くても使える。
 export function buildMvThumbnailElement(youtubeUrl, options = {}) {
   const videoId = extractYoutubeVideoId(youtubeUrl);
   if (!videoId) return null;
+  const canLoad = typeof options.canLoadMedia === "function" ? options.canLoadMedia : canLoadYoutubeMedia;
+  if (!canLoad()) return null;
 
   const thumbLink = document.createElement("a");
   thumbLink.className = "track-mv-thumb";

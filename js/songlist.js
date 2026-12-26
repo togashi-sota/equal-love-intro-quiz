@@ -20,6 +20,8 @@ import { loadLyricsForSong, destroyLyricsSync } from "./lyricsSync.js";
 import { openFullscreenLyrics } from "./lyricsFullscreen.js";
 import { isLyricsQuizEligibleSong } from "./lyricsQuizQuestionBuilder.js";
 import { buildMvThumbnailElement } from "./youtubeThumbnail.js";
+import { onYoutubeConsentGranted, onYoutubeConsentRevoked } from "./youtubeConsentState.js";
+import { buildYoutubeConsentHint } from "./youtubeConsentHint.js";
 import { songVideoLabel } from "./songVideo.js"; // 【v451 review】サムネイルが読めないときの代わりの表示に動画の種類の名前
 // 【2026-10-27追加】センターの根拠の表示（「ライブでの披露」は2026-10-28に【ライブ】ページへ移した）
 import { classifyCenter, formatCenterLine, createCenterEstimateBadge } from "./centerChart.js";
@@ -1284,7 +1286,29 @@ function renderSongListNow(songs) {
     groupsContainerElement.appendChild(createSingleGroupElement(group, group === newestGroup));
   });
   renderAutoAnnouncedSongs();
+  renderYoutubeConsentHint();
 }
+
+// 【v467 pp14】YouTube の機能に同意する前は、MV の画像を YouTube から読まない（js/youtubeThumbnail.js）。
+// 一覧の上に1行だけ「MV の画像は、同意すると表示します ［YouTube の機能を使う］」を出す（曲ごとには出さない）。
+// 同意したら一覧を描き直して画像を出す。ほかの所で同意したときは、次に一覧を開いたときに描き直す。
+let youtubeConsentHintElement = null;
+function renderYoutubeConsentHint() {
+  youtubeConsentHintElement?.remove();
+  youtubeConsentHintElement = buildYoutubeConsentHint({
+    text: "MV の画像は、YouTube の機能に同意すると表示します。",
+    className: "songlist-yt-consent-hint",
+    // 描き直しは、同意の知らせ（下の onYoutubeConsentGranted）で行う（ここで描き直すと2回になる）
+  });
+  if (youtubeConsentHintElement) groupsContainerElement.before(youtubeConsentHintElement);
+}
+function scheduleSongListRerender() {
+  if (allSongsRef.length === 0) return;
+  pendingSongListSongs = allSongsRef;
+  if (typeof document !== "undefined" && document.body?.dataset?.screen === "songlist") ensureSongListRendered();
+}
+onYoutubeConsentGranted(scheduleSongListRerender);
+onYoutubeConsentRevoked(scheduleSongListRerender);
 
 // 【2026-12-05 v438】公式で発表された新曲（自動取得・まだこの一覧に無い曲）の欄。曲の一覧（シングルの区分）の上に置く。
 // 自動更新の索引が読めたとき・変わったときに描き直す。出す曲が無ければ欄ごと出さない。

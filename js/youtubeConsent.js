@@ -24,9 +24,17 @@
 import { buildPrivacyPolicyLink, PRIVACY_POLICY_YOUTUBE_URL } from "./privacyPolicyLink.js";
 // 【v466 pp13】同意の印（読む・書く・知らせる）は、起動でも読める小さな部品 js/youtubeConsentState.js に移した。
 //   ここからも同じ名前で書き出す（今までの呼び出し・テストはそのまま使える）
-import { YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE, hasYoutubeConsent, saveYoutubeConsent, resetYoutubeConsentMemoryForTest } from "./youtubeConsentState.js";
+import {
+  YOUTUBE_CONSENT_KEY,
+  YOUTUBE_CONSENT_VALUE,
+  hasYoutubeConsent,
+  saveYoutubeConsent,
+  revokeYoutubeConsent,
+  youtubeConsentStatus,
+  resetYoutubeConsentMemoryForTest,
+} from "./youtubeConsentState.js";
 
-export { YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE, hasYoutubeConsent, saveYoutubeConsent };
+export { YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE, hasYoutubeConsent, saveYoutubeConsent, revokeYoutubeConsent, youtubeConsentStatus };
 // III.A.1 の YouTube 利用規約・III.A.2.c の Google プライバシーポリシー（privacy.html と同じ URL）
 export const YOUTUBE_TERMS_URL = "https://www.youtube.com/t/terms";
 export const GOOGLE_PRIVACY_URL = "https://www.google.com/policies/privacy";
@@ -44,7 +52,10 @@ export const YOUTUBE_CONSENT_TEXTS = Object.freeze({
   ]),
   ask: "使う前に、YouTube 利用規約と、このアプリのプライバシーポリシーに同意してください。",
   // 【v466 pp13】同意すると、ほかの画面にも YouTube から取った情報が出ることを、短く添えた（同意しなければ出さない）
-  note: "同意は、この端末の中に1回だけ記録します（どこにも送りません）。同意すると、質問AI・検索・メンバーのページなどにも、再生回数などの YouTube の情報を出します。同意しなくても、ほかの機能はそのまま使えます。",
+  // 【v467 pp14】同意の前は、楽曲一覧などの MV の画像も YouTube から読まない（同意すると出る）。取り消しは設定から
+  note: "同意は、この端末の中に1回だけ記録します（どこにも送りません）。同意すると、質問AI・検索・メンバーのページなどにも、再生回数などの YouTube の情報を出し、楽曲一覧・聖地巡礼などの MV の画像も表示します。同意しなくても、ほかの機能はそのまま使えます。同意は［設定・データ管理］からいつでも取り消せます。",
+  // 【v467 pp14】前の版の同意の印だけがある人（プライバシーポリシーの YouTube の所を大きく変えて、版を上げたとき）に添える一言
+  outdated: "プライバシーポリシーの YouTube の所が変わったため、もう一度確かめてください。",
   agree: "同意して開く",
   decline: "今は使わない",
   close: "閉じる（今は使わない）",
@@ -89,7 +100,7 @@ function externalLink(doc, href, text) {
 }
 
 // 同意の画面を作る（DOM だけ。保存はしない）。answer(true|false) を1回だけ呼ぶ
-function buildConsentSheet(doc, answer) {
+function buildConsentSheet(doc, answer, { outdated = false } = {}) {
   const overlay = el(doc, "div", "modal-overlay youtube-consent-overlay");
   overlay.id = YOUTUBE_CONSENT_OVERLAY_ID;
   const card = el(doc, "div", "modal-card youtube-consent-card");
@@ -113,6 +124,7 @@ function buildConsentSheet(doc, answer) {
   });
   const lead = el(doc, "p", "youtube-consent-lead", YOUTUBE_CONSENT_TEXTS.lead);
   lead.id = `${YOUTUBE_CONSENT_OVERLAY_ID}-lead`;
+  if (outdated) lead.prepend(el(doc, "strong", "youtube-consent-outdated", YOUTUBE_CONSENT_TEXTS.outdated), doc.createElement("br"));
   const points = el(doc, "ul", "youtube-consent-points");
   YOUTUBE_CONSENT_TEXTS.points.forEach((text) => points.append(el(doc, "li", null, text)));
   const ask = el(doc, "p", "youtube-consent-ask", YOUTUBE_CONSENT_TEXTS.ask);
@@ -178,7 +190,7 @@ export function ensureYoutubeConsent({ doc = globalThis.document, storage = defa
       }
       resolve(agreed);
     };
-    const { overlay, card, closeButton } = buildConsentSheet(doc, answer);
+    const { overlay, card, closeButton } = buildConsentSheet(doc, answer, { outdated: youtubeConsentStatus(storage) === "outdated" });
     // Esc は「今は使わない」。Tab は画面の中で回す（後ろの画面へ移らない）
     onKeydown = (event) => {
       if (event.key === "Escape") {

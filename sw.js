@@ -34,6 +34,8 @@ const APP_SHELL_FILES = [
   "./js/privacyPolicyLink.js", // YouTube の2つの画面から privacy.html へつなぐ小さな部品
   "./js/youtubeConsent.js", // 【2026-12-25 v465 pp12】YouTube の機能を初めて使う前の同意（入口で import() する。オフラインでも出せるように）
   "./js/youtubeConsentState.js", // 【2026-12-26 v466 pp13】同意の印だけを見る小さな部品（起動で読む。同意の前は YouTube から取った情報を出さない）
+  "./js/youtubeConsentHint.js", // 【2026-12-27 v467 pp14】「YouTube の機能を使う」の小さな案内（楽曲一覧・お知らせ。起動で読む小さな部品）
+  "./js/youtubeConsentRevoke.js", // 【2026-12-27 v467 pp14】設定の「YouTube の機能の同意」（取り消し。押したときに import() する。オフラインでも開けるように）
   "./manifest.json",
   "./favicon.svg",
   "./assets/icons/apple-touch-icon.png",

@@ -2,6 +2,7 @@
 // ・地図の数字のまとまりの一覧：本人の iPhone で潰れた 9か所・82か所を再現し、320・375・390・430px の幅（iframe の中で本物の CSS）で
 //   どのカードも中身の高さより低くない・横にはみ出さない・♡ が文字と重ならない、を確かめる
 // 本物の位置情報・地図（Leaflet・地図の画像）・YouTube の画像は使わない（画像の読み込みは、テストのページの外へは出さない）。
+import { saveYoutubeConsent, resetYoutubeConsentMemoryForTest } from "../js/youtubeConsentState.js";
 import { initSeichiScreen, openSeichi, selectMapClusterForTest, getSeichiUiStateForTest } from "../js/seichiScreen.js";
 import { buildSeichiIndex, distanceMeters, countNotOnMap, filterSeichiEntries, DEFAULT_SEICHI_FILTERS, workKeyOf, buildRegionProgress, buildWorkProgress, buildVisitTimeline, nearestVisitableEntries } from "../js/seichiModel.js";
 import { SEICHI_SPOT_PHOTOS, SEICHI_SPOT_PHOTOS_CHECKED_ON } from "../js/data/seichiSpotPhotos.js";
@@ -421,9 +422,18 @@ async function runSpotPhotoTests() {
     assertEqual(snsCard()?.querySelector(".seichi-card-works")?.textContent.includes("大場花菜 公式X"), true, "カードの作品の行は、選んだ作品");
     // 動画の作品（ユニ春ライブ2024）を選んだときは、その作品の動画のサムネイル
     const unihaaru = SEICHI_APPEARANCES.find((item) => item.appearanceId === "universal-studios-japan--unihaaru-live-2024");
+    // 【v467 pp14】YouTube の画像は同意のあとだけ読む。ここは同意のあとの形を確かめる（メモリーだけで同意。端末の印には書かない）
+    saveYoutubeConsent(null);
+    try {
+      openSeichi({ returnScreen: "start" });
+      openWorkFromShelves(main, workKeyOf(unihaaru));
+      assertEqual(usjCard()?.querySelector('.seichi-card-visual [data-visual="video-thumb"] img')?.getAttribute("src"), "https://img.youtube.com/vi/L8mZa1izUWI/mqdefault.jpg", "動画の作品を選んだとき：その作品の動画のサムネイル");
+    } finally {
+      resetYoutubeConsentMemoryForTest();
+    }
     openSeichi({ returnScreen: "start" });
     openWorkFromShelves(main, workKeyOf(unihaaru));
-    assertEqual(usjCard()?.querySelector('.seichi-card-visual [data-visual="video-thumb"] img')?.getAttribute("src"), "https://img.youtube.com/vi/L8mZa1izUWI/mqdefault.jpg", "動画の作品を選んだとき：その作品の動画のサムネイル");
+    assertEqual(usjCard()?.querySelector('.seichi-card-visual img[src*="youtube"]') ?? null, null, "v467 同意の前：動画の作品を選んでも、YouTube の画像は読まない（種類の絵）");
     // 作品を選んでいない一覧：関係する動画のサムネイル（「動画」の札・この場所の写真ではない説明）
     openSeichi({ returnScreen: "start" });
     const videoVisual = showAllUntil(main, "universal-studios-japan")?.querySelector('[data-visual="video-thumb"]');

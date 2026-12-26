@@ -23936,3 +23936,41 @@ button.search-mode-tab:active {
     width: 100%;
   }
 }
+
+/* 【2026-12-27 v467 pp14】「YouTube の機能を使う」の小さな案内（js/youtubeConsentHint.js。楽曲一覧の上・アプリのお知らせの中）。
+   同意の前に YouTube の画像・情報を出さない所に1つだけ。ボタンは 44px 以上。320px でも折り返して収まる */
+.yt-consent-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(194, 24, 91, 0.18);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #5b4a52;
+}
+.yt-consent-hint-text {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+.yt-consent-hint .yt-consent-hint-button {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.app-updates-yt-consent-hint {
+  margin-top: 4px;
+  background: transparent;
+  border: 0;
+  padding: 0 0 4px;
+}
+.youtube-consent-outdated {
+  display: inline-block;
+  margin-bottom: 4px;
+  color: #ad1457;
+}

@@ -10,6 +10,7 @@
 //   浮く［戻る］を出さない（js/floatingBack.js）
 import { readSeichiGuideSeen, markSeichiGuideSeen, youtubeThumbnailUrl, osmTilesAround } from "./seichiModel.js";
 import { OSM_TILE_URL } from "./seichiMap.js";
+import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 
 // ---- 【第4段階】本物の画像の図（持ち主の希望「イラストじゃなくて本物の写真に」） ----
 // 使うのは、アプリで今も使っているものだけ：公式 YouTube の MV のサムネイル（データの url から・img.youtube.com・referrer を送らない）と、
@@ -19,8 +20,9 @@ import { OSM_TILE_URL } from "./seichiMap.js";
 // 見本（どの MV・どの場所か）は js/seichiModel.js の pickGuideSample（1か所にまとめてある）。
 const OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright";
 // 画像の URL を作る関数（テストでは、外へ出ない画像に差し替える：options.thumbUrl・options.tileUrl）
+// 【v467 pp14】MV のサムネイルは YouTube への通信なので、YouTube の機能に同意したあとだけ（同意の前は null → その図はイラスト）
 const defaultUrls = {
-  thumb: (videoId) => youtubeThumbnailUrl(videoId),
+  thumb: (videoId) => (canLoadYoutubeMedia() ? youtubeThumbnailUrl(videoId) : null),
   tile: (tile) => OSM_TILE_URL.replace("{z}", tile.z).replace("{x}", tile.x).replace("{y}", tile.y),
 };
 let urls = defaultUrls;
@@ -31,7 +33,8 @@ function realImage(src, className, { noReferrer = false } = {}) {
   img.alt = "";
   img.decoding = "async";
   if (noReferrer) img.referrerPolicy = "no-referrer";
-  img.src = src;
+  if (src) img.src = src;
+  else img.dataset.noSource = "true"; // 読み込まない画像（同意の前の YouTube の画像）。下でイラストに戻す
   return img;
 }
 
@@ -373,19 +376,25 @@ function renderStep() {
   if (sample && openState.options.realImages !== false) {
     // 本物の画像（MV のサムネイル・OpenStreetMap）。1枚でも読めなければ、今のイラストに戻す（壊れた画像の印を出さない）
     const visual = realVisual(data.id, sample);
-    art.classList.add("is-real");
-    art.dataset.realImages = "true";
-    let fellBack = false;
-    visual.querySelectorAll("img").forEach((img) =>
-      img.addEventListener("error", () => {
-        if (fellBack || !art.isConnected) return;
-        fellBack = true;
-        art.classList.remove("is-real");
-        art.dataset.realImages = "fallback";
-        art.innerHTML = illustration();
-      }),
-    );
-    art.append(visual);
+    if (visual.querySelector('img[data-no-source="true"]')) {
+      // 【v467 pp14】同意の前で MV の画像を読めない図は、まるごとイラスト（地図だけの図は本物のまま）
+      art.innerHTML = illustration();
+      art.dataset.realImages = "noconsent";
+    } else {
+      art.classList.add("is-real");
+      art.dataset.realImages = "true";
+      let fellBack = false;
+      visual.querySelectorAll("img").forEach((img) =>
+        img.addEventListener("error", () => {
+          if (fellBack || !art.isConnected) return;
+          fellBack = true;
+          art.classList.remove("is-real");
+          art.dataset.realImages = "fallback";
+          art.innerHTML = illustration();
+        }),
+      );
+      art.append(visual);
+    }
   } else {
     art.innerHTML = illustration();
   }

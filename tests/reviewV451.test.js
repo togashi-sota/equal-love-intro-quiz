@@ -177,14 +177,15 @@ async function runImageFallbackTests() {
   assertEqual(failed, 1, "失敗の知らせは1回だけ");
 
   // サムネイル：曲名を渡したら代わりの表示、渡さなければ今までどおり隠す
-  const link = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc123", { title: "テストの曲", kindLabel: "振り付け動画" });
+  // 【v467 pp14】同意の前は画像を作らない（tests/youtubeConsentV467.test.js）。ここは同意のあとの読めないときの形を確かめる
+  const link = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc123", { title: "テストの曲", kindLabel: "振り付け動画", canLoadMedia: () => true });
   link.querySelector("img").dispatchEvent(new Event("error"));
   assertEqual(link.classList.contains("is-fallback"), true, "サムネイルが届かないと代わりの表示になる");
   assertEqual(link.querySelector("img"), null, "壊れた画像は残さない");
   assertEqual(/振り付け動画/.test(link.textContent) && /画像を表示できません/.test(link.textContent), true, "代わりの表示に種類と理由（曲名はすぐ上の行にある）");
   assertEqual(link.textContent.includes("テストの曲"), false, "箱の中で曲名をくり返さない");
   assertEqual(link.href, "https://www.youtube.com/watch?v=abc123", "代わりの表示でもリンクは押せる");
-  const plain = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc124");
+  const plain = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc124", { canLoadMedia: () => true });
   plain.querySelector("img").dispatchEvent(new Event("error"));
   assertEqual(plain.hidden, true, "曲名が無い呼び出しは今までどおり隠す");
 

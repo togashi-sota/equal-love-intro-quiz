@@ -30,8 +30,11 @@ export function runYoutubeThumbnailTests() {
     "動画IDが取り出せないURLでは要素を作らずnullを返す"
   );
 
+  // 【v467 pp14】YouTube の画像は、YouTube の機能に同意したあとだけ作る（同意の前は null）。ここは同意のあとの形
+  assertEqual(buildMvThumbnailElement("https://www.youtube.com/watch?v=_Bm66BRnM1A", { canLoadMedia: () => false }), null, "v467 同意の前は、サムネイルの要素を作らない（YouTube へ通信しない）");
   const thumbLink = buildMvThumbnailElement("https://www.youtube.com/watch?v=_Bm66BRnM1A", {
     ariaLabel: "テスト曲のMVを見る",
+    canLoadMedia: () => true,
   });
   assertEqual(thumbLink?.tagName, "A", "有効なURLでは<a>要素を返す");
   assertEqual(thumbLink?.className, "track-mv-thumb", "収録曲一覧と共通のクラス名が付く");
@@ -53,6 +56,7 @@ export function runYoutubeThumbnailTests() {
   // ---- onBeforeNavigateコールバック ----
   let callbackCalled = false;
   const thumbLinkWithCallback = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc123", {
+    canLoadMedia: () => true,
     onBeforeNavigate: () => {
       callbackCalled = true;
     },

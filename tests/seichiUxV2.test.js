@@ -225,7 +225,8 @@ async function runFileAndSearchTests() {
 
 async function runArtTests() {
   console.log("--- 聖地巡礼 UX v2：サムネイルと種類の絵 ---");
-  const thumb = videoThumbElement("FbMXfjeUXXA", { fallback: artOfCategory("sightseeing"), badge: "動画" });
+  // 【v467 pp14】同意の前は YouTube の画像を読まない（tests/youtubeConsentV467.test.js）。ここは同意のあとの形を確かめる
+  const thumb = videoThumbElement("FbMXfjeUXXA", { fallback: artOfCategory("sightseeing"), badge: "動画", canLoadMedia: () => true });
   const img = thumb.querySelector("img");
   assertEqual(
     [img.getAttribute("src") ?? img.src, img.loading, img.referrerPolicy, img.alt, thumb.querySelector(".seichi-thumb-badge")?.textContent],
@@ -236,7 +237,7 @@ async function runArtTests() {
   const box = document.createElement("div");
   box.append(thumb);
   let fellBack = false;
-  const thumb2 = videoThumbElement("FbMXfjeUXXA", { fallback: artOfCategory("cafe"), onFallback: () => (fellBack = true) });
+  const thumb2 = videoThumbElement("FbMXfjeUXXA", { fallback: artOfCategory("cafe"), onFallback: () => (fellBack = true), canLoadMedia: () => true });
   box.append(thumb2);
   thumb2.querySelector("img").dispatchEvent(new Event("error"));
   assertEqual([fellBack, box.querySelectorAll(".seichi-art--cafe").length, box.querySelectorAll("img").length >= 1], [true, 1, true], "サムネイルが読めないとき：種類の絵（カフェ）に変わる");

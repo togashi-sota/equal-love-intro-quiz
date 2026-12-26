@@ -29,7 +29,8 @@ import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
 import { AUTO_FEED_KINDS, stateLabelOf } from "./autoFeedCore.js";
 // 【v466 pp13】YouTube の機能の同意の印（同意の前は、新しい MV の項目〈YouTube から取った題・公開日〉を出さない）
-import { hasYoutubeConsent } from "./youtubeConsentState.js";
+import { hasYoutubeConsent, requestYoutubeConsent } from "./youtubeConsentState.js";
+import { YOUTUBE_CONSENT_HINT_BUTTON_LABEL } from "./youtubeConsentHint.js";
 import { AUTO_FEED_STATE, getAutoFeedSnapshot, getRecentAutoItems, getSourceFreshness, loadAutoFeedData } from "./autoFeedData.js";
 
 export const APP_UPDATES_TITLE = "アプリのお知らせ";
@@ -448,7 +449,8 @@ export function collapseOlderUpdates(list, count = APP_UPDATES_INITIAL_COUNT) {
 // 自動の欄（出すものが無ければ null）。items は getRecentAutoItems の結果
 // 【v437 仕上げ】欄は閉じた形（見出しと件数だけ）。押すと中身（確認前の説明・一覧）が開く
 // options.youtubeHidden：同意の前に MV の項目を外した（一言を添える。ほかに出すものが無ければ欄は出さない）
-export function buildAutoUpdatesSection(items, onOpenTarget, now = new Date(), { youtubeHidden = false } = {}) {
+// options.onRequestConsent：【v467 pp14】一言の下に［YouTube の機能を使う］を出し、押したら呼ぶ（同意の画面へ。無ければボタンを出さない）
+export function buildAutoUpdatesSection(items, onOpenTarget, now = new Date(), { youtubeHidden = false, onRequestConsent = null } = {}) {
   if (!items?.length) return null;
   const section = el("details", "app-updates-auto");
   section.dataset.autoUpdates = "true";
@@ -459,6 +461,14 @@ export function buildAutoUpdatesSection(items, onOpenTarget, now = new Date(), {
     const hiddenNote = el("p", "app-updates-note app-updates-note--youtube-consent", AUTO_UPDATES_YOUTUBE_HIDDEN_NOTE);
     hiddenNote.dataset.youtubeConsentHidden = "true";
     section.append(hiddenNote);
+    if (typeof onRequestConsent === "function") {
+      const hint = el("div", "yt-consent-hint app-updates-yt-consent-hint");
+      const button = el("button", "secondary-button yt-consent-hint-button", YOUTUBE_CONSENT_HINT_BUTTON_LABEL);
+      button.type = "button";
+      button.addEventListener("click", () => onRequestConsent());
+      hint.append(button);
+      section.append(hint);
+    }
   }
   const list = el("ol", "app-updates-list");
   items.forEach((item) => {
@@ -535,6 +545,7 @@ export function initAppUpdatesPanel({
   feed = { getSnapshot: getAutoFeedSnapshot, load: loadAutoFeedData, recent: getRecentAutoItems, freshness: getSourceFreshness },
   now = () => new Date(),
   hasConsent = () => hasYoutubeConsent(), // 【v466 pp13】YouTube の機能の同意（テストで差し替える）
+  requestConsent = () => requestYoutubeConsent(), // 【v467 pp14】同意の画面を開く（テストで差し替える）
 }) {
   if (!entryButton || !dialog) return;
   // 【v461 otd10】今日アプリを使ったことを端末の中に書く（1日1回。外へは送らない）
@@ -596,7 +607,16 @@ export function initAppUpdatesPanel({
     const current = now();
     // 【v466 pp13】同意の前は MV の項目を外す（開くたびに確かめる：同意したら、次に開いたときから出る）
     const { items, youtubeHidden } = filterAutoItemsForConsent(feed.recent({ now: current }), hasConsent());
-    const section = buildAutoUpdatesSection(items, go, current, { youtubeHidden });
+    // 【v467 pp14】［YouTube の機能を使う］：お知らせのダイアログ（最前面）を閉じてから同意の画面を出し、答えのあとで開き直す
+    //   （同意したら MV の項目も出る）。ダイアログの上に重ねると、同意の画面が押せないため
+    const onRequestConsent = async () => {
+      closeDialog(dialog);
+      await requestConsent();
+      renderAuto();
+      openDialog(dialog);
+      autoBox.querySelector("details")?.setAttribute("open", "");
+    };
+    const section = buildAutoUpdatesSection(items, go, current, { youtubeHidden, onRequestConsent });
     autoBox.replaceChildren(...(section ? [section] : []));
     const line = buildFreshnessLine(feed.freshness({ now: current }), current);
     freshnessBox.replaceChildren(...(line ? [line] : []));
