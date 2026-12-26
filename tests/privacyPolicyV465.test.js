@@ -246,9 +246,10 @@ async function testPolicyPage() {
   for (let node = consentHeading?.nextElementSibling; node && node.tagName !== "H3"; node = node.nextElementSibling) consentText += node.textContent;
   consentText = consentText.replace(/\s+/g, " ");
   assertEqual(
-    ["初めて開くとき", "1回だけ", `［${YOUTUBE_CONSENT_TEXTS.agree}］`, `［${YOUTUBE_CONSENT_TEXTS.decline}］`, "同意する前は、YouTube から画像も動画も読み込みません", "Firebase・作者へは送りません", "記録のバックアップにも入りません", "同意を聞かずに表示します", "皆さんの端末は YouTube に接続しません"].filter((word) => !consentText.includes(word)),
+    ["初めて開くとき", "1回だけ", `［${YOUTUBE_CONSENT_TEXTS.agree}］`, `［${YOUTUBE_CONSENT_TEXTS.decline}］`, "同意する前は、YouTube から画像も動画も読み込みません", "Firebase・作者へは送りません", "記録のバックアップにも入りません", "同意したあとだけ", "皆さんの端末は YouTube に接続しません"].filter((word) => !consentText.includes(word)),
     [],
-    "ページ：同意の範囲（2つの図鑑・初めて開くとき・1回）・同意の前は読み込まない・端末だけに記録・同意を聞かない画像と文字の情報も正直に書く"
+    // 【v467 pp14】YouTube の画像は、アプリに登録した動画 ID のものも同意のあとだけ読む（v465 の「同意を聞かずに表示します」は仕様が変わった）
+    "ページ：同意の範囲（2つの図鑑・初めて開くとき・1回）・同意の前は読み込まない・端末だけに記録・YouTube の画像（登録した ID のものも）は同意のあとだけ"
   );
   assertEqual(all.includes("このアプリの YouTube の機能（MV・公式動画図鑑、YouTube 出演図鑑、動画の再生とサムネイル）を使うことで、YouTube の利用規約に同意したものとみなされます。"), true, "ページ：III.A.1 の一文は残す（YouTube 利用規約）");
   assertEqual(textOf("#summary").includes("初めて開くときに1回だけ"), true, "ページ：はじめにも、同意を聞くのは2つの図鑑を初めて開くときだけと書く");
@@ -289,7 +290,7 @@ async function testPolicyPage() {
   assertEqual([textOf("#contact").includes("引き継ぎコードは、だれにも送らないでください"), textOf("#contact").includes("連絡先は、公開していません")], [true, true], "問い合わせ：引き継ぎコードはだれにも送らない・作者の連絡先は公開していない");
   assertEqual(["contact-issues", "contact-direct", "contact-recovery"].map((id) => doc.getElementById(id)?.tagName), ["H3", "H3", "H3"], "問い合わせ：Issue・直接の連絡・復旧の3つに分ける");
   assertEqual(/冨樫|颯太|とがし|そうた|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|LINE/.test(doc.documentElement.outerHTML), false, "ページ：本人の名前・メールアドレス・個人の連絡先を書いていない");
-  assertEqual([...doc.querySelectorAll(".pp-updated")].map((element) => element.textContent), ["最終更新日：2026年12月26日", "最終更新日：2026年12月26日"], "ページ：最終更新日（上と下）");
+  assertEqual([...doc.querySelectorAll(".pp-updated")].map((element) => element.textContent), ["最終更新日：2026年12月27日", "最終更新日：2026年12月27日"], "ページ：最終更新日（上と下）");
 
   // アプリの復旧の番号のそばにも、公開の場所に書かない一言
   const index = new DOMParser().parseFromString((await fetchText("index.html")).text, "text/html");

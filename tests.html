@@ -640,7 +640,7 @@
     import { runPerfLazyV463Tests } from "./tests/perfLazyV463.test.js"; // 【v463 perf11】ホームに要らない画面・データを開いたとき（起動の後）に読む
     import { runInfoV465Tests } from "./tests/infoV465.test.js"; // 【v465 info12】確認待ちの主要7件・カラフルタウン岐阜・「それでは聴いてください」＝トーク・地図のピンの見方
     import { runInfoV466Tests } from "./tests/infoV466.test.js"; // 【v466 info13】聖地の種類と確かさ・個人のドラマ（drama）・合同のイベント・コンサート音源の案内・MV 解説＝トーク・DVD の品番
-    import { runYoutubeConsentV467Tests } from "./tests/youtubeConsentV467.test.js"; // 【v467 pp14】同意の取り消し・版の聞き直し・同意の前は YouTube の画像を読まない・「YouTube の機能を使う」の案内
+    import { runYoutubeConsentV467Tests, runYoutubeConsentV467PageTests } from "./tests/youtubeConsentV467.test.js"; // 【v467 pp14】同意の取り消し・版の聞き直し・同意の前は YouTube の画像を読まない・「YouTube の機能を使う」の案内
     import { printSummary } from "./tests/test-utils.js";
 
     runScoreTests();
@@ -1172,6 +1172,7 @@
     await runInfoV465Tests();
     await runInfoV466Tests();
     await runYoutubeConsentV467Tests();
+    await runYoutubeConsentV467PageTests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");

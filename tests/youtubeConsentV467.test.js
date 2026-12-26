@@ -347,3 +347,27 @@ export async function runYoutubeConsentV467Tests() {
     assertEqual([modern.test(stateJs.text), modern.test(hintJs.text)], [false, false], "v467 起動で読む同意の部品に、古い Safari で読めない書き方を入れない");
   }
 }
+
+// ---- 9. ページ（privacy.html） ----
+export async function runYoutubeConsentV467PageTests() {
+  console.log("--- YouTube の機能の同意（v467 pp14：プライバシーポリシーのページ） ---");
+  const doc = new DOMParser().parseFromString((await fetchText("privacy.html")).text, "text/html");
+  const textOf = (selector) => (doc.querySelector(selector)?.textContent ?? "").replace(/\s+/g, " ");
+  let consentText = "";
+  for (let node = doc.getElementById("youtube-consent")?.nextElementSibling; node && node.tagName !== "H3"; node = node.nextElementSibling) consentText += node.textContent;
+  consentText = consentText.replace(/\s+/g, " ");
+  assertEqual(
+    ["［YouTube の機能の同意］→［同意を取り消す］", "同意したあとだけ", "YouTube API サービスで取ったものではありません", "同意しなくても今までどおり出します", "前の同意のままでは", "security.google.com/settings/security/permissions"].filter((word) => !consentText.includes(word)),
+    [],
+    "v467 ページ：取り消しの場所・登録した ID の画像も同意のあと・YouTube と関係ない情報は出す・版を上げたら聞き直す・Google の設定のページ（III.A.2.h）"
+  );
+  assertEqual(/同意の印だけを消す操作は、今はアプリにありません|同意を聞かずに表示します/.test(consentText), false, "v467 ページ：古い文（取り消せない・画像は同意を聞かずに表示）を残していない");
+  assertEqual(textOf("#delete").includes("YouTube の機能の同意：［設定・データ管理］の［YouTube の機能の同意］から取り消し"), true, "v467 ページ：アプリの中で消せるものに、YouTube の機能の同意");
+  const security = textOf("#contact-security") + (doc.getElementById("contact-security")?.nextElementSibling?.textContent ?? "").replace(/\s+/g, " ");
+  assertEqual(
+    [doc.getElementById("contact-security")?.tagName, security.includes("詳しい内容や手順を書かないでください"), security.includes("セキュリティの報告の窓口ではなく")],
+    ["H3", true, true],
+    "v467 ページ：セキュリティの問題は公開の Issue に詳しく書かない・削除の相談はセキュリティの窓口を使わない"
+  );
+  assertEqual(textOf("#summary").includes("同意は［設定・データ管理］から取り消せます"), true, "v467 ページ：はじめにも、取り消せることを書く");
+}
