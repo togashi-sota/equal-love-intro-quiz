@@ -180,7 +180,8 @@ async function testGalleryFilters() {
     gallery.renderMvGallery(host, ctxOf());
     const sections = [...host.querySelectorAll(".mvg > section")].map((node) => node.dataset.gallerySection);
     const hint = host.querySelector('.mvg-filter option[value="oshi-hint"]');
-    assertEqual([sections.filter((name) => name !== "today"), Boolean(hint?.disabled)], [["recent", "milestones", "all"], true], "v467 推し・お気に入りの動画：ギャラリーの上に欄を足さない（選ぶ欄の中だけ）・推しがいないときは選べない案内");
+    // 【v468 g15】「MV再生回数 TOP30」の入口（top30）は本人の追加の依頼で足した区切り（推し・お気に入りの欄ではない）。推し・お気に入りで区切りが増えないことは今まで通り確かめる
+    assertEqual([sections.filter((name) => name !== "today"), Boolean(hint?.disabled)], [["recent", "milestones", "top30", "all"], true], "v467 推し・お気に入りの動画：ギャラリーの上に欄を足さない（選ぶ欄の中だけ。v468 の TOP30 の入口のほか）・推しがいないときは選べない案内");
     // 推しがいる（作った登録：野口衣織）
     const oshi = "noguchi-iori";
     const guide = buildGalleryOshiGuide(oshi);

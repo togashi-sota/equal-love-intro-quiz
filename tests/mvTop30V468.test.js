@@ -132,7 +132,11 @@ function testRules() {
 }
 
 // 読み込み中・読めない（loadOfficialVideoStats を作った fetch で動かす）
+const NOT_FOUND_FETCH = async () => ({ ok: false, status: 404, json: async () => ({}) });
+
 async function testLoadingStates() {
+  // 前のテストで図鑑を開いたときの読み込みが残っていれば、終わるのを待つ（その読み込みを横取りしない）
+  await loadOfficialVideoStats({ fetchImpl: NOT_FOUND_FETCH });
   resetOfficialVideoStats();
   let release;
   const pending = new Promise((resolve) => (release = resolve));
@@ -337,6 +341,8 @@ async function testInPanel() {
     assertEqual([overlay.querySelector(".mvg").dataset.view, overlay.querySelector(".ovd-back").id], ["top30", "ovd-back-to-list"], "TOP30（図鑑の中）：\"gallery:top30\" で直接開くと、端末の戻る1回で閉じる");
     screen.closeOfficialVideosPanel();
   } finally {
+    // 図鑑を開いたときに始まった再生回数の読み込み（試験の行き先＝無いファイル）を待ってから戻す（次のテストの読み込みの試験に残さない）
+    await loadOfficialVideoStats({ fetchImpl: NOT_FOUND_FETCH });
     resetOfficialVideoStats();
     restoreConsent();
   }
