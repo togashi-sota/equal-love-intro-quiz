@@ -42,7 +42,17 @@ import {
   listRecentMvMilestones,
   listPastMvMilestones,
   describeMvGalleryViewCounts,
+  listTodayMvPool,
+  todayMvCycleOrder,
+  pickTodaysMv,
+  listMvAnniversaries,
+  mvLedgerPublishedOn,
+  describeTodayMvs,
+  gallerySongRole,
 } from "../js/mvGalleryModel.js";
+import { SEICHI_MV_LEDGER } from "../js/data/seichiMvLedger.js";
+import { buildOtdIndex, eventsOnDayFromIndex } from "../js/onThisDay.js";
+import { collectOtdEvents } from "../js/onThisDayData.js";
 import { assertEqual } from "./test-utils.js";
 
 const NOW = new Date("2026-12-24T03:00:00Z");
@@ -400,6 +410,137 @@ function testEntryArgs() {
   assertEqual([formatApproxViewCount(0), formatApproxViewCount(null), formatApproxViewCount("x")], [null, null, null], "言い方：0・無い数は出さない");
 }
 
+// ---- 【v466 mvx13】今日の MV：A 今日のおすすめ MV・B MV 公開記念日 ----
+// 日本時間のその日の正午（"YYYY-MM-DD" → Date）
+function jstNoon(ymd) {
+  return new Date(`${ymd}T03:00:00Z`);
+}
+function addDays(ymd, days) {
+  return new Date(Date.parse(`${ymd}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+}
+
+function testTodaysPick() {
+  resetOfficialVideoStats();
+  const pool = listTodayMvPool();
+  const songIds = pool.map((entry) => entry.songId);
+  assertEqual([pool.length, new Set(pool.map((entry) => entry.videoId)).size], [MAIN_MV_IDS.length, MAIN_MV_IDS.length], `今日のおすすめ：元は公式 MV の本編すべて（${MAIN_MV_IDS.length}本・重なり無し）`);
+  assertEqual(songIds.join(), songIds.slice().sort().join(), "今日のおすすめ：元の並びは曲の ID の順（データの書き順・再生回数に左右されない）");
+  const roles = new Set(pool.map((entry) => gallerySongRole(SONGS.find((song) => song.id === entry.songId))));
+  assertEqual(["title", "coupling"].every((role) => roles.has(role)), true, "今日のおすすめ：表題曲もカップリング曲も元に入る（区別しない）");
+  // 同じ日（日本時間）なら同じ1本。0:00・正午・23:59 で同じ。次の日の 0:00 で次の1本
+  const day = "2026-12-26";
+  const at = (iso) => pickTodaysMv({ now: new Date(iso) }).songId;
+  const sameDay = [at("2026-12-25T15:00:00Z"), at("2026-12-26T03:00:00Z"), at("2026-12-26T14:59:59Z")];
+  assertEqual(new Set(sameDay).size, 1, "今日のおすすめ：日本時間の同じ日（0:00〜23:59）は同じ1本");
+  assertEqual(pickTodaysMv({ now: jstNoon(day) }).songId === pickTodaysMv({ now: jstNoon(day) }).songId, true, "今日のおすすめ：何回呼んでも同じ（開き直しても変わらない）");
+  assertEqual(at("2026-12-26T15:00:00Z") === pickTodaysMv({ now: jstNoon("2026-12-27") }).songId, true, "今日のおすすめ：日本時間 0:00 で次の日の1本に変わる（端末の地域の時計に頼らない）");
+  // 平等：1回り（N日）で全部の MV が1回ずつ。3回り続けて、同じ MV が2日続かない（回りの変わり目も）
+  const start = pickTodaysMv({ now: jstNoon(day) });
+  const cycleStart = addDays(day, -start.position);
+  for (let round = 0; round < 3; round += 1) {
+    const seen = new Set();
+    for (let i = 0; i < pool.length; i += 1) seen.add(pickTodaysMv({ now: jstNoon(addDays(cycleStart, round * pool.length + i)) }).songId);
+    assertEqual(seen.size, pool.length, `今日のおすすめ：${round + 1}回り目（${pool.length}日）で全部の MV が1回ずつ（昔の曲・カップリングも平等）`);
+  }
+  let repeats = 0;
+  let previous = null;
+  for (let i = -5; i < pool.length * 3 + 5; i += 1) {
+    const id = pickTodaysMv({ now: jstNoon(addDays(cycleStart, i)) }).songId;
+    if (id === previous) repeats += 1;
+    previous = id;
+  }
+  assertEqual(repeats, 0, "今日のおすすめ：同じ MV が2日続かない（回りの変わり目も）");
+  // 回りの変わり目の直し：前の回りの最後と同じ MV で始まる回りでも、最初の1本は前の回りの最後と違う（800回りを確かめる）
+  let boundaryClash = 0;
+  for (let cycle = 1; cycle <= 800; cycle += 1) {
+    const before = todayMvCycleOrder(pool, cycle - 1);
+    if (todayMvCycleOrder(pool, cycle)[0].songId === before[before.length - 1].songId) boundaryClash += 1;
+  }
+  assertEqual(boundaryClash, 0, "今日のおすすめ：800回りの変わり目で、前の回りの最後と同じ MV から始まらない");
+  // 再生回数・公開日・見られない動画の印に左右されない（数を逆にしても、データが無くても同じ1本）
+  const days = Array.from({ length: 30 }, (_, i) => addDays(day, i));
+  const picksWithout = days.map((ymd) => pickTodaysMv({ now: jstNoon(ymd) }).songId);
+  setOfficialVideoStats(fakeStats({ fetchedAt: new Date(jstNoon(day).getTime() - 3600 * 1000) }), { now: jstNoon(day) });
+  const picksWith = days.map((ymd) => pickTodaysMv({ now: jstNoon(ymd) }).songId);
+  const reversed = fakeStats({ fetchedAt: new Date(jstNoon(day).getTime() - 3600 * 1000) });
+  const counts = Object.values(reversed.videos).map((entry) => entry.viewCount).reverse();
+  Object.values(reversed.videos).forEach((entry, i) => (entry.viewCount = counts[i]));
+  setOfficialVideoStats(reversed, { now: jstNoon(day) });
+  const picksReversed = days.map((ymd) => pickTodaysMv({ now: jstNoon(ymd) }).songId);
+  setOfficialVideoStats(fakeStats({ fetchedAt: new Date(jstNoon(day).getTime() - 3600 * 1000), unavailable: MAIN_MV_IDS.slice(0, 10) }), { now: jstNoon(day) });
+  const picksUnavailable = days.map((ymd) => pickTodaysMv({ now: jstNoon(ymd) }).songId);
+  assertEqual([picksWith, picksReversed, picksUnavailable], [picksWithout, picksWithout, picksWithout], "今日のおすすめ：再生回数（多い・少ない・無い）・見られない動画の印で選び方が変わらない");
+  resetOfficialVideoStats();
+  const pick = pickTodaysMv({ now: jstNoon(day) });
+  assertEqual([pick.videoId === mainMvVideoId(pick.songId), pick.target.songId, pick.target.focusVideoId, pick.thumbnailUrl.includes(pick.videoId)], [true, pick.songId, pick.videoId, true], "今日のおすすめ：曲の公式 MV・押すと曲のページのその MV");
+  assertEqual(pickTodaysMv({ now: jstNoon(day), pool: [] }), null, "今日のおすすめ：MV が無ければ出さない");
+}
+
+function testMvAnniversaries() {
+  resetOfficialVideoStats();
+  // 台帳の公開日の読み方：年・月・日のそろった、暦にある日だけ（推測しない）
+  assertEqual([mvLedgerPublishedOn({ publishedAt: "2019-10-04" }), mvLedgerPublishedOn({ publishedAt: "2023-02-29" }), mvLedgerPublishedOn({ publishedAt: "2024-02-29" }), mvLedgerPublishedOn({ publishedAt: "2020-05" }), mvLedgerPublishedOn({ publishedAt: null })], ["2019-10-04", null, "2024-02-29", null, null], "MV 公開記念日：台帳の日は年・月・日のそろった暦にある日だけ");
+  // 作った台帳で：今年より前だけ・公式 MV だけ・公開日の無いものは出さない・新しい年から・2月29日は平年の2月28日に
+  const song = SONGS.find((item) => mainMvVideoId(item.id));
+  const other = SONGS.filter((item) => mainMvVideoId(item.id))[1];
+  const url = (id) => `https://www.youtube.com/watch?v=${mainMvVideoId(id)}`;
+  const ledger = [
+    { songId: song.id, mv: "official", videoUrl: url(song.id), publishedAt: "2019-03-01" },
+    { songId: other.id, mv: "official", videoUrl: url(other.id), publishedAt: "2022-03-01" },
+    { songId: other.id, mv: "official", videoUrl: url(other.id), publishedAt: "2026-03-01" }, // 今年：記念日ではない
+    { songId: song.id, mv: "unknown", videoUrl: null, publishedAt: "2018-03-01" }, // 公式 MV でない
+    { songId: song.id, mv: "official", videoUrl: url(song.id), publishedAt: null }, // 公開日が無い
+    { songId: "no-such-song", mv: "official", videoUrl: url(song.id), publishedAt: "2020-03-01" }, // 曲が無い
+    { songId: song.id, mv: "official", videoUrl: url(song.id), publishedAt: "2024-02-29" },
+  ];
+  const march = listMvAnniversaries({ now: jstNoon("2026-03-01"), ledger });
+  assertEqual(march.map((row) => [row.songId, row.yearsAgo, row.yearsAgoLabel]), [[other.id, 4, "4年前の今日"], [song.id, 7, "7年前の今日"]], "MV 公開記念日：去年までの公式 MV だけ・新しい年から（今年・公式でない・日の無い・曲の無いものは出さない）");
+  assertEqual(march.every((row) => row.videoId === mainMvVideoId(row.songId) && row.target.focusVideoId === row.videoId && row.thumbnailUrl.includes(row.videoId)), true, "MV 公開記念日：サムネイルと行き先はその曲の MV");
+  assertEqual(listMvAnniversaries({ now: jstNoon("2027-02-28"), ledger }).map((row) => [row.songId, row.yearsAgoLabel, row.leapShift]), [[song.id, "3年前の2月29日", true]], "MV 公開記念日：平年の2月28日は2月29日の公開も（「N年前の2月29日」）");
+  assertEqual(listMvAnniversaries({ now: jstNoon("2028-02-28"), ledger }).length, 0, "MV 公開記念日：うるう年の2月28日には2月29日の公開を出さない（2月29日に出す）");
+  assertEqual(listMvAnniversaries({ now: jstNoon("2028-02-29"), ledger }).map((row) => row.yearsAgoLabel), ["4年前の今日"], "MV 公開記念日：うるう年の2月29日");
+  // 日付は MV の台帳だけ：YouTube API の公開日（再生回数のファイルの publishedOn）が違う日でも、記念日は変わらない
+  const realDay = jstNoon("2026-10-04");
+  const before = listMvAnniversaries({ now: realDay }).map((row) => row.songId);
+  const shifted = {};
+  MAIN_MV_IDS.forEach((id) => (shifted[id] = "2020-10-04"));
+  setOfficialVideoStats(fakeStats({ fetchedAt: new Date(realDay.getTime() - 3600 * 1000), dates: shifted }), { now: realDay });
+  assertEqual(listMvAnniversaries({ now: realDay }).map((row) => row.songId), before, "MV 公開記念日：YouTube API の公開日は使わない（台帳の日だけ。30日の期限・オフラインで出たり消えたりしない）");
+  resetOfficialVideoStats();
+  // 「今日はイコラブの何の日？」の MV の公開日と、どの日も同じ（平年 2026 と うるう年 2028 の全部の日）
+  const index = buildOtdIndex(collectOtdEvents({ todayIso: "2026-12-26" }));
+  let mismatch = 0;
+  let daysWith = 0;
+  [2026, 2028].forEach((year) => {
+    for (let ymd = `${year}-01-01`; ymd <= `${year}-12-31`; ymd = addDays(ymd, 1)) {
+      const [, month, dayOfMonth] = ymd.split("-").map(Number);
+      const otd = eventsOnDayFromIndex(index, month, dayOfMonth, { year })
+        .past.filter((event) => event.sources.includes("mvLedger"))
+        .map((event) => `${event.refs.songIds[0]}:${event.date}`)
+        .sort();
+      const gallery = listMvAnniversaries({ now: jstNoon(ymd) }).map((row) => `${row.songId}:${row.publishedOn}`).sort();
+      if (otd.join() !== gallery.join()) mismatch += 1;
+      if (gallery.length && year === 2026) daysWith += 1;
+    }
+  });
+  assertEqual(mismatch, 0, `MV 公開記念日：何の日の MV の公開日と、どの日も同じ（2026年・2028年の全部の日。2026年に記念日のある日 ${daysWith}日）`);
+  const officialWithDate = SEICHI_MV_LEDGER.filter((entry) => entry.mv === "official" && mvLedgerPublishedOn(entry));
+  assertEqual(officialWithDate.every((entry) => entry.videoUrl.includes(mainMvVideoId(entry.songId))), true, `MV 公開記念日：台帳の公式 MV（${officialWithDate.length}本）は、曲のデータの公式 MV と同じ動画`);
+  // おすすめが記念日の MV と同じ日は、おすすめの行を出さない（同じ MV を2回並べない）
+  let clashDay = null;
+  for (let i = 0; i < 4000 && !clashDay; i += 1) {
+    const ymd = addDays("2026-01-01", i);
+    const pick = pickTodaysMv({ now: jstNoon(ymd) });
+    if (listMvAnniversaries({ now: jstNoon(ymd) }).some((row) => row.songId === pick.songId)) clashDay = ymd;
+  }
+  if (clashDay) {
+    const view = describeTodayMvs({ now: jstNoon(clashDay) });
+    assertEqual([view.pick, view.pickIsAnniversary, view.anniversaries.length > 0], [null, true, true], `今日の MV：おすすめが記念日の MV と同じ日（${clashDay}）は、おすすめの行を出さない`);
+  }
+  const plain = describeTodayMvs({ now: jstNoon("2026-12-26") });
+  assertEqual([plain.date, Boolean(plain.pick) || plain.pickIsAnniversary], ["2026-12-26", true], "今日の MV：毎日おすすめ（か、同じ MV の記念日）がある");
+}
+
 // ---- 画面（ブラウザのときだけ） ----
 function waitFor(check, timeoutMs = 4000) {
   return new Promise((resolve) => {
@@ -461,6 +602,20 @@ async function testScreen(screen) {
     assertEqual(celeSection.querySelectorAll(".mvg-cele--hero").length, recentMilestones.length, "v465 画面：最近の発表があるときは、お祝いのカード");
   }
   assertEqual(celeSection.querySelector(".mvg-cele-row").getBoundingClientRect().height >= 44, true, "v465 画面：再生記念の1行は押せる高さ（44px 以上）");
+  // 【v466】今日の MV：再生記念と「すべての MV」の間。行は 44px 以上・データの関数と同じ・動画も音も読まない
+  const sections = [...overlay.querySelectorAll(".mvg > .mvg-sec")].map((node) => node.dataset.gallerySection);
+  assertEqual(sections, ["recent", "milestones", "today", "all"], "v466 画面：今日の MV は再生記念と「すべての MV」の間");
+  const todayView = describeTodayMvs();
+  const todayRows = [...overlay.querySelectorAll(".mvg-sec--today .mvg-today-row")];
+  assertEqual(todayRows.map((row) => [row.dataset.todayKind, row.dataset.songId]), [...todayView.anniversaries.map((row) => ["anniversary", row.songId]), ...(todayView.pick ? [["pick", todayView.pick.songId]] : [])], "v466 画面：今日の MV の行はデータの関数（記念日 → おすすめ）と同じ");
+  assertEqual(todayRows.every((row) => row.getBoundingClientRect().height >= 44 && row.querySelector("img")?.getAttribute("src").includes(row.dataset.videoId)), true, "v466 画面：今日の MV の行は押せる高さ・その MV のサムネイル");
+  assertEqual([overlay.querySelectorAll(".mvg iframe, .mvg video, .mvg audio").length, /人気|ランキング|\d+位/.test(overlay.querySelector(".mvg-sec--today").textContent)], [0, false], "v466 画面：今日の MV は再生しない・順位や人気の言葉を出さない");
+  const pickRow = overlay.querySelector('.mvg-sec--today .mvg-today-row[data-today-kind="pick"]') ?? todayRows[0];
+  const pickSong = pickRow.dataset.songId;
+  pickRow.click();
+  assertEqual([overlay.querySelector(".ovd-video.is-focus")?.dataset.videoId, overlay.querySelector(".ovd-title").textContent], [mainMvVideoId(pickSong), SONGS.find((song) => song.id === pickSong).title], "v466 画面：今日の MV を押すと曲のページのその MV");
+  overlay.querySelector(".ovd-back").click();
+  assertEqual(Boolean(overlay.querySelector(".mvg-sec--today")), true, "v466 画面：曲のページから戻ると、ギャラリーの最初の画面");
   // 絞り込み：1,000万回以上（取れていない MV の注記）
   const select = overlay.querySelector(".mvg-filter");
   select.value = "views:10000000";
@@ -575,6 +730,26 @@ async function testGalleryRender() {
     const heroWidth = Math.round(fake.getBoundingClientRect().width);
     assertEqual(thumbWidth >= heroWidth * 0.85, true, `v465 お祝い：サムネイルを大きく（カードの幅いっぱい。サムネイル ${thumbWidth}px／カード ${heroWidth}px）`);
     assertEqual([fake.querySelector(".mvg-cele-main").getBoundingClientRect().height >= 44, fake.querySelector(".mvg-cele-source").getBoundingClientRect().height >= 44], [true, true], "v465 お祝い：押す所は 44px 以上");
+    // 【v466】お祝いのカードの大きさ：既定は "large"（v465 と同じ数）。medium・compact は縦に短く、押す所は 44px 以上のまま
+    assertEqual([gallery.MV_GALLERY_CELE_CARD_SIZE, section.querySelector(".mvg-cele-list--hero").dataset.celeSize], ["large", "large"], "v466 お祝いの大きさ：既定は large（今の形）");
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const px = (node) => parseFloat(getComputedStyle(node).fontSize);
+    assertEqual([px(fake.querySelector(".mvg-cele-views")), px(fake.querySelector(".mvg-cele-title")), px(fake.querySelector(".mvg-cele-date")), px(fake.querySelector(".mvg-cele-badge")), getComputedStyle(fake.querySelector(".mvg-cele-main")).paddingTop], [1.3 * root, 1 * root, 0.76 * root, 0.72 * root, "12px"], "v466 お祝いの大きさ：large の字と余白は v465 と同じ（1.3rem・1rem・0.76rem・0.72rem・12px）");
+    const heights = { large: fake.getBoundingClientRect().height };
+    const layouts = {};
+    ["medium", "compact"].forEach((size) => {
+      gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries, celeCardSize: size }));
+      const card = [...host.querySelectorAll(".mvg-cele--hero")].find((node) => node.querySelector(".mvg-cele-views").textContent === "MV 1億回再生 突破");
+      heights[size] = card.getBoundingClientRect().height;
+      const thumb = card.querySelector(".mvg-thumb").getBoundingClientRect();
+      const text = card.querySelector(".mvg-cele-text").getBoundingClientRect();
+      layouts[size] = { side: thumb.right <= text.left + 1, thumbRatio: thumb.width / card.getBoundingClientRect().width, tap: card.querySelector(".mvg-cele-main").getBoundingClientRect().height >= 44 && card.querySelector(".mvg-cele-source").getBoundingClientRect().height >= 44 };
+      assertEqual(host.querySelector(".mvg-cele-list--hero").dataset.celeSize, size, `v466 お祝いの大きさ：${size} の印`);
+    });
+    assertEqual([heights.medium < heights.large, heights.compact < heights.medium], [true, true], `v466 お祝いの大きさ：medium・compact は縦に短い（large ${Math.round(heights.large)}px・medium ${Math.round(heights.medium)}px・compact ${Math.round(heights.compact)}px）`);
+    assertEqual([layouts.medium.side, layouts.medium.thumbRatio < 0.8, layouts.compact.side, layouts.medium.tap, layouts.compact.tap], [false, true, true, true, true], "v466 お祝いの大きさ：medium はサムネイルを小さく（縦のまま）、compact はサムネイルと字を横に並べる。押す所は 44px 以上");
+    gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries, celeCardSize: "no-such-size" }));
+    assertEqual(host.querySelector(".mvg-cele-list--hero").dataset.celeSize, "large", "v466 お祝いの大きさ：知らない名前は large");
     assertEqual(section.querySelector(".mvg-cele-row").textContent, `過去の再生記念${MV_MILESTONES.length + 1 - recentCount}件を見る ›`, "v465 お祝いのあるとき：下に「過去の再生記念　N件を見る ›」");
     // 再生記念の画面：最近はお祝いのカード、過去は今の一覧（全部残る）
     const pageState = gallery.createMvGalleryState({ tab: "gallery:milestones" });
@@ -621,6 +796,8 @@ export async function runMvGalleryTests() {
   testMilestones();
   testMilestonesFake();
   testEntryArgs();
+  testTodaysPick();
+  testMvAnniversaries();
   if (typeof document === "undefined") return;
   const screen = await import("../js/officialVideosScreen.js");
   resetOfficialVideoStats();

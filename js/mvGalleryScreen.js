@@ -255,8 +255,8 @@ function renderTodayMvs(ctx, now) {
     );
   }
   section.append(list);
-  // 何で選んだかを短く（人気で選んだと思われないように）
-  section.append(el("p", "mvg-sec-sub mvg-today-note", "おすすめは日付で毎日かわる1本です（再生回数・人気では選んでいません）。"));
+  // 何で選んだかを短く（再生回数の多い順と思われないように。「人気」「順位」の言葉はギャラリーに出さない決まり）
+  section.append(el("p", "mvg-sec-sub mvg-today-note", "おすすめは日付で毎日かわる1本です（再生回数では選んでいません）。"));
   return section;
 }
 

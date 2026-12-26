@@ -21,7 +21,8 @@ import {
   clampOtdDate,
   describeSelectedOtdDate,
 } from "../js/onThisDay.js";
-import { collectOtdEvents, eventsOnDay, getOtdIndex, onThisDayCoverage, parseWorkName, classifyAnniversaryEvent, buildMvMilestoneEvents, parseViewsFromTitle, formatOtdViews } from "../js/onThisDayData.js";
+import { collectOtdEvents, eventsOnDay, getOtdIndex, onThisDayCoverage, parseWorkName, classifyAnniversaryEvent, buildMvMilestoneEvents, parseViewsFromTitle, formatOtdViews, buildMvEvents, ledgerVideoId } from "../js/onThisDayData.js";
+import { SEICHI_MV_LEDGER } from "../js/data/seichiMvLedger.js";
 import { describeHomeOnThisDay, initHomeOnThisDay, openOnThisDaySheet, closeSheet, refreshHomeOnThisDay, hasPendingHomeOnThisDayForTest, takeHomeOnThisDayLayoutShift, relatedLinksOf, statusBadgeOf, sheetModelOf, pastHeadingOf } from "../js/onThisDayHome.js";
 import { MV_MILESTONES } from "../js/data/mvMilestones.js";
 import { SETLIST_PERFORMANCES } from "../js/data/setlists.js";
@@ -528,6 +529,87 @@ async function runV461SheetTests() {
   assertEqual(html.includes("appNewsReturning.test.js"), true, "何の日 v461：久しぶりの人のテストを tests.html に登録");
 }
 
+// 【v466 mvx13】MV 公開記念日（本人の依頼 2026-12-25b【2】B）：MV の公開日の出来事に動画の ID を持たせ、シートでサムネイルつきの図鑑への入口。
+// サムネイルは YouTube の機能に同意済みのときだけ読む（同意の前は画像の要素を作らない＝通信しない）
+function runV466MvDataTests() {
+  // 動画の ID：台帳の URL から読む（watch?v=・youtu.be/）。読めなければ null
+  assertEqual([ledgerVideoId("https://www.youtube.com/watch?v=xOAaBsPaPpY"), ledgerVideoId("https://youtu.be/xOAaBsPaPpY?t=1"), ledgerVideoId(null), ledgerVideoId("https://example.com/")], ["xOAaBsPaPpY", "xOAaBsPaPpY", null, null], "何の日 v466：台帳の URL から動画の ID");
+  const songs = [{ id: "s1", title: "曲1" }, { id: "s2", title: "曲2" }];
+  const ledger = [
+    { songId: "s1", mv: "official", videoUrl: "https://www.youtube.com/watch?v=AAAAAAAAAAA", publishedAt: "2020-03-04" },
+    { songId: "s2", mv: "official", videoUrl: "https://www.youtube.com/watch?v=BBBBBBBBBBB", publishedAt: null }, // 公開日が無い：出来事にしない（推測しない）
+    { songId: "s2", mv: "unknown", videoUrl: null, publishedAt: "2021-01-01" }, // 公式 MV ではない
+  ];
+  const events = buildMvEvents(ledger, songs, "2026-12-26").filter(Boolean);
+  assertEqual(events.map((event) => [event.refs.songIds[0], event.date, event.videoId, event.kind]), [["s1", "2020-03-04", "AAAAAAAAAAA", OTD_KIND.PUBLISH]], "何の日 v466：MV の公開日は台帳の日だけ・その MV の動画 ID を持つ（公開日の無い MV・公式でないものは出さない）");
+  // 本物のデータ：MV の公開日の出来事の動画 ID は、どれも台帳の動画（＝曲の公式 MV）。ほかの出来事は動画 ID を持たない
+  const index = getOtdIndex(jstDateParts().iso);
+  const mvEvents = index.events.filter((event) => event.sources.includes("mvLedger"));
+  const ledgerIds = new Map(SEICHI_MV_LEDGER.filter((entry) => entry.mv === "official").map((entry) => [entry.songId, ledgerVideoId(entry.videoUrl)]));
+  assertEqual(mvEvents.length > 0 && mvEvents.every((event) => event.videoId && event.videoId === ledgerIds.get(event.refs.songIds[0])), true, `何の日 v466：MV の公開日 ${mvEvents.length}件に、その曲の MV の動画 ID`);
+  assertEqual(index.events.filter((event) => !event.sources.includes("mvLedger")).every((event) => event.videoId === null), true, "何の日 v466：MV の公開日でない出来事は動画 ID を持たない");
+  // 入口：動画 ID のある出来事（MV の公開日）は、図鑑のその MV へ直接。無い出来事は今までどおり「公式動画」
+  const videos = { officialVideosForSong: (id) => (id === "s1" ? [{}] : []), officialVideosForLive: () => [] };
+  const mvRow = { target: { kind: "song", songId: "s1" }, refs: { songIds: ["s1"], liveIds: [] }, videoId: "AAAAAAAAAAA" };
+  const links = relatedLinksOf(mvRow, videos);
+  assertEqual(links.map((link) => [link.key, link.videoId, link.target.action?.type, link.target.action?.songId, link.target.action?.focusVideoId]), [["mv", "AAAAAAAAAAA", "officialVideos", "s1", "AAAAAAAAAAA"]], "何の日 v466：MV の公開日 → 図鑑のその曲のその MV（focusVideoId）");
+  assertEqual(relatedLinksOf(mvRow, null).length, 0, "何の日 v466：図鑑のデータが読めないときは MV の入口を出さない（今までどおり）");
+}
+
+async function runV466MvSheetTests() {
+  // 押す所の高さは本番の見た目（index.html が読む css/onThisDay.css）で測る。テストのページは style.css だけなので、ここで読み、終わったら外す
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = "./css/onThisDay.css";
+  const styleLoaded = new Promise((resolve) => {
+    style.addEventListener("load", resolve, { once: true });
+    style.addEventListener("error", resolve, { once: true });
+  });
+  document.head.append(style);
+  await styleLoaded;
+  const box = document.createElement("div");
+  box.innerHTML = `<button id="t4-otd-line" hidden><span id="t4-otd-when"></span><span id="t4-otd-title"></span><span id="t4-otd-more"></span></button><dialog id="t4-otd-dialog"></dialog>`;
+  document.body.appendChild(box);
+  const elements = { line: box.querySelector("#t4-otd-line"), when: box.querySelector("#t4-otd-when"), title: box.querySelector("#t4-otd-title"), more: box.querySelector("#t4-otd-more"), dialog: box.querySelector("#t4-otd-dialog") };
+  const mvEvent = { date: "2019-12-26", year: 2019, kind: "publish", kindLabel: "公開日", detail: "MV", title: "「曲1」の MV 公開", status: "done", target: { kind: "song", songId: "s1" }, refs: { songIds: ["s1"], liveIds: [] }, videoId: "AAAAAAAAAAA", yearsAgo: 7, yearsAgoLabel: "7年前の今日", note: null };
+  const stub = { eventsOnDay: (month, day, { year }) => ({ month, day, year, today: [], past: [mvEvent], later: [], representative: mvEvent }) };
+  const clock = new Date("2026-12-26T03:00:00Z");
+  let consent = false;
+  const thumbs = [];
+  const opened = [];
+  await initHomeOnThisDay(elements, {
+    now: () => clock,
+    loadData: async () => stub,
+    loadVideos: async () => ({ officialVideosForSong: () => [{}], officialVideosForLive: () => [] }),
+    hasYoutubeConsent: async () => consent,
+    thumbnailUrl: (id) => {
+      thumbs.push(id);
+      return `./__no_such_dir__/${id}.jpg`; // 外へは通信しない
+    },
+    onOpenTarget: (target) => opened.push(target),
+    isHomeOnScreen: () => false,
+    loadDelayMs: 0,
+  });
+  const q = (selector) => elements.dialog.querySelector(selector);
+  // 同意の前：入口はあるが、画像の要素を作らない（YouTube へ通信しない）。「MV」と曲名の札
+  await openOnThisDaySheet();
+  const mvButton = q(".otd-row-mv");
+  assertEqual([Boolean(mvButton), mvButton?.querySelector("img"), thumbs.length, mvButton?.querySelector(".otd-mv-thumb")?.classList.contains("is-noconsent"), mvButton?.querySelector(".otd-mv-thumb-fallback")?.textContent], [true, null, 0, true, "MV曲1"], "何の日 v466：同意の前は MV のサムネイルを読まない（札だけ）");
+  assertEqual([mvButton?.textContent.includes("公式動画図鑑で MV を見る ›"), [...elements.dialog.querySelectorAll(".otd-row-link")].map((chip) => chip.dataset.link)], [true, []], "何の日 v466：MV の公開日の下は［公式動画図鑑で MV を見る ›］（「公式動画」の小さな入口と2つ並べない）");
+  assertEqual(mvButton.getBoundingClientRect().height >= 44, true, "何の日 v466：MV の入口は押せる高さ（44px 以上）");
+  mvButton.click();
+  assertEqual([opened.at(-1)?.action?.type, opened.at(-1)?.action?.songId, opened.at(-1)?.action?.focusVideoId, elements.dialog.open], ["officialVideos", "s1", "AAAAAAAAAAA", false], "何の日 v466：押すとシートを閉じて、図鑑のその曲のその MV へ");
+  assertEqual([elements.dialog.querySelectorAll("iframe, video, audio").length], [0], "何の日 v466：シートでは動画・音を読まない（勝手に再生しない）");
+  // 同意のあと：サムネイルを lazy で読む
+  consent = true;
+  await openOnThisDaySheet();
+  const img = q(".otd-row-mv img");
+  assertEqual([Boolean(img), img?.getAttribute("loading"), img?.getAttribute("src"), img?.dataset.videoId, thumbs], [true, "lazy", "./__no_such_dir__/AAAAAAAAAAA.jpg", "AAAAAAAAAAA", ["AAAAAAAAAAA"]], "何の日 v466：同意のあとは MV のサムネイル（その MV の画像・lazy）");
+  closeSheet();
+  box.remove();
+  style.remove();
+}
+
 export async function runOnThisDayTests() {
   runJstTests();
   runDateRuleTests();
@@ -541,4 +623,6 @@ export async function runOnThisDayTests() {
   runV461SheetModelTests();
   runV461DataTests();
   await runV461SheetTests();
+  runV466MvDataTests();
+  await runV466MvSheetTests();
 }
