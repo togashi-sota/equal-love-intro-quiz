@@ -18,6 +18,25 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v468】公開した日（2026-12-27）で書く
+    id: "v468-mv-top30",
+    version: "v468",
+    date: "2026-12-27",
+    title: "MVギャラリー：MV再生回数 TOP30",
+    change: "added",
+    description: "MVギャラリーに「MV再生回数 TOP30」を足しました。＝LOVE の公式 MV の今の YouTube の再生回数が多い順に、30位までを取得の日時と一緒に見られます（再生回数の自動の取得に合わせて入れかわります）。質問AI でも「一番再生されている MV は？」「とくべチュは何位？」などに答えます。今日のMV の下の説明など、くり返しの説明を減らしました。",
+    links: [{ label: "TOP30 を開く", target: { kind: "feature", action: { type: "officialVideos", songId: null, tab: "gallery:top30" } } }],
+  },
+  {
+    id: "v468-youtube-consent-short",
+    version: "v468",
+    date: "2026-12-27",
+    title: "YouTube の機能の確認の画面を短く",
+    change: "changed",
+    description: "MVギャラリーなどを初めて開くときの確認の画面を短くしました。くわしい説明はプライバシーポリシーにまとめています。すでに同意している方には、もう一度は出ません。",
+    links: [],
+  },
+  {
     // 【v467】公開した日（2026-12-27）で書く
     id: "v467-mv-gallery",
     version: "v467",
