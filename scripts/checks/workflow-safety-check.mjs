@@ -13,7 +13,6 @@
 //   E.【v454 ops3】Dependabot（5つ目の引数に .github/dependabot.yml を渡したとき）：見るのは github-actions だけ・自動マージの項目が無い・
 //      秘密（registries）を渡さない／どのワークフローにも pull_request・pull_request_target のきっかけが無い（Dependabot の PR で公開・秘密の処理が動かない）／
 //      deploy-pages の push は master だけ／自動マージ・自動承認の手順（gh pr merge・--approve・fetch-metadata）が無い／pull-requests の書き込み権限が無い
-//   G.【v467 wf14】actions: read が決めた仕事（build・safecopy_test）だけにあること・戻しの試しの仕事が公開・Issue・秘密に触れないこと
 //   F.【v454 ops3】重なり：公開（push・定期・外からの合図）は1つの concurrency の組 pages で順番に動き、取り消さない（queue: max）。
 //      記録の仕事は別の組。合図（workflow_dispatch）だけの別のワークフローが無い（あると pages の組の外で公開しうる）
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -93,13 +92,7 @@ const block = (text, start) => {
 };
 // 【v466 wf13】本番から足してよい権限（ワークフロー → [{ job: 仕事の名前, line: "actions: read", why }]）。読むだけのものに限る
 const ALLOWED_PERMISSION_ADDITIONS = Object.freeze({
-  "deploy-pages": [
-    { job: "build", line: "actions: read", why: "期限の日に、最後に正常に公開した回の控え（成果物 pages-safe-copy）を探して取り出す（v466 wf13）" },
-    // 【v467 wf14】戻しの試しだけの仕事（手動の実行の safecopy_test のときだけ動く・公開しない）。仕事の見出しの行と、読むだけの2つ
-    { job: "safecopy_test", line: "permissions:", why: "戻しの試しだけの新しい仕事の permissions の見出し（v467 wf14）" },
-    { job: "safecopy_test", line: "contents: read", why: "戻しの試し：コードを読む（v467 wf14）" },
-    { job: "safecopy_test", line: "actions: read", why: "戻しの試し：控えの一覧・実行の結果・zip を読む（v467 wf14）" },
-  ],
+  "deploy-pages": [{ job: "build", line: "actions: read", why: "期限の日に、最後に正常に公開した回の控え（成果物 pages-safe-copy）を探して取り出す（v466 wf13）" }],
   "calendar-archive": [],
 });
 const PERMISSION_LINE = /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm;
@@ -131,13 +124,12 @@ for (const [name, before, after] of [["deploy-pages", masterDeploy, proposalDepl
   const removedPerms = multisetMinus(permBefore, permAfter);
   const addedPerms = multisetMinus(permAfter, permBefore);
   const allowed = (ALLOWED_PERMISSION_ADDITIONS[name] ?? []).map((entry) => `${entry.job} ${entry.line}`);
-  // 【v467 wf14】新しい仕事の見出しの行「仕事 permissions:」は、決めた追加にあるときだけ通す（中身の行は read だけ）
-  const unexpected = addedPerms.filter((entry) => !allowed.includes(entry) || !(/:\s*read$/.test(entry) || /\spermissions:$/.test(entry)));
+  const unexpected = addedPerms.filter((entry) => !allowed.includes(entry) || !/:\s*read$/.test(entry));
   check(removedPerms.length === 0 && unexpected.length === 0, `B ${name}：permissions が本番と同じ（足したのは、決めた読むだけの権限だけ）`, `${permBefore.length}行${removedPerms.length ? `／消えた ${removedPerms.join(", ")}` : ""}${unexpected.length ? `／決めていない追加 ${unexpected.join(", ")}` : ""}`);
   if (addedPerms.length && !unexpected.length) {
     console.log(`注意 B ${name}：本番から足した権限（本人の判断が要る）：${addedPerms.map((entry) => `${entry}（${(ALLOWED_PERMISSION_ADDITIONS[name] ?? []).find((item) => `${item.job} ${item.line}` === entry)?.why ?? ""}）`).join("・")}`);
   }
-  check(addedPerms.every((entry) => /:\s*read$/.test(entry) || /\spermissions:$/.test(entry)), `B ${name}：本番に無い書き込みの権限（write）を、どの仕事にも足していない`, addedPerms.join(", "));
+  check(addedPerms.every((entry) => /:\s*read$/.test(entry)), `B ${name}：本番に無い書き込みの権限（write）を、どの仕事にも足していない`, addedPerms.join(", "));
   // 【v455 ops4】きっかけ（イベント・枝・定期の時刻）は本番とまったく同じであること。手動の実行の入力（inputs）だけは別に確かめる：
   // 足してよいのは「真偽・既定 false」の入力だけ（印を付けた人の、その1回の実行にだけ効く）。本番の入力を消す・形を変えるのは不可
   // （外からの合図〈Apps Script〉は reason を送るので、消すと合図が失敗する）
@@ -269,38 +261,6 @@ if (dependabot !== null) {
   check(ecosystems.length > 0 && ecosystems.every((e) => e === "github-actions"), "E dependabot.yml：見るのは github-actions だけ", ecosystems.join(","));
   check(!/auto-?merge|registries:|insecure-external-code-execution|target-branch:/i.test(body), "E dependabot.yml：自動マージ・秘密の登録（registries）・外のコードの実行・別の枝への PR が無い");
   check(/open-pull-requests-limit:\s*[1-5]\b/.test(body), "E dependabot.yml：同時に開く PR の数に上限がある（1〜5）");
-}
-
-// ---- G.【v467 wf14】権限の広がりと、戻しの試しの仕事 ----
-{
-  // 仕事ごとの permissions を読む（"仕事 行" の形）
-  const perms = permissionsByJob(proposalDeploy);
-  const jobsWith = (line) => perms.filter((entry) => entry.endsWith(` ${line}`)).map((entry) => entry.split(" ")[0]).sort();
-  check(JSON.stringify(jobsWith("actions: read").filter((job) => job !== "（全体）")) === JSON.stringify(["build", "safecopy_test"].filter((job) => perms.some((entry) => entry.startsWith(`${job} `)))) && !jobsWith("actions: read").includes("（全体）"),
-    "G deploy-pages：actions: read は build と safecopy_test の仕事だけ（全体・gate・deploy に無い）", jobsWith("actions: read").join(","));
-  check(!/^\s*actions:\s*write/m.test(proposalDeploy) && !/^\s*permissions:\s*(write-all|read-all)\s*$/m.test(proposalDeploy), "G deploy-pages：actions: write・write-all・read-all を使わない");
-  // 仕事の塊を切り出す
-  const jobBlock = (text, job) => {
-    const all = text.split("\n");
-    const at = all.findIndex((line) => line === `  ${job}:`);
-    if (at < 0) return "";
-    const out = [];
-    for (let j = at + 1; j < all.length && !/^ {2}[\w-]+:\s*$/.test(all[j]) && !/^\S/.test(all[j]); j += 1) if (!all[j].trim().startsWith("#")) out.push(all[j]);
-    return out.join("\n");
-  };
-  const test = jobBlock(proposalDeploy, "safecopy_test");
-  if (test) {
-    check(/^\s{4}if: github\.event_name == 'workflow_dispatch' && inputs\.safecopy_test == true\s*$/m.test(test), "G safecopy_test：手動の実行で印を付けたときだけ動く");
-    check(!/secrets\./.test(test) && !/YOUTUBE|API_KEY/.test(test), "G safecopy_test：secrets・YouTube の鍵を使わない");
-    check(!/upload-(pages-)?artifact|deploy-pages|gh issue|git push/.test(test), "G safecopy_test：成果物を残さない・公開しない・Issue を書かない・push しない");
-    check(/safe-copy\.mjs restore-test/.test(test), "G safecopy_test：safe-copy.mjs restore-test を呼ぶ");
-    const build = jobBlock(proposalDeploy, "build");
-    check(/^\s{4}if: .*inputs\.safecopy_test != true/m.test(build), "G build：戻しの試しの実行では動かない（公開の流れが動かない）");
-    const deploy = jobBlock(proposalDeploy, "deploy");
-    check(/^\s{4}needs: build\s*$/m.test(deploy) && /^\s{4}if: needs\.build\.outputs\.deploy == 'true'\s*$/m.test(deploy), "G deploy：build の答えだけで動く（戻しの試しを待たない・試しでは公開しない）");
-  } else {
-    console.log("事実：戻しの試しの仕事（safecopy_test）は無い（v466 の形）");
-  }
 }
 
 // ---- F. 重なり（concurrency） ----

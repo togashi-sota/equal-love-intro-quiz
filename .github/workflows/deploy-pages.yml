@@ -73,9 +73,6 @@
 # - HEAD から外して公開する（ytexpiry.force）のは、HEAD が公開前の点検を通った回だけ（v465 の「点検できていない日も HEAD を出す」はやめた）
 # - 控えを取り出すため、build に actions: read を足した（成果物の一覧・取り出し。書き込みの権限は増やしていない）
 # - この回の版を公開する回は、公開の直前に YouTube のデータが本物の取得の形か確かめる（撮影用・架空のデータは外す。tools/data-check/fakeDataChecks.mjs）
-# 【v467 wf14・本人の依頼 v467【6】】控えから「本当に戻せるか」を、本物の流れで試せるようにした（手動の実行の入力 safecopy_test・仕事 safecopy_test）
-# - 印を付けて Run workflow すると、build（取得・公開）は動かず、控えを取り出して作り直し、公開中のサイトの全ファイルと比べて Summary に書くだけ（公開しない）
-# - actions: read は build（期限の日に控えを取り出す）と safecopy_test（試し）の2つの仕事だけ。gate・deploy には無い。書き込みの権限は増やしていない
 name: Deploy to GitHub Pages
 
 on:
@@ -114,13 +111,6 @@ on:
       # 最新情報・カレンダーの前のデータを入れ直せない回（block）は公開しない（記事・予定を失わない側）。外からの合図はこの入力を送らないので、いつも false
       remove_youtube_data:
         description: "YouTube のデータを全部外して公開する（やめるとき・止まったとき。この1回だけ効く）"
-        required: false
-        type: boolean
-        default: false
-      # 【v467 wf14】控え（pages-safe-copy）から本当に戻せるかの試しだけ。公開しない・取得しない・Issue を書かない（仕事 safecopy_test だけが動く）。
-      # 外からの合図（Apps Script）はこの入力を送らないので、いつも false
-      safecopy_test:
-        description: "控えから戻せるかを試すだけ（公開しない。結果は Summary）"
         required: false
         type: boolean
         default: false
@@ -198,9 +188,7 @@ jobs:
   build:
     needs: gate
     # gate の仕事が何かの理由で落ちても、更新は止めない（止めるのは「今日はもう更新できている」と分かったときだけ）
-    # 【v467 wf14】戻しの試し（safecopy_test）の手動の実行では動かさない（build が動かないので deploy も動かない＝公開しない）。
-    #   push・定期・外からの合図では inputs が空なので、今までどおり動く
-    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' && inputs.safecopy_test != true }}
+    if: ${{ !cancelled() && needs.gate.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     # 【2026-12-04】どこかの通信が止まっても、6時間（既定）待たずに30分で終える
     timeout-minutes: 30
@@ -908,39 +896,6 @@ jobs:
           path: ${{ runner.temp }}/safe-copy
           retention-days: 35
           if-no-files-found: error
-
-  # 【v467 wf14・本人の依頼 v467【6】「実際に復元できることを試験する」】戻しの試しだけ（手動の実行で safecopy_test に印を付けたときだけ動く）
-  # - いちばん新しい使える控え（pages-safe-copy）を、期限の日と同じ道（scripts/youtube/safe-copy.mjs の tryCandidate）で取り出して作り直し、
-  #   控えの一覧の全ファイル（約1,300）を公開中のサイトと指紋で比べる。結果は Summary にだけ書く（数とパス）
-  # - 公開しない（deploy はこの仕事を待たない・build は動かない）。YouTube の API・公式サイトの取得はしない。Issue を書かない（issues の権限が無い）。成果物を残さない
-  # - 権限：contents: read（コードを読む）と actions: read（控えの一覧・実行の結果・zip を読む）だけ。書き込みの権限は無い
-  # - 外への通信：公開中のサイト（$SITE）・GitHub の API（github.token）・控えのコミットが無いときの git fetch（自分のリポジトリ）だけ
-  safecopy_test:
-    if: github.event_name == 'workflow_dispatch' && inputs.safecopy_test == true
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - name: リポジトリを取得
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-
-      - name: Node を用意
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "22"
-
-      - name: 控えから作り直して、公開中のサイトと全部比べる（公開しない）
-        id: test
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          SITE: "https://togashi-sota.github.io/equal-love-intro-quiz"
-        run: |
-          node scripts/youtube/safe-copy.mjs restore-test --site "$SITE" --repo "$REPOSITORY"
 
   deploy:
     needs: build
