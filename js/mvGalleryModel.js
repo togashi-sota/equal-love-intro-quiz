@@ -269,6 +269,29 @@ export function parseMvGalleryFilterValue(value) {
   return ["all", "recent", "title", "coupling", "favorite"].includes(text) ? { type: text } : { type: "all" };
 }
 
+// 【v467 mvx14】お気に入りの動画（js/favoriteVideos.js の動画 ID）→ 図鑑の動画。新しく登録した順。図鑑のデータに無い ID は出さない（保存からは消さない）
+//   戻り値の1件：{ videoId, songId（曲が無ければ null）, title, kindLabel, isMainMv, target }
+export function listFavoriteGalleryVideos(videoIds = []) {
+  const byId = new Map(listAllOfficialVideos().map((video) => [video.id, video]));
+  return videoIds
+    .slice()
+    .reverse()
+    .map((id) => byId.get(id))
+    .filter(Boolean)
+    .map((video) => {
+      const badges = officialVideoBadges(video);
+      const songId = video.songIds.find((id) => SONG_BY_ID.has(id)) ?? null;
+      return Object.freeze({
+        videoId: video.id,
+        songId,
+        title: songId ? SONG_BY_ID.get(songId).title : officialVideoFallbackTitle(video),
+        kindLabel: badges[badges.length - 1],
+        isMainMv: Boolean(video.isMainMv),
+        target: videoTarget(video),
+      });
+    });
+}
+
 // ---- 最近公開された公式動画（全部の種類） ----
 
 // 公開日を自動の取得から読めているか（false のときは MV 本編の台帳の日だけ＝ほかの種類は日が分からないので出せない）
@@ -728,8 +751,9 @@ export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGE
 }
 
 // ギャラリーの「今日の MV」の中身。{ date（"YYYY-MM-DD"）, anniversaries, pick（今日のおすすめ。記念日の MV と同じなら null）, pickIsAnniversary }
-export function describeTodayMvs({ now = new Date() } = {}) {
-  const anniversaries = listMvAnniversaries({ now });
+//   ledger：テスト・画面の確かめで作った台帳を渡すときだけ（ふだんは MV の台帳）
+export function describeTodayMvs({ now = new Date(), ledger = SEICHI_MV_LEDGER } = {}) {
+  const anniversaries = listMvAnniversaries({ now, ledger });
   const pick = pickTodaysMv({ now });
   const same = Boolean(pick && anniversaries.some((row) => row.songId === pick.songId));
   return { date: todayJst(now), anniversaries, pick: same ? null : pick, pickIsAnniversary: same };

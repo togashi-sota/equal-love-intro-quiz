@@ -709,6 +709,75 @@
   margin: 6px 0 0;
 }
 
+/* ---- 【v467 mvx14】MV 公開記念日が2本以上の日の並べ方（js/mvGalleryScreen.js の MV_GALLERY_TODAY_LAYOUT） ---- */
+/* compact：行を低く（サムネイル 80px・説明は1行で省く） */
+.mvg-today-list[data-today-layout="compact"] .mvg-today-row {
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 6px 8px 6px 6px;
+}
+
+.mvg-today-list[data-today-layout="compact"] .mvg-today-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* strip：記念日を横に流す1列（最近公開の列と同じ考え。次の行の端が見えるので、横に動かせると分かる） */
+.mvg-today-strip-item {
+  grid-column: 1 / -1;
+}
+
+.mvg-today-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15rem, 86%);
+  gap: 8px;
+  margin: 0 -12px;
+  padding: 0 12px 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 12px;
+  -webkit-overflow-scrolling: touch;
+  list-style: none;
+}
+
+.mvg-today-strip > .mvg-item {
+  scroll-snap-align: start;
+}
+
+/* fold：［ほかの MV 公開記念日（N本）を見る］（押せる高さ 44px。開いた行は下に続ける） */
+.mvg-today-more-item {
+  display: grid;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+
+.mvg-today-more {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fde8f1;
+  color: #b0306a;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mvg-today-more:focus-visible {
+  outline: 3px solid #e0559a;
+  outline-offset: 2px;
+}
+
+.mvg-today-rest[hidden] {
+  display: none;
+}
+
 /* ---- 広い箱（iPad・PC・横向き）：最近公開は4本ほど見える幅に ---- */
 @container mvg (min-width: 34rem) {
   .mvg-strip {

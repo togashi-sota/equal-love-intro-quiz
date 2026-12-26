@@ -521,6 +521,43 @@
   text-decoration: none;
 }
 
+/* 【v467 mvx14】［YouTube で開く］と［☆ お気に入り］の横並び（狭い画面では折り返す） */
+.ovd-video-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 2px;
+}
+
+.ovd-video-actions .ovd-open {
+  margin-top: 0;
+}
+
+.ovd-fav {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #f3c2d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #b0306a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ovd-fav[aria-pressed="true"] {
+  border-color: #e0559a;
+  background: #fde8f1;
+}
+
+.ovd-fav:focus-visible {
+  outline: 3px solid #e0559a;
+  outline-offset: 2px;
+}
+
 .ovd-memorial-song {
   padding: 10px 12px;
   border: 1px solid #f3dbe6;

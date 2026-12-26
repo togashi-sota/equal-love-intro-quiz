@@ -795,7 +795,8 @@ async function testGalleryRender() {
     // 1. 最近60日に公式の発表がある（作ったデータ：3日前の「MV 1億回再生 突破」）→ 大きいお祝いのカード
     const entries = [...MV_MILESTONES, fakeMilestone(realNow, 3)];
     const recentCount = listRecentMvMilestones({ now: realNow, entries }).length;
-    gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries }));
+    // 【v467】既定は compact になったので、v465 の大きいカードの確かめは large を渡して描く（既定の確かめは下）
+    gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries, celeCardSize: "large" }));
     const section = host.querySelector(".mvg-sec--cele");
     const heroes = [...section.querySelectorAll(".mvg-cele--hero")];
     assertEqual([section.dataset.celeMode, heroes.length], ["recent", recentCount], "v465 お祝い（作ったデータ）：最近の発表は大きいお祝いのカード");
@@ -809,7 +810,7 @@ async function testGalleryRender() {
     assertEqual(thumbWidth >= heroWidth * 0.85, true, `v465 お祝い：サムネイルを大きく（カードの幅いっぱい。サムネイル ${thumbWidth}px／カード ${heroWidth}px）`);
     assertEqual([fake.querySelector(".mvg-cele-main").getBoundingClientRect().height >= 44, fake.querySelector(".mvg-cele-source").getBoundingClientRect().height >= 44], [true, true], "v465 お祝い：押す所は 44px 以上");
     // 【v466】お祝いのカードの大きさ：既定は "large"（v465 と同じ数）。medium・compact は縦に短く、押す所は 44px 以上のまま
-    assertEqual([gallery.MV_GALLERY_CELE_CARD_SIZE, section.querySelector(".mvg-cele-list--hero").dataset.celeSize], ["large", "large"], "v466 お祝いの大きさ：既定は large（今の形）");
+    assertEqual(section.querySelector(".mvg-cele-list--hero").dataset.celeSize, "large", "v466 お祝いの大きさ：large を渡すと large（v465 の形。戻すとき用）");
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const px = (node) => parseFloat(getComputedStyle(node).fontSize);
     assertEqual([px(fake.querySelector(".mvg-cele-views")), px(fake.querySelector(".mvg-cele-title")), px(fake.querySelector(".mvg-cele-date")), px(fake.querySelector(".mvg-cele-badge")), getComputedStyle(fake.querySelector(".mvg-cele-main")).paddingTop], [1.3 * root, 1 * root, 0.76 * root, 0.72 * root, "12px"], "v466 お祝いの大きさ：large の字と余白は v465 と同じ（1.3rem・1rem・0.76rem・0.72rem・12px）");
@@ -827,7 +828,17 @@ async function testGalleryRender() {
     assertEqual([heights.medium < heights.large, heights.compact < heights.medium], [true, true], `v466 お祝いの大きさ：medium・compact は縦に短い（large ${Math.round(heights.large)}px・medium ${Math.round(heights.medium)}px・compact ${Math.round(heights.compact)}px）`);
     assertEqual([layouts.medium.side, layouts.medium.thumbRatio < 0.8, layouts.compact.side, layouts.medium.tap, layouts.compact.tap], [false, true, true, true, true], "v466 お祝いの大きさ：medium はサムネイルを小さく（縦のまま）、compact はサムネイルと字を横に並べる。押す所は 44px 以上");
     gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries, celeCardSize: "no-such-size" }));
-    assertEqual(host.querySelector(".mvg-cele-list--hero").dataset.celeSize, "large", "v466 お祝いの大きさ：知らない名前は large");
+    assertEqual(host.querySelector(".mvg-cele-list--hero").dataset.celeSize, gallery.MV_GALLERY_CELE_CARD_SIZE, "v466 お祝いの大きさ：知らない名前は既定の形");
+    // 【v467 mvx14】既定は compact（本人が採用 2026-12-27）。お祝い感（ピンクの地・白い字・札）・サムネイル・発表へのリンク・44px は残る
+    gallery.renderMvGallery(host, ctxOf({ milestoneEntries: entries }));
+    const compactCard = [...host.querySelectorAll(".mvg-cele--hero")].find((node) => node.querySelector(".mvg-cele-views").textContent === "MV 1億回再生 突破");
+    assertEqual([gallery.MV_GALLERY_CELE_CARD_SIZE, host.querySelector(".mvg-cele-list--hero").dataset.celeSize], ["compact", "compact"], "v467 お祝いの大きさ：既定は compact（本人の採用）");
+    assertEqual(
+      [getComputedStyle(compactCard).backgroundImage.includes("linear-gradient"), getComputedStyle(compactCard.querySelector(".mvg-cele-views")).color, compactCard.querySelector(".mvg-cele-badge").textContent, Boolean(compactCard.querySelector("img")?.getAttribute("src")?.includes(mainMvVideoId("tokubechu-shite"))), compactCard.querySelector(".mvg-cele-source").getBoundingClientRect().height >= 44, compactCard.querySelector(".mvg-cele-main").getBoundingClientRect().height >= 44],
+      [true, "rgb(255, 255, 255)", "お祝い・公式の発表", true, true, true],
+      "v467 お祝い compact：ピンクの地に白い字・札・その動画のサムネイル・発表へのリンク・押す所 44px 以上（お祝い感は残す）"
+    );
+    assertEqual(compactCard.getBoundingClientRect().height < heights.large * 0.6, true, `v467 お祝い compact：large の6割より低い（compact ${Math.round(compactCard.getBoundingClientRect().height)}px・large ${Math.round(heights.large)}px）`);
     assertEqual(section.querySelector(".mvg-cele-row").textContent, `過去の再生記念${MV_MILESTONES.length + 1 - recentCount}件を見る ›`, "v465 お祝いのあるとき：下に「過去の再生記念　N件を見る ›」");
     // 再生記念の画面：最近はお祝いのカード、過去は今の一覧（全部残る）
     const pageState = gallery.createMvGalleryState({ tab: "gallery:milestones" });
