@@ -634,6 +634,7 @@
     import { runAppNewsReturningTests } from "./tests/appNewsReturning.test.js"; // 【v461 otd10】久しぶりに戻った利用者へのお知らせ（端末の中だけ）・フレンドの時刻の言い方
     import { runPrivacyPolicyV463Tests } from "./tests/privacyPolicyV463.test.js"; // 【v463 pp11】プライバシーポリシー（ページ・SW の一覧・外部の読み込みなし・入口・必須の見出し・URL・決まりの数字）
     import { runPrivacyPolicyV465Tests } from "./tests/privacyPolicyV465.test.js"; // 【v465 pp12】YouTube の機能の同意（1回だけ・端末に記録・2つの入口だけ）・問い合わせ・消せないデータと消し方
+    import { runPrivacyPolicyV466Tests } from "./tests/privacyPolicyV466.test.js"; // 【v466 pp13】同意の前は YouTube から取った情報を出さない（ホームの札・メンバー・検索・質問AI・お知らせ）・削除の本人確認の書き方
     import { runYoutubeExpiryV463Tests } from "./tests/youtubeExpiryV463.test.js"; // 【v463 ytp11】YouTube のデータの期限（公開物の使い回し27日・期限の守りの手順・端末30日・Issue に題と公開日を書かない）
     import { runPerfLazyV463Tests } from "./tests/perfLazyV463.test.js"; // 【v463 perf11】ホームに要らない画面・データを開いたとき（起動の後）に読む
     import { runInfoV465Tests } from "./tests/infoV465.test.js"; // 【v465 info12】確認待ちの主要7件・カラフルタウン岐阜・「それでは聴いてください」＝トーク・地図のピンの見方
@@ -1161,6 +1162,7 @@
     await runAppNewsReturningTests();
     await runPrivacyPolicyV463Tests();
     await runPrivacyPolicyV465Tests();
+    await runPrivacyPolicyV466Tests();
     await runYoutubeExpiryV463Tests();
     await runPerfLazyV463Tests();
     await runInfoV465Tests();

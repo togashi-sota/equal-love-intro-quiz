@@ -33,7 +33,9 @@ import { UPCOMING_RELEASE } from "./data/upcomingRelease.js";
 import { QA_MEMBER_NAME_PARTS, QA_INTENT_PHRASES, QA_BONUS_CATEGORY_WORDS, QA_FILLER_WORDS } from "./data/qaPhrases.js";
 import { normalizeQuestion, normalizeTerm, normalizePhrases, includesAny, extractWorkNumber, extractYear, extractTypeLetter } from "./qaText.js";
 import { cdBonusCategoryLabel, cdBonusWorkLabel, filterCdBonusVideos, describeCdBonusType, CD_BONUS_ALL } from "./cdBonusModel.js";
-import { getYoutubeAppearanceSnapshot } from "./youtubeAppearanceData.js";
+import { YOUTUBE_DATA_STATE, getYoutubeAppearanceSnapshot } from "./youtubeAppearanceData.js";
+// 【v466 pp13】YouTube の機能の同意の印（同意の前は、出演図鑑のデータを読んでいないので、同意の理由で答える）
+import { hasYoutubeConsent } from "./youtubeConsentState.js";
 import { isConfirmedAppearance, allAppearingMemberIds, youtubeVideoYear } from "./youtubeAppearancesModel.js";
 import { getQaNewsSnapshot, QA_NEWS_STATE } from "./qaNewsBridge.js";
 // 【2026-11-24追加】＝LOVEカレンダー（公式 SCHEDULE）から予定に答える
@@ -1488,6 +1490,8 @@ function answerYoutube(memberIds, parsed) {
   }
   const everything = snapshot?.videos ?? [];
   const all = everything.filter(isConfirmedAppearance);
+  // 【v466 pp13】同意の前（データをまだ読んでいない）は、読めないとは言わず、同意すると答えられると言う（図鑑の入口で同意の確認が出る）
+  if (!all.length && snapshot?.state === YOUTUBE_DATA_STATE.IDLE && !hasYoutubeConsent()) return notFound("youtube", "YouTube 出演図鑑の情報は、YouTube の機能に同意すると答えられます。", { reason: "noConsent", details: ["［YouTube 出演図鑑を開く］を押すと、同意の確認が出ます。同意しなくても、ほかの質問には答えます。"], links: [{ label: "YouTube 出演図鑑を開く", target: { kind: "youtubeAppearances" } }] });
   if (!all.length) return notFound("youtube", "YouTube 出演のデータを読み込めていないため、確認できません。", { reason: "notLoaded", details: ["通信できるときに、YouTube 出演図鑑を開いてから、もう一度聞いてください。"], links: [{ label: "YouTube 出演図鑑を開く", target: { kind: "youtubeAppearances" } }] });
   const period = extractQaPeriod(raw, todayForActivities);
   // 【R16】「出演が推定になってる動画って何本？」：推定の動画（メンバーの名前が無いとき）

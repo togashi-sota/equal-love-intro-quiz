@@ -42,6 +42,8 @@ import { describeDateStatus, formatStatusDate } from "./releaseStatus.js";
 // 【v461 qa10】細かい形（FAN CAM など）の読み取り・公演の公式映像の答えは js/qaV461.js と同じものを使う
 import { readVideoVariant, answerLiveOfficialVideos } from "./qaV461.js";
 import * as officialVideoData from "./data/officialVideos.js";
+// 【v466 pp13】YouTube の機能の同意の印（同意の前は、再生回数・公開日などの YouTube から取った情報を読まない・答えない）
+import { hasYoutubeConsent } from "./youtubeConsentState.js";
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
 const LIVE_TITLE = new Map(LIVE_EVENTS.map((event) => [event.id, event.title]));
@@ -161,8 +163,12 @@ export function viewCountPhrase(result, today = null) {
   const when = fetchedAtShort(result.fetchedAt, today);
   return { approx, when, full: `${approx}（${when} 時点・YouTube）`, exact: `${Number(result.count).toLocaleString("ja-JP")}回（${formatFetchedAtJst(result.fetchedAt)} 時点）` };
 }
+// 【v466 pp13】同意の前の理由（再生回数のファイルを読んでいない。図鑑を開くと同意の確認が出る）
+export const STATS_NO_CONSENT_REASON = "YouTube の機能に同意する前なので、YouTube から取った数は出していません。MV・公式動画図鑑を開くと、同意の確認が出ます";
 // 今の再生回数が取れていない理由の短い言い方（読み込みの状態ごと。0回・推定の数は言わない）
-export function statsUnavailableReason(state) {
+// options.consented：同意しているか（テストで差し替える）。まだ読んでいない（idle）のは、同意の前なら同意の理由にする
+export function statsUnavailableReason(state, { consented = hasYoutubeConsent() } = {}) {
+  if ((state === "idle" || state == null) && !consented) return STATS_NO_CONSENT_REASON;
   switch (state) {
     case "expired":
       return "自動の取得が止まっているため。古い数を今の数として言いません";
@@ -600,7 +606,9 @@ export function answerV460Question(rawText, ctx = {}) {
 
 // 画面（js/qaScreen.js）から：再生回数を聞く質問のときだけ、自動の取得の数を読み終えるまで待つ（最大 3 秒。読めなくても答えは「準備中」で出る）
 // 【v463 qa11】always：再生回数の言葉が無くても読む（js/qaV463.js の needsGalleryStats が決める）
-export async function prepareVideoStatsForQuestion(rawText, { timeoutMs = 3000, always = false } = {}) {
+// 【v466 pp13】同意の前は読まない（YouTube API サービスから取った数を、同意の前に端末へ持ってこない。答えは同意の理由で出る）
+export async function prepareVideoStatsForQuestion(rawText, { timeoutMs = 3000, always = false, consented = hasYoutubeConsent() } = {}) {
+  if (!consented) return;
   const raw = String(rawText ?? "").normalize("NFKC");
   if (!always && !VIEW_ASK.test(raw)) return;
   try {

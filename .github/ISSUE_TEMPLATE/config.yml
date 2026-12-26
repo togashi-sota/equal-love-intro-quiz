@@ -1,0 +1,8 @@
+# Issue のひな形の選び方の設定（2026-12-26 v466 pp13）。
+# ひな形を使わない Issue も、今までどおり作れる（blank_issues_enabled: true）。
+# 案内のリンクは、公開中のプライバシーポリシーだけ（新しい連絡先は載せない）。
+blank_issues_enabled: true
+contact_links:
+  - name: プライバシーポリシー（個人情報・データの削除）
+    url: https://togashi-sota.github.io/equal-love-intro-quiz/privacy.html
+    about: 個人情報やデータの削除のことは、Issue に書く前に「9. データを消す方法」「10. 問い合わせ」を読んでください。

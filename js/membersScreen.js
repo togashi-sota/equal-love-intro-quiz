@@ -44,6 +44,8 @@ import { TV_VARIETY_RECORDS } from "./data/tvVariety.js";
 import { countTvVarietyByMember } from "./tvVarietyModel.js";
 // 【2026-11-02追加】YouTube 出演図鑑への導線
 import { YOUTUBE_DATA_STATE, getYoutubeAppearanceSnapshot } from "./youtubeAppearanceData.js";
+// 【v466 pp13】YouTube の機能の同意の印（同意の前は出演図鑑のデータを読まないので、本数を出さずに案内する）
+import { hasYoutubeConsent } from "./youtubeConsentState.js";
 import { countYoutubeByMember } from "./youtubeAppearancesModel.js";
 // 【v463 info11】歌のあるソロ公演と、歌の無い個人イベントの見分け方（ライブのページ・質問AI と同じ1か所の決まり）
 import { memberSoloKindOf, memberEventDates, MEMBER_SOLO_KIND, MEMBER_SOLO_KIND_LABELS, MEMBER_EVENT_KIND_LABELS } from "./liveSetlistStats.js";
@@ -1110,6 +1112,9 @@ function buildExploreJumpButton(anchor, label) {
   return button;
 }
 
+// 【v466 pp13】同意の前のメンバーのページの YouTube 出演のボタンの説明（本数は YouTube から取った情報なので、同意の前は出さない）
+export const MEMBER_YOUTUBE_BEFORE_CONSENT_NOTE = "公式チャンネルの企画動画（本数は、YouTube の機能に同意すると表示します）";
+
 export function buildMemberExploreSection(songs, members, member, memberActivities) {
   const fragment = document.createDocumentFragment();
   const youtubeState = getYoutubeAppearanceSnapshot().state;
@@ -1121,13 +1126,16 @@ export function buildMemberExploreSection(songs, members, member, memberActiviti
   const links = [];
   // YouTube 出演図鑑：公式チャンネルの、そのメンバーが出た動画に絞った一覧を開く。本数が0（まだ動画を集めていないときも）なら出さない
   // （読み込み中は本数なしで出す。期限切れ・データなしのときは出さない）
+  // 【v466 pp13】同意の前（データを読んでいない＝まだ読んでいない状態のまま）は本数を出さず、同意すると出ることを短く添える。
+  //   押すと今までどおり出演図鑑の入口（同意の確認が出る）。操作は増やさない
+  const youtubeBeforeConsent = youtubeState === YOUTUBE_DATA_STATE.IDLE && !hasYoutubeConsent();
   if ((youtubeCount > 0 || youtubeLoading) && elements.onOpenYoutubeAppearances) {
     links.push(
       buildExploreLinkButton(
         "member-youtube-link",
         member.id,
         youtubeCount > 0 ? `YouTube 出演動画を見る（${youtubeCount}本）` : "YouTube 出演動画を見る",
-        "公式チャンネル「イコラブ ノイミー ニアジョイ チャンネル」の企画動画",
+        youtubeBeforeConsent ? MEMBER_YOUTUBE_BEFORE_CONSENT_NOTE : "公式チャンネル「イコラブ ノイミー ニアジョイ チャンネル」の企画動画",
         () => elements.onOpenYoutubeAppearances(member.id)
       )
     );

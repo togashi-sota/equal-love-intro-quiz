@@ -1,0 +1,69 @@
+# 通常の不具合の報告のひな形（2026-12-26 v466 pp13・本人の依頼【4】）。
+# 【なぜ】Issue はだれでも見られる場所。名前・連絡先・ユーザーID・引き継ぎコード・復旧の番号・メールアドレスを、書く前に止める。
+# 【自動の仕組みへの影響】このひな形は、GitHub の画面の［New issue］で選んだときだけ使われる。
+#   ワークフロー（.github/workflows/deploy-pages.yml）の gh issue create --title … --body-file … はひな形を使わない。
+#   ワークフローは題のまるごと一致で開いている Issue を探すので、題の頭を「【不具合】」にして、自動の Issue の題（「公開前のデータ点検：…」など）と重ねない。
+#   ラベルは付けない（リポジトリに無いラベルを指定しない）。
+name: 不具合の報告
+description: アプリの動きがおかしいときに。ここに書いたことは、だれでも見られます。
+title: "【不具合】"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます。**この Issue に書いたことは、だれでも見られます**（あとで消しても、ほかの人の通知や控えに残ることがあります）。
+
+        次のことは**書かないでください**（画面の写真に写っているものも同じです）。
+        - 名前・住所・電話番号・メールアドレス・SNS やメッセージアプリのアカウントなどの連絡先
+        - ユーザーID（フレンドの画面などに出る、短い印も）
+        - 引き継ぎコード・復旧の依頼の番号
+        - 「アカウントの保護」のメールアドレスとパスワード
+
+        データを消してほしいときや、個人のことの相談は、先にプライバシーポリシーの「9. データを消す方法」「10. 問い合わせ」を読んでください：
+        https://togashi-sota.github.io/equal-love-intro-quiz/privacy.html
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: どんなことが起きましたか
+      description: 見えたこと・出た文（エラーの文など）を、分かる範囲で書いてください。
+      placeholder: 例：イントロクイズの答えを押しても、次の問題に進まない
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: どうすると起きますか（分かれば）
+      description: どの画面で、何を押したかを順に書いてください。
+      placeholder: |
+        1. ホームの［この設定でスタート］を押す
+        2. 1問目で答えを押す
+        3. 次の問題に進まない
+    validations:
+      required: false
+  - type: dropdown
+    id: device
+    attributes:
+      label: 使っている端末（分かれば）
+      options:
+        - iPhone
+        - iPad
+        - Android のスマートフォン・タブレット
+        - パソコン
+        - その他・分からない
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: 開き方（分かれば）
+      description: ホーム画面に追加したアプリ・Safari・Chrome など。
+      placeholder: 例：iPhone のホーム画面に追加したアプリ
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy-check
+    attributes:
+      label: 送る前の確認
+      options:
+        - label: 名前・連絡先・ユーザーID・引き継ぎコード・復旧の番号・メールアドレスを書いていません（画面の写真にも写っていません）
+          required: true

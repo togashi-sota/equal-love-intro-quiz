@@ -401,6 +401,8 @@ import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./lazyInfoS
 //   「YouTube 出演図鑑」のまとまり）が、初めてのときだけ YouTube の機能の同意を聞いてから開く
 import { initYoutubeAppearancesScreen, openYoutubeAppearances as showYoutubeAppearances } from "./youtubeAppearancesScreen.js";
 import { YOUTUBE_DATA_STATE, loadYoutubeAppearanceData, onYoutubeAppearanceDataChange } from "./youtubeAppearanceData.js";
+// 【v466 pp13】YouTube の機能の同意の印だけを見る小さな部品（同意の画面そのものは、入口を押したときに読む）
+import { hasYoutubeConsent, onYoutubeConsentGranted } from "./youtubeConsentState.js";
 // 【2026-11-03追加・R11 D】＝LOVE 最新情報（配線は下の「＝LOVE 最新情報」のまとまり）
 import { initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.js";
 import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onOfficialNewsDataChange } from "./officialNewsData.js";
@@ -7299,7 +7301,13 @@ onYoutubeAppearanceDataChange((snapshot) => {
   // メンバー一覧を開いている間に読み終えたら、卒業メンバーの「在籍していたころの YouTube 出演動画」を出すために描き直す
   if (document.body.dataset.screen === "members") renderMembersScreen(SONGS, MEMBERS, MEMBER_PROFILES);
 });
-loadYoutubeAppearanceData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
+// 【v466 pp13・本人の依頼【4】】出演図鑑のデータ（動画の題・公開日など YouTube API サービスから取ったもの）は、同意したあとでだけ読む
+// （YouTube API サービスの開発者ポリシー III.A.2：使う前にプライバシーポリシーへの同意）。同意の前は読まないので、ホームの札・
+// メンバーのページの本数・全体検索・質問AI・聖地の新しい MV には出ない（どこも「データが無い」ときの形のまま）。
+// 同意したら（どちらかの図鑑の入口の同意の画面）、その場で読み始める（同意の前に起動していても、開き直さずに出る）
+const loadYoutubeAppearanceDataAfterConsent = () => loadYoutubeAppearanceData({ memberIds: new Set(MEMBERS.map((member) => member.id)) });
+if (hasYoutubeConsent()) loadYoutubeAppearanceDataAfterConsent();
+else onYoutubeConsentGranted(loadYoutubeAppearanceDataAfterConsent);
 
 // 【2026-11-03新設・R11 D】「＝LOVE 最新情報」。入口はホームの小さな行（#home-quick-row）。
 // データ（data/official-news.json：公式サイトの NEWS のタイトル・発表日・カテゴリ・URL）は起動のあとで読む（js/officialNewsData.js）。
