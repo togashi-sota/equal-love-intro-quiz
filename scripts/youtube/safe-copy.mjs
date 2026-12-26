@@ -17,6 +17,9 @@
 //     控えは、この回にはもう一度残さない（控えのコミットとこの回のコミットが違うので、次の回の確かめに通らない。控えから戻す日が続くのは、
 //     公開中の YouTube のデータが全部27日以上になって外れるまで＝控えを作った公開から およそ28日以内。控えは35日残る）
 //     GITHUB_OUTPUT に ready=true|false・alert=true|false。Summary に数の1行。--report に結果の節（できなかったときは「手動の対応が要る」）
+//   node scripts/youtube/safe-copy.mjs restore-test --site <公開中のサイト> --repo <owner/name>（v467 wf14）
+//     戻しの試しだけ（公開しない）。いちばん新しい使える控えから restore と同じ道で作り直し（YouTube のデータは戻さない）、
+//     控えの一覧の全ファイルを公開中のサイトと指紋で比べる。結果は Summary にだけ（数とパス）。GITHUB_OUTPUT に ok=true|false。戻せないときは終了コード 2
 // 失敗しても終了コードは 0（ready=false）。思いがけない落ち方のときだけ 1（ワークフローの側が ready=false・alert=true を書く）。
 // 鍵・トークンの値は表示しない・書かない。題・再生回数は表示しない（Summary・Issue は数だけ）。
 import { readFile, writeFile, appendFile, mkdir, rm, readdir, mkdtemp, cp } from "node:fs/promises";
@@ -391,10 +394,102 @@ async function restore() {
   await setOutput({ ready: ok ? "true" : "false", alert: !ok || alertOnSuccess ? "true" : "false" });
 }
 
+// ---------------------------------------------------------------- restore-test（v467 wf14）
+// 戻しの試しだけ（公開しない）。本人の依頼 v467【6】「控えが存在するだけでなく、実際に復元できることを試験する」ための手動の実行（入力 safecopy_test）。
+// - いちばん新しい使える控えを restore と同じ道（tryCandidate）で取り出して作り直す。YouTube のデータは戻さない（remove-all。公開中の API のデータは読まない・書かない）
+// - そのうえで、控えの一覧の全ファイルを公開中のサイトから読み、作り直した版と1つずつ指紋で比べる（索引は MV の項目を外した形で比べる）
+// - 結果は Summary にだけ書く（数・パス・指紋の頭だけ）。Issue は書かない・公開しない・成果物を残さない。GITHUB_OUTPUT に ok=true|false
+const LIVE_COMPARE_PARALLEL = 8;
+async function restoreTest() {
+  const site = argValue("--site");
+  const repo = argValue("--repo");
+  if (!site || !repo) throw new Error("--site・--repo が要る");
+  const work = await mkdtemp(path.join(process.env.RUNNER_TEMP || os.tmpdir(), "safe-copy-test-"));
+  const siteOut = path.join(work, "site");
+  const reasons = [];
+  let result = null;
+  let compared = null;
+  try {
+    // 公開中のサイトの「同じ版か」の確かめに使うファイル（restore と同じ。索引は MV の項目を外した形の指紋だけを持つ）
+    const live = {};
+    for (const file of [...core.SAFE_COPY_REQUIRED_FILES, "data/official-news.json", "data/official-schedule.json"]) {
+      const read = await readLive(site, file);
+      live[file] = read.state === "ok" ? { state: "ok", sha256: sha256(read.body), size: read.body.length } : { state: read.state };
+    }
+    const feedRead = await readLive(site, core.SAFE_COPY_FEED_FILE);
+    const feedData = feedRead.state === "ok" ? parseJson(feedRead.body) : null;
+    if (feedData) {
+      const body = Buffer.from(JSON.stringify(core.stripFeedForSafeCopy(feedData).data), "utf8");
+      live[core.SAFE_COPY_FEED_FILE] = { state: "ok", sha256: sha256(body), size: body.length };
+    } else live[core.SAFE_COPY_FEED_FILE] = { state: feedRead.state === "ok" ? "unreadable" : feedRead.state };
+    let listed = [];
+    try {
+      listed = (await githubApi(`/repos/${repo}/actions/artifacts?name=${core.SAFE_COPY_ARTIFACT}&per_page=30`))?.artifacts ?? [];
+    } catch (problem) {
+      reasons.push(`控えの一覧を読めない：${firstLine(problem)}`);
+    }
+    const runs = {};
+    for (const artifact of [...listed].sort((a, b) => (Date.parse(b?.created_at ?? "") || 0) - (Date.parse(a?.created_at ?? "") || 0)).slice(0, core.SAFE_COPY_MAX_CANDIDATES * 3)) {
+      const id = artifact?.workflow_run?.id;
+      if (!id || runs[String(id)] || String(id) === String(process.env.GITHUB_RUN_ID ?? "")) continue;
+      try {
+        runs[String(id)] = await githubApi(`/repos/${repo}/actions/runs/${id}`);
+      } catch {
+        // 読めない実行は候補にしない
+      }
+    }
+    const { candidates, rejected } = core.chooseSafeCopyCandidates({ artifacts: listed, runs, currentRunId: process.env.GITHUB_RUN_ID ?? "", now });
+    if (!listed.length && !reasons.length) reasons.push(`控え（成果物 ${core.SAFE_COPY_ARTIFACT}）が1つも無い`);
+    if (listed.length && !candidates.length) reasons.push(`使える控えが無い（${rejected.slice(0, 3).map((entry) => `成果物 ${entry.id}：${entry.reason}`).join("／")}）`);
+    for (const artifact of candidates) {
+      const tried = await tryCandidate({ artifact, site, mode: "remove-all", siteOut, work, live, publishedRead: {} });
+      if (tried.ok) {
+        result = { ...tried, artifactId: artifact.id, artifactBytes: artifact.size_in_bytes, expiresAt: artifact.expires_at };
+        break;
+      }
+      reasons.push(...tried.reasons);
+    }
+    // 全ファイルを公開中のサイトと比べる（YouTube のデータのファイルは控えの一覧に無いので比べない）
+    if (result) {
+      const files = Object.keys(result.manifest.files);
+      compared = { same: 0, differ: [], absent: [], unreadable: [] };
+      let next = 0;
+      const worker = async () => {
+        while (next < files.length) {
+          const file = files[next];
+          next += 1;
+          const read = file === core.SAFE_COPY_FEED_FILE ? feedRead : await readLive(site, file);
+          if (read.state === "absent") {
+            compared.absent.push(file);
+            continue;
+          }
+          if (read.state !== "ok") {
+            compared.unreadable.push(file);
+            continue;
+          }
+          const liveHash = file === core.SAFE_COPY_FEED_FILE ? live[file].sha256 : sha256(read.body);
+          const builtHash = sha256(await readFile(path.join(siteOut, file)));
+          if (liveHash === builtHash) compared.same += 1;
+          else compared.differ.push(file);
+        }
+      };
+      await Promise.all(Array.from({ length: LIVE_COMPARE_PARALLEL }, worker));
+    }
+  } finally {
+    await rm(work, { recursive: true, force: true });
+  }
+  const ok = Boolean(result) && compared && compared.same === Object.keys(result.manifest.files).length;
+  await summary(core.describeRestoreTestSummary({ ok, manifest: result?.manifest, reasons, compared, artifact: result ? { id: result.artifactId, bytes: result.artifactBytes, expiresAt: result.expiresAt } : null }));
+  await setOutput({ ok: ok ? "true" : "false" });
+  // 戻せないときは、手動の実行が赤（失敗）で終わるようにする（Actions の画面で気づけるように）。公開・控えには何の影響も無い
+  if (!ok) process.exitCode = 2;
+}
+
 try {
   if (command === "make") await make();
   else if (command === "restore") await restore();
-  else throw new Error("make か restore を指定する");
+  else if (command === "restore-test") await restoreTest();
+  else throw new Error("make か restore か restore-test を指定する");
 } catch (problem) {
   console.error(`公開物の控えの手順が途中で終わった：${firstLine(problem)}`);
   process.exitCode = 1;

@@ -225,6 +225,28 @@ export function describeRestoreSummary({ ok, manifest = null, reasons = [], coun
   return `最後に正常に公開した版からの公開はしない（${reasons.slice(0, 3).join("／") || "理由不明"}）。手動の対応が要る（YouTube の Issue）`;
 }
 
+// 【v467 wf14】戻しの試し（手動の実行の入力 safecopy_test。公開しない）の Summary。数・パス・日時だけ（題・再生回数は書かない）
+//   compared：{ same, differ: [場所], absent: [場所], unreadable: [場所] }（全ファイルを公開中のサイトと比べた結果）
+//   artifact：{ id, bytes, expiresAt }（使った控え）
+export function describeRestoreTestSummary({ ok, manifest = null, reasons = [], compared = null, artifact = null } = {}) {
+  const lines = ["## 戻しの試し（公開しない）"];
+  if (!manifest) {
+    lines.push(`- 結果：**戻せない**（${reasons.slice(0, 3).join("／") || "理由不明"}）`);
+    lines.push("- 期限の日に、この回の版を出せないと、手動の対応が要ります（scripts/youtube/SETUP.md の 6-0）。次の正常な公開で新しい控えができます。");
+    return lines.join("\n");
+  }
+  const total = manifest.fileCount ?? Object.keys(manifest.files ?? {}).length;
+  const head = (list = []) => list.slice(0, 5).join("・") + (list.length > 5 ? ` ほか ${list.length - 5}` : "");
+  lines.push(`- 結果：${ok ? "**戻せる**（作り直した版が公開中のサイトと全部同じ）" : "**同じにならない**（下を見る）"}`);
+  lines.push(`- 使った控え：成果物 ${artifact?.id ?? "?"}（${artifact?.bytes ?? "?"} バイト・消える日 ${String(artifact?.expiresAt ?? "?").slice(0, 10)}）・控えの実行 ${manifest.runId ?? "?"}・コミット ${String(manifest.sha ?? "").slice(0, 7)}・作った日時 ${manifest.createdAt ?? "?"}`);
+  lines.push(`- 公開中のサイトと比べた：${total}ファイル中 同じ ${compared?.same ?? 0}・違う ${compared?.differ?.length ?? 0}・公開中に無い ${compared?.absent?.length ?? 0}・読めない ${compared?.unreadable?.length ?? 0}（YouTube API のデータのファイルは控えに無いので比べない。索引は MV の項目を外した形で比べる）`);
+  if (compared?.differ?.length) lines.push(`  - 違う：${head(compared.differ)}`);
+  if (compared?.absent?.length) lines.push(`  - 公開中に無い：${head(compared.absent)}`);
+  if (compared?.unreadable?.length) lines.push(`  - 読めない（一時的な通信の失敗かもしれない）：${head(compared.unreadable)}`);
+  if (reasons.length) lines.push(`- 先に試して使えなかった控え：${reasons.slice(0, 3).join("／")}`);
+  return lines.join("\n");
+}
+
 // Issue（YouTube 出演図鑑の自動更新：確認が必要です）に足す文。数・日数・すること だけ（題・再生回数は書かない）
 export function describeRestoreForIssue({ ok, manifest = null, reasons = [], published = {}, runUrl = "", mode = "trim" } = {}) {
   const left = daysLeftOf(published);
