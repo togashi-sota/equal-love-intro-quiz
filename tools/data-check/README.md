@@ -55,6 +55,7 @@ tests.html の `tests/dataCheckV452.test.js` も同じ点検（checks.mjs）を�
 - 例外は、手動の実行（Run workflow）で `audit_override`（「公開前のデータ点検で止めずに公開する」）に印を付けた1回だけ（push・定期の実行・外からの合図では効かない）。
 - 「公開するかを決める」は `AUDIT_BLOCK` が `"false"` のときだけ止めていないと読む（空・おかしな値も止める側）。順番（dry_run → 点検 → 最新情報 → カレンダー → YouTube）は v463 のまま。
 - YouTube のデータの期限の守り（ytexpiry）：重大なデータの食い違いの日は強制しない（v463 のまま）。点検できていない日は、公開中の YouTube のデータが取得から27日以上のときの自動の強制だけ許す（点検していない版が出ることを Summary と YouTube の Issue に書く）。手動の remove_youtube_data は audit_override も要る。
+  → **【2026-12-26 v466 wf13】点検が止めている日（重大な食い違い・点検できていない）は、この回の版を出さない**。最後に正常に公開した版の控え（成果物 `pages-safe-copy`）から YouTube のデータだけを外した版を作って公開する。作れなければ公開せず、YouTube の Issue に「手動の対応が要ります（期限まであと N 日）」（scripts/youtube/SETUP.md の 6-0）。
 
 | コマンド | すること |
 |---|---|
@@ -67,5 +68,12 @@ tests.html の `tests/dataCheckV452.test.js` も同じ点検（checks.mjs）を�
   - 止める（block）：データのファイルが読めない・ID の重なり・参照先が無い・あり得ない日付・開けないリンク・作り直し忘れの索引・checks.mjs と propagationChecks.mjs の error。
   - 知らせるだけ（warn）：checks.mjs の書き漏れ・途中の状態（`kind: "incomplete"`。音源の前の新曲など）・warn・新曲の反映の漏れ・反映先の対応表・人の判断のファイル（decisions.json）が壊れた。
   - 点検できていない（incomplete）：点検の道具が途中で終わった・読めない。v465 から**止める**（Summary の「点検できていない部分」と Issue「公開前のデータ点検：点検できなかったので公開を止めました」で知らせる。v463 の題「点検の道具が途中で終わりました」の Issue は、開いていれば新しい題へ移したと書いて閉じる）。
+- 【2026-12-26 v466 wf13】**架空のデータ**（`fakeDataChecks.mjs`。何も import しない1つのファイル。`auditChecks.mjs` から呼ぶ・area は `fake`）：撮影・試験で使った架空のデータが本番に混ざらないか。
+  - 止める（block）：MV メモリアルの出典の種類が `test`・`fake` など／文に「テスト用・架空・ダミー・撮影用…」の印／出典の宛先が架空（`example.com`・`.invalid`・`.test`・`localhost` など）・js/data 全体の架空の宛先・js/data に再生回数などの YouTube の統計（`viewCount` など）／撮影用らしい名前のファイル（`fake_stats.json` など）と YouTube API のデータのファイルが git に入っている（git が読めないときは入っているとみなす）。
+  - 知らせるだけ（warn）：MV メモリアルの出典の種類が決めた3つ（`official-x`・`label-press`・`official-site`）でない（新しい本物の種類かもしれない）／撮影用・API のデータのファイルが手元にだけある（git に入っていない）。
+  - **なぜ block か**：git の中のデータは、そのまま本番のアプリが出す（無いお祝い・作った数を本物のように見せる＝はっきり間違った情報）。直すのは人（自動では消さない）。
+  - **公開の直前に作るファイル**（再生回数・出演図鑑・索引）は止めずに、そのファイル・その項目だけを外す（`checkPublishedApiData`。scripts/youtube/expiry-guard.mjs と safe-copy.mjs が使う）：本物の取得の印（`source`）が無い・撮影用の印・アプリが知らない動画 ID・未来や読めない日時。全体を止めると、最新情報・カレンダーの更新まで止まるため。外したら YouTube の Issue に数と動画 ID だけを書く。
+  - YouTube の動画の題は見ない（本物の題に「テスト」などの言葉が入ることがあるので、本物を外さないため）。groupActivities.js の番組の説明の「架空」のような本物の文も、MV メモリアル以外では見ない。
+  - 撮影で架空のデータが要るときは、ブラウザの route で返すだけ（js/data・data/ に書かない）。手元に置いたら、撮り終えてすぐ消す。
 - checks.mjs に error を足すときは、「アプリが壊れる・はっきり間違った情報を出す」なら `err()`、書き漏れ・途中の状態なら `gap()`（kind incomplete）を使う。日がたつだけで error になる点検は入れない。
 - 止めたときにすることは、Issue「公開前のデータ点検：公開を止めました」の「すること」に書いてある（直す → 手元でこの点検を流す → push。本当の例外だけ KNOWN_EXCEPTIONS に。点検のまちがいで急ぐときは、手動の実行で audit_override に印を付けると、その1回だけ止めずに公開する）。

@@ -10,6 +10,8 @@
 // 本物の API・本番のサイトには触れない（偽の箱・偽の通信だけ）。node（v463\ytp11\tools\run_node_tests.mjs）でも、tests.html でも動く。
 // 【2段階の公開】1段目（js・sw.js・tests）だけが入った版では、scripts/youtube/expiryGuard.mjs とワークフローの手順がまだ無い。
 //   ワークフローに期限の守り（id: ytexpiry）があるときだけ 2〜4・6 を確かめる（あるのに expiryGuard.mjs が読めなければ失敗にする）。
+// 【v466 wf13】2段目が v466（ワークフローに id: safecopy_restore がある）なら、この回の版を出せない期限の日は「最後に正常に公開した版の控えから」
+//   （restore=true・force=false）を期待する。v465 の2段目（まだ restore が無い）なら、v465 の期待（点検できていない日は HEAD の強制）のまま確かめる。
 import { assertEqual } from "./test-utils.js";
 import { YOUTUBE_DATA_REUSE_DAYS, YOUTUBE_DATA_MAX_AGE_DAYS, isYoutubeDataReusable, isYoutubeDataExpired } from "../js/youtubeAppearanceData.js";
 import { decideYoutubePublication } from "../js/youtubeRefreshCore.js";
@@ -107,7 +109,8 @@ function testReuseLimit() {
 }
 
 // ---------------------------------------------------------------- 2. 期限の守りの判断
-function testGuardDecision() {
+// v466：2段目が v466 の形か（ワークフローに safecopy_restore がある）。v465 の2段目なら v465 の期待で確かめる
+function testGuardDecision(v466 = false) {
   assertEqual(EXPIRY_GUARD_LIMIT_DAYS, YOUTUBE_DATA_REUSE_DAYS, "守り：期限の守りの線は共通の数字（27日）を使う");
   const read = (a, s, f) => ({ appearances: a, stats: s, feed: f });
   const ok = (data) => ({ state: "ok", data });
@@ -119,6 +122,8 @@ function testGuardDecision() {
   assertEqual(youtubeContentOf("appearances", appearances(3, { withChannel: true })).count, 1, "守り：出演図鑑の動画の数を数える（題は見ない）");
   // 【v465 audit12】点検の手順はいつも block= を書くので、ふだんの値は "false"（v463 は空＝「点検の手順が無い版」として扱っていた。今の空は「点検の結果が無い」）
   const base = { event: "schedule", dryRun: "", removeRequested: "", publishDeploy: "false", stale: "false", newsBlock: "false", calendarBlock: "false", auditBlock: "false", auditStatus: "ok" };
+  // 【v466 wf13】4つ目は v466 の期待（無ければ v465 と同じ・restore=false）。restore＝この回の版は出さず、最後に正常に公開した版の控えから外す
+  const R = (alert, mode = "trim") => ({ deploy: false, force: false, alert, mode, restore: true });
   const cases = [
     ["公開する回", { ...base, publishDeploy: "true", published: old }, { deploy: true, force: false, alert: false, mode: "trim" }],
     ["公開しない回・27日未満", { ...base, published: fresh }, { deploy: false, force: false, alert: false, mode: "trim" }],
@@ -127,26 +132,35 @@ function testGuardDecision() {
     ["dry_run と remove の両方 → 公開しない", { ...base, event: "workflow_dispatch", dryRun: "true", removeRequested: "true", published: fresh }, { deploy: false, force: false, alert: false, mode: "remove-all" }],
     ["古いコード（公開する回）", { ...base, publishDeploy: "true", stale: "true", published: old }, { deploy: false, force: false, alert: false, mode: "trim" }],
     ["古いコード（公開しない回）", { ...base, stale: "true", published: old }, { deploy: false, force: false, alert: false, mode: "trim" }],
-    ["最新情報の block → 強制しない・知らせる", { ...base, newsBlock: "true", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }],
-    ["最新情報の block が空（手順が落ちた）→ 止める側", { ...base, newsBlock: "", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }],
-    ["カレンダーの block", { ...base, calendarBlock: "true", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }],
-    ["公開前の点検の block（v463 の出力＝status なし）", { ...base, auditBlock: "true", auditStatus: "", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }],
-    ["公開前の点検の重大な食い違い（status=block）→ 強制しない", { ...base, auditBlock: "true", auditStatus: "block", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }],
-    ["（v465）点検できていない（status=incomplete）・27日以上 → 自動の強制は許す・知らせる", { ...base, auditBlock: "true", auditStatus: "incomplete", published: old }, { deploy: false, force: true, alert: true, mode: "trim" }],
-    ["（v465）点検の結果が無い（空）・27日以上 → 自動の強制は許す", { ...base, auditBlock: "", auditStatus: "", published: old }, { deploy: false, force: true, alert: true, mode: "trim" }],
-    ["（v465）点検できていない・27日未満 → 何もしない", { ...base, auditBlock: "true", auditStatus: "incomplete", published: fresh }, { deploy: false, force: false, alert: false, mode: "trim" }],
-    ["（v465）点検できていない・手動の remove だけ → 強制しない（audit_override も要る）・知らせる", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "true", auditStatus: "incomplete", published: fresh }, { deploy: false, force: false, alert: true, mode: "remove-all" }],
-    ["（v465）点検できていないが audit_override の印（block=false）・手動の remove → 強制", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "false", auditStatus: "incomplete", published: fresh }, { deploy: false, force: true, alert: false, mode: "remove-all" }],
-    ["（v465）点検できていない・手動の remove と27日以上 → 自動の強制として外す", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "true", auditStatus: "incomplete", published: old }, { deploy: false, force: true, alert: true, mode: "remove-all" }],
-    ["（v465）重大な食い違い・手動の remove → 強制しない", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "true", auditStatus: "block", published: fresh }, { deploy: false, force: false, alert: true, mode: "remove-all" }],
+    ["最新情報の block → この回の版は出さない・知らせる（v466：控えから）", { ...base, newsBlock: "true", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }, R(true)],
+    ["最新情報の block が空（手順が落ちた）→ 止める側", { ...base, newsBlock: "", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }, R(true)],
+    ["カレンダーの block", { ...base, calendarBlock: "true", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }, R(true)],
+    ["公開前の点検の block（v463 の出力＝status なし）", { ...base, auditBlock: "true", auditStatus: "", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }, R(true)],
+    ["公開前の点検の重大な食い違い（status=block）→ この回の版は出さない", { ...base, auditBlock: "true", auditStatus: "block", published: old }, { deploy: false, force: false, alert: true, mode: "trim" }, R(true)],
+    ["点検できていない（status=incomplete）・27日以上 → v465：HEAD の強制／v466：HEAD は出さない・控えから・知らせる", { ...base, auditBlock: "true", auditStatus: "incomplete", published: old }, { deploy: false, force: true, alert: true, mode: "trim" }, R(true)],
+    ["点検の結果が無い（空）・27日以上 → v465：HEAD の強制／v466：控えから", { ...base, auditBlock: "", auditStatus: "", published: old }, { deploy: false, force: true, alert: true, mode: "trim" }, R(true)],
+    ["点検できていない・27日未満 → 何もしない", { ...base, auditBlock: "true", auditStatus: "incomplete", published: fresh }, { deploy: false, force: false, alert: false, mode: "trim" }],
+    ["点検できていない・手動の remove だけ → v465：強制しない（audit_override も要る）／v466：控えから（知らせるのは失敗のとき）", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "true", auditStatus: "incomplete", published: fresh }, { deploy: false, force: false, alert: true, mode: "remove-all" }, R(false, "remove-all")],
+    ["点検できていないが audit_override の印（block=false）・手動の remove → HEAD の強制", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "false", auditStatus: "incomplete", published: fresh }, { deploy: false, force: true, alert: false, mode: "remove-all" }],
+    ["点検できていない・手動の remove と27日以上 → v465：自動の強制として外す／v466：控えから・知らせる", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "true", auditStatus: "incomplete", published: old }, { deploy: false, force: true, alert: true, mode: "remove-all" }, R(true, "remove-all")],
+    ["重大な食い違い・手動の remove → v465：強制しない／v466：控えから", { ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "true", auditStatus: "block", published: fresh }, { deploy: false, force: false, alert: true, mode: "remove-all" }, R(false, "remove-all")],
     ["remove_youtube_data（手動・公開しない回）→ 強制・知らせない", { ...base, event: "workflow_dispatch", removeRequested: "true", published: fresh }, { deploy: false, force: true, alert: false, mode: "remove-all" }],
     ["remove_youtube_data（手動・公開する回）→ 全部外して公開", { ...base, event: "workflow_dispatch", removeRequested: "true", publishDeploy: "true", published: fresh }, { deploy: true, force: false, alert: false, mode: "remove-all" }],
-    ["remove_youtube_data と最新情報の block → 公開しない（記事を失わない）・知らせる", { ...base, event: "workflow_dispatch", removeRequested: "true", newsBlock: "true", published: fresh }, { deploy: false, force: false, alert: true, mode: "remove-all" }],
+    ["remove_youtube_data と最新情報の block → この回の版は出さない（記事を失わない）。v465：知らせる／v466：控えから", { ...base, event: "workflow_dispatch", removeRequested: "true", newsBlock: "true", published: fresh }, { deploy: false, force: false, alert: true, mode: "remove-all" }, R(false, "remove-all")],
     ["remove は手動の実行だけ（push の値は使わない）", { ...base, event: "push", removeRequested: "true", published: fresh }, { deploy: false, force: false, alert: false, mode: "trim" }],
   ];
-  for (const [label, input, want] of cases) {
+  if (v466) {
+    cases.push(
+      ["（v466）最新情報とカレンダーの block・点検できていない・27日以上 → 控えから（理由は全部）", { ...base, newsBlock: "true", calendarBlock: "true", auditBlock: "true", auditStatus: "incomplete", published: old }, null, R(true)],
+      ["（v466）点検できていない・古いコード → 何もしない（新しい push の実行が公開する）", { ...base, stale: "true", auditBlock: "true", auditStatus: "incomplete", published: old }, null, { deploy: false, force: false, alert: false, mode: "trim", restore: false }],
+      ["（v466）点検できていない・dry_run → 何もしない", { ...base, event: "workflow_dispatch", dryRun: "true", auditBlock: "true", auditStatus: "incomplete", published: old }, null, { deploy: false, force: false, alert: false, mode: "trim", restore: false }],
+      ["（v466）点検は軽い警告だけ（warn・block=false）・27日以上 → この回の版から外す（控えは使わない）", { ...base, auditBlock: "false", auditStatus: "warn", published: old }, null, { deploy: false, force: true, alert: true, mode: "trim", restore: false }],
+    );
+  }
+  for (const [label, input, want465, want466] of cases) {
     const got = decideExpiryGuard(input);
-    assertEqual({ deploy: got.deploy, force: got.force, alert: got.alert, mode: got.mode }, want, `守り：${label}`);
+    if (v466) assertEqual({ deploy: got.deploy, force: got.force, alert: got.alert, mode: got.mode, restore: got.restore }, want466 ?? { ...want465, restore: false }, `守り（v466）：${label}`);
+    else if (want465) assertEqual({ deploy: got.deploy, force: got.force, alert: got.alert, mode: got.mode }, want465, `守り：${label}`);
   }
   const blocked = decideExpiryGuard({ ...base, newsBlock: "true", calendarBlock: "true", published: old });
   assertEqual([blocked.blockers.length, blocked.needs.length >= 3, /記事/.test(blocked.reason)], [2, true, true], "守り：止めた理由と、外したい理由を全部持つ");
@@ -159,6 +173,14 @@ function testGuardDecision() {
   const unchecked = decideExpiryGuard({ ...base, auditBlock: "true", auditStatus: "incomplete", published: old });
   const passed = decideExpiryGuard({ ...base, published: old });
   const manualUnchecked = decideExpiryGuard({ ...base, event: "workflow_dispatch", removeRequested: "true", auditBlock: "true", auditStatus: "incomplete", published: fresh });
+  if (v466) {
+    assertEqual(
+      [unchecked.notes.length, unchecked.restore, /点検していない版が公開される/.test(unchecked.reason), /最後に正常に公開した版/.test(unchecked.reason), unchecked.blockers.some((blocker) => blocker.includes("点検ができていない")), passed.notes.length, passed.restore, /点検を通った版/.test(passed.reason), manualUnchecked.blockers.some((blocker) => blocker.includes("audit_override")), decideExpiryGuard({ ...base, auditBlock: "true", auditStatus: "block", published: old }).blockers.some((blocker) => blocker.includes("重大なデータの食い違い"))],
+      [0, true, false, true, true, 0, false, true, false, true],
+      "守り（v466）：点検できていない日は HEAD を出さず控えから（理由に書く・点検していない版は出さない）・点検を通った回だけ HEAD から外す・手動で外すのに audit_override は要らない"
+    );
+    return;
+  }
   assertEqual(
     [unchecked.notes.length, /点検していない版が公開される/.test(unchecked.reason), passed.notes.length, manualUnchecked.blockers.some((blocker) => blocker.includes("audit_override")), decideExpiryGuard({ ...base, auditBlock: "true", auditStatus: "block", published: old }).blockers.some((blocker) => blocker.includes("重大なデータの食い違い"))],
     [1, true, 0, true, true],
@@ -192,7 +214,7 @@ function testLocalCleanup() {
 }
 
 // ---------------------------------------------------------------- 4. 記録・Issue の文
-function testTexts() {
+function testTexts(v466 = false) {
   const old = describePublished({ appearances: { state: "ok", data: appearances(27.5) }, stats: { state: "ok", data: stats([28]) }, feed: { state: "ok", data: feed([mvItem(27.2)]) } }, NOW);
   const forced = decideExpiryGuard({ event: "schedule", publishDeploy: "false", stale: "false", newsBlock: "false", calendarBlock: "false", auditBlock: "false", published: old });
   const blocked = decideExpiryGuard({ event: "schedule", publishDeploy: "false", stale: "false", newsBlock: "true", calendarBlock: "false", auditBlock: "false", published: old });
@@ -200,11 +222,21 @@ function testTexts() {
   const texts = [describeGuardSummary({ decision: forced, published: old, plan }), describeGuardForIssue({ decision: forced, published: old, runUrl: "https://example.invalid/run" }), describeGuardForIssue({ decision: blocked, published: old })];
   const leaks = texts.map((text) => [text.includes("期限テストの曲"), /12345678\d/.test(text), text.includes("2026-09-01")]);
   assertEqual(leaks, [[false, false, false], [false, false, false], [false, false, false]], "記録・Issue：題・再生回数・公開日を書かない（数と日数だけ）");
-  assertEqual([texts[1].includes("外して"), texts[2].includes("本人がすること"), texts[2].includes("止めた理由"), describeGuardForIssue({ decision: { ...forced, alert: false }, published: old })], [true, true, true, ""], "Issue：強制した・できなかった、の両方を書く。知らせない回は空");
+  if (v466) {
+    // 【v466 wf13】最新情報の block の日は、控えから作る（結果と「本人がすること」は safe-copy.mjs が足す。tests/safeCopyV466.test.js）
+    assertEqual([texts[1].includes("外して"), blocked.restore, texts[2].includes("この回の版を出せない理由"), texts[2].includes("最後に正常に公開した版"), describeGuardForIssue({ decision: { ...forced, alert: false }, published: old })], [true, true, true, true, ""], "Issue（v466）：強制した・控えから作る、の両方を書く。知らせない回は空");
+  } else assertEqual([texts[1].includes("外して"), texts[2].includes("本人がすること"), texts[2].includes("止めた理由"), describeGuardForIssue({ decision: { ...forced, alert: false }, published: old })], [true, true, true, ""], "Issue：強制した・できなかった、の両方を書く。知らせない回は空");
   // 【v465 audit12】点検できていないまま強制した回は、Summary と Issue にそう書く（題・再生回数・公開日は書かない）
   const uncheckedForced = decideExpiryGuard({ event: "schedule", publishDeploy: "false", stale: "false", newsBlock: "false", calendarBlock: "false", auditBlock: "true", auditStatus: "incomplete", published: old });
   const uncheckedTexts = [describeGuardSummary({ decision: uncheckedForced, published: old, plan }), describeGuardForIssue({ decision: uncheckedForced, published: old })];
-  assertEqual(
+  if (v466) {
+    // 【v466 wf13】点検できていない日は HEAD を出さない。Summary と Issue に「最後に正常に公開した版（控え）から外す」と書く。結果の節は safe-copy.mjs が足す
+    assertEqual(
+      [uncheckedForced.force, uncheckedForced.restore, uncheckedTexts.every((text) => text.includes("最後に正常に公開した版")), uncheckedTexts[1].includes("この回の版を出せない理由"), uncheckedTexts.some((text) => text.includes("点検していない版が公開される")), uncheckedTexts.some((text) => text.includes("期限テストの曲") || /12345678\d/.test(text) || text.includes("2026-09-01")), texts[1].includes("点検を通った版")],
+      [false, true, true, true, false, false, true],
+      "記録・Issue（v466）：点検できていない日は「最後に正常に公開した版から外す」と書く（点検していない版は出さない）。ふだんの強制は「点検を通った版から」と書く"
+    );
+  } else assertEqual(
     [uncheckedForced.force, uncheckedTexts.every((text) => text.includes("点検していない版")), uncheckedTexts[1].includes("点検できなかったので公開を止めました"), uncheckedTexts.some((text) => text.includes("期限テストの曲") || /12345678\d/.test(text) || text.includes("2026-09-01")), texts[1].includes("点検していない版")],
     [true, true, true, false, false],
     "記録・Issue（v465）：点検できていないまま期限のために公開した回は「点検していない版」と書き、点検の Issue を案内する（ふだんの強制では書かない）"
@@ -330,7 +362,7 @@ async function testServiceWorker() {
 }
 
 // ---------------------------------------------------------------- 6. ワークフロー
-async function testWorkflow(workflow) {
+async function testWorkflow(workflow, v466 = false) {
   const stepOf = (name) => {
     const start = workflow.indexOf(`- name: ${name}`);
     return start < 0 ? "" : workflow.slice(start, workflow.indexOf("\n      - name:", start + 10));
@@ -347,8 +379,11 @@ async function testWorkflow(workflow) {
   const order = ["id: publish", "id: latest", "id: ytexpiry", "- name: 自動の更新が YouTube のデータ以外を変えていないか確かめる", "- name: 知らせる（Issue）\n", "- name: 公開しないフォルダ・ファイルを除外する", "- name: 公開用データをアップロード"].map((marker) => workflow.indexOf(marker));
   assertEqual(order.every((position, index) => position > 0 && (index === 0 || position > order[index - 1])), true, "ワークフロー：公開の判断 → 古いコード → 期限の守り → git の確かめ → Issue → 除外 → アップロード の順");
   const force = "(steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true'";
-  assertEqual([workflow.includes(`deploy: \${{ ${force} }}`), stepOf("公開しないフォルダ・ファイルを除外する").includes(`if: ${force}`), stepOf("公開用データをアップロード").includes(`if: ${force}`)], [true, true, true], "ワークフロー：強制の回は build の出力・除外・アップロードの3か所で同じ条件");
+  // 【v466 wf13】build の出力（deploy の仕事が公開するか）には、控えから作れた回（safecopy_restore.ready）も入る。除外・この回の版のアップロードは今までどおり
+  const deployOutput = v466 ? `deploy: \${{ ${force} || steps.safecopy_restore.outputs.ready == 'true' }}` : `deploy: \${{ ${force} }}`;
+  assertEqual([workflow.includes(deployOutput), stepOf("公開しないフォルダ・ファイルを除外する").includes(`if: ${force}`), stepOf("公開用データをアップロード").includes(`if: ${force}`)], [true, true, true], "ワークフロー：強制の回は build の出力・除外・アップロードの3か所で同じ条件");
   assertEqual(stepOf("知らせる（Issue）").includes("steps.ytexpiry.outputs.alert == 'true'") && stepOf("知らせる（Issue）").includes('TITLE="YouTube 出演図鑑の自動更新：確認が必要です"'), true, "ワークフロー：知らせは今までの YouTube の Issue（新しい種類の通知は作らない）");
+  if (v466) testWorkflowV466(workflow, stepOf, force);
   const input = workflow.slice(workflow.indexOf("      remove_youtube_data:"), workflow.indexOf("  schedule:"));
   assertEqual([input.includes("type: boolean"), input.includes("default: false"), input.includes("required: false")], [true, true, true], "ワークフロー：手動の入力 remove_youtube_data（boolean・既定 false）");
   assertEqual(stepOf("公開用データをアップロード").includes("retention-days: 1"), true, "ワークフロー：Pages 用の成果物は今までどおり1日で消える");
@@ -356,6 +391,52 @@ async function testWorkflow(workflow) {
   const core = await import("../scripts/youtube/videoStatsCore.mjs");
   const reuse = Object.entries(core).filter(([name]) => /REUSE/.test(name));
   assertEqual(reuse.every(([, value]) => value === 27), true, `共通の数字：再生回数の使い回しの期限（${reuse.map(([name]) => name).join("・") || "まだ無い"}）も27日`);
+}
+
+// 【v466 wf13】控えの手順（作る・戻す・2つのアップロード）と権限
+function testWorkflowV466(workflow, stepOf, force) {
+  const restoreStep = stepOf("期限の日に、この回の版を出せないときは、最後に正常に公開した版から YouTube のデータを外して公開する");
+  const makeStep = stepOf("公開物の控えを作る（YouTube API のデータを含まない・期限の日に使う）");
+  const siteUpload = stepOf("最後に正常に公開した版（YouTube のデータを外した版）をアップロード");
+  const copyUpload = stepOf("公開物の控えを残す（35日）");
+  const runOf = (step) => step.slice(step.indexOf("run: |"));
+  const order = ["id: ytexpiry", "id: safecopy_restore", "- name: 自動の更新が YouTube のデータ以外を変えていないか確かめる", "- name: 知らせる（Issue）\n", "id: safecopy_make", "- name: 公開しないフォルダ・ファイルを除外する", "- name: 公開用データをアップロード", "- name: 最後に正常に公開した版（YouTube のデータを外した版）をアップロード", "- name: 公開物の控えを残す（35日）", "  deploy:\n"].map((marker) => workflow.indexOf(marker));
+  assertEqual(order.every((position, index) => position > 0 && (index === 0 || position > order[index - 1])), true, "ワークフロー（v466）：期限の守り → 控えから作る → git の確かめ → Issue → 控えを作る（scripts を消す前）→ 除外 → アップロード → 控えの版のアップロード → 控えを残す の順");
+  assertEqual(
+    [
+      restoreStep.includes("if: steps.ytexpiry.outputs.restore == 'true' && steps.ytexpiry.outputs.force != 'true' && steps.publish.outputs.deploy != 'true'"),
+      restoreStep.includes("continue-on-error: true"),
+      restoreStep.includes("GH_TOKEN: ${{ github.token }}"),
+      runOf(restoreStep).includes("${{"),
+      restoreStep.includes("secrets."),
+      runOf(restoreStep).includes("scripts/youtube/safe-copy.mjs restore") && runOf(restoreStep).includes('--site-out "$RUNNER_TEMP/safe-site"'),
+      runOf(restoreStep).includes('echo "ready=false"') && runOf(restoreStep).includes('echo "alert=true"') && runOf(restoreStep).includes("手動の対応が要ります"),
+    ],
+    [true, true, true, false, false, true, true],
+    "ワークフロー（v466）：控えから作る手順は、HEAD を出せない期限の日だけ・失敗しても止めない・run に式を書かない・鍵を使わない（github.token だけ）・落ちたら公開しないで「手動の対応」を知らせる"
+  );
+  assertEqual(
+    [makeStep.includes(`if: ${force}`), makeStep.includes("continue-on-error: true"), runOf(makeStep).includes("${{"), runOf(makeStep).includes('scripts/youtube/safe-copy.mjs make --out "$RUNNER_TEMP/safe-copy"')],
+    [true, true, false, true],
+    "ワークフロー（v466）：控えはこの回の版を公開する回だけ作る（同じ条件）・失敗しても公開は止めない"
+  );
+  assertEqual(
+    [siteUpload.includes("if: steps.safecopy_restore.outputs.ready == 'true'"), siteUpload.includes("path: ${{ runner.temp }}/safe-site"), siteUpload.includes("retention-days: 1"), siteUpload.includes("actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9")],
+    [true, true, true, true],
+    "ワークフロー（v466）：控えの版は、作れたときだけ・公開物の外のフォルダから・1日で消える Pages の成果物として上げる（同じ版のアクション）"
+  );
+  assertEqual(
+    [copyUpload.includes("if: steps.safecopy_make.outputs.ready == 'true'"), copyUpload.includes("name: pages-safe-copy"), copyUpload.includes("path: ${{ runner.temp }}/safe-copy"), copyUpload.includes("retention-days: 35"), copyUpload.includes("continue-on-error: true"), copyUpload.includes("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9")],
+    [true, true, true, true, true, true],
+    "ワークフロー（v466）：控え（pages-safe-copy）は作れた回だけ35日残す・失敗しても止めない"
+  );
+  const buildJob = workflow.slice(workflow.indexOf("\n  build:\n"), workflow.indexOf("\n  deploy:\n"));
+  const permissions = buildJob.slice(buildJob.indexOf("    permissions:"), buildJob.indexOf("    outputs:"));
+  assertEqual(
+    [permissions.includes("actions: read"), /actions:\s*write/.test(workflow), workflow.slice(workflow.indexOf("\n  deploy:\n")).includes("actions: read"), stepOf("知らせる（Issue）").includes("steps.safecopy_restore.outputs.alert == 'true'"), stepOf("YouTube のデータの期限の守り（取得から27日以上は外して公開する）").includes('echo "restore=false"')],
+    [true, false, false, true, true],
+    "ワークフロー（v466）：actions: read は build だけ（書き込みは無い）・控えから作れなかった回も YouTube の Issue で知らせる・期限の守りが落ちたら restore=false"
+  );
 }
 
 export async function runYoutubeExpiryV463Tests() {
@@ -379,8 +460,10 @@ export async function runYoutubeExpiryV463Tests() {
   }
   assertEqual(loaded, true, "2段目：ワークフローに期限の守りがあるなら、判断の部品（scripts/youtube/expiryGuard.mjs）も読める");
   if (!loaded) return;
-  testGuardDecision();
+  // 【v466 wf13】2段目が v466 の形（控えから作る手順がある）なら v466 の期待で確かめる
+  const v466 = workflow.includes("id: safecopy_restore");
+  testGuardDecision(v466);
   testLocalCleanup();
-  testTexts();
-  await testWorkflow(workflow);
+  testTexts(v466);
+  await testWorkflow(workflow, v466);
 }

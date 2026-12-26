@@ -5,6 +5,8 @@
 // 確かめること（読むだけ。GitHub・本番には何も送らない）：
 //   A. 段階3：案のすべての uses: が 40桁の SHA で固定され、後ろに版の名前がある。actions/ 以外のアクションを足していない
 //   B. 権限・きっかけ・秘密の使い方が本番から増えていない（permissions・on:・secrets.・pull_request_target）
+//      【v466 wf13】permissions は、下の ALLOWED_PERMISSION_ADDITIONS に名前を書いた「読むだけ」の追加（どの仕事に足したかも決める）だけを許す。
+//      足したものは NG にしないが、毎回「本人の判断が要る追加」として行に出す（本番から消した権限・書き込みの権限の追加は NG）
 //   C. 「公開するかを決める」の判定表：dry_run は公開しない／block が空（手順が落ちた）なら公開しない／block=false のときは本番と同じ判定
 //      （bash で実際に動かす）。あわせて「アプリの更新（push）でも NEWS の block で公開が止まる」ことを事実として出す（本人の判断が要る点）
 //   D. news_keep・calendar_keep：どの道でも block= を書く（書かずに終わる道が無い）・continue-on-error と if: always() が付いている
@@ -88,10 +90,46 @@ const block = (text, start) => {
   }
   return out.join("\n").trim();
 };
+// 【v466 wf13】本番から足してよい権限（ワークフロー → [{ job: 仕事の名前, line: "actions: read", why }]）。読むだけのものに限る
+const ALLOWED_PERMISSION_ADDITIONS = Object.freeze({
+  "deploy-pages": [{ job: "build", line: "actions: read", why: "期限の日に、最後に正常に公開した回の控え（成果物 pages-safe-copy）を探して取り出す（v466 wf13）" }],
+  "calendar-archive": [],
+});
+const PERMISSION_LINE = /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm;
+// 仕事ごとの permissions の行（"仕事の名前 行" の形。全体の permissions は仕事の名前を "（全体）" にする）
+const permissionsByJob = (text) => {
+  const out = [];
+  let job = "（全体）";
+  let inJobs = false;
+  for (const line of text.split("\n")) {
+    if (/^jobs:\s*$/.test(line)) inJobs = true;
+    const jobName = inJobs ? /^ {2}([\w-]+):\s*$/.exec(line) : null;
+    if (jobName) job = jobName[1];
+    if (new RegExp(PERMISSION_LINE.source).test(line)) out.push(`${job} ${line.trim()}`);
+  }
+  return out.sort();
+};
+const multisetMinus = (a, b) => {
+  const rest = [...b];
+  return a.filter((item) => {
+    const at = rest.indexOf(item);
+    if (at < 0) return true;
+    rest.splice(at, 1);
+    return false;
+  });
+};
 for (const [name, before, after] of [["deploy-pages", masterDeploy, proposalDeploy], ["calendar-archive", masterArchive, proposalArchive]]) {
-  const permBefore = lines(before, /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm);
-  const permAfter = lines(after, /^\s*(?:permissions:.*|(?:contents|pages|id-token|issues|actions|pull-requests|statuses|checks|deployments|packages|security-events|attestations):\s*\w+)\s*$/gm);
-  check(JSON.stringify(permBefore) === JSON.stringify(permAfter), `B ${name}：permissions が本番と同じ`, `${permBefore.length}行`);
+  const permBefore = permissionsByJob(before);
+  const permAfter = permissionsByJob(after);
+  const removedPerms = multisetMinus(permBefore, permAfter);
+  const addedPerms = multisetMinus(permAfter, permBefore);
+  const allowed = (ALLOWED_PERMISSION_ADDITIONS[name] ?? []).map((entry) => `${entry.job} ${entry.line}`);
+  const unexpected = addedPerms.filter((entry) => !allowed.includes(entry) || !/:\s*read$/.test(entry));
+  check(removedPerms.length === 0 && unexpected.length === 0, `B ${name}：permissions が本番と同じ（足したのは、決めた読むだけの権限だけ）`, `${permBefore.length}行${removedPerms.length ? `／消えた ${removedPerms.join(", ")}` : ""}${unexpected.length ? `／決めていない追加 ${unexpected.join(", ")}` : ""}`);
+  if (addedPerms.length && !unexpected.length) {
+    console.log(`注意 B ${name}：本番から足した権限（本人の判断が要る）：${addedPerms.map((entry) => `${entry}（${(ALLOWED_PERMISSION_ADDITIONS[name] ?? []).find((item) => `${item.job} ${item.line}` === entry)?.why ?? ""}）`).join("・")}`);
+  }
+  check(addedPerms.every((entry) => /:\s*read$/.test(entry)), `B ${name}：本番に無い書き込みの権限（write）を、どの仕事にも足していない`, addedPerms.join(", "));
   // 【v455 ops4】きっかけ（イベント・枝・定期の時刻）は本番とまったく同じであること。手動の実行の入力（inputs）だけは別に確かめる：
   // 足してよいのは「真偽・既定 false」の入力だけ（印を付けた人の、その1回の実行にだけ効く）。本番の入力を消す・形を変えるのは不可
   // （外からの合図〈Apps Script〉は reason を送るので、消すと合図が失敗する）

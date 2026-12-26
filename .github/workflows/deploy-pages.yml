@@ -62,6 +62,17 @@
 #   （dry_run・古いコード・最新情報やカレンダーの block・公開前の点検の重大な食い違いのときは強制しない。強制できないときは YouTube の Issue で知らせる。
 #    【v465 audit12】公開前の点検が「点検できていない」だけの日は、この期限の強制だけは許す＝YouTube の決まりを先に守る）
 # - 手動の実行の remove_youtube_data に印：YouTube API のデータを全部外して公開する（やめるとき・止まったとき。block のときは公開しない＝記事を失わない側）
+# 【v466 wf13・2026-12-26 本人の依頼【5】】点検していない新しい版（この回のコード＝HEAD）を、YouTube のデータの期限のために出さない
+# - ふだんの公開のたびに、公開物の「控え」を成果物 pages-safe-copy に35日残す（手順「公開物の控えを作る」）。中身は、公開したファイルすべての指紋（sha256）の一覧と、
+#   git に入っていないファイル（最新情報・カレンダー・索引〈MV の項目を外す〉）だけ（数百KB）。YouTube API のデータ（出演図鑑・再生回数・索引の MV の項目）は入れない
+# - 期限の日（公開中の YouTube のデータが取得から27日以上）に、この回の版を出せない（公開前の点検が止めた〈重大な食い違い・点検できていない〉・
+#   最新情報やカレンダーを入れ直せない）ときは、HEAD ではなく、いちばん新しい「正常に公開された回」の控えから、その回のコミットを作り直し、
+#   ①指紋が控えと全部同じ ②公開中のサイトと同じ版（index.html・sw.js・最新情報・カレンダー・索引）③ API のデータが無い・ファイルの数・index.html と sw.js がある
+#   を確かめてから、期限に近い YouTube のデータだけを外した版を公開する（手順 safecopy_restore・scripts/youtube/safe-copy.mjs。ほかのプログラム・データは公開中のまま）
+# - 控えが無い・壊れている・確かめに落ちたときは公開しない。YouTube の Issue に「手動の対応が要ります（期限まであと N 日）」と、することを書く
+# - HEAD から外して公開する（ytexpiry.force）のは、HEAD が公開前の点検を通った回だけ（v465 の「点検できていない日も HEAD を出す」はやめた）
+# - 控えを取り出すため、build に actions: read を足した（成果物の一覧・取り出し。書き込みの権限は増やしていない）
+# - この回の版を公開する回は、公開の直前に YouTube のデータが本物の取得の形か確かめる（撮影用・架空のデータは外す。tools/data-check/fakeDataChecks.mjs）
 name: Deploy to GitHub Pages
 
 on:
@@ -182,13 +193,16 @@ jobs:
     # 【2026-12-04】どこかの通信が止まっても、6時間（既定）待たずに30分で終える
     timeout-minutes: 30
     # 【v438】build が書けるのは Issue だけ（リポジトリ・Pages には書けない）
+    # 【v466 wf13】actions: read は、期限の日に「最後に正常に公開した回」の控え（成果物 pages-safe-copy）を探して取り出すためだけ（読むだけ）
     permissions:
       contents: read
       issues: write
+      actions: read
     outputs:
       # 【v444 候補】古いコードの実行（latest.stale）は公開しない
       # 【v463 ytp11】YouTube のデータの期限の守りが「外した公開」を強制した回（ytexpiry.force）も公開する
-      deploy: ${{ (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true' }}
+      # 【v466 wf13】この回の版を出せない期限の日に、最後に正常に公開した版から外した版を作れた回（safecopy_restore.ready）も公開する
+      deploy: ${{ (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true' || steps.safecopy_restore.outputs.ready == 'true' }}
     env:
       EVENT_NAME: ${{ github.event_name }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -657,6 +671,9 @@ jobs:
       #   公開前の点検の重大な食い違い（steps.audit.outputs.block=true かつ status が incomplete でない）。強制できないときは YouTube の Issue で知らせる（alert=true）
       #   【v465 audit12】公開前の点検が「点検できていない」だけ（status=incomplete・出力が空）の回は、27日以上の自動の強制だけは許す
       #   （YouTube の決まり〈30日〉を先に守る。点検していない版が出ることは Summary と YouTube の Issue に書く）。手動の remove_youtube_data は audit_override も要る
+      #   【v466 wf13】↑をやめた。この回の版を出せない日（点検が止めた・点検できていない・最新情報やカレンダーの block）は restore=true を書き、
+      #   次の手順 safecopy_restore が「最後に正常に公開した版」の控えから外した版を作る。force=true（この回の版から外す）は、この回の版が点検を通った回だけ。
+      #   この回の版を公開する回は、公開の直前に YouTube のデータが本物の取得の形か確かめる（撮影用・架空の印・知らない動画 ID は外して知らせる）
       # - 判断は scripts/youtube/expiryGuard.mjs（テストあり）。ログ・Summary・Issue には数と日数だけ（題・説明・再生回数は書かない）
       # - この手順が途中で落ちたら：強制はしない・知らせる（ほかの公開は止めない）
       - name: YouTube のデータの期限の守り（取得から27日以上は外して公開する）
@@ -682,7 +699,28 @@ jobs:
           node scripts/youtube/expiry-guard.mjs --site "$SITE" --event "$EVENT_NAME" --dry-run "$DRY_RUN" --remove "$REMOVE_YOUTUBE_DATA" \
             --publish-deploy "$PUBLISH_DEPLOY" --stale "$STALE" --news-block "$NEWS_BLOCK" --calendar-block "$CALENDAR_BLOCK" --audit-block "$AUDIT_BLOCK" --audit-status "$AUDIT_STATUS" \
             --report "$RUNNER_TEMP/youtube-issue.md" \
-            || { echo "force=false" >> "$GITHUB_OUTPUT"; echo "alert=true" >> "$GITHUB_OUTPUT"; echo "YouTube のデータの期限の守りの手順が途中で終わった（この回は外した公開を強制しない）" | tee -a "$GITHUB_STEP_SUMMARY"; printf '\nYouTube のデータの期限の守りの手順が途中で終わりました（実行の記録：%s）。\n' "$RUN_URL" >> "$RUNNER_TEMP/youtube-issue.md"; }
+            || { echo "force=false" >> "$GITHUB_OUTPUT"; echo "restore=false" >> "$GITHUB_OUTPUT"; echo "alert=true" >> "$GITHUB_OUTPUT"; echo "YouTube のデータの期限の守りの手順が途中で終わった（この回は外した公開を強制しない）" | tee -a "$GITHUB_STEP_SUMMARY"; printf '\nYouTube のデータの期限の守りの手順が途中で終わりました（実行の記録：%s）。\n' "$RUN_URL" >> "$RUNNER_TEMP/youtube-issue.md"; }
+
+      # 【v466 wf13】この回の版を出せない期限の日（ytexpiry.restore）に、最後に正常に公開した版から YouTube のデータだけを外した版を作る（scripts/youtube/safe-copy.mjs restore）。
+      # - 控え（成果物 pages-safe-copy）を新しい順に最大3つ試す：成功した公開の実行のもの・master・このワークフロー。取り出して、manifest.json・指紋・API のデータが無いこと・
+      #   ファイルの数・index.html と sw.js を確かめ、公開中のサイトと同じ版か確かめてから、その回のコミットを git から作り直す（一時の index。リポジトリのファイルは変えない）
+      # - 公開中の YouTube のデータのうち取得から27日未満の分だけを戻す（remove_youtube_data の回は戻さない）。作った版は $RUNNER_TEMP/safe-site（公開物の外）
+      # - できたら ready=true（下の手順がその版をアップロードし、deploy の仕事が公開する）。できなければ ready=false・alert=true（公開しない。Issue に「手動の対応が要ります」）
+      # - 外への通信：公開中のサイト（$SITE）と GitHub の API（成果物の一覧・実行の結果・成果物の zip。github.token の actions: read）と、控えのコミットが無いときの git fetch だけ
+      - name: 期限の日に、この回の版を出せないときは、最後に正常に公開した版から YouTube のデータを外して公開する
+        id: safecopy_restore
+        if: steps.ytexpiry.outputs.restore == 'true' && steps.ytexpiry.outputs.force != 'true' && steps.publish.outputs.deploy != 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RESTORE_MODE: ${{ steps.ytexpiry.outputs.mode }}
+          GUARD_ALERT: ${{ steps.ytexpiry.outputs.alert }}
+          DAYS_LEFT: ${{ steps.ytexpiry.outputs.days_left }}
+        run: |
+          node scripts/youtube/safe-copy.mjs restore --site "$SITE" --repo "$REPOSITORY" --mode "$RESTORE_MODE" --site-out "$RUNNER_TEMP/safe-site" \
+            --report "$RUNNER_TEMP/youtube-issue.md" --alert-on-success "$GUARD_ALERT" \
+            || { rm -rf "$RUNNER_TEMP/safe-site"; echo "ready=false" >> "$GITHUB_OUTPUT"; echo "alert=true" >> "$GITHUB_OUTPUT"; echo "最後に正常に公開した版からの公開の手順が途中で終わった（公開しない。手動の対応が要る）" | tee -a "$GITHUB_STEP_SUMMARY"; printf '\n## 手動の対応が要ります（YouTube のデータの期限まで あと %s 日）\n\n- 最後に正常に公開した版から YouTube のデータを外す手順が途中で終わりました（公開はしていません。サイトは前のまま）。\n- すること：scripts/youtube/SETUP.md の「YouTube のデータの期限」の「手動の対応」を上から順に。実行の記録：%s\n' "${DAYS_LEFT:-?}" "$RUN_URL" >> "$RUNNER_TEMP/youtube-issue.md"; }
 
       - name: 自動の更新が YouTube のデータ以外を変えていないか確かめる
         # git で管理しているファイルは1つも変わっていないこと（data/youtube-appearances.json は .gitignore 済み）。
@@ -698,7 +736,8 @@ jobs:
       # 【v439】Issue が書けない日（GitHub の API の一時的な障害など）でも、公開は止めない（v438 までは、ここが失敗すると build が失敗になり公開されなかった）
       - name: 知らせる（Issue）
         # 【v463 ytp11】YouTube のデータの期限の守りが知らせる回（外した公開を強制した・強制できなかった）も、同じ題の Issue に書く
-        if: steps.youtube.outputs.alert == 'true' || failure() || steps.ytexpiry.outputs.alert == 'true'
+        # 【v466 wf13】最後に正常に公開した版からの公開ができなかった回（手動の対応が要る）・自動でできた回も、同じ題の Issue に書く
+        if: steps.youtube.outputs.alert == 'true' || failure() || steps.ytexpiry.outputs.alert == 'true' || steps.safecopy_restore.outputs.alert == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -810,6 +849,17 @@ jobs:
             gh issue create --title "$TITLE" --body-file "$BODY_FILE"
           fi
 
+      # 【v466 wf13】この回の版を公開する回だけ、公開物の控えを作る（YouTube API のデータを含まない。$RUNNER_TEMP/safe-copy。公開物には入れない）。
+      # 中身は、公開するファイルすべての指紋の一覧（manifest.json）と、git に入っていない最新情報・カレンダー・索引（MV の項目を外す）だけ。
+      # 失敗しても公開は止めない（前の控えが残る。期限の日に使えないときは手動の対応を知らせる）。scripts/ を消す前に動かす
+      - name: 公開物の控えを作る（YouTube API のデータを含まない・期限の日に使う）
+        id: safecopy_make
+        if: (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true'
+        continue-on-error: true
+        run: |
+          node scripts/youtube/safe-copy.mjs make --out "$RUNNER_TEMP/safe-copy" \
+            || { rm -rf "$RUNNER_TEMP/safe-copy"; echo "ready=false" >> "$GITHUB_OUTPUT"; echo "公開物の控えを作る手順が途中で終わった（この回の公開は続ける。前の控えは残る）" | tee -a "$GITHUB_STEP_SUMMARY"; }
+
       - name: 公開しないフォルダ・ファイルを除外する
         # 【v463 ytp11】期限の守りが強制した回（ytexpiry.force）も公開する
         if: (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true'
@@ -826,6 +876,26 @@ jobs:
           path: .
           # 【v461 wf10】公開物には YouTube API のデータ（再生回数など）が入るので、成果物は1日で消す（今の既定も1日。既定が変わっても延びないように書く）
           retention-days: 1
+
+      # 【v466 wf13】最後に正常に公開した版から YouTube のデータを外した版（safecopy_restore が作った。この回のコードの版ではない）をアップロードする
+      - name: 最後に正常に公開した版（YouTube のデータを外した版）をアップロード
+        if: steps.safecopy_restore.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/safe-site
+          retention-days: 1
+
+      # 【v466 wf13】公開物の控えを残す（35日。YouTube API のデータを含まないので、30日の決まりの外）。期限の日に、この控えから作り直す。
+      # 1回 数百KB（公開物まるごと〈約50MB〉は残さない）。失敗しても公開は止めない
+      - name: 公開物の控えを残す（35日）
+        if: steps.safecopy_make.outputs.ready == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-safe-copy
+          path: ${{ runner.temp }}/safe-copy
+          retention-days: 35
+          if-no-files-found: error
 
   deploy:
     needs: build

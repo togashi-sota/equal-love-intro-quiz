@@ -247,8 +247,19 @@ async function testWorkflow() {
     [true, true, false, true, true],
     "ワークフロー：公式動画の確認候補は Summary（件数）と $RUNNER_TEMP だけ。Issue・データに書かない。スクリプトが無い版では何もしない"
   );
-  const retentions = [...workflow.matchAll(/retention-days: (\d+)/g)].map((match) => Number(match[1]));
-  assertEqual(retentions.every((days) => days <= 7), true, "ワークフロー：どの成果物も7日以内に消える");
+  // 【v466 wf13】公開物の控え（成果物 pages-safe-copy）だけは35日残す。中身は指紋の一覧と git に無いファイルだけで、YouTube API のデータを入れない
+  //   （30日の決まりの外。中身の確かめは tests/safeCopyV466.test.js）。それ以外の成果物は、これまでどおり7日以内（2段目が v465 のままの版では控えの手順が無い）
+  const safeCopyStart = workflow.includes("id: safecopy_restore") ? workflow.indexOf("- name: 公開物の控えを残す（35日）") : -1;
+  const safeCopyKeep = safeCopyStart < 0 ? "" : workflow.slice(safeCopyStart, workflow.indexOf("\n  deploy:", safeCopyStart));
+  const retentions = [...workflow.replace(safeCopyKeep, "").matchAll(/retention-days: (\d+)/g)].map((match) => Number(match[1]));
+  assertEqual(retentions.every((days) => days <= 7), true, "ワークフロー：どの成果物も7日以内に消える（v466：YouTube API のデータを含まない公開物の控えだけ35日）");
+  if (safeCopyStart >= 0) {
+    assertEqual(
+      [safeCopyKeep.includes("name: pages-safe-copy"), safeCopyKeep.includes("path: ${{ runner.temp }}/safe-copy"), safeCopyKeep.includes("retention-days: 35"), (workflow.match(/retention-days: (\d+)/g) ?? []).filter((line) => Number(line.split(": ")[1]) > 7).length],
+      [true, true, true, 1],
+      "ワークフロー（v466）：7日を超えて残すのは、公開物の控え（pages-safe-copy・$RUNNER_TEMP/safe-copy・YouTube API のデータを含まない）の35日の1か所だけ"
+    );
+  }
   // 成果物に入れるのは決めたものだけ（再生回数のファイルは Pages 用だけ。calendar-data には入れない）
   const calendarUpload = stepOf("＝LOVEカレンダーのデータを記録の仕事へ渡す");
   assertEqual(calendarUpload.includes("path: data/official-schedule.json"), true, "ワークフロー：カレンダーの成果物はカレンダーのデータだけ");

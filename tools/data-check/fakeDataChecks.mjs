@@ -210,7 +210,9 @@ export function checkPublishedApiData(kind, data, { now = new Date(), knownVideo
       if (item?.kind !== "mv") return;
       const host = hostOf(item?.source?.url ?? "");
       const youtube = host === "youtube.com" || host === "www.youtube.com" || host === "youtu.be" || host === "m.youtube.com";
-      if (!youtube || timeProblem(item?.fetchedAt, "fetchedAt")) dropKeys.push(String(item?.key ?? ""));
+      // 取得の日時が無い古い形は、期限（expiresAt）が読めればよい（scripts/youtube/expiryGuard.mjs と同じく、期限から逆に数える）
+      const timeIssue = item?.fetchedAt === undefined || item?.fetchedAt === null ? (Number.isFinite(Date.parse(item?.expiresAt ?? "")) ? null : "日時が無い") : timeProblem(item.fetchedAt, "fetchedAt");
+      if (!youtube || timeIssue) dropKeys.push(String(item?.key ?? ""));
     });
   }
   return { ok: errors.length === 0, errors, dropIds, dropKeys };
