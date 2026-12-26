@@ -45,8 +45,9 @@ import {
 
 // 【v466 mvx13】お祝いのカード（最近60日の公式の発表）の大きさ。**実機で大きすぎたときは、ここを変える**（1か所）。
 //   "large"   ＝今の形（v465。スマホではサムネイルを横いっぱい・大きい字）。既定。
-//   "medium"  ＝サムネイルを少し小さく（カードの幅の 72%・真ん中）・字も少し小さく。縦の長さは約 2割短くなる（NOTES §4 の測り）。
-//   "compact" ＝スマホでもサムネイルと字を横に並べる（サムネイルは左に 4割ほど）。縦の長さは約半分。
+//   "medium"  ＝サムネイルを少し小さく（カードの幅の 72%・真ん中）・字も少し小さく。スマホで縦の長さが約15%短い（iPhone 15 で 379 → 318px）。
+//   "compact" ＝スマホでもサムネイルと字を横に並べる（サムネイルは左に 4割ほど）。スマホで縦の長さが約半分（iPhone 15 で 379 → 160px）。
+//   （測りは C:\EqualLove-ai-lab\v466\mvx13\NOTES.md §3。エミュレーション。iPad・横向きの広いカードは large と medium でほぼ同じ形・字だけ小さい）
 //   数をもっと細かく変えたいときは css/mvGallery.css の「お祝いのカードの大きさ」の段の変数（--mvg-cele-…）を変える。
 export const MV_GALLERY_CELE_CARD_SIZES = Object.freeze(["large", "medium", "compact"]);
 export const MV_GALLERY_CELE_CARD_SIZE = "large";
@@ -256,7 +257,7 @@ function renderTodayMvs(ctx, now) {
   }
   section.append(list);
   // 何で選んだかを短く（再生回数の多い順と思われないように。「人気」「順位」の言葉はギャラリーに出さない決まり）
-  section.append(el("p", "mvg-sec-sub mvg-today-note", "おすすめは日付で毎日かわる1本です（再生回数では選んでいません）。"));
+  section.append(el("p", "mvg-sec-sub mvg-today-note", "おすすめは日付で毎日かわります（再生回数では選びません）。"));
   return section;
 }
 
