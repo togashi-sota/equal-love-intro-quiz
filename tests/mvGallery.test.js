@@ -45,6 +45,8 @@ import {
   listTodayMvPool,
   todayMvCycleOrder,
   pickTodaysMv,
+  TODAY_MV_SCHEDULE_BASE,
+  TODAY_MV_BASE_POOL_SIZE,
   listMvAnniversaries,
   mvLedgerPublishedOn,
   describeTodayMvs,
@@ -476,6 +478,82 @@ function testTodaysPick() {
   assertEqual(pickTodaysMv({ now: jstNoon(day), pool: [] }), null, "今日のおすすめ：MV が無ければ出さない");
 }
 
+// 【v467 mvx14】今日のおすすめの回し方（一巡まで重ならない・次に出るまで MV の数の半分以上あく・新しい MV の差しこみ・日付の境目）
+function testTodaysPickSchedule() {
+  resetOfficialVideoStats();
+  const pool = listTodayMvPool();
+  const N = pool.length;
+  const ids = (fromYmd, days, options = {}) => Array.from({ length: days }, (_, i) => pickTodaysMv({ now: jstNoon(addDays(fromYmd, i)), ...options }).songId);
+  // 見張り：起点の時点の MV の数（昔の MV をあとから足した・MV を消したときに気づく。直し方は js/mvGalleryModel.js の【MV を足すとき】）
+  assertEqual([pool.filter((entry) => !entry.joinOn).length, TODAY_MV_BASE_POOL_SIZE], [TODAY_MV_BASE_POOL_SIZE, N - pool.filter((entry) => entry.joinOn).length], `今日のおすすめ v467：起点（${TODAY_MV_SCHEDULE_BASE}）の時点の MV は ${TODAY_MV_BASE_POOL_SIZE}本（合わないときは TODAY_MV_JOIN_DATES に足した日を書く）`);
+  // 起点を含む回りまでは v466 と同じ並び（公開したその日に今日のおすすめが変わらない）：起点の回りの日と、それより前の日は todayMvCycleOrder のまま
+  const baseDay = Math.round(Date.parse(`${TODAY_MV_SCHEDULE_BASE}T00:00:00Z`) / DAY);
+  const firstCycle = Math.floor(baseDay / N);
+  const legacy = (day) => todayMvCycleOrder(pool, Math.floor(day / N))[day - Math.floor(day / N) * N].songId;
+  const sample = [firstCycle * N - 400, firstCycle * N - 1, firstCycle * N, baseDay, (firstCycle + 1) * N - 1];
+  assertEqual(sample.map((day) => pickTodaysMv({ now: new Date(day * DAY + 3 * 3600 * 1000) }).songId), sample.map(legacy), "今日のおすすめ v467：起点を含む回りまで（とそれより前の日）は v466 と同じ1本");
+  // 一巡：起点の次の回りから 30回り、どの回りも N日で全部の MV が1回ずつ
+  const nextStart = addDays("1970-01-01", (firstCycle + 1) * N);
+  const longRun = ids(nextStart, N * 30);
+  let fullCycles = 0;
+  for (let round = 0; round < 30; round += 1) if (new Set(longRun.slice(round * N, (round + 1) * N)).size === N) fullCycles += 1;
+  assertEqual(fullCycles, 30, `今日のおすすめ v467：一巡は ${N}日（30回り続けて、どの回りも全部の MV が1回ずつ）`);
+  // 次に出るまでの日数：回りの変わり目でも、少なくとも MV の数の半分＋1日あく（v466 は2日のこともあった）
+  const lastSeen = new Map();
+  let minGap = Infinity;
+  longRun.forEach((id, i) => {
+    if (lastSeen.has(id)) minGap = Math.min(minGap, i - lastSeen.get(id));
+    lastSeen.set(id, i);
+  });
+  const half = Math.floor(N / 2);
+  assertEqual(minGap >= half + 1, true, `今日のおすすめ v467：同じ MV がふたたび出るまで ${half + 1}日以上（30回りで最短 ${minGap}日）`);
+  let dupWindows = 0;
+  for (let i = 0; i + half + 1 <= longRun.length; i += 1) if (new Set(longRun.slice(i, i + half + 1)).size < half + 1) dupWindows += 1;
+  assertEqual(dupWindows, 0, `今日のおすすめ v467：どこから数えても、続く ${half + 1}日に同じ MV は出ない（回りをまたいでも）`);
+  // 位置と長さ：その日が回りの何日目か・回りの長さ（ふだんは MV の数）
+  const pickAtStart = pickTodaysMv({ now: jstNoon(nextStart) });
+  assertEqual([pickAtStart.cycle, pickAtStart.position, pickAtStart.poolSize], [firstCycle + 1, 0, N], "今日のおすすめ v467：回りの初日は位置 0・長さは MV の数");
+  // 日本時間の境目：端末の地域が違っても、同じ時刻なら同じ1本（ニューヨーク・ロンドン・ハワイの時刻の書き方で、日本時間 12月27日 0:30）
+  const jst0030 = pickTodaysMv({ now: new Date("2026-12-27T00:30:00+09:00") }).songId;
+  assertEqual(
+    [new Date("2026-12-26T10:30:00-05:00"), new Date("2026-12-26T15:30:00Z"), new Date("2026-12-26T05:30:00-10:00")].map((now) => pickTodaysMv({ now }).songId),
+    [jst0030, jst0030, jst0030],
+    "今日のおすすめ v467：端末の地域（時差）に関係なく、日本時間で決まる"
+  );
+  assertEqual([pickTodaysMv({ now: new Date("2026-12-27T23:59:59+09:00") }).songId, pickTodaysMv({ now: new Date("2026-12-28T00:00:00+09:00") }).songId === jst0030], [jst0030, false], "今日のおすすめ v467：日本時間 23:59 までは同じ・0:00 で次の1本");
+  // 年またぎ・うるう年：12月31日→1月1日、2月28日→29日→3月1日も1日ずつ進み、同じ MV が続かない（2027・2028・2100〈うるう年でない〉）
+  const across = [["2027-12-30", 4], ["2028-02-27", 4], ["2100-02-27", 3], ["2029-12-31", 2]].map(([from, days]) => ids(from, days));
+  assertEqual(across.map((run) => new Set(run).size === run.length), across.map(() => true), "今日のおすすめ v467：年またぎ・うるう年の2月29日・2100年の2月も1日1本で、続かない");
+  // 昔と先の日付も読める（2017年・2100年）
+  assertEqual([Boolean(pickTodaysMv({ now: jstNoon("2017-08-18") })?.songId), Boolean(pickTodaysMv({ now: jstNoon("2100-12-31") })?.songId)], [true, true], "今日のおすすめ v467：昔（2017年）と先（2100年）の日も1本");
+
+  // ---- 新しい MV が増えたとき（作った元。曲のデータは変えない） ----
+  const joinOn = "2027-03-10";
+  const withNew = [...pool, Object.freeze({ songId: "zz-test-new-mv", videoId: "TESTNEWMV01", joinOn })].sort((a, b) => (a.songId < b.songId ? -1 : 1));
+  const span = ids(nextStart, N * 4);
+  const spanNew = ids(nextStart, N * 4 + 1, { pool: withNew });
+  const joinIndex = Math.round((Date.parse(`${joinOn}T00:00:00Z`) - Date.parse(`${nextStart}T00:00:00Z`)) / DAY);
+  const cycleOfJoin = Math.floor(joinIndex / N);
+  const cycleEnd = (cycleOfJoin + 1) * N; // 差しこんだ回りは N+1日
+  const firstAppear = spanNew.indexOf("zz-test-new-mv");
+  assertEqual(spanNew.slice(0, joinIndex + 1).join(), span.slice(0, joinIndex + 1).join(), `今日のおすすめ v467：新しい MV を足しても、公開の日（${joinOn}）までの日は変わらない`);
+  assertEqual([firstAppear > joinIndex, firstAppear <= cycleEnd, spanNew.slice(cycleOfJoin * N, cycleEnd + 1).filter((id) => id === "zz-test-new-mv").length], [true, true, 1], "今日のおすすめ v467：新しい MV は公開の次の日から、その回りの残りの日のどこかに1回だけ");
+  const shifted = spanNew.slice(firstAppear + 1, cycleEnd + 1).join() === span.slice(firstAppear, cycleEnd).join();
+  assertEqual([spanNew.slice(0, firstAppear).join() === span.slice(0, firstAppear).join(), shifted], [true, true], "今日のおすすめ v467：変わるのは、差しこんだ日より後のその回りの日だけ（1日ずつ後ろへ）");
+  const nextCycle = spanNew.slice(cycleEnd + 1, cycleEnd + 1 + N + 1);
+  assertEqual([new Set(nextCycle).size, nextCycle.includes("zz-test-new-mv")], [N + 1, true], `今日のおすすめ v467：次の回りからは ${N + 1}本で一巡（新しい MV も入る）`);
+  // 台帳の公開日から回しに入れる日が決まる（起点より後の公開だけ。起点より前の公開は「起点の時点からある MV」）
+  const realSong = SONGS.find((song) => mainMvVideoId(song.id) === MAIN_MV_IDS[0]);
+  const ledgerOf = (publishedAt) => [{ songId: realSong.id, mv: "official", videoUrl: `https://www.youtube.com/watch?v=${MAIN_MV_IDS[0]}`, publishedAt }];
+  assertEqual(
+    [listTodayMvPool({ songs: [realSong], ledger: ledgerOf("2027-05-01") })[0].joinOn, listTodayMvPool({ songs: [realSong], ledger: ledgerOf("2019-05-01") })[0].joinOn, listTodayMvPool({ songs: [realSong], ledger: [] })[0].joinOn, listTodayMvPool({ songs: [realSong], ledger: [], joinDates: { [realSong.id]: "2027-06-01" } })[0].joinOn],
+    ["2027-05-01", null, null, "2027-06-01"],
+    "今日のおすすめ v467：回しに入れる日＝手で書いた日 → 台帳の公開日（起点より後だけ）。無ければ起点の時点からある MV"
+  );
+  // 記念日の日付の決まり（mvLedgerPublishedOn）を止めても、回し方は変わらない：回し方は台帳を別に読む
+  assertEqual(listTodayMvPool().every((entry) => entry.joinOn === null), true, "今日のおすすめ v467：今の MV はすべて起点の時点からある MV");
+}
+
 function testMvAnniversaries() {
   resetOfficialVideoStats();
   // 台帳の公開日の読み方：年・月・日のそろった、暦にある日だけ（推測しない）
@@ -797,6 +875,7 @@ export async function runMvGalleryTests() {
   testMilestonesFake();
   testEntryArgs();
   testTodaysPick();
+  testTodaysPickSchedule();
   testMvAnniversaries();
   if (typeof document === "undefined") return;
   const screen = await import("../js/officialVideosScreen.js");

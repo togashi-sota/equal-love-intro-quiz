@@ -500,14 +500,49 @@ function seededRandom(seed) {
   };
 }
 
-// 「今日のおすすめ」の元：公式 MV の本編すべて。曲の ID の順（データの書き順・再生回数に左右されない）
-export function listTodayMvPool() {
-  return SONGS.map((song) => ({ songId: song.id, videoId: mainMvVideoId(song.id) }))
+// ---- 【v467 mvx14】今日のおすすめ MV の回し方（本人の依頼 2026-12-27【1】。記録：C:\EqualLove-ai-lab\v467\mvx14\NOTES.md §2） ----
+// 【決まり】
+//   - 1回り（MV の数の日数）の中では同じ MV が2回出ない。回りごとに並びを変える（種＝回りの番号。だれが計算しても同じ）。
+//   - v467 から、回りの変わり目では「前の回りの終わりの半分」に出た MV を、次の回りの初めの半分に入れない
+//     → 同じ MV がふたたび出るまで、少なくとも MV の数の半分＋1日あく（79本なら 40日。v466 は「2日続かない」だけだった）。
+//   - 新しい MV：台帳の公開日（または下の TODAY_MV_JOIN_DATES）の次の日から、その時の回りの「まだ出ていない日」のどこかに1本差しこむ。
+//     → 差しこむ前の日（すでに出た日）は変わらない。差しこんだ日より後の、その回りの日だけが1日ずつ後ろへずれる。次の回りから全部の MV で回る。
+//   - 起点の日（TODAY_MV_SCHEDULE_BASE）を含む回りまでは v466 と同じ並び（公開したその日に、今日のおすすめが変わらない）。
+//   - 再生回数・人気・お気に入り・表題曲かどうかは使わない。日付は日本時間（0:00 で次の日。端末の地域の時計に頼らない）。
+// 【MV を足すとき（保守）】
+//   - 新しい MV（公開日が起点より後）：songs.js の youtubeUrl と台帳の publishedAt を足すだけ（何もしなくても上の決まりで入る）。
+//   - 昔の MV をあとから見つけて足す・公開から日がたってから足す：TODAY_MV_JOIN_DATES に「足した日」を書く（書かないと、起点から並びが全部変わる。
+//     テストの「起点の時点の MV の数」が TODAY_MV_BASE_POOL_SIZE と合わなくなって気づける）。
+//   - MV を消す（songs.js から外す）と並びが変わる。消さずに「見られない」の印にする方が並びは変わらない。
+
+// 起点の日（日本時間）。この日を含む回りまでは v466 と同じ並び
+export const TODAY_MV_SCHEDULE_BASE = "2026-12-27";
+// 起点の時点の公式 MV の数（見張りの数。テストでだけ使う）
+export const TODAY_MV_BASE_POOL_SIZE = 79;
+// 回しに入れる日を手で決める MV（{ 曲の ID: "YYYY-MM-DD"（日本時間）}）。昔の MV をあとから足すときに書く（上の【MV を足すとき】）
+export const TODAY_MV_JOIN_DATES = Object.freeze({});
+
+// 台帳の公開日（回しに入れる日を決めるためだけに読む。記念日の表示の決まり〈mvLedgerPublishedOn〉とは分ける：記念日を止めても回し方は変えない）
+function ledgerRawPublishedOn(songId, videoId, ledger) {
+  const entry = ledger.find((item) => item.songId === songId && item.mv === "official" && String(item.videoUrl ?? "").includes(videoId));
+  const value = String(entry?.publishedAt ?? "");
+  return MV_DAY_PATTERN.test(value) ? value : null;
+}
+
+// 「今日のおすすめ」の元：公式 MV の本編すべて。曲の ID の順（データの書き順・再生回数に左右されない）。
+// joinOn：回しに入れる日（起点より後に公開・追加された MV だけ。起点の時点からある MV は null）
+export function listTodayMvPool({ songs = SONGS, ledger = SEICHI_MV_LEDGER, joinDates = TODAY_MV_JOIN_DATES } = {}) {
+  return songs
+    .map((song) => ({ songId: song.id, videoId: mainMvVideoId(song.id) }))
     .filter((entry) => entry.videoId)
+    .map((entry) => {
+      const join = MV_DAY_PATTERN.test(String(joinDates[entry.songId] ?? "")) ? joinDates[entry.songId] : ledgerRawPublishedOn(entry.songId, entry.videoId, ledger);
+      return Object.freeze({ ...entry, joinOn: join && join > TODAY_MV_SCHEDULE_BASE ? join : null });
+    })
     .sort((a, b) => (a.songId < b.songId ? -1 : a.songId > b.songId ? 1 : 0));
 }
 
-// 回り（cycle）ごとの並び（並べかえだけ。回りの変わり目の直しはしない）
+// 回り（cycle）ごとの並び（並べかえだけ。回りの変わり目の直しはしない）。v466 と同じ
 function rawCycleOrder(pool, cycle) {
   const order = pool.slice();
   const random = seededRandom(0x9e3779b1 ^ Math.imul(cycle + 1, 0x85ebca6b) ^ pool.length);
@@ -518,7 +553,7 @@ function rawCycleOrder(pool, cycle) {
   return order;
 }
 
-// その回りの並び（前の回りの最後と同じ MV が最初に来たら、1番目と2番目を入れかえる。入れかえは先頭の2つだけなので、最後の MV は並べかえのまま）
+// v466 の回りの並び（前の回りの最後と同じ MV が最初に来たら、1番目と2番目を入れかえる）。起点を含む回りまでと、起点より前の日に使う
 export function todayMvCycleOrder(pool, cycle) {
   const order = rawCycleOrder(pool, cycle);
   if (order.length > 1) {
@@ -528,13 +563,103 @@ export function todayMvCycleOrder(pool, cycle) {
   return order;
 }
 
+// 【v467】起点より後の回りの並び：前の回りの終わりの半分に出た MV を、この回りの初めの半分に入れない（並べかえの順のまま後ろへ回す）
+function spacedCycleOrder(members, cycle, previousOrder) {
+  const order = rawCycleOrder(members, cycle);
+  const half = Math.floor(members.length / 2);
+  if (half < 1) return order;
+  const recent = new Set(previousOrder.slice(-half).map((entry) => entry.songId));
+  const front = [];
+  const rest = [];
+  order.forEach((entry) => (front.length < half && !recent.has(entry.songId) ? front : rest).push(entry));
+  return front.concat(rest);
+}
+
+// 曲の ID から決まった数（差しこむ場所を決める種。FNV-1a）
+function hashSongId(songId) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < songId.length; i += 1) hash = Math.imul(hash ^ songId.charCodeAt(i), 0x01000193);
+  return hash >>> 0;
+}
+
+function dayNumberOfYmd(ymd) {
+  return Math.round(Date.parse(`${ymd}T00:00:00Z`) / DAY_MS);
+}
+
+// 起点からの回りを、日付の順に組み立てる（元が同じなら作り直さない）。{ initial, firstStart, cycles: [{ cycle, start, order }], joiners, next }
+const scheduleCache = new Map();
+function scheduleFor(pool) {
+  const key = pool.map((entry) => `${entry.songId}:${entry.videoId}:${entry.joinOn ?? ""}`).join("|");
+  let schedule = scheduleCache.get(key);
+  if (schedule) return schedule;
+  let initial = pool.filter((entry) => !entry.joinOn);
+  if (!initial.length) initial = pool.slice(); // 全部が「あとから」のとき（テストのみ）は、全部を起点の MV とみなす
+  const initialIds = new Set(initial.map((entry) => entry.songId));
+  const joiners = pool
+    .filter((entry) => !initialIds.has(entry.songId))
+    .map((entry) => ({ entry, eligible: dayNumberOfYmd(entry.joinOn) + 1 })) // 公開の次の日から（公開の日の朝はまだ見られないことがある）
+    .sort((a, b) => a.eligible - b.eligible || (a.entry.songId < b.entry.songId ? -1 : 1));
+  const firstCycle = Math.floor(dayNumberOfYmd(TODAY_MV_SCHEDULE_BASE) / initial.length);
+  schedule = { initial, firstStart: firstCycle * initial.length, firstCycle, cycles: [], joiners, nextJoiner: 0 };
+  if (scheduleCache.size > 20) scheduleCache.clear(); // テストで多くの元を作ったときに増え続けないように
+  scheduleCache.set(key, schedule);
+  return schedule;
+}
+
+// 次の回りを1つ作る（差しこみも含めて、回りの長さが決まる）
+function extendSchedule(schedule) {
+  const last = schedule.cycles[schedule.cycles.length - 1];
+  const cycle = last ? last.cycle + 1 : schedule.firstCycle;
+  const start = last ? last.start + last.order.length : schedule.firstStart;
+  const members = schedule.initial.slice();
+  let index = 0;
+  while (index < schedule.nextJoiner) members.push(schedule.joiners[index++].entry);
+  while (schedule.nextJoiner < schedule.joiners.length && schedule.joiners[schedule.nextJoiner].eligible <= start) {
+    members.push(schedule.joiners[schedule.nextJoiner++].entry);
+  }
+  members.sort((a, b) => (a.songId < b.songId ? -1 : a.songId > b.songId ? 1 : 0));
+  const order = last ? spacedCycleOrder(members, cycle, last.order) : todayMvCycleOrder(members, cycle);
+  // この回りの途中で入る MV：入る日より後の「まだの日」のどこかへ（すでに出た日は変えない）
+  while (schedule.nextJoiner < schedule.joiners.length && schedule.joiners[schedule.nextJoiner].eligible < start + order.length) {
+    const { entry, eligible } = schedule.joiners[schedule.nextJoiner++];
+    const from = eligible - start;
+    const random = seededRandom(hashSongId(entry.songId) ^ Math.imul(cycle + 1, 0x27d4eb2d));
+    order.splice(from + Math.floor(random() * (order.length - from + 1)), 0, entry);
+  }
+  schedule.cycles.push({ cycle, start, order });
+}
+
+// その日の1本と、回りの中の位置。{ entry, cycle, position, length }
+function scheduledEntry(pool, day) {
+  const schedule = scheduleFor(pool);
+  if (day < schedule.firstStart) {
+    // 起点より前の日：v466 と同じ（起点の時点の MV だけで回す）
+    const size = schedule.initial.length;
+    const cycle = Math.floor(day / size);
+    const position = day - cycle * size;
+    return { entry: todayMvCycleOrder(schedule.initial, cycle)[position], cycle, position, length: size };
+  }
+  let found = null;
+  while (!found) {
+    const last = schedule.cycles[schedule.cycles.length - 1];
+    if (!last || day >= last.start + last.order.length) {
+      extendSchedule(schedule);
+      continue;
+    }
+    // 作り終えた回りの中を後ろから探す（ふつうは最後の回り）
+    for (let i = schedule.cycles.length - 1; i >= 0 && !found; i -= 1) {
+      const item = schedule.cycles[i];
+      if (day >= item.start) found = { entry: item.order[day - item.start], cycle: item.cycle, position: day - item.start, length: item.order.length };
+    }
+  }
+  return found;
+}
+
 // 今日のおすすめ MV（1本）。{ songId, title, videoId, thumbnailUrl, watchUrl, publishedOn, cycle, position, poolSize, target } か null（MV が無いとき）
+//   poolSize：その回りの長さ（ふだんは MV の数。途中で MV が入った回りは、そのぶん長い）
 export function pickTodaysMv({ now = new Date(), pool = listTodayMvPool() } = {}) {
   if (!pool.length) return null;
-  const day = jstDayNumber(now);
-  const cycle = Math.floor(day / pool.length);
-  const position = day - cycle * pool.length;
-  const entry = todayMvCycleOrder(pool, cycle)[position];
+  const { entry, cycle, position, length } = scheduledEntry(pool, jstDayNumber(now));
   const song = SONG_BY_ID.get(entry.songId);
   const video = listAllOfficialVideos().find((item) => item.id === entry.videoId && item.isMainMv);
   return Object.freeze({
@@ -548,7 +673,7 @@ export function pickTodaysMv({ now = new Date(), pool = listTodayMvPool() } = {}
     unavailable: isVideoReportedUnavailable(entry.videoId),
     cycle,
     position,
-    poolSize: pool.length,
+    poolSize: length,
     target: Object.freeze({ songId: entry.songId, focusVideoId: entry.videoId }),
   });
 }
