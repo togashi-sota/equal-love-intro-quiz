@@ -121,6 +121,40 @@ async function loadJsonFiles(decisionsCore) {
   return { json, findings };
 }
 
+// 【v466 wf13】架空のデータの点検に渡すファイルの一覧（js/data・data/ の下の全部）と、git に入っているもの。
+//   git が使えない（git の外の写しで流した）ときは tracked=null（今あるもの全部を git にあるとみなす＝止める側）。
+//   YouTube API のデータのファイル（data/official-video-stats.json など）は、中身も読んで渡す（架空の印を見るため。表示しない・書かない）
+async function listDataFiles(apiDataFiles) {
+  const present = [];
+  const walk = async (relative) => {
+    const full = path.join(REPO, relative);
+    if (!existsSync(full)) return;
+    for (const entry of await readdir(full, { withFileTypes: true })) {
+      const child = `${relative}/${entry.name}`;
+      if (entry.isDirectory()) await walk(child);
+      else present.push(child);
+    }
+  };
+  await walk("js/data");
+  await walk("data");
+  const tracked = await new Promise((resolve) => {
+    execFile("git", ["-c", "gc.auto=0", "ls-files", "-z", "--", "js/data", "data"], { cwd: REPO, timeout: 20_000, maxBuffer: 8 * 1024 * 1024 }, (problem, stdout) => {
+      if (problem) resolve(null);
+      else resolve(new Set(String(stdout).split("\0").filter(Boolean)));
+    });
+  });
+  const contents = {};
+  for (const file of apiDataFiles) {
+    if (!present.includes(file)) continue;
+    try {
+      contents[file] = JSON.parse(await readFile(path.join(REPO, file), "utf8"));
+    } catch {
+      contents[file] = undefined;
+    }
+  }
+  return { present: present.sort(), tracked, contents };
+}
+
 // 作り直し忘れの索引：一時フォルダに js/ と作る道具を写して動かし、できたファイルを git の中のものと比べる
 async function checkIndexes(workRoot) {
   const findings = [];
@@ -212,7 +246,14 @@ async function main() {
           ];
         });
       }
-      if (tools.audit) await runGroup("audit", "公式動画・何の日・雑誌と出演・ID・日付・リンク", () => tools.audit.runAuditDataChecks({ today, modules: data.modules }).findings);
+      // 【v466 wf13】架空のデータの点検（auditChecks.mjs の 9）に、js/data・data/ のファイルの一覧も渡す（道具が古い版なら files は使われないだけ）
+      if (tools.audit) {
+        await runGroup("audit", "公式動画・何の日・雑誌と出演・ID・日付・リンク・架空のデータ", async () => {
+          const fake = await importRepo("tools/data-check/fakeDataChecks.mjs").catch(() => null);
+          const files = fake ? await listDataFiles(fake.API_DATA_FILES) : null;
+          return tools.audit.runAuditDataChecks({ today, modules: data.modules, ...(files ? { files } : {}) }).findings;
+        });
+      }
       if (tools.songAdd) {
         await runGroup("song-add", "新曲の反映", async () => {
           const ctx = await tools.songAdd.loadAppSongContext();

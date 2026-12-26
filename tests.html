@@ -636,6 +636,7 @@
     import { runPrivacyPolicyV465Tests } from "./tests/privacyPolicyV465.test.js"; // 【v465 pp12】YouTube の機能の同意（1回だけ・端末に記録・2つの入口だけ）・問い合わせ・消せないデータと消し方
     import { runPrivacyPolicyV466Tests } from "./tests/privacyPolicyV466.test.js"; // 【v466 pp13】同意の前は YouTube から取った情報を出さない（ホームの札・メンバー・検索・質問AI・お知らせ）・削除の本人確認の書き方
     import { runYoutubeExpiryV463Tests } from "./tests/youtubeExpiryV463.test.js"; // 【v463 ytp11】YouTube のデータの期限（公開物の使い回し27日・期限の守りの手順・端末30日・Issue に題と公開日を書かない）
+    import { runSafeCopyV466Tests } from "./tests/safeCopyV466.test.js"; // 【v466 wf13】公開物の控え（API のデータを含まない）・期限の日は最後に正常に公開した版から外す（2段目が無い版では飛ばす）
     import { runPerfLazyV463Tests } from "./tests/perfLazyV463.test.js"; // 【v463 perf11】ホームに要らない画面・データを開いたとき（起動の後）に読む
     import { runInfoV465Tests } from "./tests/infoV465.test.js"; // 【v465 info12】確認待ちの主要7件・カラフルタウン岐阜・「それでは聴いてください」＝トーク・地図のピンの見方
     import { runInfoV466Tests } from "./tests/infoV466.test.js"; // 【v466 info13】聖地の種類と確かさ・個人のドラマ（drama）・合同のイベント・コンサート音源の案内・MV 解説＝トーク・DVD の品番
@@ -1165,6 +1166,7 @@
     await runPrivacyPolicyV465Tests();
     await runPrivacyPolicyV466Tests();
     await runYoutubeExpiryV463Tests();
+    await runSafeCopyV466Tests();
     await runPerfLazyV463Tests();
     await runInfoV465Tests();
     await runInfoV466Tests();

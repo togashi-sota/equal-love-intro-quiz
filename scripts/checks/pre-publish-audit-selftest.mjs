@@ -169,6 +169,30 @@ async function main() {
       (item) => item.area === "video" && item.message.includes("同じ動画 ID")
     );
     await expectBlock("アプリが読む名前（export）が無い", "js/data/members.js", (text) => text.replace("export const MEMBERS = [", "export const MEMBERS_RENAMED_FOR_SELFTEST = ["), (item) => item.area === "load");
+    // 【v466 wf13】架空のデータが本番に混ざらない（撮影で使った形の架空の再生記念・撮影用のファイル）
+    const FIRST_MILESTONE = '    { songId: "ano-ko-complex", videoId: "ShbfYtAPXuI", kind: "mv", views: 1_000_000,';
+    await expectBlock(
+      "撮影用の架空の再生記念（出典の種類 test・「テスト用」・example.com）",
+      "js/data/mvMilestones.js",
+      (text) => text.replace(FIRST_MILESTONE, `    { songId: "ano-ko-complex", videoId: "ShbfYtAPXuI", kind: "mv", views: 100_000_000, announcedOn: "2026-12-20", source: { type: "test", label: "テスト用の架空の発表", url: "https://example.com/mv-gallery-test" } },\n${FIRST_MILESTONE}`),
+      (item) => item.area === "fake" && item.message.includes("出典の種類が「test」")
+    );
+    await expectBlock("js/data の架空の宛先（example.com）", "js/data/members.js", (text) => `${text}\nexport const LINKS_FOR_SELFTEST = [{ url: "https://example.com/shot" }];\n`, (item) => item.area === "fake" && item.message.includes("example.com"));
+    {
+      // 撮影用の名前のファイル（写しには .git が無い＝git が読めない → git に入っているとみなして止める側）
+      const fakeFile = path.join(copy, "js/data/fake_stats.json");
+      await writeFile(fakeFile, JSON.stringify({ schema: 1, source: "youtube-data-api-v3", note: "撮影用の架空のデータ（selftest）", videos: {} }), "utf8");
+      try {
+        const out = await outDir();
+        const run = await runAudit(copy, out, ["--event", "push"]);
+        const outputs = await readOutputs(out);
+        const result = existsSync(path.join(out, "result.json")) ? await readResult(out) : null;
+        const hit = (result?.items ?? []).some((item) => item.gate === "block" && item.area === "fake" && item.file === "js/data/fake_stats.json");
+        check(run.code === 0 && outputs?.block === "true" && outputs?.status === "block" && hit, "止める見本：撮影用の名前のファイル（js/data/fake_stats.json）", JSON.stringify(outputs));
+      } finally {
+        await rm(fakeFile, { force: true });
+      }
+    }
 
     // ---- 3. 手動の印（audit_override）：workflow_dispatch のときだけ ----
     await withChange(copy, "js/data/seichiSearchSummary.js", (text) => `${text}\n// 作り直し忘れの見本\n`, async () => {

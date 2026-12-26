@@ -155,15 +155,23 @@ export async function runAutoWorkflowV444WorkflowTests() {
   //   （強制の側も、期限の守りの手順の中で master の先頭と比べ、古いコードでは強制しない：youtubeExpiryV463.test.js）
   //   2段階の公開の1段目（ワークフローが v462 のまま）では前の形。どちらの形でも、build の出力と2つの手順が同じ形にそろっていること
   const withGuard = workflow.includes("id: ytexpiry");
+  // 【v466 wf13】build の出力に、最後に正常に公開した版から外した版（safecopy_restore.ready）を足した。同じ条件の手順は3つ（除外・アップロード・公開物の控えを作る）。
+  //   控えからの公開は、古いコードの回は期限の守りが restore を出さない（expiryGuard.mjs・youtubeExpiryV463.test.js）。2段目が v465 のままの版では v463 の形
+  const withSafeCopy = workflow.includes("id: safecopy_restore");
   assertEqual(
-    withGuard
+    withSafeCopy
+      ? [
+          workflow.includes("deploy: ${{ (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true' || steps.safecopy_restore.outputs.ready == 'true' }}"),
+          (workflow.match(/if: \(steps\.publish\.outputs\.deploy == 'true' && steps\.latest\.outputs\.stale != 'true'\) \|\| steps\.ytexpiry\.outputs\.force == 'true'\n/g) ?? []).length,
+        ]
+      : withGuard
       ? [
           workflow.includes("deploy: ${{ (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true' }}"),
           (workflow.match(/if: \(steps\.publish\.outputs\.deploy == 'true' && steps\.latest\.outputs\.stale != 'true'\) \|\| steps\.ytexpiry\.outputs\.force == 'true'/g) ?? []).length,
         ]
       : [workflow.includes("deploy: ${{ steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true' }}"), (workflow.match(/if: steps\.publish\.outputs\.deploy == 'true' && steps\.latest\.outputs\.stale != 'true'/g) ?? []).length],
-    [true, 2],
-    "古いコードで公開しない：build の出力（deploy）と、除外・アップロードの手順の両方で見る（v463：期限の守りの強制も同じ2か所）"
+    [true, withSafeCopy ? 3 : 2],
+    "古いコードで公開しない：build の出力（deploy）と、除外・アップロードの手順の両方で見る（v463：期限の守りの強制も同じ2か所。v466：公開物の控えを作る手順も同じ条件で3か所）"
   );
   const gate = workflow.slice(workflow.indexOf("\n  gate:\n"), workflow.indexOf("\n  build:\n"));
   assertEqual(

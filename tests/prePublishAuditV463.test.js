@@ -8,10 +8,14 @@
 //   7. ワークフロー（.github/workflows/deploy-pages.yml）：点検の手順（id: audit）の場所・止める分岐・run に ${{ }} が無い
 //   【v465 audit12】4・5・7 を「点検できていない日（道具の失敗）も公開を止める・3つの分け方（block・warn・incomplete）・例外は audit_override の1回だけ」に合わせた
 //     （v463 の「道具が落ちても止めない」の確かめは、本人の依頼【5】で意図して変えた。変えた期待値は v465\audit12\NOTES.md に一覧）
+//   【v466 wf13】8. 架空のデータが本番に混ざらない（tools/data-check/fakeDataChecks.mjs）：撮影・試験用の再生記念・架空の宛先・js/data の再生回数・
+//     撮影用と API のデータのファイル・公開の直前の YouTube のデータの本物の確かめ。今のデータで 0 件・見本で止める／知らせるだけ
 // データは読むだけ。Firebase・端末の保存場所・外の通信には触れない（同じサイトのファイルを fetch で読むだけ）。
 import { runAuditDataChecks, defaultAuditSources, HTTPS_HOSTS } from "../tools/data-check/auditChecks.mjs";
+import { runFakeDataChecks, checkMilestonesForFakeData, checkModulesForFakeData, checkDataFilesForFakeData, checkPublishedApiData, isFakeHost } from "../tools/data-check/fakeDataChecks.mjs";
 import { runDataChecks, INCOMPLETE } from "../tools/data-check/checks.mjs";
 import { runPropagationChecks } from "../tools/data-check/propagationChecks.mjs";
+import * as AUDIT_CORE from "../scripts/checks/prePublishAuditCore.mjs";
 import {
   AUDIT_ISSUE_TITLE,
   AUDIT_TOOL_ISSUE_TITLE,
@@ -151,8 +155,12 @@ export async function runPrePublishAuditV463Tests() {
       { id: "s8", links: [{ url: "https://example.org/x", label: "1" }, { url: "https://example.org/x", label: "2" }] },
     ],
   });
-  assertEqual(levelsOf(ofFile(softLinks, FIXTURE)), ["info:link", "warn:link", "warn:link", "warn:link", "warn:link", "warn:link"], "公開前の点検：アプリの中のページは見ない・空・空白・重複・https で開けるサイトの http は知らせるだけ・ほかの http はファイルごとに参考1件");
-  assertEqual(blocks(softLinks), false, "公開前の点検：知らせるだけのリンクでは公開を止めない");
+  // 【v466 wf13】この見本の宛先 example.org（試験用に決められた名前）は、足した「架空のデータ」の点検（area: fake）が止める（本番の js/data に入れば架空のリンクになる）。
+  //   リンクの点検の期待は v465 のまま（架空のデータの点検の分を除いて比べる）。架空のデータの点検が見つけることは別に確かめる
+  const notFake = (findings) => findings.filter((finding) => finding.area !== "fake");
+  assertEqual(levelsOf(notFake(ofFile(softLinks, FIXTURE))), ["info:link", "warn:link", "warn:link", "warn:link", "warn:link", "warn:link"], "公開前の点検：アプリの中のページは見ない・空・空白・重複・https で開けるサイトの http は知らせるだけ・ほかの http はファイルごとに参考1件");
+  assertEqual(blocks({ findings: notFake(softLinks.findings) }), false, "公開前の点検：知らせるだけのリンクでは公開を止めない");
+  assertEqual([ofFile(softLinks, FIXTURE).filter((finding) => finding.area === "fake").map((finding) => finding.level), blocks(softLinks)], [["error", "error", "error", "error", "error", "error"], true], "公開前の点検（v466）：同じ見本の example.org の宛先6か所は、架空のデータの点検が止める（試験用の宛先を本番の js/data に入れない）");
   assertEqual(HTTPS_HOSTS.includes("equal-love.jp"), true, "公開前の点検：公式サイトは https で開けるサイトの一覧にある");
   const sameIssueOtherSource = run({ magazines: [...base.magazines, { ...base.magazines[0], officialUrls: ["https://equal-love.jp/schedule/detail/99999999"] }] });
   assertEqual([hasError(sameIssueOtherSource, "media", "2回"), sameIssueOtherSource.warnings.some((finding) => finding.area === "media" && finding.message.includes("出典は違う")), blocks(sameIssueOtherSource)], [false, true, false], "公開前の点検：雑誌の同じ日・同じ号でも出典が違えば（別の記事かもしれない）知らせるだけ");
@@ -414,7 +422,82 @@ export async function runPrePublishAuditV463Tests() {
     "ワークフロー（v465）：「公開するかを決める」は dry_run の次（最新情報・カレンダーより前。順番は v463 のまま）に、AUDIT_BLOCK が 'false' でなければ（true・空・おかしな値）deploy=false"
   );
   const ytexpiryStep = steps[stepIndex("YouTube のデータの期限の守り")] ?? "";
-  assertEqual([ytexpiryStep.includes("AUDIT_STATUS: ${{ steps.audit.outputs.status }}"), runOf(ytexpiryStep).includes('--audit-status "$AUDIT_STATUS"')], [true, true], "ワークフロー（v465）：期限の守りに点検の分け方（status）を渡す（点検できていないだけの回は、27日以上の自動の強制を許す）");
+  assertEqual([ytexpiryStep.includes("AUDIT_STATUS: ${{ steps.audit.outputs.status }}"), runOf(ytexpiryStep).includes('--audit-status "$AUDIT_STATUS"')], [true, true], "ワークフロー（v465）：期限の守りに点検の分け方（status）を渡す（v465：点検できていないだけの回は HEAD の強制を許す／v466：HEAD は出さず控えから）");
   const overrideInput = (/\n {6}audit_override:\n([\s\S]*?)\n {6}\S/.exec(workflow) ?? ["", ""])[1];
   assertEqual([/type: boolean/.test(overrideInput), /default: false/.test(overrideInput), /required: false/.test(overrideInput)], [true, true, true], "ワークフロー：手動の入力 audit_override は真偽・既定 false（その1回だけ効く）");
+
+  // ---- 8.【v466 wf13】架空のデータが本番に混ざらない ----
+  await testFakeData({ base, run, data, real });
+}
+
+// 【v466 wf13】8. 架空のデータ（撮影・試験用）が本番に混ざらない
+//   重さ：git の中のデータ（js/data・git に入ったファイル）の架空の印は止める（block）。手元だけのファイルは知らせるだけ（warn）。
+//   公開の直前に作るファイル（再生回数・出演図鑑・索引）は、止めずにそのファイル・項目だけ外す（ほかの更新まで止めない。scripts/youtube/expiry-guard.mjs）
+async function testFakeData({ base, run, data, real }) {
+  const fakeOf = (findings) => findings.filter((finding) => finding.area === "fake");
+  // 今のデータ：0 件（本物の再生記念・番組の説明の「架空」の文〈groupActivities.js〉は止めない）
+  assertEqual(fakeOf(real.findings).map((finding) => `${finding.file} ${finding.id}：${finding.message}`), [], "架空のデータ（v466）：今のデータで、架空のデータの点検の食い違いが 0 件（js/data 全体・再生記念）");
+  assertEqual(runFakeDataChecks({ milestones: base.milestones, modules: data.modules }).length, 0, "架空のデータ（v466）：本物の再生記念（出典は公式 X・レーベルのプレスリリース・公式サイト）は通る");
+  // 撮影で使った形の架空の再生記念（v465 gal12 の道具と同じ形）
+  const [first] = base.milestones;
+  const fakeMilestone = { ...first, views: 100_000_000, source: { type: "test", label: "テスト用の架空の発表", url: "https://example.com/mv-gallery-test" } };
+  const withFake = run({ milestones: [...base.milestones, fakeMilestone] });
+  const fakeFound = fakeOf(withFake.findings);
+  assertEqual(
+    [fakeFound.filter((finding) => finding.level === "error").length >= 3, fakeFound.some((finding) => finding.message.includes("出典の種類が「test」")), fakeFound.some((finding) => finding.message.includes("「テスト用」")), fakeFound.some((finding) => finding.message.includes("example.com")), blocks(withFake)],
+    [true, true, true, true, true],
+    "架空のデータ（v466）：撮影用の架空の再生記念（出典の種類 test・「テスト用」・example.com）は公開を止める"
+  );
+  const unknownType = checkMilestonesForFakeData([{ ...first, source: { ...first.source, type: "official-instagram" } }]);
+  assertEqual(unknownType.map((finding) => finding.level), ["warn"], "架空のデータ（v466）：決めていない出典の種類は知らせるだけ（新しい本物の種類かもしれない）");
+  // js/data 全体：架空の宛先・再生回数の項目
+  const modules = checkModulesForFakeData({ "x.js": { LINKS: [{ url: "https://foo.example.com/a" }, { url: "http://localhost:9983/x" }, { url: "https://www.youtube.com/watch?v=abc" }], STATS: [{ id: "a", viewCount: 5 }] } });
+  assertEqual(modules.map((finding) => `${finding.level}:${finding.id}`), ["error:LINKS[0].url", "error:LINKS[1].url", "error:STATS[0].viewCount"], "架空のデータ（v466）：js/data の架空の宛先（example・localhost）と YouTube の統計の項目（viewCount）は止める（本物の宛先は通す）");
+  assertEqual([isFakeHost("example.com"), isFakeHost("a.example.org"), isFakeHost("x.invalid"), isFakeHost("127.0.0.1"), isFakeHost("equal-love.jp"), isFakeHost("examples.co.jp"), isFakeHost("")], [true, true, true, true, false, false, false], "架空のデータ（v466）：架空・試験用の宛先の見分け（似た本物の名前は通す）");
+  // js/data・data/ のファイル
+  const files = (present, tracked) => checkDataFilesForFakeData({ present, tracked, contents: { "data/official-video-stats.json": { source: "youtube-data-api-v3", note: "撮影用の架空のデータ（gal12）", videos: {} } } });
+  const shot = files(["js/data/fake_stats.json", "data/official-video-stats.json"], new Set(["js/data/fake_stats.json", "data/official-video-stats.json"]));
+  const local = files(["js/data/fake_stats.json", "data/official-video-stats.json"], new Set());
+  const noGit = files(["data/official-video-stats.json"], null);
+  assertEqual(
+    [shot.map((finding) => finding.level), local.map((finding) => finding.level), noGit.map((finding) => finding.level), local[1].message.includes("撮影用"), files(["js/data/songs.js", "data/review/decisions.json"], new Set(["js/data/songs.js"])).length],
+    [["error", "error"], ["warn", "warn"], ["error"], true, 0],
+    "架空のデータ（v466）：撮影用の名前・API のデータのファイルは、git にあれば止める・手元だけなら知らせる・git が読めなければ止める側。ふつうのファイルは何も言わない"
+  );
+  // 公開の直前の YouTube のデータの本物の確かめ（scripts/youtube/expiry-guard.mjs・safe-copy.mjs が使う）
+  const NOW = new Date("2027-01-20T03:00:00.000Z");
+  const at = (days) => new Date(NOW.getTime() - days * 24 * 60 * 60 * 1000).toISOString();
+  const stats = (extra = {}) => ({ schema: 1, source: "youtube-data-api-v3", fetchedAt: at(1), videos: { AAAAAAAAAAA: { viewCount: 10, fetchedAt: at(1) }, BBBBBBBBBBB: { viewCount: 20, fetchedAt: at(2) } }, ...extra });
+  const known = ["AAAAAAAAAAA"];
+  const realStats = checkPublishedApiData("stats", stats(), { now: NOW, knownVideoIds: ["AAAAAAAAAAA", "BBBBBBBBBBB"] });
+  const unknownId = checkPublishedApiData("stats", stats(), { now: NOW, knownVideoIds: known });
+  const futureEntry = checkPublishedApiData("stats", stats({ videos: { AAAAAAAAAAA: { viewCount: 1, fetchedAt: new Date(NOW.getTime() + 3 * 60 * 60 * 1000).toISOString() } } }), { now: NOW });
+  const shotStats = checkPublishedApiData("stats", stats({ note: "撮影用の架空のデータ（gal12）" }), { now: NOW });
+  const otherSource = checkPublishedApiData("stats", stats({ source: "test" }), { now: NOW });
+  assertEqual(
+    [realStats.ok && !realStats.dropIds.length, unknownId.ok, unknownId.dropIds, futureEntry.dropIds, shotStats.ok, shotStats.errors.join("").includes("撮影用"), otherSource.ok, checkPublishedApiData("stats", null).ok],
+    [true, true, ["BBBBBBBBBBB"], ["AAAAAAAAAAA"], false, true, false, false],
+    "架空のデータ（v466）：再生回数は本物の取得の印（source）が要る・撮影用の印は外す・アプリが知らない動画 ID と未来の日時の数字はその本だけ外す"
+  );
+  const appearances = (extra = {}) => ({ schema: 1, source: "YouTube Data API v3", fetchedAt: at(1), videos: [], ...extra });
+  assertEqual(
+    [checkPublishedApiData("appearances", appearances(), { now: NOW }).ok, checkPublishedApiData("appearances", appearances({ source: "fixture" }), { now: NOW }).ok, checkPublishedApiData("appearances", appearances({ note: "ダミーの出演" }), { now: NOW }).ok, checkPublishedApiData("appearances", appearances({ fetchedAt: "昨日" }), { now: NOW }).ok],
+    [true, false, false, false],
+    "架空のデータ（v466）：出演図鑑は本物の取得の印・日時が要る（ダミーの印・読めない日時は外す）"
+  );
+  const feed = { items: [
+    { key: "mv:AAAAAAAAAAA", kind: "mv", source: { url: "https://www.youtube.com/watch?v=AAAAAAAAAAA" }, fetchedAt: at(1) },
+    { key: "mv:BBBBBBBBBBB", kind: "mv", source: { url: "https://example.com/watch" }, fetchedAt: at(1) },
+    { key: "mv:CCCCCCCCCCC", kind: "mv", source: { url: "https://youtu.be/CCCCCCCCCCC" }, expiresAt: at(-20) },
+    { key: "mv:DDDDDDDDDDD", kind: "mv", source: { url: "https://youtu.be/DDDDDDDDDDD" } },
+    { key: "news:1", kind: "news", source: { url: "https://example.com/news" } },
+  ] };
+  assertEqual(checkPublishedApiData("feed", feed, { now: NOW }).dropKeys, ["mv:BBBBBBBBBBB", "mv:DDDDDDDDDDD"], "架空のデータ（v466）：索引は MV の項目だけ見る（YouTube でない宛先・日時の無い項目は外す。期限だけの古い形は残す。公式サイトの項目は見ない）");
+  // 1段目の道具だけで動く（2段目の scripts に頼らない。2段階の公開の1段目でも読める）
+  const fakeText = (await (await fetch("./tools/data-check/fakeDataChecks.mjs", { cache: "no-store" })).text()) ?? "";
+  assertEqual(/^import\s/m.test(fakeText), false, "架空のデータ（v466）：点検の本体（tools/data-check/fakeDataChecks.mjs）は何も import しない（1段目だけの版・壊れた js/data の日でも読める）");
+  // 知らせの文（2段目の点検の道具が v466 のときだけ。v465 の2段目には「架空のデータ」の説明がまだ無い）
+  if (AUDIT_CORE.AREA_GUIDE?.fake) {
+    assertEqual([AUDIT_CORE.AREA_GUIDE.fake.label, AUDIT_CORE.AREA_GUIDE.fake.file.includes("fakeDataChecks.mjs") || AUDIT_CORE.AREA_GUIDE.fake.file.includes("js/data")], ["架空のデータ", true], "架空のデータ（v466）：点検の知らせに「架空のデータ」の何が・どこ・直し方の説明がある");
+  }
 }

@@ -27,6 +27,7 @@
 //   map         tools/data-check/propagationMap.mjs（機能が入れる先のファイルを import でたどって読んでいるか）→ warn
 //               （コードの作りの点検で、データの食い違いではない。テスト tests/propagationV461.test.js が落ちるので、そちらで直す）
 //   audit       tools/data-check/auditChecks.mjs：error → block、warn → warn、info → info
+//               （【v466 wf13】架空のデータの点検 fakeDataChecks.mjs もここ：架空の再生記念・架空の宛先・js/data の再生回数・git の中の撮影用／API のデータのファイル → block）
 //   index       作り直した索引と git の中のものが違う → block
 //   song-add    tools/song-add の新曲の反映の漏れ → warn（音源の前の新曲など、途中の状態がふつうにあるため）
 
@@ -76,6 +77,8 @@ export const AREA_GUIDE = Object.freeze({
   "show-not-linked": { label: "公式動画の公演とライブ履歴", file: "js/data/officialVideos.js", why: "ライブ履歴から、その公演の映像へ進めない", fix: "同じ公演なら liveId を書く" },
   "held-no-record": { label: "記録の無い公演", file: "js/data/setlists.js・officialVideos.js", why: "参考の数", fix: "急がない" },
   "song-add": { label: "新曲の反映", file: "tools/song-add/README.md のチェックリスト", why: "新曲が一部の画面・モードに出ない（音源の前などの途中の状態のこともある）", fix: "`node tools/song-add/check-new-song.mjs <曲id>` で漏れを確かめる" },
+  // 【v466 wf13】架空のデータ（撮影・試験用の再生回数・再生記念）が本番に混ざらない
+  fake: { label: "架空のデータ", file: "js/data/mvMilestones.js・js/data の各ファイル・data/（文に書いた場所）", why: "撮影・試験用の架空の再生記念・再生回数・宛先（example.com など）が本番のアプリに出ると、無いお祝い・作った数を本物のように見せてしまう。YouTube API のデータを git に入れると30日を超えて残る", fix: "架空の行・ファイルを消す（撮影の架空のデータはブラウザの中だけで返す決まり。js/data・data/ に書かない）。API のデータのファイルは git rm --cached で git から外す" },
   tool: { label: "点検の道具", file: "scripts/checks/pre-publish-audit.mjs・tools/data-check", why: "点検が最後まで動かなかった（点検できていないので、公開を止める。データの食い違いとは限らない）", fix: "実行の記録のログを見る。手元で `node scripts/checks/pre-publish-audit.mjs` を動かして同じエラーが出るか確かめる" },
 });
 

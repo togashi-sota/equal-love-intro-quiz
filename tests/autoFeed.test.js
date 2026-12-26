@@ -318,10 +318,13 @@ export async function runAutoFeedTests() {
   assertEqual([jobOf("gate").includes("CRON_SPEC: ${{ github.event.schedule }}"), jobOf("gate").includes('>> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true')], [true, true], "ワークフロー v442：定期実行の遅れを実行のまとめに残す（失敗しても gate の判断は変えない）");
   // 【v442】アクションは完全な SHA で固定し、行の後ろに版の名前（tag の付け替えに左右されない）。GitHub 自身のアクションだけ
   const usesLines = [...workflow.matchAll(/uses: (\S+)(.*)/g), ...archiveWorkflow.matchAll(/uses: (\S+)(.*)/g)];
+  // 【v466 wf13】期限の日に最後に正常に公開した版をアップロードする upload-pages-artifact と、公開物の控えを残す upload-artifact の2か所を足して13か所
+  //   （2段目が v465 のままの版では11か所）。どちらも GitHub 自身のアクションを完全な SHA で固定すること（決まりは同じ）
+  const withSafeCopy = workflow.includes("id: safecopy_restore");
   assertEqual(
     [usesLines.length, usesLines.filter((match) => !/^actions\/[a-z-]+@[0-9a-f]{40}$/.test(match[1]) || !/^ # v\d+\.\d+\.\d+$/.test(match[2])).map((match) => match[0])],
-    [11, []],
-    "ワークフロー v442：アクション（9か所＋v444 の gate の checkout＋v461 の聖地の候補のレビュー用ファイルで11か所）は GitHub 自身のものを完全な SHA で固定し、版の名前を書く"
+    [withSafeCopy ? 13 : 11, []],
+    "ワークフロー v442：アクション（9か所＋v444 の gate の checkout＋v461 の聖地の候補のレビュー用ファイルで11か所。v466 は控えの2か所を足して13か所）は GitHub 自身のものを完全な SHA で固定し、版の名前を書く"
   );
   // 【v442】聖地の候補はまとめに並べるだけ（聖地のデータ・公開・Issue には書かない）
   const seichiStep = stepOf("聖地の候補をまとめに並べる（確認待ち・公開しない）");
