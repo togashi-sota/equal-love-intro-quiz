@@ -9,6 +9,9 @@
 //   6. ref       js/data 全体：曲・メンバー・ライブの参照（checks.mjs が見ていないデータ）
 //   7. date      js/data 全体：あり得ない日付・形の崩れた日付・開始より前の終了
 //   8. link      js/data 全体：URL の形・http・同じ項目の中の重複・空のリンク・あるはずの出典
+//   9. fake      【v466 wf13】架空のデータが本番に混ざらない（tools/data-check/fakeDataChecks.mjs）：MV メモリアルの架空の再生記念（出典の種類 test・
+//                example.com・「テスト用」「架空」など）・js/data の架空の宛先の URL・js/data の再生回数（viewCount など）→ 重大。
+//                options.files（今あるファイルと git に入っているファイル）を渡したときだけ、撮影用のファイル・API のデータのファイルも見る
 //
 // 【決まり】checks.mjs と同じ：データは読むだけ。DOM・通信・端末の保存場所に触れない（node と tests.html の両方から import できる）。
 // ・結果は1件ずつ { level, area, id, message, file }。
@@ -39,6 +42,7 @@ import { SETLIST_PERFORMANCES } from "../../js/data/setlists.js";
 import { OFFICIAL_VIDEO_KINDS, OFFICIAL_VIDEO_SCOPES, youtubeVideoIdFromUrl } from "../../js/officialVideos.js";
 import { collectOtdEvents } from "../../js/onThisDayData.js";
 import { isExactDate } from "../../js/onThisDay.js";
+import { runFakeDataChecks } from "./fakeDataChecks.mjs";
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 // songs.js の youtubeKind（js/officialVideos.js の videoFromSongLink と同じ値。省略＝公式 MV の本編）
@@ -85,7 +89,8 @@ export function defaultAuditSources() {
 // ---- 本体 ----
 // options.today   : "YYYY-MM-DD"（日本の今日。省略時は今）
 // options.sources : defaultAuditSources() の一部を差し替える（テスト用）
-// options.modules : { ファイル名: export の入れ物 }（js/data 全体を見る点検に使う。省略時は 5〜8 を飛ばす）
+// options.modules : { ファイル名: export の入れ物 }（js/data 全体を見る点検に使う。省略時は 5〜8 と 9 の js/data 全体の分を飛ばす）
+// options.files   : 【v466 wf13】{ present, tracked, contents }（9 のファイルの点検。fakeDataChecks.mjs の checkDataFilesForFakeData。省略時は飛ばす）
 export function runAuditDataChecks(options = {}) {
   const today = options.today ?? japanToday();
   const src = { ...defaultAuditSources(), ...(options.sources ?? {}) };
@@ -112,6 +117,8 @@ export function runAuditDataChecks(options = {}) {
     checkDatesEverywhere(modules);
     checkLinksEverywhere(modules);
   }
+  // 9. 【v466 wf13】架空のデータ（重さは fakeDataChecks.mjs の中で決める：架空の印は error・決めていない出典の種類などは warn）
+  findings.push(...runFakeDataChecks({ milestones: src.milestones, modules: options.modules ?? null, files: options.files ?? null }));
 
   return {
     today,
