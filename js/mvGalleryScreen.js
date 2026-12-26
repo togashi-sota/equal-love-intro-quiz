@@ -12,7 +12,10 @@
 //   Dance Practice・ライブ映像・FAN CAM・歌唱映像・メイキングは、曲のページで見る（同じ詳しい画面を作らない）。
 // 【サムネイル】YouTube の公式の画像（i.ytimg.com）を img で出すだけ。保存しない（Service Worker も素通し）。loading="lazy"。
 //   読めないとき（電波が無い・止められた・動画が無いと返る灰色の小さな画像）は、種類と曲名の札（図鑑の今の札と同じ考え）。
-// 【しないこと】再生回数の順位・人気順・不人気順・メンバーの比べ・報酬。再生回数の履歴・伸び。取れていない数を 0・未達成と出すこと。
+// 【しないこと】人気順・不人気順・メンバーの比べ・報酬。再生回数の履歴・伸び。取れていない数を 0・未達成と出すこと。
+//   【v468 g15】例外は「MV再生回数 TOP30」だけ（本人の依頼 2026-12-27 追加【3】【4】【5】）。順位は js/mvViewTop30.js の mvViewTop30() だけで決め、
+//   ここでは並べ直さない。入口は下の MV_GALLERY_TOP30_ENTRY、30位までの画面は js/mvTop30Screen.js（開いたときに import() で読む）。
+//   「すべての MV」の並び（新しい順・古い順）と絞り込みは今まで通り（再生回数の順にしない）。
 // 【v465 gal12 の変更（本人の依頼 2026-12-25【1】【2】。記録：C:\EqualLove-ai-lab\v465\gal12\NOTES.md）】
 //   - 上の列は「音楽の動画」だけ（トーク・Topic の音源は［すべて見る］の種類の選ぶ欄で見る）・公開から1年以内・同じ企画は2本まで。
 //     期間内に無ければ、無いと分かる案内（古い動画を最近に見せない）。
@@ -22,10 +25,10 @@
 //   - 「すべての MV」の上に小さな「今日の MV」：MV 公開記念日（過去の同じ日に公開された MV）と、今日のおすすめ MV（日付で決まる1本）。
 //     どちらも押すと曲のページのその MV（再生はそこで本人が押したときだけ。ここでは音も動画も読まない）。
 import { getFavoriteSongIds } from "./favoriteSongs.js";
-import { getOfficialVideoStatsState, formatMilestoneViews } from "./officialVideos.js";
+import { SONGS } from "./data/songs.js";
+import { getOfficialVideoStatsState, formatMilestoneViews, formatFetchedAtJst, formatViewCount } from "./officialVideos.js";
 import {
   MV_GALLERY_RECENT_MILESTONE_DAYS,
-  MV_GALLERY_RECENT_PER_SERIES,
   parseMvGalleryTab,
   listMvGalleryCards,
   sortMvGalleryCards,
@@ -47,6 +50,9 @@ import {
 import { getFavoriteVideoIds } from "./favoriteVideos.js";
 // 【v467 mvx14】推しの公式動画（絞り込みの選ぶ欄の中だけ。データはメンバーのページと同じ部品から）
 import { listGalleryOshiMemberIds, buildGalleryOshiGuide, parseOshiFilterValue } from "./mvGalleryOshi.js";
+// 【v468 g15】MV再生回数 TOP30（順位はこの部品だけで決める。画面と質問AI が同じ答えになるように）
+import { mvViewTop30 } from "./mvViewTop30.js";
+import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 
 // 【v466 mvx13】お祝いのカード（最近60日の公式の発表）の大きさ。**実機で大きすぎたときは、ここを変える**（1か所）。
 //   "large"   ＝今の形（v465。スマホではサムネイルを横いっぱい・大きい字）。既定。
@@ -73,6 +79,18 @@ export const MV_GALLERY_TODAY_LAYOUT = "fold";
 
 function todayLayout(ctx) {
   return MV_GALLERY_TODAY_LAYOUTS.includes(ctx?.todayLayout) ? ctx.todayLayout : MV_GALLERY_TODAY_LAYOUT;
+}
+
+// 【v468 g15】「MV再生回数 TOP30」への入口の形（最初の画面に30曲は並べない）。比べた数は C:\EqualLove-ai-lab\v468\g15\NOTES.md §3
+//   "a" ＝再生記念と同じ小さな1行（「MV再生回数 TOP30　30位まで見る ›」）
+//   "b" ＝今の1位の MV のサムネイル・曲名・再生回数のカード（押すと TOP30 の画面）
+//   "c" ＝1〜3位を小さな3行＋［TOP30 をすべて見る ›］
+//   数を出せない状態（読み込み中・オフライン・古い・期限切れなど）は、どの形でも "a" の1行に短い説明を添える（古い順位を見せない）
+export const MV_GALLERY_TOP30_ENTRIES = Object.freeze(["a", "b", "c"]);
+export const MV_GALLERY_TOP30_ENTRY = "b";
+
+function top30Entry(ctx) {
+  return MV_GALLERY_TOP30_ENTRIES.includes(ctx?.top30Entry) ? ctx.top30Entry : MV_GALLERY_TOP30_ENTRY;
 }
 
 const STYLE_ID = "mv-gallery-style";
@@ -114,6 +132,7 @@ export function createMvGalleryState({ tab = "gallery", section = null, minViews
   const state = { view: "top", filter: "all", order: "newest", recentShown: RECENT_PAGE_SIZE, recentType: "music", scrollTo: null };
   if (request.section === "recent") state.view = "recent";
   else if (request.section === "milestones") state.view = "milestones";
+  else if (request.section === "top30") state.view = "top30";
   else if (request.section === "all") state.scrollTo = "all";
   if (request.minViews) state.filter = `views:${request.minViews}`;
   return state;
@@ -142,13 +161,15 @@ export function renderMvGallery(host, ctx) {
   root.dataset.view = view;
   if (view === "recent") root.append(renderRecentPage(ctx, now));
   else if (view === "milestones") root.append(renderMilestonesPage(ctx, now));
+  else if (view === "top30") root.append(renderTop30PageHost(ctx, now));
   else root.append(...renderTopView(ctx, now));
   host.replaceChildren(root);
   return root;
 }
 
 function renderTopView(ctx, now) {
-  const parts = [renderRecentStrip(ctx, now), renderMilestoneSummary(ctx, now)];
+  // 【v468 g15】TOP30 の入口は再生記念のすぐ下（再生回数にかかわる2つを並べる。今日の MV・すべての MV の順は変えない）
+  const parts = [renderRecentStrip(ctx, now), renderMilestoneSummary(ctx, now), renderTop30Entry(ctx, now)];
   const today = renderTodayMvs(ctx, now);
   if (today) parts.push(today);
   parts.push(renderAllMvs(ctx, now));
@@ -230,6 +251,178 @@ function renderMilestoneSummary(ctx, now) {
   });
   section.append(row);
   return section;
+}
+
+// ---- 【v468 g15】MV再生回数 TOP30 の入口（形は MV_GALLERY_TOP30_ENTRY。順位は mvViewTop30() のまま） ----
+const TOP30_TITLE = "MV再生回数 TOP30";
+
+// 数を出せない状態の短い説明（入口と TOP30 の画面で同じ言葉。古い数・期限切れの数で順位を出さない）
+export function describeTop30Status(top) {
+  const last = top.fetchedAt ? formatFetchedAtJst(top.fetchedAt) : null;
+  switch (top.status) {
+    case "ok":
+      return "";
+    case "noConsent":
+      return "YouTube の機能を使うことに同意すると見られます。";
+    case "loading":
+      return "再生回数を読み込み中…";
+    case "offline":
+      return "オフラインのため表示していません（電波のある所で開き直すと読み直します）。";
+    case "error":
+      return "再生回数を読み込めなかったため表示していません（あとで開き直すと読み直します）。";
+    case "expired":
+      return "再生回数の自動の取得が止まっているため表示していません。";
+    case "stale":
+      return `再生回数の自動の取得が止まっていて最新の数ではないため、順位は表示していません${last ? `（最後の取得：${last}）` : ""}。`;
+    case "empty":
+      return "再生回数を取得できた公式 MV がないため表示していません。";
+    default:
+      return "再生回数の準備ができたら表示します。";
+  }
+}
+
+// 「12月26日 21:08 時点・YouTube」（入口の見出しの横。年は TOP30 の画面に出す）
+function top30When(iso) {
+  const full = formatFetchedAtJst(iso);
+  return full ? `${full.replace(/^\d+年/, "")} 時点・YouTube` : "";
+}
+
+function openTop30(ctx) {
+  ctx.playClickSound?.();
+  ctx.changeView("top30");
+}
+
+function renderTop30Entry(ctx, now) {
+  const top = mvViewTop30({ now });
+  const variant = top.status === "ok" ? top30Entry(ctx) : "a";
+  const section = el("section", "mvg-sec mvg-sec--top30");
+  section.dataset.gallerySection = "top30";
+  section.dataset.top30Entry = variant;
+  section.dataset.top30Status = top.status;
+  if (variant === "a") {
+    const row = el("button", "mvg-top30-row");
+    row.type = "button";
+    const text = el("span", "mvg-top30-row-text");
+    text.append(el("b", null, TOP30_TITLE));
+    const status = describeTop30Status(top);
+    if (status) text.append(el("small", null, status));
+    row.append(text, el("span", "mvg-top30-row-count", top.status === "ok" ? "30位まで見る ›" : "見る ›"));
+    row.setAttribute("aria-label", `${TOP30_TITLE}を見る${status ? `（${status}）` : ""}`);
+    row.addEventListener("click", () => openTop30(ctx));
+    section.append(row);
+    return section;
+  }
+  const head = el("div", "mvg-sec-head");
+  const title = el("h3", "mvg-sec-title", TOP30_TITLE);
+  title.append(el("small", "mvg-count", top30When(top.fetchedAt)));
+  head.append(title);
+  section.append(head);
+  if (variant === "b") {
+    const first = top.items[0];
+    const card = el("button", "mvg-top30-card");
+    card.type = "button";
+    card.dataset.songId = first.songId;
+    card.dataset.videoId = first.videoId;
+    card.append(buildTop30Thumb(first, ctx));
+    const text = el("span", "mvg-top30-card-text");
+    text.append(el("span", "mvg-top30-card-badge", "いまの1位"));
+    text.append(el("span", "mvg-top30-title", songTitleOf(first.songId)));
+    text.append(el("span", "mvg-top30-views", formatViewCount({ count: first.viewCount })));
+    text.append(el("span", "mvg-top30-card-more", "TOP30 を見る ›"));
+    card.append(text);
+    card.setAttribute("aria-label", `${TOP30_TITLE}。いまの1位は${songTitleOf(first.songId)}、${formatViewCount({ count: first.viewCount })}。TOP30 を見る`);
+    card.addEventListener("click", () => openTop30(ctx));
+    section.append(card);
+    return section;
+  }
+  // "c"：1〜3位の小さな行（押すと曲のページのその MV）＋［TOP30 をすべて見る］
+  const list = el("ol", "mvg-top30-list mvg-top30-list--mini");
+  top.items.slice(0, 3).forEach((item) => list.append(buildTop30Row(item, ctx, { mini: true })));
+  section.append(list);
+  const more = el("button", "mvg-more mvg-top30-all", "TOP30 をすべて見る ›");
+  more.type = "button";
+  more.addEventListener("click", () => openTop30(ctx));
+  section.append(more);
+  return section;
+}
+
+// 曲名（ギャラリーのカードと同じ songs.js の名前）
+let songTitles = null;
+function songTitleOf(songId) {
+  if (!songTitles) songTitles = new Map(SONGS.map((song) => [song.id, song.title]));
+  return songTitles.get(songId) ?? songId;
+}
+
+// TOP30 のサムネイル（同意のあとだけ画像を読む。前は種類・曲名の札だけ）
+function buildTop30Thumb(item, ctx) {
+  const title = songTitleOf(item.songId);
+  if (canLoadYoutubeMedia()) {
+    const box = buildThumb(item.videoId, { kindLabel: "MV", title }, ctx);
+    box.append(el("span", `mvg-top30-medal mvg-top30-medal--${Math.min(item.rank, 4)}`, `${item.rank}位`));
+    return box;
+  }
+  const box = el("span", "mvg-thumb is-noimage");
+  const fallback = el("span", "mvg-thumb-fallback");
+  fallback.setAttribute("aria-hidden", "true");
+  fallback.append(el("span", "mvg-thumb-fallback-kind", "MV"), el("span", "mvg-thumb-fallback-title", title));
+  box.append(fallback, el("span", `mvg-top30-medal mvg-top30-medal--${Math.min(item.rank, 4)}`, `${item.rank}位`));
+  return box;
+}
+
+// TOP30 の1行：順位・サムネイル・曲名・今の再生回数（正確な数）。押すと曲のページのその MV（［YouTube で開く］もそこにある）
+export function buildTop30Row(item, ctx, { mini = false } = {}) {
+  const li = el("li", `mvg-item mvg-top30-item${item.rank <= 3 ? ` is-top${item.rank}` : ""}`);
+  li.dataset.rank = String(item.rank);
+  const target = { songId: item.songId, focusVideoId: item.videoId };
+  const button = targetNode(target, mini ? "mvg-top30-line mvg-top30-line--mini" : "mvg-top30-line");
+  button.dataset.songId = item.songId;
+  button.dataset.videoId = item.videoId;
+  const title = songTitleOf(item.songId);
+  const views = formatViewCount({ count: item.viewCount });
+  button.setAttribute("aria-label", `${item.rank}位 ${title}の MV、再生回数${views}。曲のページで見る`);
+  button.append(el("span", "mvg-top30-rank", String(item.rank)));
+  button.append(buildTop30Thumb(item, ctx));
+  const text = el("span", "mvg-top30-text");
+  text.append(el("span", "mvg-top30-title", title));
+  text.append(el("span", "mvg-top30-views", views));
+  button.append(text);
+  bindTarget(button, target, ctx);
+  li.append(button);
+  return li;
+}
+
+// ---- 【v468 g15】TOP30 の画面（ギャラリーの中の画面。中身は js/mvTop30Screen.js を開いたときに読む） ----
+let top30Module = null;
+let top30Promise = null;
+export function loadMvTop30Screen() {
+  if (!top30Promise) {
+    top30Promise = import("./mvTop30Screen.js")
+      .then((module) => {
+        top30Module = module;
+        return module;
+      })
+      .catch((error) => {
+        top30Promise = null; // 次に開いたとき、もう一度読む
+        throw error;
+      });
+  }
+  return top30Promise;
+}
+
+function renderTop30PageHost(ctx, now) {
+  const parts = { el, buildTop30Row, describeTop30Status, mvViewTop30, formatFetchedAtJst, title: TOP30_TITLE };
+  if (top30Module) return top30Module.renderMvTop30Page(ctx, now, parts);
+  const page = el("section", "mvg-page mvg-page--top30");
+  page.dataset.gallerySection = "top30";
+  page.append(el("h3", "mvg-page-title", TOP30_TITLE), el("p", "mvg-note", "読み込み中…"));
+  loadMvTop30Screen()
+    .then((module) => {
+      if (page.isConnected) page.replaceWith(module.renderMvTop30Page(ctx, now, parts));
+    })
+    .catch(() => {
+      if (page.isConnected) page.lastChild.textContent = "読み込めませんでした。電波のよい所で、もう一度開いてください。";
+    });
+  return page;
 }
 
 // ---- 【v466 mvx13】今日の MV（MV 公開記念日と、今日のおすすめ MV。小さな行だけ。無いものは出さない） ----
@@ -316,8 +509,7 @@ function renderTodayMvs(ctx, now) {
     if (pickRow) list.append(pickRow);
   }
   section.append(list);
-  // 何で選んだかを短く（再生回数の多い順と思われないように。「人気」「順位」の言葉はギャラリーに出さない決まり）
-  section.append(el("p", "mvg-sec-sub mvg-today-note", "おすすめは日付で毎日かわります（再生回数では選びません）。"));
+  // 【v468 g15】カードの下の「おすすめは日付で毎日かわります（再生回数では選びません）。」は本人の依頼で消した（選び方＝日付だけ、は変えていない）
   return section;
 }
 
@@ -439,10 +631,8 @@ function renderAllMvs(ctx, now) {
     stats.textContent = counts.text;
     stats.dataset.viewStatus = counts.status;
     const noteParts = [];
-    if (filter.type === "views") {
-      if (excludedNoCount > 0) noteParts.push(`再生回数を取得できていない ${excludedNoCount}本は含めていません。`);
-      noteParts.push("再生回数は自動で取得した今の数で絞り込んでいます（順位ではありません）。");
-    }
+    // 【v468 g15】「再生回数は自動で取得した今の数で絞り込んでいます（順位ではありません）。」は消した（上の取得の日時の1行と同じことのくり返し）
+    if (filter.type === "views" && excludedNoCount > 0) noteParts.push(`再生回数を取得できていない ${excludedNoCount}本は含めていません。`);
     notes.textContent = noteParts.join("");
     notes.hidden = noteParts.length === 0;
     if (!sorted.length) {
@@ -515,7 +705,8 @@ function renderFavoriteVideos(ctx, { allCards, videos, title, stats, notes, grid
   const counts = describeMvGalleryViewCounts(allCards, { now });
   stats.textContent = counts.text;
   stats.dataset.viewStatus = counts.status;
-  notes.textContent = "お気に入りに入れた動画（新しく入れた順）。MV のほか、ライブ映像・FAN CAM なども入れられます（曲のページの動画の［☆ お気に入り］）。";
+  // 【v468 g15】入れ方の説明は、空のときの1行（下）だけにした（同じことを2回書かない）
+  notes.textContent = "お気に入りに入れた動画（新しく入れた順）";
   notes.hidden = false;
   if (!videos.length) {
     grid.replaceChildren(el("li", "mvg-empty", "お気に入りの動画はまだありません。曲のページで、動画の［☆ お気に入り］を押すと、ここに出ます。"));
@@ -620,8 +811,8 @@ function renderRecentPage(ctx, now) {
   const hiddenCount = options.filter((option) => option.value === "other" || option.value === "audio").reduce((sum, option) => sum + option.count, 0);
   let note = "";
   if (!datesFromStats) note = "いまは公開日を読み込めていないため、MV だけを出しています（電波のある所で開き直すと、ほかの種類も出ます）。";
-  else if (type === "music")
-    note = `MV・ライブ映像・Dance Practice・ダンス映像・FAN CAM・歌唱映像・メイキングを、公開日の新しい順に並べています。${hiddenCount ? `トーク・MV 解説などの「そのほか」と Topic の音源（${hiddenCount}本）は、上の選ぶ欄の「すべての種類」で見られます。` : ""}ギャラリーの最初の列は、公開から1年以内の動画を、同じ曲・同じ公演は${MV_GALLERY_RECENT_PER_SERIES}本までにして出しています。`;
+  // 【v468 g15】最初の列の作り方（1年以内・同じ企画は2本まで）の説明は消した（開発の説明。最初の列の下に期間の1行がある）
+  else if (type === "music" && hiddenCount) note = `トーク・MV 解説と Topic の音源（${hiddenCount}本）は、上の選ぶ欄の「すべての種類」で見られます。`;
   else if (type === "all") note = "図鑑のすべての公式動画（トーク・Topic の音源を含む）を、公開日の新しい順に並べています。";
   else if (type === "audio") note = "Topic の音源は、配信の音源から YouTube が自動で作る動画です（公式 MV ではありません）。";
   if (note) page.append(el("p", "mvg-note", note));
@@ -664,7 +855,8 @@ function renderMilestonesPage(ctx, now) {
   const recent = listRecentMvMilestones(milestoneOptions(ctx, now));
   const past = listPastMvMilestones(milestoneOptions(ctx, now));
   page.append(el("h3", "mvg-page-title", "再生記念"));
-  page.append(el("p", "mvg-note", "公式（＝LOVE 公式 X・レーベルのお知らせ）が発表した節目だけです。日付は発表の日です（達成した日時ではありません）。"));
+  // 出典と日付の意味は残す（【v468 g15】言い方だけ短くした）
+  page.append(el("p", "mvg-note", "＝LOVE 公式 X・レーベルのお知らせで発表された節目です。日付は発表の日です。"));
   if (recent.length) {
     // 最近の発表は、ギャラリーの最初の画面と同じ大きいお祝いのカード
     page.append(el("h4", "mvg-month", `最近の再生記念（発表から${MV_GALLERY_RECENT_MILESTONE_DAYS}日まで）`));

@@ -705,9 +705,7 @@
   color: #b0306a;
 }
 
-.mvg-today-note {
-  margin: 6px 0 0;
-}
+/* 【v468 g15】今日の MV の下の説明（.mvg-today-note）は消したので、その段も消した */
 
 /* ---- 【v467 mvx14】MV 公開記念日が2本以上の日の並べ方（js/mvGalleryScreen.js の MV_GALLERY_TODAY_LAYOUT） ---- */
 /* compact：行を低く（サムネイル 80px・説明は1行で省く） */
@@ -822,5 +820,280 @@
   .mvg-today-row {
     grid-template-columns: 96px minmax(0, 1fr) auto;
     gap: 8px;
+  }
+}
+
+/* ---- 【v468 g15】MV再生回数 TOP30（入口 3案と、30位までの画面）。1〜3位は金・銀・銅に近い色、4〜30位は同じ形 ---- */
+.mvg-sec--top30,
+.mvg-page--top30 {
+  --mvg-gold: #c9971c;
+  --mvg-gold-bg: #fff7e0;
+  --mvg-silver: #8d97a5;
+  --mvg-silver-bg: #f3f5f8;
+  --mvg-bronze: #b0703c;
+  --mvg-bronze-bg: #fbefe5;
+}
+
+/* 案 A：再生記念の1行と同じ形（丸の印だけ金色） */
+.mvg-top30-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid #f3d0e0;
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mvg-top30-row-text {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+
+.mvg-top30-row-text b {
+  font-size: 0.9rem;
+  color: #8a2f5c;
+}
+
+.mvg-top30-row-text b::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--mvg-gold);
+  vertical-align: 0.1em;
+}
+
+.mvg-top30-row-text small {
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: #8b7083;
+  overflow-wrap: anywhere;
+}
+
+.mvg-top30-row-count {
+  flex: 0 0 auto;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #b0306a;
+}
+
+/* 案 B：いまの1位のカード（サムネイルと字の横並び。金色の縁） */
+.mvg-top30-card {
+  display: grid;
+  grid-template-columns: minmax(112px, 40%) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 2px solid var(--mvg-gold);
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--mvg-gold-bg) 0%, #fff 70%);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mvg-top30-card-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mvg-top30-card-badge {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--mvg-gold);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.mvg-top30-card-more {
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b0306a;
+}
+
+/* 順位の札（サムネイルの左上） */
+.mvg-top30-medal {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 1;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(60, 30, 50, 0.78);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.mvg-top30-medal--1 {
+  background: var(--mvg-gold);
+}
+
+.mvg-top30-medal--2 {
+  background: var(--mvg-silver);
+}
+
+.mvg-top30-medal--3 {
+  background: var(--mvg-bronze);
+}
+
+/* TOP30 の一覧（画面と、案 C の3行） */
+.mvg-top30-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.mvg-top30-line {
+  display: grid;
+  grid-template-columns: 2.2em 112px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 8px 10px 8px 6px;
+  border: 1px solid #f3d0e0;
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mvg-top30-line:focus-visible,
+.mvg-top30-card:focus-visible,
+.mvg-top30-row:focus-visible {
+  outline: 3px solid #e0559a;
+  outline-offset: 2px;
+}
+
+/* 行の左の順位（数字だけ。サムネイルの札と同じ数） */
+.mvg-top30-rank {
+  justify-self: center;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #8a2f5c;
+  font-variant-numeric: tabular-nums;
+}
+
+.mvg-top30-line .mvg-top30-medal {
+  display: none; /* 行では左の数字があるので、サムネイルの札は出さない（案 B のカードだけ） */
+}
+
+.mvg-top30-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mvg-top30-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #4a2a3d;
+  overflow-wrap: anywhere;
+}
+
+.mvg-top30-views {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #b0306a;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 1〜3位：色の縁と地・順位の丸 */
+.mvg-top30-item.is-top1 .mvg-top30-line {
+  border: 2px solid var(--mvg-gold);
+  background: linear-gradient(135deg, var(--mvg-gold-bg) 0%, #fff 75%);
+}
+
+.mvg-top30-item.is-top2 .mvg-top30-line {
+  border: 2px solid var(--mvg-silver);
+  background: linear-gradient(135deg, var(--mvg-silver-bg) 0%, #fff 75%);
+}
+
+.mvg-top30-item.is-top3 .mvg-top30-line {
+  border: 2px solid var(--mvg-bronze);
+  background: linear-gradient(135deg, var(--mvg-bronze-bg) 0%, #fff 75%);
+}
+
+.mvg-top30-item.is-top1 .mvg-top30-rank,
+.mvg-top30-item.is-top2 .mvg-top30-rank,
+.mvg-top30-item.is-top3 .mvg-top30-rank {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.mvg-top30-item.is-top1 .mvg-top30-rank {
+  background: var(--mvg-gold);
+}
+
+.mvg-top30-item.is-top2 .mvg-top30-rank {
+  background: var(--mvg-silver);
+}
+
+.mvg-top30-item.is-top3 .mvg-top30-rank {
+  background: var(--mvg-bronze);
+}
+
+/* 案 C の3行：サムネイルを小さく、行を低く */
+.mvg-top30-line--mini {
+  grid-template-columns: 2.2em 80px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 8px 6px 4px;
+}
+
+.mvg-top30-all {
+  display: block;
+  width: 100%;
+}
+
+.mvg-top30-excluded {
+  font-size: 0.72rem;
+}
+
+/* 狭い箱（SE 320・文字120%）：サムネイルを小さく（曲名を細切れにしない） */
+@container mvg (max-width: 19.5rem) {
+  .mvg-top30-line {
+    grid-template-columns: 2em 88px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .mvg-top30-line--mini {
+    grid-template-columns: 2em 72px minmax(0, 1fr);
+  }
+  .mvg-top30-card {
+    grid-template-columns: 112px minmax(0, 1fr);
   }
 }

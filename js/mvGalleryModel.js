@@ -69,7 +69,8 @@ export const MV_GALLERY_RECENT_TYPES = Object.freeze([
 // 再生回数の節目の絞り込み。2026-12-24 の公開データの分布（公式 MV 79本：100万以上 69・500万以上 27・1,000万以上 12・2,000万以上 5・3,000万以上 2・5,000万以上 1）から、
 // 1本だけになる 5,000万は入れない（2本以上になったら足す）。公式が発表してきた節目（1,000万・2,000万・3,000万）とも合う
 export const MV_GALLERY_VIEW_STEPS = Object.freeze([1_000_000, 5_000_000, 10_000_000, 20_000_000, 30_000_000]);
-export const MV_GALLERY_SECTIONS = Object.freeze(["recent", "milestones", "all"]);
+// 【v468 g15】"top30"＝MV再生回数 TOP30 の画面（"gallery:top30" で直接開ける。質問AI の案内用）
+export const MV_GALLERY_SECTIONS = Object.freeze(["recent", "milestones", "all", "top30"]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));

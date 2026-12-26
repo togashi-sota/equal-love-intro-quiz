@@ -697,6 +697,9 @@ const APP_SHELL_FILES = [
   // 【v467 mvx14】ギャラリーの推しの公式動画（絞り込み）と、動画ごとのお気に入り（端末の中に動画 ID だけ）
   "./js/mvGalleryOshi.js",
   "./js/favoriteVideos.js",
+  // 【v468】MV再生回数 TOP30（順位の部品＝取りまとめ役。入口はギャラリーの中、30位までの画面は開いたときに読む）
+  "./js/mvViewTop30.js",
+  "./js/mvTop30Screen.js",
   // 【v461 link10】ライブ履歴・メンバーのページから図鑑への入口（どちらも、その画面を開いたときに読む）
   "./js/officialVideoLinks.js",
   "./js/officialVideoLinksView.js",

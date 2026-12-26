@@ -701,8 +701,10 @@ async function testScreen(screen) {
   assertEqual(overlay.querySelectorAll(".mvg-strip .mvg-card").length > 0 && overlay.querySelectorAll(".mvg-strip .mvg-card").length <= 8, true, "画面：最近公開は数件");
   assertEqual(overlay.querySelector(".mvg-stats").textContent.includes("時点・YouTube"), true, "画面：数の取得の日時を1回だけ");
   assertEqual(overlay.querySelectorAll("iframe").length, 0, "画面：ギャラリーでは埋め込みを読まない");
-  const text = overlay.querySelector(".mvg").textContent;
-  assertEqual(/人気|ランキング|\d+位/.test(text), false, "画面：順位・人気の言葉を出さない");
+  // 【v468 g15】順位の言葉を出してよいのは「MV再生回数 TOP30」の入口だけ（本人が許した例外）。ほかの所は今まで通り確かめる
+  const text = [...overlay.querySelectorAll(".mvg > .mvg-sec")].filter((node) => node.dataset.gallerySection !== "top30").map((node) => node.textContent).join("");
+  assertEqual(/人気|ランキング|\d+位/.test(text), false, "画面：順位・人気の言葉を出さない（TOP30 の入口のほか）");
+  assertEqual(/人気|ランキング/.test(overlay.querySelector(".mvg-sec--top30")?.textContent ?? ""), false, "v468 画面：TOP30 の入口も「人気」「ランキング」とは言わない");
   // 【v465】最初の列：音楽の動画だけ・同じ企画は2本まで・データの関数と同じ並び・期間を書く
   const stripCards = [...overlay.querySelectorAll(".mvg-strip .mvg-card")];
   assertEqual(stripCards.every((card) => MUSIC_KIND_SPEC.includes(card.dataset.kind)), true, "v465 画面：最初の列にトーク・Topic の音源を出さない（音楽の種類だけ）");
@@ -723,7 +725,8 @@ async function testScreen(screen) {
   assertEqual(celeSection.querySelector(".mvg-cele-row").getBoundingClientRect().height >= 44, true, "v465 画面：再生記念の1行は押せる高さ（44px 以上）");
   // 【v466】今日の MV：再生記念と「すべての MV」の間。行は 44px 以上・データの関数と同じ・動画も音も読まない
   const sections = [...overlay.querySelectorAll(".mvg > .mvg-sec")].map((node) => node.dataset.gallerySection);
-  assertEqual(sections, ["recent", "milestones", "today", "all"], "v466 画面：今日の MV は再生記念と「すべての MV」の間");
+  // 【v468 g15】再生記念のすぐ下に「MV再生回数 TOP30」の入口が入った（今日の MV は、その入口と「すべての MV」の間）
+  assertEqual(sections, ["recent", "milestones", "top30", "today", "all"], "v466 画面：今日の MV は再生記念（v468：と TOP30 の入口）と「すべての MV」の間");
   const todayView = describeTodayMvs();
   const todayRows = [...overlay.querySelectorAll(".mvg-sec--today .mvg-today-row")];
   assertEqual(todayRows.map((row) => [row.dataset.todayKind, row.dataset.songId]), [...todayView.anniversaries.map((row) => ["anniversary", row.songId]), ...(todayView.pick ? [["pick", todayView.pick.songId]] : [])], "v466 画面：今日の MV の行はデータの関数（記念日 → おすすめ）と同じ");
