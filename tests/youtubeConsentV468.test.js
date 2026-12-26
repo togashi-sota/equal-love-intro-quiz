@@ -63,7 +63,9 @@ export async function runYoutubeConsentV468Tests() {
     const overlay = overlayIn(doc);
     const card = overlay.querySelector(".modal-card");
     const text = card.textContent.replace(/\s+/g, "");
-    assertEqual([...card.children].map((child) => child.className.split(" ").find((name) => name.startsWith("youtube-consent-") || name === "modal-close-button")), ["modal-close-button", "youtube-consent-title", "youtube-consent-lead", "youtube-consent-links", "youtube-consent-note", "youtube-consent-ask", "youtube-consent-actions"], "v468 同意の画面：並び（何に同意するかの1文はボタンのすぐ上）");
+    assertEqual([...card.children].map((child) => child.className.split(" ").find((name) => name.startsWith("youtube-consent-") || name === "modal-close-button")), ["modal-close-button", "youtube-consent-title", "youtube-consent-lead", "youtube-consent-links", "youtube-consent-note", "youtube-consent-actions"], "v468 同意の画面：並び（［×］→ 題名 → 本文 → リンク → 注記 → ボタンの段）");
+    const actionsBox = card.querySelector(".youtube-consent-actions");
+    assertEqual([...actionsBox.children].map((child) => child.className.split(" ").find((name) => name.startsWith("youtube-consent-"))), ["youtube-consent-ask", "youtube-consent-decline", "youtube-consent-agree"], "v468 同意の画面：何に同意するかの1文はボタンの段（下に貼りつく所）の頭（横向きでも［同意して開く］と一緒に見える）");
     // v467 の画面は 452 字（空白を除く・［×］を含む。2026-12-27 に v467 の文から数えた）。短くした画面は、その半分（226 字）以下にする（v468 は 202 字）
     assertEqual(text.length <= 226, true, `v468 同意の画面：字の数は v467（452 字）の半分以下（今 ${text.length} 字）`);
     assertEqual(["YouTube API", "YouTubeAPI", "IP アドレス", "IPアドレス", "API は呼ばず", "アカウント"].filter((word) => card.textContent.includes(word)), [], "v468 同意の画面：仕組みの言葉（YouTube API・IP アドレス・アカウント）は出さない");
@@ -115,7 +117,11 @@ export async function runYoutubeConsentV468Tests() {
     const card = overlayIn(document).querySelector(".modal-card");
     const small = [...card.querySelectorAll("a, button")].map((element) => [element.textContent, element.offsetHeight]).filter(([, height]) => height < 44);
     const linksStyle = getComputedStyle(card.querySelector(".youtube-consent-links"));
+    const actionsStyle = getComputedStyle(card.querySelector(".youtube-consent-actions"));
+    const askBox = card.querySelector(".youtube-consent-ask").getBoundingClientRect();
+    const agreeBox = card.querySelector('[data-youtube-consent="agree"]').getBoundingClientRect();
     assertEqual([small, linksStyle.display, linksStyle.flexWrap], [[], "flex", "wrap"], "v468 同意の画面：リンク・ボタン・［×］は 44px 以上・2つのリンクは横に並べて折り返す");
+    assertEqual([actionsStyle.position, actionsStyle.flexWrap, askBox.bottom <= agreeBox.top + 1], ["sticky", "wrap", true], "v468 同意の画面：ボタンの段は下に貼りつき、何に同意するかの1文はボタンの上の行");
     card.querySelector(".modal-close-button").click();
     assertEqual([await pending, storage.map.size], [false, 0], "v468 同意の画面：［×］は何も記録しない");
     consentSheet.resetYoutubeConsentForTest();

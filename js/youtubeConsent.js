@@ -143,7 +143,7 @@ function buildConsentSheet(doc, answer, { outdated = false } = {}) {
     links.append(item);
   });
 
-  // 何に同意するかの1文は、ボタンのすぐ上に置く（押す前に必ず目に入る）
+  // 何に同意するかの1文（ボタンの段の頭に入れる。下の actions.append）
   const ask = el(doc, "p", "youtube-consent-ask", YOUTUBE_CONSENT_TEXTS.ask);
   ask.id = `${YOUTUBE_CONSENT_OVERLAY_ID}-ask`;
   const note = el(doc, "p", "youtube-consent-note", YOUTUBE_CONSENT_TEXTS.note);
@@ -156,11 +156,13 @@ function buildConsentSheet(doc, answer, { outdated = false } = {}) {
   agreeButton.type = "button";
   agreeButton.dataset.youtubeConsent = "agree";
   agreeButton.addEventListener("click", () => answer(true));
-  actions.append(declineButton, agreeButton);
+  // 【v468 c15】何に同意するかの1文は、ボタンの段（カードの下に貼りつく所）の頭に入れる。
+  //   横向き（高さ 393px）など説明が1画面に入らないときも、［同意して開く］と同じ所に必ず見える（III.A.1・III.A.2：押す前に分かる）
+  actions.append(ask, declineButton, agreeButton);
 
-  // 先頭は［×］（共通の形：右上に見える）、そのすぐ後が題名。本文 → リンク → 小さな注記 → 何に同意するか → ボタン。
-  // 【v468 c15】短くしたので SE（320px）でも1画面に収まる。念のためボタンの段はカードの下に貼りつけたまま（css/style.css）
-  card.append(closeButton, title, lead, links, note, ask, actions);
+  // 先頭は［×］（共通の形：右上に見える）、そのすぐ後が題名。本文 → リンク → 小さな注記 → ボタンの段（何に同意するかの1文＋2つのボタン）。
+  // 【v468 c15】短くしたので SE（320px）でも1画面に収まる。ボタンの段はカードの下に貼りつけたまま（css/style.css）
+  card.append(closeButton, title, lead, links, note, actions);
   overlay.append(card);
   // 外側（暗い所）を押したら「今は使わない」（ほかのモーダルと同じ。同意したことにはしない）
   overlay.addEventListener("click", (event) => {
