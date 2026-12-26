@@ -7,6 +7,9 @@
 // 【範囲とタイミング（本人の依頼：アプリ全体の前の強制的な同意の画面は作らない・操作を増やさない）】
 //   - 聞くのは、YouTube API サービスを使う2つの画面「MV・公式動画図鑑」「YouTube 出演図鑑」を開くときだけ。
 //     ホーム・イントロクイズ・ほかの画面では聞かない（起動でも聞かない。ホームの［スタート］の位置は変わらない）。
+//   - 【v466 pp13】同意の前は、YouTube API サービスから取った情報（動画の題・公開日・本数・再生回数）を、ほかの画面にも出さない
+//     （ホームの札・メンバーのページ・全体検索・質問AI・聖地の新しい MV・アプリのお知らせ。どこも聞く画面は出さず、出さないだけ）。
+//     同意したら、それらの所にも出る（js/youtubeConsentState.js が main.js に知らせ、出演図鑑のデータを読み始める）。
 //   - 同じ端末では1回だけ（2つの画面で共通。同意したら次からは何も出さずにすぐ開く）。
 //   - 同意の前は、YouTube から何も読み込まない（この画面は画像・動画を持たない。図鑑の画面は同意のあとで開く）。
 //   - ［今は使わない］・［×］・Esc・外側を押す：何も記録せず、元の画面のまま（ほかの機能はそのまま使える）。
@@ -19,9 +22,11 @@
 // 【見た目】css/style.css の「YouTube の機能の同意」の段（.youtube-consent-*）。
 
 import { buildPrivacyPolicyLink, PRIVACY_POLICY_YOUTUBE_URL } from "./privacyPolicyLink.js";
+// 【v466 pp13】同意の印（読む・書く・知らせる）は、起動でも読める小さな部品 js/youtubeConsentState.js に移した。
+//   ここからも同じ名前で書き出す（今までの呼び出し・テストはそのまま使える）
+import { YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE, hasYoutubeConsent, saveYoutubeConsent, resetYoutubeConsentMemoryForTest } from "./youtubeConsentState.js";
 
-export const YOUTUBE_CONSENT_KEY = "equalLoveIntroQuiz.youtubeConsent";
-export const YOUTUBE_CONSENT_VALUE = "agreed-v1";
+export { YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE, hasYoutubeConsent, saveYoutubeConsent };
 // III.A.1 の YouTube 利用規約・III.A.2.c の Google プライバシーポリシー（privacy.html と同じ URL）
 export const YOUTUBE_TERMS_URL = "https://www.youtube.com/t/terms";
 export const GOOGLE_PRIVACY_URL = "https://www.google.com/policies/privacy";
@@ -38,7 +43,8 @@ export const YOUTUBE_CONSENT_TEXTS = Object.freeze({
     "再生回数などは、アプリを公開する仕組みが取っています。この端末から YouTube API は呼ばず、YouTube のアカウントも使いません。",
   ]),
   ask: "使う前に、YouTube 利用規約と、このアプリのプライバシーポリシーに同意してください。",
-  note: "同意は、この端末の中に1回だけ記録します（どこにも送りません）。同意しなくても、ほかの機能はそのまま使えます。",
+  // 【v466 pp13】同意すると、ほかの画面にも YouTube から取った情報が出ることを、短く添えた（同意しなければ出さない）
+  note: "同意は、この端末の中に1回だけ記録します（どこにも送りません）。同意すると、質問AI・検索・メンバーのページなどにも、再生回数などの YouTube の情報を出します。同意しなくても、ほかの機能はそのまま使えます。",
   agree: "同意して開く",
   decline: "今は使わない",
   close: "閉じる（今は使わない）",
@@ -48,8 +54,6 @@ export const YOUTUBE_CONSENT_TEXTS = Object.freeze({
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// このページを開いている間の同意（保存できない端末でも、続けて聞き直さない）
-let agreedInMemory = false;
 // 2つの入口がほぼ同時に押されても、画面は1つだけ（同じ答えを返す）
 let pendingAnswer = null;
 
@@ -61,30 +65,9 @@ function defaultStorage() {
   }
 }
 
-// すでに同意しているか（今の版の印があるか）。storage：テストでは偽物
-export function hasYoutubeConsent(storage = defaultStorage()) {
-  if (agreedInMemory) return true;
-  try {
-    return storage?.getItem(YOUTUBE_CONSENT_KEY) === YOUTUBE_CONSENT_VALUE;
-  } catch {
-    return false;
-  }
-}
-
-// 同意を記録する。端末に書けたら true（書けなくても、このページを開いている間は同意した扱い）
-export function saveYoutubeConsent(storage = defaultStorage()) {
-  agreedInMemory = true;
-  try {
-    storage?.setItem(YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE);
-    return storage?.getItem(YOUTUBE_CONSENT_KEY) === YOUTUBE_CONSENT_VALUE;
-  } catch {
-    return false;
-  }
-}
-
 // テスト用：メモリーの同意と、開いている画面を初めに戻す（端末の記録には触れない）
 export function resetYoutubeConsentForTest() {
-  agreedInMemory = false;
+  resetYoutubeConsentMemoryForTest();
   pendingAnswer = null;
   globalThis.document?.getElementById(YOUTUBE_CONSENT_OVERLAY_ID)?.remove();
 }

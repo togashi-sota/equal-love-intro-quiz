@@ -5,7 +5,8 @@
 //     ［今は使わない］［×］・Esc・外側は記録しない・同時に2回呼んでも画面は1つ・押せる所は 44px 以上
 //   ・入口：MV・公式動画図鑑（js/officialVideosEntry.js）と YouTube 出演図鑑（js/main.js）だけが同意を確かめる。同意しなければ開かない。
 //     同意の部品は起動で読まない（import() だけ）。ホーム・index.html には足していない。クラウドのバックアップに入らない
-//   ・ページ：使う前の同意の説明・Firebase に残るもの（消せると書かない）・作者に消してもらう手順（合言葉。ID・コードを見せない）・
+//   ・ページ：使う前の同意の説明・Firebase に残るもの（消せると書かない）・作者に消してもらう手順（ID・コードを見せない。
+//     【v466 pp13】合言葉だけで消す形をやめ、「本人にしかできない操作を個別に案内」にした。手順の2〜3番目の確かめを新しい書き方に合わせた）・
 //     問い合わせ（Issue は公開される場所。書かないことの一覧）・復旧の番号を公開の場所に書かない・最終更新日
 import { assertEqual } from "./test-utils.js";
 import {
@@ -264,10 +265,13 @@ async function testPolicyPage() {
   assertEqual(firebaseLines.length === 1 && firebaseLines[0].includes("公開プロフィールとオンラインの表示"), true, "ページ：「アプリの中で消せるもの」で Firebase から消えると書くのは、公開プロフィールとオンラインの表示だけ（バックアップ・ランキングを消せると書かない）");
   assertEqual(/(バックアップ|ランキングの記録)[^。]{0,20}(アプリで|自分で|アプリの中から)消せます/.test(all), false, "ページ：バックアップ・ランキングをアプリで消せる、とは書いていない");
 
-  // 作者に消してもらう手順：合言葉で、端末を持っている本人と確かめる（ID・コード・番号を見せない）
+  // 作者に消してもらう手順：端末を持っている本人と確かめる（ID・コード・番号を見せない）
+  // 【v466 pp13】本人の依頼【4】「合言葉だけで削除を許す形にしない」：合言葉の言葉は使わず、本人にしかできない操作を個別に案内する形にした。
+  //   手順の数（6）・1番目（書かないもの）・6番目（作者が消す）は今までどおり。2〜4番目は新しい書き方を確かめる（v466 のテストでも細かく見る）
   const steps = [...doc.querySelectorAll("#delete ol.pp-steps > li")].map((li) => li.textContent.replace(/\s+/g, " "));
   assertEqual(steps.length, 6, "ページ：作者に消してもらう手順は6つ");
-  assertEqual([steps[0].includes("名前・ユーザーID・コード・番号は書かないでください"), steps[1].includes("合言葉"), steps[2].includes("プレイヤーの名前を合言葉に変えて"), steps[5].includes("作者が Firebase のデータを消し")], [true, true, true, true], "ページ：手順（Issue には書かない → 合言葉 → 名前を変える → 作者が確かめて消す）");
+  assertEqual([steps[0].includes("名前・ユーザーID・コード・番号は書かないでください"), steps[1].includes("個別に案内"), steps[2].includes("「しました」とだけ書きます"), steps[3].includes("Issue を作ったのと同じ GitHub のアカウント"), steps[5].includes("作者が Firebase のデータを消し")], [true, true, true, true, true], "ページ：手順（Issue には書かない → 確かめ方を個別に案内 → 操作したと書く → 同じアカウントで頼む → 作者が確かめて消す）");
+  assertEqual(steps.some((step) => step.includes("合言葉")), false, "ページ：【v466】手順に「合言葉」を使わない（言葉が合うだけで消す形にしない）");
   assertEqual(textOf("#delete").includes("ユーザーID・引き継ぎコード・復旧の番号を、作者に見せる必要はありません"), true, "ページ：本人の確かめに ID・コード・番号を使わない");
   assertEqual(textOf("#delete").includes("記録はまた自動でバックアップされます"), true, "ページ：使い続けると、またバックアップされることも書く（消したつもりにさせない）");
   assertEqual(textOf("#delete").includes("確かめる方法が今は無いため、消せないことがあります"), true, "ページ：端末が手元にないときは確かめられない（できないことを正直に書く）");
@@ -280,7 +284,7 @@ async function testPolicyPage() {
   assertEqual([textOf("#contact").includes("引き継ぎコードは、だれにも送らないでください"), textOf("#contact").includes("連絡先は、公開していません")], [true, true], "問い合わせ：引き継ぎコードはだれにも送らない・作者の連絡先は公開していない");
   assertEqual(["contact-issues", "contact-direct", "contact-recovery"].map((id) => doc.getElementById(id)?.tagName), ["H3", "H3", "H3"], "問い合わせ：Issue・直接の連絡・復旧の3つに分ける");
   assertEqual(/冨樫|颯太|とがし|そうた|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|LINE/.test(doc.documentElement.outerHTML), false, "ページ：本人の名前・メールアドレス・個人の連絡先を書いていない");
-  assertEqual([...doc.querySelectorAll(".pp-updated")].map((element) => element.textContent), ["最終更新日：2026年12月25日", "最終更新日：2026年12月25日"], "ページ：最終更新日（上と下）");
+  assertEqual([...doc.querySelectorAll(".pp-updated")].map((element) => element.textContent), ["最終更新日：2026年12月26日", "最終更新日：2026年12月26日"], "ページ：最終更新日（上と下）");
 
   // アプリの復旧の番号のそばにも、公開の場所に書かない一言
   const index = new DOMParser().parseFromString((await fetchText("index.html")).text, "text/html");

@@ -28,6 +28,8 @@ import { APP_NEWS, APP_NEWS_WELCOME } from "./data/appNews.js";
 import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
 import { AUTO_FEED_KINDS, stateLabelOf } from "./autoFeedCore.js";
+// 【v466 pp13】YouTube の機能の同意の印（同意の前は、新しい MV の項目〈YouTube から取った題・公開日〉を出さない）
+import { hasYoutubeConsent } from "./youtubeConsentState.js";
 import { AUTO_FEED_STATE, getAutoFeedSnapshot, getRecentAutoItems, getSourceFreshness, loadAutoFeedData } from "./autoFeedData.js";
 
 export const APP_UPDATES_TITLE = "アプリのお知らせ";
@@ -52,6 +54,17 @@ export const RETURNING_HEADING_PREFIX = "前回の利用";
 export const APP_NEWS_HEADING = "新しく追加された主な機能";
 export const AUTO_UPDATES_HEADING = "公式サイトで見つかった新しい情報";
 export const AUTO_UPDATES_NOTE = "公式サイト・公式 YouTube から自動で見つけた、図鑑にまだ無いものです。人が確かめる前の情報です（曲は音源の準備とは別です）。";
+// 【v466 pp13】同意の前に、新しい MV の項目を出さなかったときの一言（件数は書かない。件数も YouTube から取った情報から作るため）
+export const AUTO_UPDATES_YOUTUBE_HIDDEN_NOTE = "公式 YouTube の新しい動画は、YouTube の機能に同意すると、ここにも出ます（MV・公式動画図鑑などを開くと、同意の確認が出ます）。";
+
+// 【v466 pp13】同意の前は、自動の欄から MV の項目（kind "mv"：YouTube API サービスから取った題・公開日を持つ）を外す。
+//   戻り値：{ items（出すもの）, youtubeHidden（外したものがあったか） }。同意していれば、そのまま
+export function filterAutoItemsForConsent(items, consented) {
+  const list = Array.isArray(items) ? items : [];
+  if (consented) return { items: list, youtubeHidden: false };
+  const shown = list.filter((item) => item?.kind !== "mv");
+  return { items: shown, youtubeHidden: shown.length < list.length };
+}
 // 【v437 仕上げ】ダイアログを開いたときに見せる「アプリに追加したもの」の数（新しい順。残りは［前の追加も見る］で出す）
 export const APP_UPDATES_INITIAL_COUNT = 3;
 const CHANGE_LABELS = { added: "追加", changed: "変更" };
@@ -434,13 +447,19 @@ export function collapseOlderUpdates(list, count = APP_UPDATES_INITIAL_COUNT) {
 
 // 自動の欄（出すものが無ければ null）。items は getRecentAutoItems の結果
 // 【v437 仕上げ】欄は閉じた形（見出しと件数だけ）。押すと中身（確認前の説明・一覧）が開く
-export function buildAutoUpdatesSection(items, onOpenTarget, now = new Date()) {
+// options.youtubeHidden：同意の前に MV の項目を外した（一言を添える。ほかに出すものが無ければ欄は出さない）
+export function buildAutoUpdatesSection(items, onOpenTarget, now = new Date(), { youtubeHidden = false } = {}) {
   if (!items?.length) return null;
   const section = el("details", "app-updates-auto");
   section.dataset.autoUpdates = "true";
   const summary = el("summary", "app-updates-auto-summary");
   summary.append(el("h3", "app-updates-section-heading", AUTO_UPDATES_HEADING), el("span", "app-updates-auto-count", `確認前・${items.length}件`));
   section.append(summary, el("p", "app-updates-note", AUTO_UPDATES_NOTE));
+  if (youtubeHidden) {
+    const hiddenNote = el("p", "app-updates-note app-updates-note--youtube-consent", AUTO_UPDATES_YOUTUBE_HIDDEN_NOTE);
+    hiddenNote.dataset.youtubeConsentHidden = "true";
+    section.append(hiddenNote);
+  }
   const list = el("ol", "app-updates-list");
   items.forEach((item) => {
     const row = el("li", "app-update app-update--auto");
@@ -515,6 +534,7 @@ export function initAppUpdatesPanel({
   openPhotoMode = openPhotoStudioMode,
   feed = { getSnapshot: getAutoFeedSnapshot, load: loadAutoFeedData, recent: getRecentAutoItems, freshness: getSourceFreshness },
   now = () => new Date(),
+  hasConsent = () => hasYoutubeConsent(), // 【v466 pp13】YouTube の機能の同意（テストで差し替える）
 }) {
   if (!entryButton || !dialog) return;
   // 【v461 otd10】今日アプリを使ったことを端末の中に書く（1日1回。外へは送らない）
@@ -574,7 +594,9 @@ export function initAppUpdatesPanel({
   };
   const renderAuto = () => {
     const current = now();
-    const section = buildAutoUpdatesSection(feed.recent({ now: current }), go, current);
+    // 【v466 pp13】同意の前は MV の項目を外す（開くたびに確かめる：同意したら、次に開いたときから出る）
+    const { items, youtubeHidden } = filterAutoItemsForConsent(feed.recent({ now: current }), hasConsent());
+    const section = buildAutoUpdatesSection(items, go, current, { youtubeHidden });
     autoBox.replaceChildren(...(section ? [section] : []));
     const line = buildFreshnessLine(feed.freshness({ now: current }), current);
     freshnessBox.replaceChildren(...(line ? [line] : []));

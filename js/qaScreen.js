@@ -37,7 +37,8 @@ export const QA_FOLLOW_UP_SUGGESTIONS = {
 };
 // 【R14】「確認できません」の理由ごとの札（データが無い・推定しかない・読み込めない、を見分ける）
 // 【R16】答えでないときの札を、理由ごとに分ける（登録が無い／条件を確かめられない／まだ先）
-const REASON_LABELS = { inferredOnly: "推定のみ", notLoaded: "読み込めません", privacy: "答えられません", noData: "登録なし", partialCondition: "条件を確かめられません", notYet: "まだ先" };
+// 【v466 pp13】noConsent：YouTube の機能に同意する前（出演図鑑のデータを読んでいない。読めないのとは分ける）
+const REASON_LABELS = { inferredOnly: "推定のみ", notLoaded: "読み込めません", noConsent: "同意の前", privacy: "答えられません", noData: "登録なし", partialCondition: "条件を確かめられません", notYet: "まだ先" };
 const STATUS_LABELS = {
   [QA_STATUS.ANSWER]: "答え",
   [QA_STATUS.CANDIDATES]: "候補",

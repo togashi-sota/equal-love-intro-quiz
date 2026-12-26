@@ -130,7 +130,8 @@ function testContent(doc) {
   assertEqual(["履歴をすべて削除", "サイトのデータ", "アプリから消せないもの", "公開を OFF にしても残ります"].every(has), true, "中身：消し方（アプリの中・端末の全部・Firebase の側で消せないもの）");
   assertEqual(["Issue に書いたことは、だれでも見られます", "引き継ぎコード"].every(has), true, "中身：問い合わせ（Issue は公開されるので個人の情報を書かない）");
   // 【v465 pp12】ページを書き足したので、最終更新日を 2026年12月25日 にした（取りまとめ役が公開日に合わせて直す。上と下で同じことは今までどおり確かめる）
-  assertEqual(doc.querySelectorAll(".pp-updated").length >= 2 && [...doc.querySelectorAll(".pp-updated")].every((element) => element.textContent === "最終更新日：2026年12月25日"), true, "中身：最終更新日（上と下で同じ）");
+  // 【v466 pp13】同意の範囲と消してもらう手順の書き方を直したので、最終更新日を 2026年12月26日 にした（上と下で同じことは今までどおり確かめる）
+  assertEqual(doc.querySelectorAll(".pp-updated").length >= 2 && [...doc.querySelectorAll(".pp-updated")].every((element) => element.textContent === "最終更新日：2026年12月26日"), true, "中身：最終更新日（上と下で同じ）");
   // 本人の名前・メールを書かない（共通の決まり）。リポジトリの URL のアカウント名は、アプリの URL（togashi-sota.github.io）で既に公開されている
   assertEqual(/冨樫|颯太|とがし|そうた|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(doc.documentElement.outerHTML), false, "中身：本人の名前・メールアドレスを書いていない");
   assertEqual(/LINE/.test(text), false, "中身：個人の連絡先（LINE など）を書いていない");
