@@ -189,10 +189,26 @@ export function hasPendingHomeOnThisDayForTest() {
 //     予定の札：今日・これからの日は「予定」、過ぎた日なのに行われた記録がまだ無いものは「記録の確認待ち」（行われたとは言わない）。
 //   ・各出来事の下に、関係する曲・ライブの記録・公式動画（MV・公式動画図鑑）への小さな入口（あるものだけ。3つまで）。
 //     公式動画があるかは、シートを開いたときに js/officialVideos.js を import() して確かめる（読めなければ入口を出さないだけ）。
+// 【v466 mvx13・本人の依頼 2026-12-25b【2】B「MV 公開記念日」】
+//   ・MV の公開日の出来事（日付は MV の台帳）の下は、小さな入口「公式動画」の代わりに、MV のサムネイルつきの［公式動画図鑑で MV を見る ›］。
+//     押すとシートを閉じて、図鑑のその曲のその MV へ（図鑑の入口なので、初めてのときは YouTube の機能の同意を聞く）。再生はしない。
+//   ・サムネイル（i.ytimg.com の画像）は、YouTube の機能に同意済みの端末だけ読む（js/youtubeConsent.js の hasYoutubeConsent。シートを開いたときに読む）。
+//     同意の前は画像を読まず、「MV」と曲名の札だけ（同意の画面の「同意の前は YouTube から何も読み込まない」を、このシートでも守る）。
 
 let sheetIso = null; // シートで見ている日（"YYYY-MM-DD"）。null＝今日（日本時間）
 let videosModule = null;
 let videosLoading = null;
+
+// 【v466】YouTube の機能に同意済みか（サムネイルを読んでよいか）。読めないとき・分からないときは false（画像を読まない）
+async function readYoutubeConsent() {
+  try {
+    if (typeof options.hasYoutubeConsent === "function") return Boolean(await options.hasYoutubeConsent());
+    const consent = await import("./youtubeConsent.js");
+    return Boolean(consent.hasYoutubeConsent());
+  } catch {
+    return false;
+  }
+}
 
 function loadVideosModule() {
   if (videosModule) return Promise.resolve(videosModule);
@@ -220,7 +236,11 @@ export function relatedLinksOf(event, videos = null) {
   const opensVideos = target.kind === "feature" && target.action?.type === "officialVideos";
   const links = [];
   if (songId && target.kind !== "song") links.push({ key: "song", label: "曲", target: { kind: "song", songId } });
-  if (songId && !opensVideos && videos?.officialVideosForSong?.(songId)?.length) links.push({ key: "videos", label: "公式動画", target: officialVideosTarget({ songId }) });
+  if (songId && !opensVideos && videos?.officialVideosForSong?.(songId)?.length) {
+    // 【v466】MV の公開日の出来事（videoId あり）は、図鑑のその MV へ直接（サムネイルつきの入口。buildEventRow）
+    if (event?.videoId) links.push({ key: "mv", label: "公式動画図鑑で MV を見る", videoId: event.videoId, target: officialVideosTarget({ songId, focusVideoId: event.videoId }) });
+    else links.push({ key: "videos", label: "公式動画", target: officialVideosTarget({ songId }) });
+  }
   if (liveId && target.kind !== "liveHub") links.push({ key: "live", label: "ライブの記録", target: { kind: "liveHub", view: "history", liveId } });
   if (liveId && videos?.officialVideosForLive?.(liveId)?.length) links.push({ key: "liveVideos", label: "公式映像", target: officialVideosTarget({ tab: "shows", liveId }) });
   return links.slice(0, 3);
@@ -232,7 +252,47 @@ export function statusBadgeOf(status, relation) {
   return STATUS_BADGE[status] ?? null;
 }
 
-function buildEventRow(event, { onOpen, videos = null, badge = STATUS_BADGE[event.status] ?? null }) {
+// 【v466】MV のサムネイル（同意済みのときだけ画像を読む。同意の前・読めないときは「MV」と曲名の札）
+function buildMvThumb(videoId, title, { videos = null, consent = false } = {}) {
+  const box = el("span", "otd-mv-thumb");
+  box.setAttribute("aria-hidden", "true");
+  const fallback = el("span", "otd-mv-thumb-fallback");
+  fallback.append(el("b", null, "MV"), el("span", null, title));
+  box.append(fallback);
+  if (!consent) {
+    box.classList.add("is-noconsent");
+    return box;
+  }
+  const img = el("img", "otd-mv-thumb-img");
+  img.alt = "";
+  img.width = 320;
+  img.height = 180;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.referrerPolicy = "no-referrer";
+  img.dataset.videoId = videoId;
+  // 動画が無いときに返る灰色の小さな画像（幅 120px）・読めないときは札のまま
+  img.addEventListener("load", () => box.classList.add(img.naturalWidth > 120 ? "is-loaded" : "is-noimage"), { once: true });
+  img.addEventListener("error", () => box.classList.add("is-noimage"), { once: true });
+  img.src = typeof options.thumbnailUrl === "function" ? options.thumbnailUrl(videoId) : videos?.officialVideoThumbnailUrl?.(videoId) ?? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+  box.append(img);
+  return box;
+}
+
+// 【v466】MV の公開日の出来事の下の入口：サムネイル・「公式動画図鑑で MV を見る ›」（押す所は 44px 以上）
+function buildMvLink(event, link, { onOpen, videos, consent }) {
+  const button = el("button", "otd-row-mv");
+  button.type = "button";
+  button.dataset.link = link.key;
+  button.dataset.videoId = link.videoId;
+  button.setAttribute("aria-label", `${event.title}：${link.label}`);
+  const songTitle = String(event.title).match(/「(.+)」/)?.[1] ?? event.title;
+  button.append(buildMvThumb(link.videoId, songTitle, { videos, consent }), el("span", "otd-row-mv-text", `${link.label} ›`));
+  button.addEventListener("click", () => onOpen(link.target));
+  return button;
+}
+
+function buildEventRow(event, { onOpen, videos = null, consent = false, badge = STATUS_BADGE[event.status] ?? null }) {
   const item = el("div", "otd-item");
   const row = el(event.target ? "button" : "div", "otd-row");
   if (event.target) {
@@ -252,7 +312,9 @@ function buildEventRow(event, { onOpen, videos = null, badge = STATUS_BADGE[even
   if (event.note) row.append(el("span", "otd-row-note", event.note));
   if (event.target) row.append(el("span", "otd-row-chevron", "›"));
   item.append(row);
-  const links = relatedLinksOf(event, videos);
+  const allLinks = relatedLinksOf(event, videos);
+  allLinks.filter((link) => link.key === "mv").forEach((link) => item.append(buildMvLink(event, link, { onOpen, videos, consent })));
+  const links = allLinks.filter((link) => link.key !== "mv");
   if (links.length) {
     const box = el("div", "otd-row-links");
     links.forEach((link) => {
@@ -319,7 +381,7 @@ async function renderSheet({ focus = null } = {}) {
   const dialog = elements?.dialog;
   if (!dialog) return;
   const token = ++sheetRenderToken;
-  const [module, videos] = await Promise.all([loadData(), loadVideosModule()]);
+  const [module, videos, consent] = await Promise.all([loadData(), loadVideosModule(), readYoutubeConsent()]);
   if (token !== sheetRenderToken) return;
   const nowDate = now();
   const today = jstDateParts(nowDate);
@@ -391,7 +453,7 @@ async function renderSheet({ focus = null } = {}) {
   const section = el("section", "otd-section otd-section--day");
   section.dataset.relation = info.relation;
   section.append(el("h3", "otd-section-title", info.sectionTitle));
-  model.dayRows.forEach((event) => section.append(buildEventRow(event, { onOpen, videos, badge: event.badge })));
+  model.dayRows.forEach((event) => section.append(buildEventRow(event, { onOpen, videos, consent, badge: event.badge })));
   if (!model.dayRows.length && !model.isToday) {
     section.append(el("p", "otd-empty", info.relation === "future" ? "アプリのデータには、この日の予定はありません。公式の予定はカレンダーで見られます。" : "アプリのデータには、この日の出来事はありません。"));
   }
@@ -408,7 +470,7 @@ async function renderSheet({ focus = null } = {}) {
   pastSection.append(el("h3", "otd-section-title", pastHeadingOf(info.year, Number(model.todayIso.slice(0, 4)))));
   if (model.past.length) {
     const list = el("div", "otd-list");
-    model.past.forEach((event) => list.append(buildEventRow(event, { onOpen, videos })));
+    model.past.forEach((event) => list.append(buildEventRow(event, { onOpen, videos, consent })));
     pastSection.append(list);
   } else {
     pastSection.append(el("p", "otd-empty", "この日の出来事は、アプリのデータにはまだありません。"));
@@ -419,7 +481,7 @@ async function renderSheet({ focus = null } = {}) {
     const laterSection = el("section", "otd-section otd-section--later");
     laterSection.append(el("h3", "otd-section-title", `${info.year}年より後の同じ日`));
     const list = el("div", "otd-list");
-    model.later.forEach((event) => list.append(buildEventRow(event, { onOpen, videos })));
+    model.later.forEach((event) => list.append(buildEventRow(event, { onOpen, videos, consent })));
     laterSection.append(list);
     box.append(laterSection);
   }
@@ -485,7 +547,8 @@ function scheduleFirstLoad() {
 }
 
 // elements：{ line, when, title, more, dialog }。
-// opts：{ onOpenTarget(target), onClickSound(), now(), loadData(), loadVideos(), isHomeOnScreen(), loadDelayMs }
+// opts：{ onOpenTarget(target), onClickSound(), now(), loadData(), loadVideos(), isHomeOnScreen(), loadDelayMs,
+//        【v466】テスト用：hasYoutubeConsent()（同意済みか。省略＝js/youtubeConsent.js を読む）・thumbnailUrl(videoId)（サムネイルの URL） }
 // 戻り値：最初の読み込みが終わったら解決する Promise（テスト用。アプリは待たない）
 export function initHomeOnThisDay(homeElements, opts = {}) {
   elements = homeElements;

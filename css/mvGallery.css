@@ -438,10 +438,42 @@
 /* ---- 【v465】最近60日に公式の発表があるときの、大きいお祝いのカード（ふだんの一覧と見た目を変える） ----
    ピンクの地（#b0306a → #c93d7f → #9b3fb5。白い字との差 4.7〜6.0。小さい白い丸の上は測っていない）に白い字。サムネイルは上に大きく、白いふち。
    小さな白い丸（紙吹雪のつもり）は背景だけで描く（画像・動きは使わない） */
-/* auto-fit：発表が1件だけなら、広い画面でも半分の幅にならず、横いっぱいに広げる */
+/* ---- 【v466 mvx13】お祝いのカードの大きさ（**実機で大きすぎたときは、ここか js/mvGalleryScreen.js の MV_GALLERY_CELE_CARD_SIZE を変える**） ----
+   形をまるごと変える：js/mvGalleryScreen.js の MV_GALLERY_CELE_CARD_SIZE を "large"（今の形・既定）→ "medium" か "compact" に。
+   数を少しだけ変える：下の変数を変える（"large" の値は v465 の見た目と同じ。変えると最初の画面と再生記念の画面の両方が変わる）。
+   カードの中の並べ方（横に並べる幅 34rem）は、下の @container mvgcele の段（container の条件には変数を使えないため、そこに直接書く） */
 .mvg-cele-list--hero {
+  --mvg-cele-thumb-width: 100%; /* 縦に並べるとき（スマホ）のサムネイルの幅（カードの中の割合）。100% 未満は真ん中に寄せる */
+  --mvg-cele-pad: 12px; /* カードの中の余白（上・左右。下の［発表を見る］の外側も同じ） */
+  --mvg-cele-gap: 10px; /* サムネイルと字の間 */
+  --mvg-cele-badge-size: 0.72rem; /* 札「お祝い・公式の発表」 */
+  --mvg-cele-views-size: 1.3rem; /* 「MV 1億回再生 突破」 */
+  --mvg-cele-views-size-wide: 1.45rem; /* 同じ字の、広いカード（横に並べるとき） */
+  --mvg-cele-title-size: 1rem; /* 曲名 */
+  --mvg-cele-date-size: 0.76rem; /* 発表の日 */
+  /* auto-fit：発表が1件だけなら、広い画面でも半分の幅にならず、横いっぱいに広げる */
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 12px;
+}
+
+/* "medium"：サムネイルを少し小さく（72%・真ん中）・字も少し小さく */
+.mvg-cele-list--hero[data-cele-size="medium"] {
+  --mvg-cele-thumb-width: 72%;
+  --mvg-cele-pad: 10px;
+  --mvg-cele-views-size: 1.14rem;
+  --mvg-cele-views-size-wide: 1.3rem;
+  --mvg-cele-title-size: 0.94rem;
+}
+
+/* "compact"：スマホでもサムネイルと字を横に並べる（並べ方は下の .mvg-cele-main の段） */
+.mvg-cele-list--hero[data-cele-size="compact"] {
+  --mvg-cele-pad: 10px;
+  --mvg-cele-gap: 10px;
+  --mvg-cele-badge-size: 0.66rem;
+  --mvg-cele-views-size: 1.02rem;
+  --mvg-cele-views-size-wide: 1.2rem;
+  --mvg-cele-title-size: 0.88rem;
+  --mvg-cele-date-size: 0.72rem;
 }
 
 /* カードの中の並べ方は、画面の幅ではなく「カードの幅」で決める（2件並んだときに、サムネイルが小さくならないように） */
@@ -462,8 +494,13 @@
 
 .mvg-cele--hero .mvg-cele-main {
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  padding: 12px 12px 8px;
+  gap: var(--mvg-cele-gap);
+  padding: var(--mvg-cele-pad) var(--mvg-cele-pad) 8px;
+}
+
+.mvg-cele-list--hero[data-cele-size="compact"] .mvg-cele--hero .mvg-cele-main {
+  grid-template-columns: minmax(112px, 42%) minmax(0, 1fr);
+  align-items: center;
 }
 
 .mvg-cele--hero .mvg-cele-main:focus-visible {
@@ -472,8 +509,15 @@
 }
 
 .mvg-cele--hero .mvg-thumb {
+  justify-self: center;
+  width: var(--mvg-cele-thumb-width);
   border: 3px solid rgba(255, 255, 255, 0.92);
   box-shadow: 0 4px 12px rgba(60, 10, 40, 0.35);
+}
+
+/* 横に並べる形（compact・広いカード）では、サムネイルは列いっぱい */
+.mvg-cele-list--hero[data-cele-size="compact"] .mvg-cele--hero .mvg-thumb {
+  width: 100%;
 }
 
 .mvg-cele--hero .mvg-cele-text {
@@ -483,28 +527,28 @@
 .mvg-cele--hero .mvg-cele-badge {
   background: #fff;
   color: #b0306a;
-  font-size: 0.72rem;
+  font-size: var(--mvg-cele-badge-size);
 }
 
 .mvg-cele--hero .mvg-cele-views {
-  font-size: 1.3rem;
+  font-size: var(--mvg-cele-views-size);
   line-height: 1.3;
   color: #fff;
 }
 
 .mvg-cele--hero .mvg-cele-title {
-  font-size: 1rem;
+  font-size: var(--mvg-cele-title-size);
   color: #fff;
 }
 
 .mvg-cele--hero .mvg-cele-date {
-  font-size: 0.76rem;
+  font-size: var(--mvg-cele-date-size);
   color: #fff;
 }
 
 .mvg-cele--hero .mvg-cele-source {
   justify-content: center;
-  margin: 0 12px 12px;
+  margin: 0 var(--mvg-cele-pad) var(--mvg-cele-pad);
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 999px;
   /* 白い字との差を保つため、地を少し暗くする（明るくすると、ピンクの真ん中で差が 3.7 まで下がる） */
@@ -585,6 +629,86 @@
   text-align: center;
 }
 
+/* ---- 【v466 mvx13】今日の MV（MV 公開記念日・今日のおすすめ）：小さなサムネイルと字の横並びの行。縦の長さを取らない ---- */
+.mvg-today-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mvg-today-row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 8px 10px 8px 8px;
+  border: 1px solid #f3d0e0;
+  border-radius: 14px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mvg-today-row:focus-visible {
+  outline: 3px solid #e0559a;
+  outline-offset: 2px;
+}
+
+.mvg-today-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mvg-today-badge {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fde8f1;
+  color: #b0306a;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+/* 公開記念日の札は少し濃く（お祝いの日だと分かるように。白い字との差 4.8 以上の #b0306a） */
+.mvg-today-badge--anniversary {
+  background: #b0306a;
+  color: #fff;
+}
+
+.mvg-today-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mvg-today-line {
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: #7d6475;
+  overflow-wrap: anywhere;
+}
+
+.mvg-today-chevron {
+  font-size: 1.1rem;
+  color: #b0306a;
+}
+
+.mvg-today-note {
+  margin: 6px 0 0;
+}
+
 /* ---- 広い箱（iPad・PC・横向き）：最近公開は4本ほど見える幅に ---- */
 @container mvg (min-width: 34rem) {
   .mvg-strip {
@@ -599,8 +723,11 @@
     align-items: center;
     gap: 14px;
   }
+  .mvg-cele--hero .mvg-thumb {
+    width: 100%;
+  }
   .mvg-cele--hero .mvg-cele-views {
-    font-size: 1.45rem;
+    font-size: var(--mvg-cele-views-size-wide);
   }
 }
 
@@ -621,5 +748,10 @@
   }
   .mvg-cele-main {
     grid-template-columns: 128px minmax(0, 1fr);
+  }
+  /* 今日の MV の行：サムネイルを少し小さく（曲名を細切れにしない） */
+  .mvg-today-row {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: 8px;
   }
 }

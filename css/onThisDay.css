@@ -292,6 +292,85 @@ button.otd-row:active {
   padding-left: 10px;
 }
 
+/* 【v466 mvx13】MV の公開日の出来事の下：MV のサムネイルつきの［公式動画図鑑で MV を見る ›］（MV 公開記念日）。
+   サムネイルは YouTube の機能に同意済みのときだけ画像を読む（同意の前は「MV」と曲名の札。js/onThisDayHome.js の buildMvThumb） */
+.otd-row-mv {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  margin-left: 10px;
+  padding: 6px 12px 6px 6px;
+  border: 1.5px solid #ead8f3;
+  border-radius: 14px;
+  background: #fff;
+  color: #6a2f8a;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.otd-row-mv-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.otd-mv-thumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #f6d3ea;
+}
+
+.otd-mv-thumb-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.otd-mv-thumb.is-noimage .otd-mv-thumb-img {
+  display: none;
+}
+
+/* 画像の無いとき（同意の前・読めないとき・読み込み中）の札 */
+.otd-mv-thumb-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 6px;
+  background: linear-gradient(135deg, #fde3ef 0%, #f6d3ea 55%, #e9d6f5 100%);
+  color: #6a2d4f;
+  text-align: center;
+  overflow: hidden;
+}
+
+.otd-mv-thumb-fallback b {
+  font-size: 0.66rem;
+  color: #b0306a;
+}
+
+.otd-mv-thumb-fallback span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
 .otd-row-link {
   min-height: 44px;
   padding: 2px 12px;
