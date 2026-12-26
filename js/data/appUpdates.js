@@ -18,6 +18,34 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v466】公開した日（2026-12-26）で書く
+    id: "v466-mv-today",
+    version: "v466",
+    date: "2026-12-26",
+    title: "MVギャラリー：今日のMV・何の日にMV公開記念日",
+    change: "added",
+    description: "MV・公式動画図鑑のMVギャラリーに「今日のMV」を足しました。日付で決まる1本で、人気や再生回数では選ばず、昔の曲やカップリングの曲も同じように順番に出ます。「今日はイコラブの何の日？」には、過去の同じ日に公開されたMVを出し、図鑑のそのMVへすぐ移れるようにしました（公開日が確かめられているMVだけ。サムネイルは YouTube の機能に同意したあとだけ出します）。",
+    links: [{ label: "MVギャラリーを開く", target: { kind: "feature", action: { type: "officialVideos", songId: null, tab: "gallery" } } }],
+  },
+  {
+    id: "v466-youtube-consent-scope",
+    version: "v466",
+    date: "2026-12-26",
+    title: "YouTube から取った情報は、同意のあとに表示",
+    change: "changed",
+    description: "YouTube から取った情報（出演の動画・再生回数など）は、MV・公式動画図鑑か YouTube 出演図鑑で YouTube の機能に同意したあとに、ホーム・全体検索・メンバーのページ・質問AIなどにも出すようにしました。同意しなくても、ほかの機能はそのまま使えます（すでに同意した人には、もう一度は聞きません）。プライバシーポリシーの、記録を消してほしいときの確かめ方の説明を直し、不具合の報告のひな形を用意しました。",
+    links: [{ label: "プライバシーポリシーを開く", target: { kind: "feature", action: { type: "click", selector: "#settings-privacy-link" } } }],
+  },
+  {
+    id: "v466-info-drama",
+    version: "v466",
+    date: "2026-12-26",
+    title: "個人の活動に「ドラマ」・聖地とライブ情報の直し",
+    change: "changed",
+    description: "メンバーの個人の活動に「ドラマ」の種類を分けて足しました。聖地巡礼では、コラボの場所・観光地・期間限定の展示の終わりの日など、種類と確かさの表示を公式の情報に合わせて直しました。9周年公演の詳しい情報に、公式のコンサート音源の配信のお知らせへの案内を足し、ほかの主催の番組・イベントへの出演はライブ履歴とは分けて書くようにしました。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     // 【v465】公開した日（2026-12-25）で書く
     id: "v465-mv-gallery-music",
     version: "v465",
