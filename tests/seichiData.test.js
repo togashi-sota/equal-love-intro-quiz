@@ -271,8 +271,9 @@ function runMvLedgerTests() {
   console.log("--- 聖地巡礼：MV の台帳 ---");
   assertEqual(isValidDateText(SEICHI_MV_LEDGER_CHECKED_AT), true, "台帳の確認日は YYYY-MM-DD");
   assertEqual(SEICHI_MV_LEDGER.map((item) => item.songId), SONGS.map((song) => song.id), "台帳は songs.js の全曲（同じ順・重複なし。≠ME の曲は入れない）");
-  const keys = JSON.stringify(["songId", "mv", "videoUrl", "publishedAt", "locationResearch", "checkedAt", "note"]);
-  assertEqual(SEICHI_MV_LEDGER.filter((item) => JSON.stringify(Object.keys(item)) !== keys).map((item) => item.songId), [], "1件の形は約束どおり（足すフィールドは無し）");
+  // 【v467 info14】公開日の根拠（dateSource・dateSourceUrl）を足した（本人の依頼「公開日の根拠を整理」。値の決まりは tests/infoV467.test.js）
+  const keys = JSON.stringify(["songId", "mv", "videoUrl", "publishedAt", "dateSource", "dateSourceUrl", "locationResearch", "checkedAt", "note"]);
+  assertEqual(SEICHI_MV_LEDGER.filter((item) => JSON.stringify(Object.keys(item)) !== keys).map((item) => item.songId), [], "1件の形は約束どおり（決めた項目だけ。v467 で公開日の根拠の2項目を足した）");
   assertEqual(SEICHI_MV_LEDGER.filter((item) => !["official", "none", "unknown"].includes(item.mv) || !["found", "partial", "not-found", "not-applicable"].includes(item.locationResearch) || !isValidDateText(item.checkedAt)).map((item) => item.songId), [], "mv・locationResearch は決まった値、checkedAt は日付");
   assertEqual(SEICHI_MV_LEDGER.filter((item) => item.mv === "official" ? !(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/.test(item.videoUrl ?? "") && isValidDateText(item.publishedAt ?? "")) : (item.videoUrl !== null || item.publishedAt !== null)).map((item) => item.songId), [], "公式 MV があれば YouTube の URL と公開日、無ければどちらも null");
   const songsWithMvPlace = new Set(SEICHI_APPEARANCES.filter((item) => item.kind === "mv").flatMap((item) => item.songIds ?? []));
