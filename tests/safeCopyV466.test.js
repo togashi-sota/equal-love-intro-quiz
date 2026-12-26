@@ -200,6 +200,32 @@ function testWorkflowRules(workflow) {
   assertEqual([core.SAFE_COPY_API_FILES.every((file) => Object.values(guard.EXPIRY_GUARD_FILES).includes(file)), core.SAFE_COPY_FEED_FILE === guard.EXPIRY_GUARD_FILES.feed], [true, true], "控え：外す YouTube のデータのファイルは、期限の守りと同じ");
 }
 
+// 【v467 wf14】戻しの試しだけ（手動の実行の入力 safecopy_test・仕事 safecopy_test・safe-copy.mjs restore-test）。
+// ワークフローに仕事 safecopy_test があるときだけ確かめる（v466 の2段目だけの版では飛ばす）
+function testRestoreTestV467(workflow) {
+  if (!/^ {2}safecopy_test:\s*$/m.test(workflow)) {
+    console.log("（v467 の2段目がまだ入っていない版：戻しの試しの確かめは飛ばす）");
+    return;
+  }
+  const manifest = { runId: "51946652224", sha: SHA, fileCount: 3, createdAt: "2026-12-26T12:20:26.000Z", files: { "index.html": {}, "sw.js": {}, "js/a.js": {} } };
+  const okText = core.describeRestoreTestSummary({ ok: true, manifest, compared: { same: 3, differ: [], absent: [], unreadable: [] }, artifact: { id: 1, bytes: 201390, expiresAt: "2027-01-30T12:20:25Z" } });
+  assertEqual([okText.includes("**戻せる**"), okText.includes("3ファイル中 同じ 3・違う 0"), okText.includes("201390 バイト"), okText.includes("2027-01-30"), okText.includes(SECRET_TITLE)], [true, true, true, true, false], "戻しの試し：戻せたときは、使った控え（大きさ・消える日）と全部同じ数を書く（題は書かない）");
+  const diffText = core.describeRestoreTestSummary({ ok: false, manifest, compared: { same: 1, differ: ["js/a.js"], absent: ["sw.js"], unreadable: [] }, artifact: { id: 1, bytes: 10, expiresAt: "2027-01-30" } });
+  assertEqual([diffText.includes("**同じにならない**"), diffText.includes("違う：js/a.js"), diffText.includes("公開中に無い：sw.js")], [true, true, true], "戻しの試し：公開中と違うファイル・無いファイルの場所を書く");
+  const noneText = core.describeRestoreTestSummary({ ok: false, reasons: ["控え（成果物 pages-safe-copy）が1つも無い"] });
+  assertEqual([noneText.includes("**戻せない**"), noneText.includes("1つも無い"), noneText.includes("6-0")], [true, true, true], "戻しの試し：控えが無いときは「戻せない」と理由・手動の対応の場所を書く");
+  // ワークフローの決まり：印を付けた手動の実行だけ・読むだけの権限・公開の流れ（build）は動かない
+  const lines = workflow.split("\n");
+  const at = lines.findIndex((line) => line === "  safecopy_test:");
+  const body = [];
+  for (let i = at + 1; i < lines.length && !/^ {2}[\w-]+:\s*$/.test(lines[i]); i += 1) if (!lines[i].trim().startsWith("#")) body.push(lines[i]);
+  const job = body.join("\n");
+  const perms = [...job.matchAll(/^ {6}([\w-]+): (\w+)\s*$/gm)].map((m) => `${m[1]}: ${m[2]}`).filter((line) => /^(contents|actions|issues|pages|id-token|pull-requests|deployments|statuses|checks|packages): /.test(line)).sort();
+  assertEqual(perms, ["actions: read", "contents: read"], "戻しの試し：仕事の権限は contents: read と actions: read だけ（書き込みは無い）");
+  assertEqual([/if: github\.event_name == 'workflow_dispatch' && inputs\.safecopy_test == true/.test(job), /restore-test/.test(job), /secrets\.|upload-|gh issue|deploy-pages@/.test(job)], [true, true, false], "戻しの試し：印を付けた手動の実行だけ・restore-test を呼ぶ・秘密・成果物・Issue・公開を使わない");
+  assertEqual([/inputs\.safecopy_test != true/.test(lines.find((line) => /^ {4}if: .*needs\.gate\.outputs\.skip/.test(line)) ?? ""), /safecopy_test:\s*\n(?:\s+#.*\n)*\s+description: .*\n\s+required: false\n\s+type: boolean\n\s+default: false/.test(workflow)], [true, true], "戻しの試し：その実行では build（取得・公開）が動かない・入力は真偽で既定 false");
+}
+
 export async function runSafeCopyV466Tests() {
   console.log("--- v466 wf13：公開物の控え（API のデータを含まない）と、期限の日の「最後に正常に公開した版」からの公開 ---");
   const workflow = await (await fetch("./.github/workflows/deploy-pages.yml", { cache: "no-store" })).text();
@@ -224,4 +250,5 @@ export async function runSafeCopyV466Tests() {
   testLive();
   testTexts();
   testWorkflowRules(workflow);
+  testRestoreTestV467(workflow);
 }
