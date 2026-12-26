@@ -714,6 +714,15 @@ export function mvLedgerPublishedOn(entry) {
   return month >= 1 && month <= 12 && day >= 1 && day <= last ? entry.publishedAt : null;
 }
 
+// 【v467 mvx14】記念日に使う日付の切り替え口（ここの1行だけを変える）。
+//   今：台帳の publishedAt（v466 と同じ。何の日の buildMvEvents と同じ日）。
+//   info14 の台帳の「根拠の種類」（js/data/seichiMvLedger.js の mvAnniversaryDate）を合わせたあとで使うなら、ここを
+//   `return mvAnniversaryDate(entry, { apiPublishedOn })?.date ?? null;` に変える（apiPublishedOn は同意のあと・期限内だけ。
+//   C:\EqualLove-ai-lab\v467\info14\NOTES.md「mvx14 へ」）。何の日も同じにするかは本人の判断（tests/mvGallery.test.js の「何の日と同じ」の確かめも合わせる）
+function anniversaryDateOf(entry) {
+  return mvLedgerPublishedOn(entry);
+}
+
 // MV 公開記念日：今日（日本時間）の月日に、去年までに公開された公式 MV。公開の新しい年から（「1年前」が先頭）。
 // 戻り値の1件：{ songId, title, videoId, thumbnailUrl, publishedOn, yearsAgo, leapShift, yearsAgoLabel, target }
 export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGER } = {}) {
@@ -725,7 +734,7 @@ export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGE
   const rows = [];
   ledger.forEach((entry) => {
     if (entry.mv !== "official" || !SONG_BY_ID.has(entry.songId)) return;
-    const date = mvLedgerPublishedOn(entry);
+    const date = anniversaryDateOf(entry);
     if (!date || !wanted.has(date.slice(5))) return;
     const published = Number(date.slice(0, 4));
     if (published >= year) return; // 今年の分は「記念日」ではない（公開した日そのもの・まだ来ていない日）
