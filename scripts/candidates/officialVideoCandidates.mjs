@@ -68,8 +68,7 @@ export function detectMemberIds(title, members) {
 //   順番に意味がある：メイキング（「THE FIRST TAKE 収録の裏側」など）を歌唱映像より先に見る
 const KIND_RULES = [
   { test: /dance\s*practice|ダンスプラクティス/i, kind: "dance-practice" },
-  // 【v466 info13】MV 解説（メンバーが MV について話す回）はトーク（図鑑の2本と同じ）
-  { test: /解説/, kind: "talk", variant: "commentary" },
+  { test: /解説/, kind: "other", variant: "commentary" },
   { test: /リハーサル/, kind: "other", variant: "rehearsal" },
   { test: /making|メイキング|behind\s*the\s*scenes|off-?shot|オフショット|密着|裏側/i, kind: "making" },
   { test: /fan\s*cam/i, kind: "dance", variant: "fancam" },
