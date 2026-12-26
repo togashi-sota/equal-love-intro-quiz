@@ -359,7 +359,7 @@ export const SEICHI_SEARCH_SPOTS = [
   ["kawagoe-kanetsuki-dori","鐘つき通り（時の鐘・川越）","埼玉県","川越市","撮影地",[],[]],
   ["kawagoe-kashiya-yokocho","菓子屋横丁（川越）","埼玉県","川越市","撮影地",[],[]],
   ["rika-wafuku-kawagoe","梨花和服 川越店（着物レンタル）","埼玉県","川越市","撮影地",[],[]],
-  ["seibuen-yuenchi","西武園ゆうえんち","埼玉県","所沢市","イベント会場",["natsumatsuri-koishitau"],[]],
+  ["seibuen-yuenchi","西武園ゆうえんち","埼玉県","所沢市","観光地",["natsumatsuri-koishitau"],[]],
   ["funasei-kitashinagawa","屋形船・クルーザー 船清（北品川）","東京都","品川区","撮影地",[],[]],
   ["watashi-no-inaka-yato-kobo","わたしの田舎 谷当工房（里山あそび）","千葉県","千葉市若葉区","撮影地",[],[]],
   ["matayoshi-coffee-farm","又吉コーヒー園（ヤンバルンチャー 東村店）","沖縄県","国頭郡東村","撮影地",[],[]],

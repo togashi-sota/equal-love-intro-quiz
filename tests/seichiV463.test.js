@@ -144,7 +144,7 @@ function runRoleTests() {
 function runEstimateTests() {
   console.log("--- v463 seichi11 推定の場所の説明（根拠・不確かな理由・場所の精度） ---");
   const probable = SEICHI_SPOTS.filter((item) => item.status === "fan-probable");
-  assertEqual(probable.length, 179, "推定の場所は 179 か所（v463 で1か所を確認候補に戻した）");
+  assertEqual(probable.length, 178, "推定の場所は 178 か所（v463 で1か所を確認候補に戻した。v466 info13 で三井アウトレットパーク 木更津を確認済みにした：公式のコラボの実施施設。動画の来訪だけ推定のまま）");
   const infos = probable.map((item) => [item.spotId, seichiEstimateInfo(item)]);
   assertEqual(infos.filter(([, info]) => !info || !info.basis.trim() || !info.uncertainty.trim() || !info.precisionLabel || !info.precisionShort).map(([id]) => id), [], "推定の全部の場所に、根拠・不確かな理由・場所の精度がある（今ある項目から作る）");
   assertEqual(SEICHI_SPOTS.filter((item) => item.status !== "fan-probable" && seichiEstimateInfo(item) !== null).length, 0, "確認済み・確認候補の場所には推定の説明を出さない");

@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 586 件（確認済み 407・ファン調査による推定 179。うち海外 24）／
+// 【件数】スポット 586 件（確認済み 408・ファン調査による推定 178。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-25）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v465 info12：カラフルタウン岐阜（東京ドーム公演の開催記念コラボ。施設のイベントページの詳細が公開された））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：根拠の足りないみなとみらいグランドセントラルタワーを一覧から外し、元の記録を tools/seichi/held-spots.json へ（名前は js/data/seichiHeldSpots.js））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：推定の3か所の根拠の見直し（2か所は推定のまま根拠・不確かな理由を書き直し、みなとみらいグランドセントラルタワーは確認候補へ）・しょこりさんぽの出演者・握手会のあった店の確認の範囲）。既存の spotId・appearanceId は変えていない。
@@ -2675,8 +2676,8 @@ export const SEICHI_SPOTS = [
     "groups": [
       "equal-love"
     ],
-    "status": "fan-probable",
-    "evidence": "動画の題名・説明欄に「木更津のアウトレット」とある。木更津市のアウトレットはここと考えられるが、施設名の明記はない",
+    "status": "confirmed",
+    "evidence": "東京ドーム公演の開催記念コラボ（2027-01-08〜01-20）の実施施設として、＝LOVE 公式のお知らせ（NEWS 12569）・三井アウトレットパークの特設ページ・施設のイベントページに名前がある。メンバーが買い物をした動画は「木更津のアウトレット」とだけあり、施設名の明記はない（来訪はファンの調査による推定）",
     "visit": "ok",
     "cautions": [
       "営業時間は公式で確認",
@@ -2686,6 +2687,16 @@ export const SEICHI_SPOTS = [
     "closed": null,
     "sources": [
       {
+        "label": "＝LOVE 公式 NEWS（2026-12-18 東京ドーム公演の開催記念 三井アウトレットパーク・ららぽーとコラボ：実施施設に木更津）",
+        "url": "https://equal-love.jp/news/detail/12569",
+        "kind": "official"
+      },
+      {
+        "label": "三井アウトレットパーク 木更津 イベントページ（＝LOVE コラボの内容）",
+        "url": "https://mitsui-shopping-park.com/mop/kisarazu/event/3701760.html",
+        "kind": "facility"
+      },
+      {
         "label": "イコノイジョイチャンネル（説明欄）",
         "url": "https://www.youtube.com/watch?v=q2Z_6VpPb0g"
       },
@@ -2694,10 +2705,13 @@ export const SEICHI_SPOTS = [
         "url": "https://ja.wikipedia.org/wiki/%E4%B8%89%E4%BA%95%E3%82%A2%E3%82%A6%E3%83%88%E3%83%AC%E3%83%83%E3%83%88%E3%83%91%E3%83%BC%E3%82%AF%20%E6%9C%A8%E6%9B%B4%E6%B4%A5"
       }
     ],
-    "lastChecked": "2026-12-03",
-    "confirmScope": "fan-estimate",
+    "lastChecked": "2026-12-26",
+    "confirmScope": "featured",
     "addedOn": "2026-12-03",
-    "addedIn": "v428"
+    "addedIn": "v428",
+    "secondaryScopes": [
+      "fan-estimate"
+    ]
   },
   {
     "spotId": "boat-race-edogawa",
@@ -14864,7 +14878,7 @@ export const SEICHI_SPOTS = [
     "lat": 35.7688,
     "lng": 139.4415,
     "precision": "facility",
-    "category": "event-venue",
+    "category": "sightseeing",
     "groups": [
       "equal-love"
     ],
@@ -14895,7 +14909,7 @@ export const SEICHI_SPOTS = [
         "kind": "fan-site"
       }
     ],
-    "lastChecked": "2026-12-07",
+    "lastChecked": "2026-12-26",
     "confirmScope": "fan-estimate",
     "addedOn": "2026-12-07",
     "addedIn": "v440"
