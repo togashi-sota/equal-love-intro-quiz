@@ -897,7 +897,7 @@ function renderFootnote() {
     el(
       "p",
       null,
-      `載せているのは、公式のチャンネルが投稿したと確かめた動画だけです（${formatDate(OFFICIAL_VIDEOS_VERIFIED_ON)}に確認。再生記念は${formatDate(MV_MILESTONES_CHECKED_ON)}に確認）。再生回数の順位や人気の比べはしていません。`
+      `載せているのは、公式のチャンネルが投稿したと確かめた動画だけです（${formatDate(OFFICIAL_VIDEOS_VERIFIED_ON)}に確認。再生記念は${formatDate(MV_MILESTONES_CHECKED_ON)}に確認）。`
     )
   );
   const terms = el("p");

@@ -273,7 +273,7 @@ export function describeTop30Status(top) {
     case "expired":
       return "再生回数の自動の取得が止まっているため表示していません。";
     case "stale":
-      return `再生回数の自動の取得が止まっていて最新の数ではないため、順位は表示していません${last ? `（最後の取得：${last}）` : ""}。`;
+      return `自動の取得が止まっていて最新の数ではないため、表示していません${last ? `（最後の取得：${last}）` : ""}。`;
     case "empty":
       return "再生回数を取得できた公式 MV がないため表示していません。";
     default:

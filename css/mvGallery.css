@@ -892,7 +892,8 @@
 /* 案 B：いまの1位のカード（サムネイルと字の横並び。金色の縁） */
 .mvg-top30-card {
   display: grid;
-  grid-template-columns: minmax(112px, 40%) minmax(0, 1fr);
+  /* サムネイルはカードの 4割（広い iPad・横向きでも 200px まで。カードが縦に大きくなりすぎないように） */
+  grid-template-columns: minmax(112px, min(40%, 200px)) minmax(0, 1fr);
   gap: 10px;
   align-items: center;
   width: 100%;

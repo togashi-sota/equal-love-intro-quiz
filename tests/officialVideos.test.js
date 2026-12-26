@@ -310,7 +310,8 @@ async function testScreen() {
   overlay.querySelector('.ovd-tab[data-tab="shows"]').click();
   assertEqual(overlay.querySelectorAll(".ovd-show").length, listShowsWithOfficialVideos().length, "画面：公演から探すのタブ");
   assertEqual(overlay.textContent.includes("曲ごとの映像ではありません"), true, "画面：ダイジェストは1曲の映像ではないと書く");
-  assertEqual(/ランキング|人気|\d+位/.test(overlay.textContent.replace("再生回数の順位や人気の比べはしていません。", "")), false, "画面：順位・人気の言葉を出さない（「しません」の一文のほか）");
+  // 【v468 g15】図鑑の下の「再生回数の順位や人気の比べはしていません。」は、MV再生回数 TOP30 と食い違うので消した（例外の一文が無くなったので、全文で確かめる）
+  assertEqual(/ランキング|人気|\d+位/.test(overlay.textContent), false, "画面：順位・人気の言葉を出さない（公演から探すのタブ）");
   assertEqual(hasVisibleOverlay(document), true, "画面：開いている間は、背景を止める対象（js/scrollLock.js の .modal-overlay）");
   assertEqual(overlay.querySelector("#ovd-close-button") !== null && overlay.querySelector("[id$='-close']") !== null, true, "画面：戻る操作で押される［×］の id（js/appHistory.js）");
   assertEqual(screen.closeOfficialVideosPanel(), true, "画面：［×］で閉じる");

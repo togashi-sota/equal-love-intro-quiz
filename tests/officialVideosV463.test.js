@@ -212,7 +212,7 @@ function testDuplicates() {
 async function testNoRanking() {
   const screen = await (await fetch("./js/officialVideosScreen.js", { cache: "no-store" })).text();
   const code = screen.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
-  assertEqual([/sort\([^)]*(count|views|viewCount)/i.test(code), /ランキング|人気順|不人気|順位/.test(code.replace("再生回数の順位や人気の比べはしていません", ""))], [false, false], "ランキング：再生回数の順の並び・順位・人気の言葉を画面に作らない");
+  assertEqual([/sort\([^)]*(count|views|viewCount)/i.test(code), /ランキング|人気順|不人気|順位/.test(code)], [false, false], "ランキング：再生回数の順の並び・順位・人気の言葉を図鑑の画面のコードに作らない（v468：TOP30 は mvViewTop30.js・mvTop30Screen.js だけ）");
 }
 
 // ---- 7b. 外から MV ギャラリーを直接開いたとき、最初の1回も描ける（v463 統合・qa11 の指摘） ----
