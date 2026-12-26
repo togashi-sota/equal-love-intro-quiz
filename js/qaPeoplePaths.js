@@ -194,7 +194,7 @@ function peopleOfCommercialRole(brandText, role) {
 }
 
 // 【R17】個人活動・CM の記録の索引：記録の言葉（題・説明・種類）に、質問の言葉がすべて入っている記録の人。1人に決まるときだけ
-const ACTIVITY_TYPE_WORDS = { radio: "ラジオ", tv: "テレビ 番組", youtube: "YouTube ユーチューブ チャンネル", showroom: "SHOWROOM ショールーム 配信", model: "モデル", stage: "舞台", voice: "声優", sports: "スポーツ", ambassador: "大使 アンバサダー 観光大使", other: "" };
+const ACTIVITY_TYPE_WORDS = { radio: "ラジオ", tv: "テレビ 番組", youtube: "YouTube ユーチューブ チャンネル", showroom: "SHOWROOM ショールーム 配信", model: "モデル", stage: "舞台", voice: "声優", sports: "スポーツ", ambassador: "大使 アンバサダー 観光大使", drama: "ドラマ 出演", other: "" };
 const RECORD_INDEX = [
   ...MEMBER_ACTIVITIES.map((activity) => ({ ref: { type: "activity", id: activity.id }, ids: [activity.memberId, ...(activity.relatedMemberIds ?? [])].filter((id) => MEMBER_BY_ID.has(id)), title: activity.title, text: normalizeTerm(`${activity.title} ${activity.description ?? ""} ${ACTIVITY_TYPE_WORDS[activity.type] ?? ""}`) })),
   ...COMMERCIALS.filter((cm) => (cm.memberIds ?? []).length).map((cm) => ({ ref: { type: "commercial", id: cm.id }, ids: cm.memberIds.filter((id) => MEMBER_BY_ID.has(id)), title: `${cm.brand}の CM`, text: normalizeTerm(`${cm.brand} ${cm.title ?? ""} ${cm.description ?? ""} CM コマーシャル ${cm.kind ?? ""}`) })),

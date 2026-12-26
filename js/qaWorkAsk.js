@@ -574,6 +574,8 @@ const ACTIVITY_KINDS = [
   { type: "ambassador", label: "大使・アンバサダー", words: /大使|アンバサダー/ },
   { type: "sports", label: "スポーツ（始球式など）", words: /スポーツ|始球式/ },
   { type: "showroom", label: "SHOWROOM の企画", words: /SHOWROOM|ショールーム/i, need: /企画|番組/ },
+  // 【v466 info13】ドラマ（ACTIVITY_TYPE.DRAMA）。「ドラマに出た（出演した）メンバーは？」の「に出た・に出演」も種類の言葉として読む
+  { type: "drama", label: "ドラマ", words: /ドラマ(?:に|へ)?(?:出演|出)?/ },
 ];
 // 質問から、メンバーの名前・種類の言葉・聞き方の言葉を除いた残り（ほかの条件が残っていれば、今までの答え方に任せる）
 const ACTIVITY_ASK_FILLERS = /メンバー|みんな|全員|誰|だれ|人|子|今も|今|現在|これまで|今まで|過去|活動|仕事|担当|務め|して(い|る|た)*|やって(い|る|た)*|した|やった|こと|ある|いる|経験|教えて|一覧|全部|まとめて|知りたい|って|とは|何|なに|開催|された|済み|もう|開いた|やった|は|が|を|の|に|で|も|と|か|な|よ|ね|て|た|る|い|？|\?|。|、|!|！|ちゃん|さん|くん|専属|レギュラー|個人/g;
@@ -586,7 +588,9 @@ const CURRENT_STATUSES = new Set(["ongoing", "upcoming", "limited", "annual", "i
 const todayIso = () => new Date().toISOString().slice(0, 10);
 // 今も続いている活動か（期間限定は終わりの日まで）
 const isCurrent = (activity, today = todayIso()) => CURRENT_STATUSES.has(activity.status) && !(activity.endDate && String(activity.endDate) < today);
-function activityLine(activity, withName) {
+// 【v466 info13】始まる日がまだ先のもの（配信前のドラマなど）は、「今も」ではなく「これから」と書く
+const notStartedYet = (activity, today = todayIso()) => Boolean(activity.startDate) && String(activity.startDate) > today;
+function activityLine(activity, withName, today = todayIso()) {
   // 【v463 info11】個人イベントで日が分かれているもの（3日に分けたサイン会など）は、間の日も続けて開いたように見せないよう、日を並べる
   const eventDates = isMemberEvent(activity) ? memberEventDates(activity) : [];
   const when = eventDates.length > 1 ? eventDates.map(fmtDate).join("・") : activity.endDate && activity.endDate !== activity.startDate ? `${fmtDate(activity.startDate)}〜${fmtDate(activity.endDate)}` : activity.startDate ? fmtDate(activity.startDate) : "";
@@ -595,8 +599,14 @@ function activityLine(activity, withName) {
   // 1回きりの公演は、開催済みかこれからかを書く
   // 【v460 qa9】開催を確かめた印がデータに無いので、日付を過ぎても「開催済み」とは言わない（「開催日を過ぎています」）。日付は日本時間
   const single = activity.status === "single" && activity.startDate ? describeDateStatus({ date: activity.startDate, kind: "event" }, todayInJapan()) : null;
-  const state = single ? (single.isUpcoming ? "（これから）" : single.isToday ? "（本日開催）" : "（開催日を過ぎています）") : isCurrent(activity) ? "（今も）" : "";
-  return `${withName ? `${nameOf(activity.memberId)}：` : ""}${when ? `${when} ` : ""}${activity.title}${venue}${state}`;
+  const state = single ? (single.isUpcoming ? "（これから）" : single.isToday ? "（本日開催）" : "（開催日を過ぎています）") : isCurrent(activity, today) ? (notStartedYet(activity, today) ? "（これから）" : "（今も）") : "";
+  return `${withName ? `${activityMemberIds(activity).map(nameOf).join("・")}：` : ""}${when ? `${when} ` : ""}${activity.title}${venue}${state}`;
+}
+// 【v466 info13】活動にかかわるメンバー：主の人（今までどおり）と、relatedMemberIds のうち卒業していない人。
+//   2人の活動（例：2人で出たドラマ）の2人目も数える（卒業したメンバーの共演は、今までどおり名前を出さない）
+function activityMemberIds(activity) {
+  const related = (activity.relatedMemberIds ?? []).filter((id) => id !== activity.memberId && MEMBER_BY_ID.get(id) && MEMBER_BY_ID.get(id).status !== MEMBER_STATUS.GRADUATED);
+  return [activity.memberId, ...new Set(related)];
 }
 // フェスの略し方 → ソロの記録の題名に書かれている名前
 const SOLO_EVENT_ALIASES = [[/TIF|TOKYO ?IDOL ?FESTIVAL|東京アイドルフェスティバル/i, "TOKYO IDOL FESTIVAL"]];
@@ -688,12 +698,27 @@ export function answerActivityKindAsk(rawText, { memberIds = [], today = todayIs
   if (memberIds.length && !/活動|仕事|して|やって|務め|担当|何|教えて|一覧|ある/.test(raw)) return null;
   const pool = MEMBER_ACTIVITIES.filter((activity) => activity.type === kind.type && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])) && MEMBER_BY_ID.get(activity.memberId)?.status !== MEMBER_STATUS.GRADUATED);
   const nowOnly = /今|現在|している|してる|やってる|やっている|担当して|務めて/.test(raw) && !/したこと|やったこと|経験|今まで|これまで|過去/.test(raw);
-  const list = (nowOnly ? pool.filter((activity) => isCurrent(activity, today)) : pool).slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  // 【v466 info13】「今〜している」は、もう始まっているものだけ。始まる日がまだ先のものは「これから」として別に伝える
+  const list = (nowOnly ? pool.filter((activity) => isCurrent(activity, today) && !notStartedYet(activity, today)) : pool).slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  const later = nowOnly ? pool.filter((activity) => isCurrent(activity, today) && notStartedYet(activity, today)).sort((a, b) => String(a.startDate).localeCompare(String(b.startDate))) : [];
   const who = memberIds.length ? nameOf(memberIds[0]) : null;
   const evidence = [{ label: "個人の活動の記録（個人ページの「今の主な活動」と同じデータ）", checkedAt: null, urls: [] }];
   const scope = `登録は、公式・本人の発表で確かめた主な活動です${nowOnly ? "（「今も」は最後に確かめた時点で続いていたもの）" : ""}。`;
+  if (!list.length && later.length) {
+    const laterIds = [...new Set(later.flatMap(activityMemberIds))];
+    return {
+      status: "answer",
+      intent: "activityKind",
+      answerMemberIds: laterIds,
+      resultSet: who ? null : makeResultSet("member", `これから${kind.label}の活動があるメンバー`, memberItems(laterIds.map((id) => MEMBER_BY_ID.get(id)).filter(Boolean)), "given"),
+      text: `${who ? `${who}の` : ""}今続いている${kind.label}の活動の記録はありません。これから始まるもの（発表済み）は、${who ? `登録上${later.length}件です` : `${laterIds.map(nameOf).join("・")}です（${laterIds.length}人・登録上）`}。`,
+      details: [...later.slice(0, 10).map((activity) => activityLine(activity, !who, today)), scope],
+      evidence,
+      links: laterIds.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ`, target: { kind: "member", memberId: id } })),
+    };
+  }
   if (!list.length) return { status: "notFound", intent: "activityKind", reason: "noData", text: `${who ? `${who}の` : "メンバーの"}${nowOnly ? "今の" : ""}${kind.label}の活動は、アプリに登録されていません。`, details: [scope], evidence };
-  const ids = [...new Set(list.map((activity) => activity.memberId))];
+  const ids = [...new Set(list.flatMap(activityMemberIds))];
   return {
     status: "answer",
     intent: "activityKind",
@@ -702,7 +727,7 @@ export function answerActivityKindAsk(rawText, { memberIds = [], today = todayIs
     text: who
       ? `${who}の${nowOnly ? "今の" : ""}${kind.label}の活動は、登録上${list.length}件です。`
       : `${nowOnly ? "今、" : ""}${kind.label}の活動の記録があるメンバーは、${ids.map(nameOf).join("・")}です（${ids.length}人・登録上）。`,
-    details: [...list.slice(0, 10).map((activity) => activityLine(activity, !who)), list.length > 10 ? `ほか${list.length - 10}件。` : null, scope].filter(Boolean),
+    details: [...list.slice(0, 10).map((activity) => activityLine(activity, !who, today)), list.length > 10 ? `ほか${list.length - 10}件。` : null, scope].filter(Boolean),
     evidence,
     links: ids.slice(0, 2).map((id) => ({ label: `${nameOf(id)}の個人ページ`, target: { kind: "member", memberId: id } })),
   };

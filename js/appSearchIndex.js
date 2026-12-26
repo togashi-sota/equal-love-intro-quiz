@@ -453,7 +453,8 @@ function buildStageVoiceEntries({ stageProductions, voiceAppearances, members })
 }
 
 // ---- 番組・活動（個人活動・グループの番組）----
-const WORK_ACTIVITY_TYPES = new Set([ACTIVITY_TYPE.STAGE, ACTIVITY_TYPE.VOICE]);
+// 【v466 info13】ドラマ（ACTIVITY_TYPE.DRAMA）も出演作品に入れる（前は TV の種類で代用していたので「番組・活動」に入っていた）
+const WORK_ACTIVITY_TYPES = new Set([ACTIVITY_TYPE.STAGE, ACTIVITY_TYPE.VOICE, ACTIVITY_TYPE.DRAMA]);
 
 function buildActivityEntries({ memberActivities, groupActivities, members }) {
   const nameOf = memberNameById(members);

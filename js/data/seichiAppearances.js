@@ -4,6 +4,7 @@
 // 決まった値の意味は js/seichiSchema.js。
 //
 // 【件数】登場 782 件（tv 146・youtube 132・event 123・live 114・mv 100・collab 60・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-25）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v465 info12：カラフルタウン岐阜（東京ドーム公演の開催記念コラボ。施設のイベントページの詳細が公開された））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：根拠の足りないみなとみらいグランドセントラルタワーを一覧から外し、元の記録を tools/seichi/held-spots.json へ（名前は js/data/seichiHeldSpots.js））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：推定の3か所の根拠の見直し（2か所は推定のまま根拠・不確かな理由を書き直し、みなとみらいグランドセントラルタワーは確認候補へ）・しょこりさんぽの出演者・握手会のあった店の確認の範囲）。既存の spotId・appearanceId は変えていない。
@@ -25060,7 +25061,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": null,
     "timeSeconds": null,
-    "scene": "HMV&BOOKS SHIBUYAで＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定。期間は店により前後）",
+    "scene": "HMV&BOOKS SHIBUYAで＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定）。設置の期間は店により前後することがある",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "＝LOVE 公式のお知らせに対象店と展示期間",
@@ -25074,7 +25075,8 @@ export const SEICHI_APPEARANCES = [
     "sceneTitle": "直筆POPパネルの展示",
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-23",
-    "addedIn": "v460"
+    "addedIn": "v460",
+    "endDate": "2026-12-28"
   },
   {
     "appearanceId": "shibuya-tsutaya--beyond-kyun-pop-2026",
@@ -25087,7 +25089,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": null,
     "timeSeconds": null,
-    "scene": "SHIBUYA TSUTAYAで＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定。期間は店により前後）",
+    "scene": "SHIBUYA TSUTAYAで＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定）。設置の期間は店により前後することがある",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "＝LOVE 公式のお知らせに対象店と展示期間",
@@ -25101,7 +25103,8 @@ export const SEICHI_APPEARANCES = [
     "sceneTitle": "直筆POPパネルの展示",
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-23",
-    "addedIn": "v460"
+    "addedIn": "v460",
+    "endDate": "2026-12-28"
   },
   {
     "appearanceId": "tower-records-shibuya--beyond-kyun-pop-2026",
@@ -25114,7 +25117,7 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": null,
     "timeSeconds": null,
-    "scene": "タワーレコード渋谷店で＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定。期間は店により前後）",
+    "scene": "タワーレコード渋谷店で＝LOVE の直筆POPパネルを展示（2026-12-22〜12-28 の予定）。設置の期間は店により前後することがある",
     "shotHint": null,
     "status": "confirmed",
     "evidence": "＝LOVE 公式のお知らせに対象店と展示期間",
@@ -25128,7 +25131,8 @@ export const SEICHI_APPEARANCES = [
     "sceneTitle": "直筆POPパネルの展示",
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-23",
-    "addedIn": "v460"
+    "addedIn": "v460",
+    "endDate": "2026-12-28"
   },
   {
     "appearanceId": "mitsui-outlet-park-iruma--tokyo-dome-collab-2027",

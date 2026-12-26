@@ -175,12 +175,14 @@ const KIND_HINTS = [
   [/ゲーム/, (record) => record.type === "voice" && /ゲーム/.test(record.kind ?? "")],
   [/CM|キャンペーン|広告|企画|コラボ|モデル/i, (record) => record.type === "commercial"],
   [/大使|MC|司会|レギュラー|ラジオ|連載|YouTube|チャンネル|番組|プレゼンター/i, (record) => record.type === "activity" || record.type === "groupActivity"],
+  // 【v466 info13】ドラマ：個人の活動の種類 drama（前は TV で代用。題に「（ドラマ）」がある記録も）
+  [/ドラマ/, (record) => record.type === "activity" && (record.kind === "drama" || /ドラマ/.test(record.title ?? ""))],
 ];
 function kindFits(record, text) {
   const hints = KIND_HINTS.filter(([pattern]) => pattern.test(text));
   return hints.length > 0 && hints.some(([, fits]) => fits(record));
 }
-const TYPE_WORDS = [[/YouTube|ユーチューブ|チャンネル/i, "youtube"], [/ラジオ/, "radio"], [/SHOWROOM|ショールーム/i, "showroom"], [/大使|アンバサダー/, "ambassador"], [/モデル/, "model"]];
+const TYPE_WORDS = [[/YouTube|ユーチューブ|チャンネル/i, "youtube"], [/ラジオ/, "radio"], [/SHOWROOM|ショールーム/i, "showroom"], [/大使|アンバサダー/, "ambassador"], [/モデル/, "model"], [/ドラマ/, "drama"]];
 function activitiesByTypeWord(memberId, text) {
   const type = TYPE_WORDS.find(([pattern]) => pattern.test(text))?.[1];
   if (!type) return [];

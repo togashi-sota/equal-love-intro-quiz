@@ -728,6 +728,8 @@ export const ACTIVITY_TYPE_LABELS = {
   voice: "声優",
   sports: "スポーツ",
   ambassador: "観光・PR大使",
+  // 【v466 info13】実写のドラマ（前は「テレビ」の札で代用していた。js/data/memberActivities.js の ACTIVITY_TYPE.DRAMA）
+  drama: "ドラマ",
   other: "活動",
 };
 

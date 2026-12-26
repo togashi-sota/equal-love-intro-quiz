@@ -358,7 +358,8 @@ function buildLiveCard(event, today) {
     if (productLinks.length > 0) {
       const row = el("div", "live-video-detail-links");
       // 公式の商品紹介ページ（購入ページとは確認していないので「購入」とは書かない）
-      productLinks.forEach((link) => row.appendChild(externalLink("live-video-link-button", `公式商品ページ（${link.label.replace(/を見る/, "")}）↗`, link.url)));
+      // 【v466 info13】音源の配信の案内（kind: "audio"）は公式のお知らせのページなので「公式のお知らせ」と書く
+      productLinks.forEach((link) => row.appendChild(externalLink("live-video-link-button", `${link.kind === "audio" ? "公式のお知らせ" : "公式商品ページ"}（${link.label.replace(/を見る/, "")}）↗`, link.url)));
       body.appendChild(row);
     }
     details.appendChild(body);

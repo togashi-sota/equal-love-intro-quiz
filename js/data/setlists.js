@@ -1823,8 +1823,12 @@ export const LIVE_VIDEO_PRODUCTS = [
       { label: "TYPE-A 完全生産限定盤", format: "Blu-ray（3枚組）", productCode: "VVXL-317～320", url: "https://equal-love.jp/discography/detail/153/" },
       { label: "TYPE-B 初回仕様限定盤 DAY1", format: "Blu-ray", productCode: "VVXL-321", url: "https://equal-love.jp/discography/detail/154/" },
       { label: "TYPE-C 初回仕様限定盤 DAY2", format: "Blu-ray", productCode: "VVXL-322", url: "https://equal-love.jp/discography/detail/155/" },
+      // 【v466 info13 確認・2026-12-26】TYPE-D・TYPE-E の DVD の品番は「VVBL-235」「VVBL-236」のままにする。
+      // 根拠：公式 NEWS 12281・12483・12551 がどれも VVBL-235／VVBL-236。レーベル（Sony Music）の商品ページは
+      // /discography/VVBL-235（DAY1 TYPE-D）と /discography/VVBL-236（DAY2 TYPE-E）があり、VVXL-235・VVXL-236 のページは無い。
+      // 公式 DISCOGRAPHY の 156（TYPE-D）・157（TYPE-E）のページだけが「VVXL-235」「VVXL-236」と書いている（DVD は VVBL、
+      // Blu-ray は VVXL の形なので、公式サイト側の書き間違いと思われる）。公式サイトの直しは運営の判断なので、アプリは変えない。
       { label: "TYPE-D 初回仕様限定盤 DAY1", format: "DVD", productCode: "VVBL-235", url: "https://equal-love.jp/discography/detail/156/" },
-      // 公式 DISCOGRAPHY の TYPE-E のページは品番を「VVXL-236」と書いているが、NEWS 12483・12551 の「VVBL-236」（DVD の品番の形）のままにした
       { label: "TYPE-E 初回仕様限定盤 DAY2", format: "DVD", productCode: "VVBL-236", url: "https://equal-love.jp/discography/detail/157/" },
     ],
     // 【2026-12-23 v460 auto9】note の「発売前」は日付を過ぎると古くなるので外した（配信は今も未確認）

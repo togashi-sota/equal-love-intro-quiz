@@ -570,17 +570,28 @@ export const LIVE_EVENTS = [
     endDate: "2026-10-16",
     venues: [{ name: "TOYOTA ARENA TOKYO", city: "東京", date: "2026-10-15" }],
     blurayReleased: null,
-    productLinks: [],
+    // 【v466 info13】DAY2（2026-10-16）の「恋、はじめました。」のコンサート音源が、2026年12月18日 0:00 から
+    // 各種ダウンロード・ストリーミングで配信されている（公式 NEWS 12566・2026.12.17）。映像の商品ではないので
+    // blurayReleased は変えない。案内は公式のお知らせのページへ（kind: "audio"。音源そのものはアプリに入れない）。
+    productLinks: [
+      {
+        label: "DAY2の「恋、はじめました。」コンサート音源（2026年12月18日から配信）を見る",
+        url: "https://equal-love.jp/news/detail/12566",
+        sourceType: "official",
+        kind: "audio",
+      },
+    ],
     setlist: null,
-    episodeNote: "開場16:30／開演18:00（2日間とも）。東京ドーム公演を控えた9周年記念の単独公演で、2日間で約2万人を動員した。",
+    episodeNote: "開場16:30／開演18:00（2日間とも）。東京ドーム公演を控えた9周年記念の単独公演で、2日間で約2万人を動員した。DAY2で歌った「恋、はじめました。」のコンサート音源が、2026年12月18日から各種ダウンロード・ストリーミングで配信されている（公式のお知らせ）。",
     sourceType: "official",
     sourceUrls: [
       "https://equal-love.jp/news/detail/11612",
       "https://news.yahoo.co.jp/articles/39890f831a22ddb8aa4c519c40982d636fbe2e26",
       "https://news.yahoo.co.jp/articles/142bf53279c948ad475949f6bf2cfac7a92454cc",
       "https://entameclip.com/news/491354/",
+      "https://equal-love.jp/news/detail/12566",
     ],
-    lastVerifiedDate: "2026-10-23",
+    lastVerifiedDate: "2026-12-26",
   },
   {
     id: "live-tokyo-dome-announced",

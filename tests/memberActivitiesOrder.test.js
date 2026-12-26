@@ -91,8 +91,10 @@ export function runMemberActivitiesOrderTests() {
     // 2026-10-28：クリエイティ部に公式で確認できた最も古い連載中の時点（2023-02-15）を入れた（並びは変わらない）
     // 2026-12-24 v463 info11：歌の無い個人イベント「はなコミ！」発売記念イベント（1回きり・2026-08-07）が加わった
     // （1回きりは終了・過去と同じ下の方で日付の新しい順。連載の終了 2026-03-30 より新しいので、その上）
-    ["oba-nack5-hanamaru", "oba-saitama-tourism-ambassador", "oba-redyazel", "oba-artistspoken", "oba-ex-taishu-creative-bu", "oba-hanakomi-release-event-2026", "oba-manga"],
-    "F: 大場花菜は 継続中（2026-10-01 → 2026-09-30 → 2024-06-14 → 2023-02-15）→ 1回きり（2026-08-07 の個人イベント）→ 終了（はなコミ！）の順"
+    // 2026-12-26 v466 info13：野口衣織と出たドラマ「ヤンテン」（終了・2026-07-01〜07-15。大場花菜は relatedMemberIds）が加わった
+    // （終了・過去の中で日付の新しい順。2026-08-07 の個人イベントより古く、連載の終了 2026-03-30 より新しいので、その間）
+    ["oba-nack5-hanamaru", "oba-saitama-tourism-ambassador", "oba-redyazel", "oba-artistspoken", "oba-ex-taishu-creative-bu", "oba-hanakomi-release-event-2026", "noguchi-drama-yanten", "oba-manga"],
+    "F: 大場花菜は 継続中（2026-10-01 → 2026-09-30 → 2024-06-14 → 2023-02-15）→ 1回きり（2026-08-07 の個人イベント）→ 終了（ヤンテン・はなコミ！）の順"
   );
 
   // 【2026-10-28追加】公式ニュース再調査で追加・統合した活動
