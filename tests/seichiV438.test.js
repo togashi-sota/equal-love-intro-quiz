@@ -16,6 +16,8 @@ import { assertEqual } from "./test-utils.js";
 import { evidenceLabel, isUncertainFilming, appearanceDateText, facilityBadgeText, facilityStateInfo, photoEraBadge } from "../js/seichiEvidenceView.js";
 import { normalizeSpotPhotos, setSpotPhotosForTest, spotPhotoOf, spotPhotoAltOf, spotPhotoElement } from "../js/seichiPlacePhoto.js";
 import { openSpot } from "../js/seichiScreen.js";
+// 【v467】YouTube の画像は同意のあとだけ読む（pp14）。白い空白の測りは「画像が入った形」を見るので、その間だけメモリーで同意する
+import { saveYoutubeConsent, resetYoutubeConsentMemoryForTest } from "../js/youtubeConsentState.js";
 
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitFor(check, timeout = 8000) {
@@ -83,6 +85,7 @@ async function runWhiteSpaceTests() {
   console.log("--- v438 聖地巡礼：場面を再現する・MV 図鑑のシーンのカードの白い空白（本物の大きさの画像で） ---");
   const screen = setupSeichiScreenForTest();
   const { main } = screen;
+  saveYoutubeConsent(null); // メモリーだけで同意（端末の印には書かない）
   try {
     openSeichi({ returnScreen: "start" });
     main.querySelector('[data-tile="scenes"]').click();
@@ -104,6 +107,7 @@ async function runWhiteSpaceTests() {
       assertEqual(bad, [], `MV 図鑑のシーンのカード・幅 ${width}px：絵が広がらず文字の列が潰れない`);
     }
   } finally {
+    resetYoutubeConsentMemoryForTest();
     screen.cleanup();
   }
 }
