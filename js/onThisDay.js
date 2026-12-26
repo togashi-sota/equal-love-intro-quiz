@@ -129,7 +129,8 @@ export function normalizeOtdStatus(rawStatus, { planned = false } = {}) {
 
 // 出来事を1件作る（作る側の書き方をそろえる）。日付が年月日そろっていないものは null（使わない）
 // refs（v461 otd10）：関係する曲・ライブ（{ songIds: [...], liveIds: [...] }）。シートの小さな入口（曲・公式動画・ライブの記録）に使う
-export function makeOtdEvent({ source, sourceId, date, kind, title, detail = null, status = OTD_STATUS.DONE, target = null, keys = [], highlight = false, note = null, refs = null }) {
+// videoId（v466 mvx13）：MV の公開日の出来事だけ、その公式 MV の動画 ID（シートのサムネイルと、図鑑のその MV への入口に使う）
+export function makeOtdEvent({ source, sourceId, date, kind, title, detail = null, status = OTD_STATUS.DONE, target = null, keys = [], highlight = false, note = null, refs = null, videoId = null }) {
   if (!isExactDate(date) || !OTD_KIND_LABELS[kind] || !title) return null;
   return {
     id: `${source}:${sourceId}:${date}:${kind}`,
@@ -145,6 +146,7 @@ export function makeOtdEvent({ source, sourceId, date, kind, title, detail = nul
     highlight: Boolean(highlight),
     note, // まとめた別のデータの言い方（題と違うときだけ）
     refs: normalizeRefs(refs),
+    videoId: typeof videoId === "string" && videoId ? videoId : null,
     sources: [source],
     sourceIds: [`${source}:${sourceId}`],
     // まとめる鍵：「日付｜種類のまとまり｜同じもの」。"any:" で始まる鍵は種類を問わない
@@ -209,6 +211,7 @@ export function dedupeOtdEvents(events) {
       highlight: group.some((event) => event.highlight),
       note: head.note ?? otherTitle,
       refs: normalizeRefs({ songIds: group.flatMap((event) => event.refs?.songIds ?? []), liveIds: group.flatMap((event) => event.refs?.liveIds ?? []) }),
+      videoId: group.find((event) => event.videoId)?.videoId ?? null, // 【v466】まとめても MV の動画 ID は残す
       sources: [...new Set(group.flatMap((event) => event.sources))],
       sourceIds: group.flatMap((event) => event.sourceIds),
       mergeKeys: [...new Set(group.flatMap((event) => event.mergeKeys))],

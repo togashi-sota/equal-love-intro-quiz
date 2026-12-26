@@ -17,6 +17,10 @@
 //   - 上の列は「音楽の動画」だけ（トーク・Topic の音源は［すべて見る］の種類の選ぶ欄で見る）・公開から1年以内・同じ企画は2本まで。
 //     期間内に無ければ、無いと分かる案内（古い動画を最近に見せない）。
 //   - 再生記念：最近60日の公式の発表が無いときは1行（「再生記念　27件を見る ›」）。あるときは、サムネイルの大きいお祝いのカード（ピンクの地）。
+// 【v466 mvx13 の変更（本人の依頼 2026-12-25b【1】【2】A・B。記録：C:\EqualLove-ai-lab\v466\mvx13\NOTES.md）】
+//   - お祝いのカードの大きさを1か所で変えられるようにした（下の MV_GALLERY_CELE_CARD_SIZE。今の見た目は "large" のまま変えていない）。
+//   - 「すべての MV」の上に小さな「今日の MV」：MV 公開記念日（過去の同じ日に公開された MV）と、今日のおすすめ MV（日付で決まる1本）。
+//     どちらも押すと曲のページのその MV（再生はそこで本人が押したときだけ。ここでは音も動画も読まない）。
 import { getFavoriteSongIds } from "./favoriteSongs.js";
 import { getOfficialVideoStatsState, formatMilestoneViews } from "./officialVideos.js";
 import {
@@ -36,7 +40,22 @@ import {
   listPastMvMilestones,
   describeMvGalleryViewCounts,
   formatGalleryDate,
+  describeTodayMvs,
 } from "./mvGalleryModel.js";
+
+// 【v466 mvx13】お祝いのカード（最近60日の公式の発表）の大きさ。**実機で大きすぎたときは、ここを変える**（1か所）。
+//   "large"   ＝今の形（v465。スマホではサムネイルを横いっぱい・大きい字）。既定。
+//   "medium"  ＝サムネイルを少し小さく（カードの幅の 72%・真ん中）・字も少し小さく。スマホで縦の長さが約15%短い（iPhone 15 で 379 → 318px）。
+//   "compact" ＝スマホでもサムネイルと字を横に並べる（サムネイルは左に 4割ほど）。スマホで縦の長さが約半分（iPhone 15 で 379 → 160px）。
+//   （測りは C:\EqualLove-ai-lab\v466\mvx13\NOTES.md §3。エミュレーション。iPad・横向きの広いカードは large と medium でほぼ同じ形・字だけ小さい）
+//   数をもっと細かく変えたいときは css/mvGallery.css の「お祝いのカードの大きさ」の段の変数（--mvg-cele-…）を変える。
+export const MV_GALLERY_CELE_CARD_SIZES = Object.freeze(["large", "medium", "compact"]);
+export const MV_GALLERY_CELE_CARD_SIZE = "large";
+
+// 大きさの名前（ctx.celeCardSize は、画面の確かめ・テストで3つの形を見比べるためだけ。ふだんは渡さない）
+function celeCardSize(ctx) {
+  return MV_GALLERY_CELE_CARD_SIZES.includes(ctx?.celeCardSize) ? ctx.celeCardSize : MV_GALLERY_CELE_CARD_SIZE;
+}
 
 const STYLE_ID = "mv-gallery-style";
 const YT_PLACEHOLDER_MAX_WIDTH = 120; // 動画が無いときに i.ytimg.com が返す灰色の画像の幅（mqdefault の本物は 320）
@@ -111,7 +130,11 @@ export function renderMvGallery(host, ctx) {
 }
 
 function renderTopView(ctx, now) {
-  return [renderRecentStrip(ctx, now), renderMilestoneSummary(ctx, now), renderAllMvs(ctx, now)];
+  const parts = [renderRecentStrip(ctx, now), renderMilestoneSummary(ctx, now)];
+  const today = renderTodayMvs(ctx, now);
+  if (today) parts.push(today);
+  parts.push(renderAllMvs(ctx, now));
+  return parts;
 }
 
 // ---- 最近公開された公式動画（上の1列。【v465】音楽の動画・公開から1年以内・同じ企画は2本まで） ----
@@ -170,6 +193,7 @@ function renderMilestoneSummary(ctx, now) {
     head.append(el("h3", "mvg-sec-title mvg-sec-title--cele", "お祝い　最近の再生記念"));
     section.append(head);
     const list = el("ul", "mvg-cele-list mvg-cele-list--hero");
+    list.dataset.celeSize = celeCardSize(ctx); // 【v466】大きさ（MV_GALLERY_CELE_CARD_SIZE）
     recent.forEach((milestone) => list.append(buildMilestoneCard(milestone, ctx, { hero: true })));
     section.append(list);
   }
@@ -188,6 +212,72 @@ function renderMilestoneSummary(ctx, now) {
   });
   section.append(row);
   return section;
+}
+
+// ---- 【v466 mvx13】今日の MV（MV 公開記念日と、今日のおすすめ MV。小さな行だけ。無いものは出さない） ----
+// 並び：公開記念日（新しい年から）→ 今日のおすすめ。おすすめが記念日の MV と同じ日は、おすすめの行を出さない（同じ MV を2回並べない）
+function renderTodayMvs(ctx, now) {
+  const today = describeTodayMvs({ now });
+  if (!today.anniversaries.length && !today.pick) return null;
+  const section = el("section", "mvg-sec mvg-sec--today");
+  section.dataset.gallerySection = "today";
+  const [, month, day] = today.date.split("-").map(Number);
+  const head = el("div", "mvg-sec-head");
+  const title = el("h3", "mvg-sec-title", "今日の MV");
+  title.append(el("small", "mvg-count", `${month}月${day}日`));
+  head.append(title);
+  section.append(head);
+  const list = el("ul", "mvg-today-list");
+  today.anniversaries.forEach((row) => {
+    list.append(
+      buildTodayRow(ctx, {
+        kind: "anniversary",
+        videoId: row.videoId,
+        title: row.title,
+        badge: "MV 公開記念日",
+        line: `${row.yearsAgoLabel}（${formatGalleryDate(row.publishedOn)}）に公開`,
+        label: `MV 公開記念日：${row.title}の MV は${row.yearsAgoLabel}、${formatGalleryDate(row.publishedOn)}に公開。曲のページで見る`,
+        target: row.target,
+      })
+    );
+  });
+  if (today.pick) {
+    const pick = today.pick;
+    list.append(
+      buildTodayRow(ctx, {
+        kind: "pick",
+        videoId: pick.videoId,
+        title: pick.title,
+        badge: "今日のおすすめ",
+        line: pick.unavailable ? "YouTube で公開されていない可能性" : pick.publishedOn ? `${formatGalleryDate(pick.publishedOn)} 公開` : "",
+        label: `今日のおすすめ MV：${pick.title}。曲のページで見る`,
+        target: pick.target,
+      })
+    );
+  }
+  section.append(list);
+  // 何で選んだかを短く（再生回数の多い順と思われないように。「人気」「順位」の言葉はギャラリーに出さない決まり）
+  section.append(el("p", "mvg-sec-sub mvg-today-note", "おすすめは日付で毎日かわります（再生回数では選びません）。"));
+  return section;
+}
+
+// 今日の MV の1行：小さなサムネイル・札・曲名・1行の説明。押すと曲のページのその MV（再生はしない）
+function buildTodayRow(ctx, { kind, videoId, title, badge, line, label, target }) {
+  const item = el("li", "mvg-item");
+  const button = targetNode(target, "mvg-today-row");
+  button.dataset.todayKind = kind;
+  button.dataset.songId = target.songId;
+  button.dataset.videoId = videoId;
+  button.setAttribute("aria-label", label);
+  button.append(buildThumb(videoId, { kindLabel: "MV", title }, ctx));
+  const text = el("span", "mvg-today-text");
+  text.append(el("span", `mvg-today-badge mvg-today-badge--${kind}`, badge));
+  text.append(el("span", "mvg-today-title", title));
+  if (line) text.append(el("span", "mvg-today-line", line));
+  button.append(text, el("span", "mvg-today-chevron", "›"));
+  bindTarget(button, target, ctx);
+  item.append(button);
+  return item;
 }
 
 // ---- すべての MV（ギャラリーの中心） ----
@@ -382,6 +472,7 @@ function renderMilestonesPage(ctx, now) {
     // 最近の発表は、ギャラリーの最初の画面と同じ大きいお祝いのカード
     page.append(el("h4", "mvg-month", `最近の再生記念（発表から${MV_GALLERY_RECENT_MILESTONE_DAYS}日まで）`));
     const list = el("ul", "mvg-cele-list mvg-cele-list--hero");
+    list.dataset.celeSize = celeCardSize(ctx); // 【v466】大きさは最初の画面と同じ
     recent.forEach((milestone) => list.append(buildMilestoneCard(milestone, ctx, { hero: true })));
     page.append(list);
   } else {

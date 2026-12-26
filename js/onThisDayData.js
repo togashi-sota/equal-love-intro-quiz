@@ -175,7 +175,16 @@ export function buildLiveEvents(lives, members, todayIso) {
   return events;
 }
 
+// MV の台帳の URL から動画 ID（watch?v=・youtu.be/。js/officialVideos.js の youtubeVideoIdFromUrl と同じ読み方。図鑑の大きなデータを読まないよう、ここに小さく持つ）
+export function ledgerVideoId(url) {
+  const text = String(url ?? "");
+  const match = text.match(/[?&]v=([A-Za-z0-9_-]{11})/) ?? text.match(/youtu\.be\/([A-Za-z0-9_-]{11})/);
+  return match ? match[1] : null;
+}
+
 // ④ MV の公開日（公式 MV のものだけ。公開日は YouTube の公開日時を日本時間の日付にしたもの）
+// 【v466 mvx13】日付は MV の台帳（git にある publishedAt）だけ。YouTube API から取った公開日（30日の期限つき）は使わない。
+//   その MV の動画 ID（videoId）も持たせる：シートで MV のサムネイルと「公式動画図鑑で MV を見る」に使う（MV ギャラリーの「MV 公開記念日」と同じ日・同じ MV）
 export function buildMvEvents(ledger, songs, todayIso) {
   const titleOf = new Map(songs.map((song) => [song.id, song.title]));
   return ledger
@@ -192,6 +201,7 @@ export function buildMvEvents(ledger, songs, todayIso) {
         target: { kind: "song", songId: entry.songId },
         keys: [`mv:${entry.songId}`],
         refs: { songIds: [entry.songId] },
+        videoId: ledgerVideoId(entry.videoUrl),
       })
     );
 }
