@@ -26,6 +26,8 @@ const YOUTUBE_MEDIA_SRC = /^https:\/\/([a-z0-9-]+\.)*(ytimg\.com|img\.youtube\.c
 
 export const YOUTUBE_CONSENT_SETTINGS_TEXTS = Object.freeze({
   title: "YouTube の機能の同意",
+  // 題名の折り返しの位置（狭い画面で「YouTube／の機能の同意」と折れないように。同意の画面と同じ作り）
+  titleParts: Object.freeze(["YouTube の機能の", "同意"]),
   agreed: "この端末では、YouTube の機能に同意しています。",
   none: "この端末では、YouTube の機能に同意していません。ゲームなど、ほかの機能はそのまま使えます。",
   revokeLead: "取り消すと、MV・公式動画図鑑と YouTube 出演図鑑は、次に開くときにもう一度同意を聞きます。再生回数・出演動画などの YouTube の情報と、MV の画像は、同意するまで出しません。ゲームの記録・お気に入りなどは消えません。",
@@ -113,8 +115,12 @@ export function openYoutubeConsentSettings({ doc = globalThis.document, onChange
   const closeButton = el(doc, "button", "modal-close-button", "×");
   closeButton.type = "button";
   closeButton.setAttribute("aria-label", YOUTUBE_CONSENT_SETTINGS_TEXTS.close);
-  const title = el(doc, "h2", "youtube-consent-title", YOUTUBE_CONSENT_SETTINGS_TEXTS.title);
+  const title = el(doc, "h2", "youtube-consent-title");
   title.id = `${YOUTUBE_CONSENT_SETTINGS_ID}-title`;
+  YOUTUBE_CONSENT_SETTINGS_TEXTS.titleParts.forEach((part, index) => {
+    if (index > 0) title.append(doc.createElement("wbr"));
+    title.append(el(doc, "span", "youtube-consent-title-part", part));
+  });
   const body = el(doc, "div", "youtube-consent-settings-body");
   body.setAttribute("aria-live", "polite");
   card.append(closeButton, title, body);

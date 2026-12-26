@@ -1296,7 +1296,7 @@ let youtubeConsentHintElement = null;
 function renderYoutubeConsentHint() {
   youtubeConsentHintElement?.remove();
   youtubeConsentHintElement = buildYoutubeConsentHint({
-    text: "MV の画像は、YouTube の機能に同意すると表示します（［MVを見る］はそのまま使えます）。",
+    text: "MV の画像は、YouTube の機能に同意すると表示します。",
     className: "songlist-yt-consent-hint",
     // 描き直しは、同意の知らせ（下の onYoutubeConsentGranted）で行う（ここで描き直すと2回になる）
   });
