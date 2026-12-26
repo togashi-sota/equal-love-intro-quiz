@@ -41,7 +41,12 @@ import {
   describeMvGalleryViewCounts,
   formatGalleryDate,
   describeTodayMvs,
+  listFavoriteGalleryVideos,
 } from "./mvGalleryModel.js";
+// 【v467 mvx14】動画ごとのお気に入り（端末の中の動画 ID だけ）
+import { getFavoriteVideoIds } from "./favoriteVideos.js";
+// 【v467 mvx14】推しの公式動画（絞り込みの選ぶ欄の中だけ。データはメンバーのページと同じ部品から）
+import { listGalleryOshiMemberIds, buildGalleryOshiGuide, parseOshiFilterValue } from "./mvGalleryOshi.js";
 
 // 【v466 mvx13】お祝いのカード（最近60日の公式の発表）の大きさ。**実機で大きすぎたときは、ここを変える**（1か所）。
 //   "large"   ＝今の形（v465。スマホではサムネイルを横いっぱい・大きい字）。既定。
@@ -50,11 +55,24 @@ import {
 //   （測りは C:\EqualLove-ai-lab\v466\mvx13\NOTES.md §3。エミュレーション。iPad・横向きの広いカードは large と medium でほぼ同じ形・字だけ小さい）
 //   数をもっと細かく変えたいときは css/mvGallery.css の「お祝いのカードの大きさ」の段の変数（--mvg-cele-…）を変える。
 export const MV_GALLERY_CELE_CARD_SIZES = Object.freeze(["large", "medium", "compact"]);
-export const MV_GALLERY_CELE_CARD_SIZE = "large";
+// 【v467 mvx14】本人が比べた画像を見て compact を採った（2026-12-27）。large・medium は戻すとき・見比べのために残す
+export const MV_GALLERY_CELE_CARD_SIZE = "compact";
 
 // 大きさの名前（ctx.celeCardSize は、画面の確かめ・テストで3つの形を見比べるためだけ。ふだんは渡さない）
 function celeCardSize(ctx) {
   return MV_GALLERY_CELE_CARD_SIZES.includes(ctx?.celeCardSize) ? ctx.celeCardSize : MV_GALLERY_CELE_CARD_SIZE;
+}
+
+// 【v467 mvx14】今日の MV で、MV 公開記念日が2本以上の日の並べ方（1本以下の日は、どれも同じ形）。比べた数は C:\EqualLove-ai-lab\v467\mvx14\NOTES.md §3
+//   "rows"    ＝全部を縦に1行ずつ（v466 の形）
+//   "compact" ＝全部を縦に、行を低く（サムネイルを小さく・説明を1行）
+//   "strip"   ＝記念日を横に流す1列（次の行の端が見える）＋おすすめの1行
+//   "fold"    ＝いちばん新しい記念日とおすすめの2行＋［ほかの MV 公開記念日（N本）を見る］（その場で開く）
+export const MV_GALLERY_TODAY_LAYOUTS = Object.freeze(["rows", "compact", "strip", "fold"]);
+export const MV_GALLERY_TODAY_LAYOUT = "fold";
+
+function todayLayout(ctx) {
+  return MV_GALLERY_TODAY_LAYOUTS.includes(ctx?.todayLayout) ? ctx.todayLayout : MV_GALLERY_TODAY_LAYOUT;
 }
 
 const STYLE_ID = "mv-gallery-style";
@@ -216,44 +234,86 @@ function renderMilestoneSummary(ctx, now) {
 
 // ---- 【v466 mvx13】今日の MV（MV 公開記念日と、今日のおすすめ MV。小さな行だけ。無いものは出さない） ----
 // 並び：公開記念日（新しい年から）→ 今日のおすすめ。おすすめが記念日の MV と同じ日は、おすすめの行を出さない（同じ MV を2回並べない）
+// 【v467 mvx14】記念日が2本以上の日に、行が縦に何本も並んで「すべての MV」が遠くならないように、並べ方を選べるようにした（MV_GALLERY_TODAY_LAYOUT）
 function renderTodayMvs(ctx, now) {
-  const today = describeTodayMvs({ now });
+  // ctx.mvLedger：テストで作った台帳（記念日が何本もある日）を渡すときだけ。ふだんは渡さない
+  const today = describeTodayMvs(ctx.mvLedger ? { now, ledger: ctx.mvLedger } : { now });
   if (!today.anniversaries.length && !today.pick) return null;
+  const layout = todayLayout(ctx);
   const section = el("section", "mvg-sec mvg-sec--today");
   section.dataset.gallerySection = "today";
+  section.dataset.todayLayout = layout;
+  section.dataset.anniversaryCount = String(today.anniversaries.length);
   const [, month, day] = today.date.split("-").map(Number);
   const head = el("div", "mvg-sec-head");
   const title = el("h3", "mvg-sec-title", "今日の MV");
   title.append(el("small", "mvg-count", `${month}月${day}日`));
   head.append(title);
   section.append(head);
-  const list = el("ul", "mvg-today-list");
-  today.anniversaries.forEach((row) => {
-    list.append(
-      buildTodayRow(ctx, {
-        kind: "anniversary",
-        videoId: row.videoId,
-        title: row.title,
-        badge: "MV 公開記念日",
-        line: `${row.yearsAgoLabel}（${formatGalleryDate(row.publishedOn)}）に公開`,
-        label: `MV 公開記念日：${row.title}の MV は${row.yearsAgoLabel}、${formatGalleryDate(row.publishedOn)}に公開。曲のページで見る`,
-        target: row.target,
-      })
-    );
-  });
+  const anniversaryRows = today.anniversaries.map((row) =>
+    buildTodayRow(ctx, {
+      kind: "anniversary",
+      videoId: row.videoId,
+      title: row.title,
+      badge: "MV 公開記念日",
+      line: `${row.yearsAgoLabel}（${formatGalleryDate(row.publishedOn)}）に公開`,
+      label: `MV 公開記念日：${row.title}の MV は${row.yearsAgoLabel}、${formatGalleryDate(row.publishedOn)}に公開。曲のページで見る`,
+      target: row.target,
+    })
+  );
+  let pickRow = null;
   if (today.pick) {
     const pick = today.pick;
-    list.append(
-      buildTodayRow(ctx, {
-        kind: "pick",
-        videoId: pick.videoId,
-        title: pick.title,
-        badge: "今日のおすすめ",
-        line: pick.unavailable ? "YouTube で公開されていない可能性" : pick.publishedOn ? `${formatGalleryDate(pick.publishedOn)} 公開` : "",
-        label: `今日のおすすめ MV：${pick.title}。曲のページで見る`,
-        target: pick.target,
-      })
-    );
+    pickRow = buildTodayRow(ctx, {
+      kind: "pick",
+      videoId: pick.videoId,
+      title: pick.title,
+      badge: "今日のおすすめ",
+      line: pick.unavailable ? "YouTube で公開されていない可能性" : pick.publishedOn ? `${formatGalleryDate(pick.publishedOn)} 公開` : "",
+      label: `今日のおすすめ MV：${pick.title}。曲のページで見る`,
+      target: pick.target,
+    });
+  }
+  const list = el("ul", "mvg-today-list");
+  list.dataset.todayLayout = layout;
+  const many = anniversaryRows.length >= 2;
+  if (many && layout === "strip") {
+    // 横に流す：記念日の行を横に並べ（次の行の端が見える幅）、おすすめは下の1行
+    const item = el("li", "mvg-item mvg-today-strip-item");
+    const strip = el("ul", "mvg-today-strip");
+    strip.setAttribute("aria-label", `MV 公開記念日 ${anniversaryRows.length}本（横に動かせます）`);
+    strip.append(...anniversaryRows);
+    item.append(strip);
+    list.append(item);
+    if (pickRow) list.append(pickRow);
+  } else if (many && layout === "fold") {
+    // 畳む：いちばん新しい記念日の1行とおすすめだけ。ほかの記念日は［すべて見る］で、その場に開く（画面は移らない）
+    list.append(anniversaryRows[0]);
+    const rest = anniversaryRows.slice(1);
+    const moreItem = el("li", "mvg-item mvg-today-more-item");
+    const more = el("button", "mvg-today-more");
+    more.type = "button";
+    const restList = el("ul", "mvg-today-list mvg-today-rest");
+    restList.id = "mvg-today-rest";
+    restList.hidden = true;
+    restList.append(...rest);
+    more.setAttribute("aria-controls", restList.id);
+    more.setAttribute("aria-expanded", "false");
+    const moreLabel = () => (restList.hidden ? `ほかの MV 公開記念日（${rest.length}本）を見る ›` : "ほかの MV 公開記念日を閉じる");
+    more.textContent = moreLabel();
+    more.addEventListener("click", () => {
+      ctx.playClickSound?.();
+      restList.hidden = !restList.hidden;
+      more.setAttribute("aria-expanded", String(!restList.hidden));
+      more.textContent = moreLabel();
+    });
+    moreItem.append(more, restList);
+    list.append(moreItem);
+    if (pickRow) list.append(pickRow);
+  } else {
+    // rows（v466 の形）・compact（行を低く）：全部を縦に
+    list.append(...anniversaryRows);
+    if (pickRow) list.append(pickRow);
   }
   section.append(list);
   // 何で選んだかを短く（再生回数の多い順と思われないように。「人気」「順位」の言葉はギャラリーに出さない決まり）
@@ -303,7 +363,33 @@ function renderAllMvs(ctx, now) {
     node.value = option.value;
     (groups[option.group] ?? filterSelect).append(node);
   });
-  filterSelect.append(groups.views, groups.work);
+  // 【v467】お気に入りの動画（動画ごと）：「お気に入り曲」の次に1行（選ぶ欄の中だけ。上に欄を足さない）
+  const favoriteVideos = listFavoriteGalleryVideos(ctx.favoriteVideoIds ?? safeFavoriteVideoIds());
+  const favoriteSongOption = [...filterSelect.options].find((node) => node.value === "favorite");
+  const favoriteVideoOption = el("option", null, `お気に入りの動画（${favoriteVideos.length}）`);
+  favoriteVideoOption.value = "favorite-videos";
+  if (favoriteSongOption) favoriteSongOption.after(favoriteVideoOption);
+  else filterSelect.append(favoriteVideoOption);
+  // 【v467】推しの公式動画：推しメンごとに1行（最推しが先）。推しがいなければ、登録の場所だけを知らせる（選べない行）
+  const oshiGuides = new Map();
+  (ctx.oshiMemberIds ?? safeOshiIds()).forEach((memberId) => {
+    const guide = buildGalleryOshiGuide(memberId);
+    if (guide) oshiGuides.set(memberId, guide);
+  });
+  const oshiGroup = el("optgroup");
+  oshiGroup.label = "推しの公式動画";
+  oshiGuides.forEach((guide) => {
+    const node = el("option", null, `${guide.memberName}（${guide.count}）`);
+    node.value = `oshi:${guide.memberId}`;
+    oshiGroup.append(node);
+  });
+  if (!oshiGuides.size) {
+    const hint = el("option", null, "推しメンを登録すると選べます（メンバーのページ）");
+    hint.value = "oshi-hint";
+    hint.disabled = true;
+    oshiGroup.append(hint);
+  }
+  filterSelect.append(oshiGroup, groups.views, groups.work);
   filterSelect.value = ctx.state.filter;
   if (filterSelect.value !== ctx.state.filter) {
     ctx.state.filter = "all";
@@ -326,9 +412,24 @@ function renderAllMvs(ctx, now) {
   const stats = el("p", "mvg-stats");
   const notes = el("p", "mvg-note mvg-filter-note");
   const grid = el("ul", "mvg-grid");
-  section.append(stats, notes, grid);
+  // 【v467】推しの絞り込みのときだけ：その人が中心の公式動画（MV の一覧の下。ふだんは空で隠す）
+  const focusBox = el("div", "mvg-oshi-focus");
+  focusBox.hidden = true;
+  section.append(stats, notes, grid, focusBox);
 
   const update = () => {
+    const oshiId = parseOshiFilterValue(ctx.state.filter);
+    const oshiGuide = oshiId ? oshiGuides.get(oshiId) : null;
+    focusBox.hidden = !oshiGuide;
+    focusBox.replaceChildren();
+    if (oshiGuide) {
+      renderOshiFilter(ctx, { allCards, guide: oshiGuide, title, stats, notes, grid, focusBox, now });
+      return;
+    }
+    if (ctx.state.filter === "favorite-videos") {
+      renderFavoriteVideos(ctx, { allCards, videos: favoriteVideos, title, stats, notes, grid, now });
+      return;
+    }
     const filter = parseMvGalleryFilterValue(ctx.state.filter);
     const { cards, excludedNoCount } = filterMvGalleryCards(allCards, filter, { favoriteSongIds, now });
     const sorted = sortMvGalleryCards(cards, ctx.state.order);
@@ -362,6 +463,102 @@ function renderAllMvs(ctx, now) {
   });
   update();
   return section;
+}
+
+// 【v467】推しの絞り込み：センター・ユニット・ソロの MV（札つき）と、その人が中心の公式動画
+function renderOshiFilter(ctx, { allCards, guide, title, stats, notes, grid, focusBox, now }) {
+  const cards = sortMvGalleryCards(
+    allCards.filter((card) => guide.mvRoles.has(card.songId)),
+    ctx.state.order
+  );
+  title.textContent = "すべての MV";
+  title.append(el("small", "mvg-count", `${cards.length}本`));
+  const counts = describeMvGalleryViewCounts(allCards, { now });
+  stats.textContent = counts.text;
+  stats.dataset.viewStatus = counts.status;
+  notes.textContent = `${guide.memberName}のセンター曲・ユニット曲・ソロ曲の MV と、${guide.memberName}が中心の公式動画です（全員が出る動画は、ここには入れていません）。`;
+  notes.hidden = false;
+  grid.replaceChildren(...(cards.length ? cards.map((card) => buildMvCard(card, ctx, { roleTag: guide.mvRoles.get(card.songId) })) : [el("li", "mvg-empty", `${guide.memberName}のセンター曲・ユニット曲・ソロ曲の MV はありません。`)]));
+  if (!guide.focusVideos.length) return;
+  const head = el("h4", "mvg-month", `${guide.memberName}が中心の公式動画`);
+  head.append(el("small", "mvg-count", `${guide.focusVideos.length}本`));
+  const list = el("ul", "mvg-grid mvg-grid--recent");
+  guide.focusVideos.forEach((entry) => list.append(buildOshiFocusCard(entry, ctx)));
+  focusBox.append(head, list);
+}
+
+// その人が中心の動画のカード：サムネイル・種類の札・曲名・一緒に中心の人（少人数の映像）。押すと曲のページのその動画
+function buildOshiFocusCard(entry, ctx) {
+  const item = el("li", "mvg-item");
+  const target = { songId: entry.song.id, focusVideoId: entry.video.id };
+  const button = targetNode(target, "mvg-card mvg-card--recent");
+  button.dataset.videoId = entry.video.id;
+  button.dataset.songId = entry.song.id;
+  const withText = entry.otherMembers.length ? `（${entry.otherMembers.join("・")}と）` : "";
+  button.setAttribute("aria-label", `${entry.song.title}の${entry.kindLabel}${withText}。曲のページで見る`);
+  button.append(buildThumb(entry.video.id, { kindLabel: entry.kindLabel, title: entry.song.title }, ctx));
+  const text = el("span", "mvg-card-text");
+  text.append(el("span", "mvg-card-kind", entry.kindLabel));
+  text.append(el("span", "mvg-card-title", entry.song.title));
+  if (withText) text.append(el("span", "mvg-card-date", withText));
+  button.append(text);
+  bindTarget(button, target, ctx);
+  item.append(button);
+  return item;
+}
+
+// 【v467】お気に入りの動画：MV の本編は「すべての MV」と同じカード（再生回数つき）、ほかの動画は種類の札つきのカード。新しく登録した順
+function renderFavoriteVideos(ctx, { allCards, videos, title, stats, notes, grid, now }) {
+  const cardById = new Map(allCards.map((card) => [card.videoId, card]));
+  title.textContent = "すべての MV";
+  title.append(el("small", "mvg-count", `${videos.length}本`));
+  const counts = describeMvGalleryViewCounts(allCards, { now });
+  stats.textContent = counts.text;
+  stats.dataset.viewStatus = counts.status;
+  notes.textContent = "お気に入りに入れた動画（新しく入れた順）。MV のほか、ライブ映像・FAN CAM なども入れられます（曲のページの動画の［☆ お気に入り］）。";
+  notes.hidden = false;
+  if (!videos.length) {
+    grid.replaceChildren(el("li", "mvg-empty", "お気に入りの動画はまだありません。曲のページで、動画の［☆ お気に入り］を押すと、ここに出ます。"));
+    return;
+  }
+  grid.replaceChildren(
+    ...videos.map((video) => {
+      const card = video.isMainMv ? cardById.get(video.videoId) : null;
+      return card ? buildMvCard(card, ctx) : buildKindVideoCard(video, ctx);
+    })
+  );
+}
+
+// 種類の札つきの動画のカード（お気に入りの動画のうち、MV の本編でないもの）
+function buildKindVideoCard(video, ctx) {
+  const item = el("li", "mvg-item");
+  const node = targetNode(video.target, "mvg-card mvg-card--recent");
+  node.dataset.videoId = video.videoId;
+  node.setAttribute("aria-label", `${video.title}の${video.kindLabel}${video.target.url ? "。YouTube で開く" : "。曲のページで見る"}`);
+  node.append(buildThumb(video.videoId, { kindLabel: video.kindLabel, title: video.title }, ctx));
+  const text = el("span", "mvg-card-text");
+  text.append(el("span", "mvg-card-kind", video.kindLabel));
+  text.append(el("span", "mvg-card-title", video.title));
+  node.append(text);
+  bindTarget(node, video.target, ctx);
+  item.append(node);
+  return item;
+}
+
+function safeFavoriteVideoIds() {
+  try {
+    return getFavoriteVideoIds();
+  } catch {
+    return [];
+  }
+}
+
+function safeOshiIds() {
+  try {
+    return listGalleryOshiMemberIds();
+  } catch {
+    return [];
+  }
 }
 
 function emptyMessage(filter) {
@@ -542,15 +739,17 @@ function targetNode(target, className) {
 }
 
 // すべての MV のカード：サムネイル・曲名・今の再生回数（約○万回。取れていなければ出さない）・公開日
-function buildMvCard(card, ctx) {
+function buildMvCard(card, ctx, { roleTag = null } = {}) {
   const item = el("li", "mvg-item");
   const button = targetNode({ songId: card.songId }, "mvg-card");
   button.dataset.songId = card.songId;
   button.dataset.videoId = card.videoId;
   const viewsLabel = card.viewsText ? `、再生回数${card.viewsText}` : "";
-  button.setAttribute("aria-label", `${card.title}の MV${viewsLabel}。曲のページを開く`);
+  button.setAttribute("aria-label", `${roleTag ? `${roleTag}・` : ""}${card.title}の MV${viewsLabel}。曲のページを開く`);
   button.append(buildThumb(card.videoId, { kindLabel: "MV", title: card.title }, ctx));
   const text = el("span", "mvg-card-text");
+  // 【v467】推しの絞り込みのときだけ、その人の立ち位置の札（センター・Wセンター・ユニット曲・ソロ曲）
+  if (roleTag) text.append(el("span", "mvg-card-kind mvg-card-role", roleTag));
   text.append(el("span", "mvg-card-title", card.title));
   if (card.viewsText) {
     const views = el("span", "mvg-card-views", card.viewsText);

@@ -12,7 +12,9 @@
 import { SONGS, CATEGORY } from "./data/songs.js";
 import { MV_MILESTONES } from "./data/mvMilestones.js";
 // 【v466 mvx13】MV 公開記念日の日付（MV の台帳の publishedAt。js/officialVideos.js がすでに読んでいるので、読み込みは増えない）
-import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
+import { SEICHI_MV_LEDGER, mvAnniversaryDate, MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES } from "./data/seichiMvLedger.js";
+// 【v467 mvx14】YouTube の同意（pp14 の係の共通の関数。ここでは使うだけで、新しい判定は作らない）
+import { hasYoutubeConsent } from "./youtubeConsentState.js";
 import {
   youtubeVideoIdFromUrl,
   listAllOfficialVideos,
@@ -23,6 +25,7 @@ import {
   officialVideoThumbnailUrl,
   youtubeWatchUrl,
   videoViewCount,
+  videoPublishedOn,
   isViewCountStale,
   isVideoReportedUnavailable,
   getOfficialVideoStatsState,
@@ -269,6 +272,29 @@ export function parseMvGalleryFilterValue(value) {
   return ["all", "recent", "title", "coupling", "favorite"].includes(text) ? { type: text } : { type: "all" };
 }
 
+// 【v467 mvx14】お気に入りの動画（js/favoriteVideos.js の動画 ID）→ 図鑑の動画。新しく登録した順。図鑑のデータに無い ID は出さない（保存からは消さない）
+//   戻り値の1件：{ videoId, songId（曲が無ければ null）, title, kindLabel, isMainMv, target }
+export function listFavoriteGalleryVideos(videoIds = []) {
+  const byId = new Map(listAllOfficialVideos().map((video) => [video.id, video]));
+  return videoIds
+    .slice()
+    .reverse()
+    .map((id) => byId.get(id))
+    .filter(Boolean)
+    .map((video) => {
+      const badges = officialVideoBadges(video);
+      const songId = video.songIds.find((id) => SONG_BY_ID.has(id)) ?? null;
+      return Object.freeze({
+        videoId: video.id,
+        songId,
+        title: songId ? SONG_BY_ID.get(songId).title : officialVideoFallbackTitle(video),
+        kindLabel: badges[badges.length - 1],
+        isMainMv: Boolean(video.isMainMv),
+        target: videoTarget(video),
+      });
+    });
+}
+
 // ---- 最近公開された公式動画（全部の種類） ----
 
 // 公開日を自動の取得から読めているか（false のときは MV 本編の台帳の日だけ＝ほかの種類は日が分からないので出せない）
@@ -472,7 +498,7 @@ export function describeMvGalleryViewCounts(cards, { now = new Date() } = {}) {
 //   - 平等に回す：MV の数（N本）を1回りとして、1回りの中では同じ MV が2回出ない（N日で全部の MV が1回ずつ）。
 //     1回りごとの順は、回りの番号から作る決まった並べかえ（乱数の種＝回りの番号。だれが計算しても同じ）。
 //     回りの変わり目で、前の回りの最後と同じ MV が続かないようにする（続くときは1番目と2番目を入れかえる）。
-//   - MV が増える・減ると、その日から並べかえが変わる（その日の中では変わらない）。
+//   - 【v467】回りの変わり目の間隔・新しい MV の入れ方は、下の「今日のおすすめ MV の回し方」の段（v466 の「MV が増えると並びが全部変わる」をやめた）。
 // 【B の決まり】
 //   - 公開日は MV の台帳（js/data/seichiMvLedger.js の publishedAt。年・月・日のそろった日付だけ）だけを使う。
 //     YouTube API から取った公開日（data/official-video-stats.json の publishedOn。取得から30日の期限つき）は使わない：
@@ -500,14 +526,49 @@ function seededRandom(seed) {
   };
 }
 
-// 「今日のおすすめ」の元：公式 MV の本編すべて。曲の ID の順（データの書き順・再生回数に左右されない）
-export function listTodayMvPool() {
-  return SONGS.map((song) => ({ songId: song.id, videoId: mainMvVideoId(song.id) }))
+// ---- 【v467 mvx14】今日のおすすめ MV の回し方（本人の依頼 2026-12-27【1】。記録：C:\EqualLove-ai-lab\v467\mvx14\NOTES.md §2） ----
+// 【決まり】
+//   - 1回り（MV の数の日数）の中では同じ MV が2回出ない。回りごとに並びを変える（種＝回りの番号。だれが計算しても同じ）。
+//   - v467 から、回りの変わり目では「前の回りの終わりの半分」に出た MV を、次の回りの初めの半分に入れない
+//     → 同じ MV がふたたび出るまで、少なくとも MV の数の半分＋1日あく（79本なら 40日。v466 は「2日続かない」だけだった）。
+//   - 新しい MV：台帳の公開日（または下の TODAY_MV_JOIN_DATES）の次の日から、その時の回りの「まだ出ていない日」のどこかに1本差しこむ。
+//     → 差しこむ前の日（すでに出た日）は変わらない。差しこんだ日より後の、その回りの日だけが1日ずつ後ろへずれる。次の回りから全部の MV で回る。
+//   - 起点の日（TODAY_MV_SCHEDULE_BASE）を含む回りまでは v466 と同じ並び（公開したその日に、今日のおすすめが変わらない）。
+//   - 再生回数・人気・お気に入り・表題曲かどうかは使わない。日付は日本時間（0:00 で次の日。端末の地域の時計に頼らない）。
+// 【MV を足すとき（保守）】
+//   - 新しい MV（公開日が起点より後）：songs.js の youtubeUrl と台帳の publishedAt を足すだけ（何もしなくても上の決まりで入る）。
+//   - 昔の MV をあとから見つけて足す・公開から日がたってから足す：TODAY_MV_JOIN_DATES に「足した日」を書く（書かないと、起点から並びが全部変わる。
+//     テストの「起点の時点の MV の数」が TODAY_MV_BASE_POOL_SIZE と合わなくなって気づける）。
+//   - MV を消す（songs.js から外す）と並びが変わる。消さずに「見られない」の印にする方が並びは変わらない。
+
+// 起点の日（日本時間）。この日を含む回りまでは v466 と同じ並び
+export const TODAY_MV_SCHEDULE_BASE = "2026-12-27";
+// 起点の時点の公式 MV の数（見張りの数。テストでだけ使う）
+export const TODAY_MV_BASE_POOL_SIZE = 79;
+// 回しに入れる日を手で決める MV（{ 曲の ID: "YYYY-MM-DD"（日本時間）}）。昔の MV をあとから足すときに書く（上の【MV を足すとき】）
+export const TODAY_MV_JOIN_DATES = Object.freeze({});
+
+// 台帳の公開日（回しに入れる日を決めるためだけに読む。記念日の表示の決まり〈mvLedgerPublishedOn〉とは分ける：記念日を止めても回し方は変えない）
+function ledgerRawPublishedOn(songId, videoId, ledger) {
+  const entry = ledger.find((item) => item.songId === songId && item.mv === "official" && String(item.videoUrl ?? "").includes(videoId));
+  const value = String(entry?.publishedAt ?? "");
+  return MV_DAY_PATTERN.test(value) ? value : null;
+}
+
+// 「今日のおすすめ」の元：公式 MV の本編すべて。曲の ID の順（データの書き順・再生回数に左右されない）。
+// joinOn：回しに入れる日（起点より後に公開・追加された MV だけ。起点の時点からある MV は null）
+export function listTodayMvPool({ songs = SONGS, ledger = SEICHI_MV_LEDGER, joinDates = TODAY_MV_JOIN_DATES } = {}) {
+  return songs
+    .map((song) => ({ songId: song.id, videoId: mainMvVideoId(song.id) }))
     .filter((entry) => entry.videoId)
+    .map((entry) => {
+      const join = MV_DAY_PATTERN.test(String(joinDates[entry.songId] ?? "")) ? joinDates[entry.songId] : ledgerRawPublishedOn(entry.songId, entry.videoId, ledger);
+      return Object.freeze({ ...entry, joinOn: join && join > TODAY_MV_SCHEDULE_BASE ? join : null });
+    })
     .sort((a, b) => (a.songId < b.songId ? -1 : a.songId > b.songId ? 1 : 0));
 }
 
-// 回り（cycle）ごとの並び（並べかえだけ。回りの変わり目の直しはしない）
+// 回り（cycle）ごとの並び（並べかえだけ。回りの変わり目の直しはしない）。v466 と同じ
 function rawCycleOrder(pool, cycle) {
   const order = pool.slice();
   const random = seededRandom(0x9e3779b1 ^ Math.imul(cycle + 1, 0x85ebca6b) ^ pool.length);
@@ -518,7 +579,7 @@ function rawCycleOrder(pool, cycle) {
   return order;
 }
 
-// その回りの並び（前の回りの最後と同じ MV が最初に来たら、1番目と2番目を入れかえる。入れかえは先頭の2つだけなので、最後の MV は並べかえのまま）
+// v466 の回りの並び（前の回りの最後と同じ MV が最初に来たら、1番目と2番目を入れかえる）。起点を含む回りまでと、起点より前の日に使う
 export function todayMvCycleOrder(pool, cycle) {
   const order = rawCycleOrder(pool, cycle);
   if (order.length > 1) {
@@ -528,13 +589,103 @@ export function todayMvCycleOrder(pool, cycle) {
   return order;
 }
 
+// 【v467】起点より後の回りの並び：前の回りの終わりの半分に出た MV を、この回りの初めの半分に入れない（並べかえの順のまま後ろへ回す）
+function spacedCycleOrder(members, cycle, previousOrder) {
+  const order = rawCycleOrder(members, cycle);
+  const half = Math.floor(members.length / 2);
+  if (half < 1) return order;
+  const recent = new Set(previousOrder.slice(-half).map((entry) => entry.songId));
+  const front = [];
+  const rest = [];
+  order.forEach((entry) => (front.length < half && !recent.has(entry.songId) ? front : rest).push(entry));
+  return front.concat(rest);
+}
+
+// 曲の ID から決まった数（差しこむ場所を決める種。FNV-1a）
+function hashSongId(songId) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < songId.length; i += 1) hash = Math.imul(hash ^ songId.charCodeAt(i), 0x01000193);
+  return hash >>> 0;
+}
+
+function dayNumberOfYmd(ymd) {
+  return Math.round(Date.parse(`${ymd}T00:00:00Z`) / DAY_MS);
+}
+
+// 起点からの回りを、日付の順に組み立てる（元が同じなら作り直さない）。{ initial, firstStart, cycles: [{ cycle, start, order }], joiners, next }
+const scheduleCache = new Map();
+function scheduleFor(pool) {
+  const key = pool.map((entry) => `${entry.songId}:${entry.videoId}:${entry.joinOn ?? ""}`).join("|");
+  let schedule = scheduleCache.get(key);
+  if (schedule) return schedule;
+  let initial = pool.filter((entry) => !entry.joinOn);
+  if (!initial.length) initial = pool.slice(); // 全部が「あとから」のとき（テストのみ）は、全部を起点の MV とみなす
+  const initialIds = new Set(initial.map((entry) => entry.songId));
+  const joiners = pool
+    .filter((entry) => !initialIds.has(entry.songId))
+    .map((entry) => ({ entry, eligible: dayNumberOfYmd(entry.joinOn) + 1 })) // 公開の次の日から（公開の日の朝はまだ見られないことがある）
+    .sort((a, b) => a.eligible - b.eligible || (a.entry.songId < b.entry.songId ? -1 : 1));
+  const firstCycle = Math.floor(dayNumberOfYmd(TODAY_MV_SCHEDULE_BASE) / initial.length);
+  schedule = { initial, firstStart: firstCycle * initial.length, firstCycle, cycles: [], joiners, nextJoiner: 0 };
+  if (scheduleCache.size > 20) scheduleCache.clear(); // テストで多くの元を作ったときに増え続けないように
+  scheduleCache.set(key, schedule);
+  return schedule;
+}
+
+// 次の回りを1つ作る（差しこみも含めて、回りの長さが決まる）
+function extendSchedule(schedule) {
+  const last = schedule.cycles[schedule.cycles.length - 1];
+  const cycle = last ? last.cycle + 1 : schedule.firstCycle;
+  const start = last ? last.start + last.order.length : schedule.firstStart;
+  const members = schedule.initial.slice();
+  let index = 0;
+  while (index < schedule.nextJoiner) members.push(schedule.joiners[index++].entry);
+  while (schedule.nextJoiner < schedule.joiners.length && schedule.joiners[schedule.nextJoiner].eligible <= start) {
+    members.push(schedule.joiners[schedule.nextJoiner++].entry);
+  }
+  members.sort((a, b) => (a.songId < b.songId ? -1 : a.songId > b.songId ? 1 : 0));
+  const order = last ? spacedCycleOrder(members, cycle, last.order) : todayMvCycleOrder(members, cycle);
+  // この回りの途中で入る MV：入る日より後の「まだの日」のどこかへ（すでに出た日は変えない）
+  while (schedule.nextJoiner < schedule.joiners.length && schedule.joiners[schedule.nextJoiner].eligible < start + order.length) {
+    const { entry, eligible } = schedule.joiners[schedule.nextJoiner++];
+    const from = eligible - start;
+    const random = seededRandom(hashSongId(entry.songId) ^ Math.imul(cycle + 1, 0x27d4eb2d));
+    order.splice(from + Math.floor(random() * (order.length - from + 1)), 0, entry);
+  }
+  schedule.cycles.push({ cycle, start, order });
+}
+
+// その日の1本と、回りの中の位置。{ entry, cycle, position, length }
+function scheduledEntry(pool, day) {
+  const schedule = scheduleFor(pool);
+  if (day < schedule.firstStart) {
+    // 起点より前の日：v466 と同じ（起点の時点の MV だけで回す）
+    const size = schedule.initial.length;
+    const cycle = Math.floor(day / size);
+    const position = day - cycle * size;
+    return { entry: todayMvCycleOrder(schedule.initial, cycle)[position], cycle, position, length: size };
+  }
+  let found = null;
+  while (!found) {
+    const last = schedule.cycles[schedule.cycles.length - 1];
+    if (!last || day >= last.start + last.order.length) {
+      extendSchedule(schedule);
+      continue;
+    }
+    // 作り終えた回りの中を後ろから探す（ふつうは最後の回り）
+    for (let i = schedule.cycles.length - 1; i >= 0 && !found; i -= 1) {
+      const item = schedule.cycles[i];
+      if (day >= item.start) found = { entry: item.order[day - item.start], cycle: item.cycle, position: day - item.start, length: item.order.length };
+    }
+  }
+  return found;
+}
+
 // 今日のおすすめ MV（1本）。{ songId, title, videoId, thumbnailUrl, watchUrl, publishedOn, cycle, position, poolSize, target } か null（MV が無いとき）
+//   poolSize：その回りの長さ（ふだんは MV の数。途中で MV が入った回りは、そのぶん長い）
 export function pickTodaysMv({ now = new Date(), pool = listTodayMvPool() } = {}) {
   if (!pool.length) return null;
-  const day = jstDayNumber(now);
-  const cycle = Math.floor(day / pool.length);
-  const position = day - cycle * pool.length;
-  const entry = todayMvCycleOrder(pool, cycle)[position];
+  const { entry, cycle, position, length } = scheduledEntry(pool, jstDayNumber(now));
   const song = SONG_BY_ID.get(entry.songId);
   const video = listAllOfficialVideos().find((item) => item.id === entry.videoId && item.isMainMv);
   return Object.freeze({
@@ -548,7 +699,7 @@ export function pickTodaysMv({ now = new Date(), pool = listTodayMvPool() } = {}
     unavailable: isVideoReportedUnavailable(entry.videoId),
     cycle,
     position,
-    poolSize: pool.length,
+    poolSize: length,
     target: Object.freeze({ songId: entry.songId, focusVideoId: entry.videoId }),
   });
 }
@@ -566,9 +717,26 @@ export function mvLedgerPublishedOn(entry) {
   return month >= 1 && month <= 12 && day >= 1 && day <= last ? entry.publishedAt : null;
 }
 
+// 【v467 mvx14】記念日に使う日付（info14 の台帳の「根拠の種類」に合わせた。C:\EqualLove-ai-lab\v467\info14\NOTES.md「mvx14 へ」）。
+//   js/data/seichiMvLedger.js の mvAnniversaryDate の順：独立した根拠（公式 NEWS など）の台帳の日 → YouTube Data API の公開日 →
+//   （切り替え MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES が true のときだけ）2026-12-03 にページを読んだ日。
+//   API の公開日は、YouTube の同意のあと（hasYoutubeConsent）かつ自動の取得の期限内（videoPublishedOn が 30日を過ぎたら null）のときだけ渡す。
+//   切り替えは台帳のファイルの1行（本人の判断）。allowYoutubePageDates はテストで両方の形を確かめるときだけ渡す。
+function anniversaryDateOf(entry, { now, allowYoutubePageDates = MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES } = {}) {
+  const videoId = youtubeVideoIdFromUrl(entry?.videoUrl);
+  let apiPublishedOn = null;
+  try {
+    apiPublishedOn = videoId && hasYoutubeConsent() ? videoPublishedOn(videoId, { now }) : null;
+  } catch {
+    apiPublishedOn = null;
+  }
+  const picked = mvAnniversaryDate(entry, { apiPublishedOn, allowYoutubePageDates });
+  return picked ? mvLedgerPublishedOn({ publishedAt: picked.date }) : null; // 暦にある日だけ（今までの決まり）
+}
+
 // MV 公開記念日：今日（日本時間）の月日に、去年までに公開された公式 MV。公開の新しい年から（「1年前」が先頭）。
 // 戻り値の1件：{ songId, title, videoId, thumbnailUrl, publishedOn, yearsAgo, leapShift, yearsAgoLabel, target }
-export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGER } = {}) {
+export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGER, allowYoutubePageDates = MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES } = {}) {
   const today = todayJst(now);
   const year = Number(today.slice(0, 4));
   const md = today.slice(5);
@@ -577,7 +745,7 @@ export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGE
   const rows = [];
   ledger.forEach((entry) => {
     if (entry.mv !== "official" || !SONG_BY_ID.has(entry.songId)) return;
-    const date = mvLedgerPublishedOn(entry);
+    const date = anniversaryDateOf(entry, { now, allowYoutubePageDates });
     if (!date || !wanted.has(date.slice(5))) return;
     const published = Number(date.slice(0, 4));
     if (published >= year) return; // 今年の分は「記念日」ではない（公開した日そのもの・まだ来ていない日）
@@ -603,8 +771,9 @@ export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGE
 }
 
 // ギャラリーの「今日の MV」の中身。{ date（"YYYY-MM-DD"）, anniversaries, pick（今日のおすすめ。記念日の MV と同じなら null）, pickIsAnniversary }
-export function describeTodayMvs({ now = new Date() } = {}) {
-  const anniversaries = listMvAnniversaries({ now });
+//   ledger：テスト・画面の確かめで作った台帳を渡すときだけ（ふだんは MV の台帳）
+export function describeTodayMvs({ now = new Date(), ledger = SEICHI_MV_LEDGER } = {}) {
+  const anniversaries = listMvAnniversaries({ now, ledger });
   const pick = pickTodaysMv({ now });
   const same = Boolean(pick && anniversaries.some((row) => row.songId === pick.songId));
   return { date: todayJst(now), anniversaries, pick: same ? null : pick, pickIsAnniversary: same };

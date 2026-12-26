@@ -47,6 +47,8 @@ import {
   listAllOfficialVideos,
 } from "./officialVideos.js";
 import { registerPlaybackStopper, notifyPlaybackStarting } from "./playbackCoordinator.js";
+// 【v467 mvx14】動画ごとのお気に入り（端末の中に動画 ID だけ。曲のお気に入りとは別）
+import { isFavoriteVideo, toggleFavoriteVideo } from "./favoriteVideos.js";
 // 【v463 pp11】注記の下に、このアプリのプライバシーポリシー（privacy.html の YouTube の段落）への入口を置く
 import { buildPrivacyPolicyLink, PRIVACY_POLICY_YOUTUBE_URL } from "./privacyPolicyLink.js";
 
@@ -708,9 +710,31 @@ function buildVideoItem(video, { forSongId, showSongTitle = false }) {
     stopEmbeds();
     notifyPlaybackStarting(PLAYBACK_KEY);
   });
-  text.append(link);
+  // 【v467 mvx14】［☆ お気に入り］：この動画だけを覚える（ギャラリーの「お気に入りの動画」で見られる）。YouTube へは何も送らない
+  const actions = el("span", "ovd-video-actions");
+  actions.append(link, buildFavoriteVideoButton(video));
+  text.append(actions);
   item.append(embed, text);
   return item;
+}
+
+// 動画のお気に入りの切り替え（押した状態を aria-pressed で伝える）
+function buildFavoriteVideoButton(video) {
+  const button = el("button", "ovd-fav");
+  button.type = "button";
+  button.dataset.videoId = video.id;
+  const name = `${officialVideoFallbackTitle(video)}の${video.label}`;
+  const paint = (on) => {
+    button.textContent = on ? "★ お気に入り" : "☆ お気に入り";
+    button.setAttribute("aria-pressed", String(on));
+    button.setAttribute("aria-label", on ? `${name}をお気に入りの動画から外す` : `${name}をお気に入りの動画に入れる`);
+  };
+  paint(isFavoriteVideo(video.id));
+  button.addEventListener("click", () => {
+    options.playClickSound?.();
+    paint(toggleFavoriteVideo(video.id));
+  });
+  return button;
 }
 
 // カードに添える「ここで再生できない理由」の1行（無ければ null）
@@ -823,6 +847,11 @@ function resetEmbed(holder) {
 }
 
 // 自動の取得の分（再生回数・公開日・見られない動画の注意・下の説明）だけを入れ替える。カード・再生中の埋め込みはそのまま
+// 【v467 mvx14】カードの下の行（［YouTube で開く］［☆ お気に入り］の並び）。字の行はこの前に入れる（.ovd-open は並びの中にあるので、text の直接の子ではない）
+function actionsOf(item) {
+  return item.querySelector(".ovd-video-text > .ovd-video-actions") ?? item.querySelector(".ovd-video-text > .ovd-open");
+}
+
 function refreshStatsLines() {
   overlay.querySelectorAll(".ovd-video").forEach((item) => {
     const video = videoById().get(item.dataset.videoId);
@@ -835,7 +864,7 @@ function refreshStatsLines() {
     if (published) {
       if (!dateLine) {
         dateLine = el("span", "ovd-video-date");
-        text.insertBefore(dateLine, slot ?? item.querySelector(".ovd-open"));
+        text.insertBefore(dateLine, slot ?? actionsOf(item));
       }
       dateLine.textContent = `公開：${formatDate(published.date)}`;
     } else dateLine?.remove();
@@ -846,7 +875,7 @@ function refreshStatsLines() {
     if (note) {
       if (!warn) {
         warn = el("span", "ovd-video-warn");
-        text.insertBefore(warn, item.querySelector(".ovd-open"));
+        text.insertBefore(warn, actionsOf(item));
       }
       warn.textContent = note;
     } else warn?.remove();
