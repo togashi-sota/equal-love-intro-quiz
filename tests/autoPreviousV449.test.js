@@ -336,7 +336,9 @@ export async function runAutoPreviousV449WorkflowTests() {
   const newsKeep = workflow.slice(workflow.indexOf("id: news_keep"), workflow.indexOf("- name:", workflow.indexOf("id: news_keep")));
   assertEqual(newsKeep.includes("d.items.length>0"), true, "ワークフロー案：最新情報の入れ直しも、0件のデータは使わない");
   // 権限・トリガーは変えていない（段階3 の SHA の行は別のテスト）
-  assertEqual([workflow.includes("permissions:\n  contents: read"), (workflow.match(/permissions:/g) ?? []).length], [true, 4], "ワークフロー案：権限の書き方は今までと同じ（全体 contents: read・仕事ごとの3つ）");
+  // 【v467 wf14】戻しの試しだけの仕事（safecopy_test・読むだけ）を足した版は、仕事ごとが4つ（2段目が v466 のままの版では3つ）
+  const jobPermissions = /^ {2}safecopy_test:\s*$/m.test(workflow) ? 4 : 3;
+  assertEqual([workflow.includes("permissions:\n  contents: read"), (workflow.match(/permissions:/g) ?? []).length], [true, 1 + jobPermissions], "ワークフロー案：権限の書き方は今までと同じ（全体 contents: read・仕事ごとの3つ。v467 は戻しの試しの仕事を足して4つ）");
 }
 
 export async function runAutoPreviousV449Tests() {

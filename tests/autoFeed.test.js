@@ -321,9 +321,11 @@ export async function runAutoFeedTests() {
   // 【v466 wf13】期限の日に最後に正常に公開した版をアップロードする upload-pages-artifact と、公開物の控えを残す upload-artifact の2か所を足して13か所
   //   （2段目が v465 のままの版では11か所）。どちらも GitHub 自身のアクションを完全な SHA で固定すること（決まりは同じ）
   const withSafeCopy = workflow.includes("id: safecopy_restore");
+  // 【v467 wf14】戻しの試しだけの仕事（safecopy_test）の checkout・setup-node の2か所を足して15か所（2段目が v466 のままの版では13か所）
+  const withRestoreTest = /^ {2}safecopy_test:\s*$/m.test(workflow);
   assertEqual(
     [usesLines.length, usesLines.filter((match) => !/^actions\/[a-z-]+@[0-9a-f]{40}$/.test(match[1]) || !/^ # v\d+\.\d+\.\d+$/.test(match[2])).map((match) => match[0])],
-    [withSafeCopy ? 13 : 11, []],
+    [(withSafeCopy ? 13 : 11) + (withRestoreTest ? 2 : 0), []],
     "ワークフロー v442：アクション（9か所＋v444 の gate の checkout＋v461 の聖地の候補のレビュー用ファイルで11か所。v466 は控えの2か所を足して13か所）は GitHub 自身のものを完全な SHA で固定し、版の名前を書く"
   );
   // 【v442】聖地の候補はまとめに並べるだけ（聖地のデータ・公開・Issue には書かない）
