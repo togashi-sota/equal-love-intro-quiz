@@ -847,6 +847,11 @@ function resetEmbed(holder) {
 }
 
 // 自動の取得の分（再生回数・公開日・見られない動画の注意・下の説明）だけを入れ替える。カード・再生中の埋め込みはそのまま
+// 【v467 mvx14】カードの下の行（［YouTube で開く］［☆ お気に入り］の並び）。字の行はこの前に入れる（.ovd-open は並びの中にあるので、text の直接の子ではない）
+function actionsOf(item) {
+  return item.querySelector(".ovd-video-text > .ovd-video-actions") ?? item.querySelector(".ovd-video-text > .ovd-open");
+}
+
 function refreshStatsLines() {
   overlay.querySelectorAll(".ovd-video").forEach((item) => {
     const video = videoById().get(item.dataset.videoId);
@@ -859,7 +864,7 @@ function refreshStatsLines() {
     if (published) {
       if (!dateLine) {
         dateLine = el("span", "ovd-video-date");
-        text.insertBefore(dateLine, slot ?? item.querySelector(".ovd-open"));
+        text.insertBefore(dateLine, slot ?? actionsOf(item));
       }
       dateLine.textContent = `公開：${formatDate(published.date)}`;
     } else dateLine?.remove();
@@ -870,7 +875,7 @@ function refreshStatsLines() {
     if (note) {
       if (!warn) {
         warn = el("span", "ovd-video-warn");
-        text.insertBefore(warn, item.querySelector(".ovd-open"));
+        text.insertBefore(warn, actionsOf(item));
       }
       warn.textContent = note;
     } else warn?.remove();
