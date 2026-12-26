@@ -240,10 +240,11 @@ export async function runUxV452Tests() {
   area.remove();
 
   // 楽曲一覧・＝LOVEについて：画像が読めないときは代わりの箱を出さずに隠す（すぐ下に［MVを見る］がある）
-  const hide = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc123", { title: "テストの曲", kindLabel: "MV", failMode: "hide" });
+  // 【v467 pp14】同意の前は画像を作らない（tests/youtubeConsentV467.test.js）。ここは同意のあとの読めないときの形
+  const hide = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc123", { title: "テストの曲", kindLabel: "MV", failMode: "hide", canLoadMedia: () => true });
   hide.querySelector("img").dispatchEvent(new Event("error"));
   assertEqual([hide.hidden, hide.classList.contains("is-fallback")], [true, false], "楽曲一覧：画像が読めないときは隠す（代わりの箱にしない）");
-  const keep = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc123", { title: "テストの曲", kindLabel: "MV" });
+  const keep = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc123", { title: "テストの曲", kindLabel: "MV", canLoadMedia: () => true });
   keep.querySelector("img").dispatchEvent(new Event("error"));
   assertEqual([keep.hidden, keep.classList.contains("is-fallback")], [false, true], "failMode を渡さない画面は、今までどおり代わりの表示（v451 review）");
 }

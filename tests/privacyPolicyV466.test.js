@@ -99,10 +99,12 @@ function testConsentState() {
 // ---- 2. 起動・SW・互換（ソースの確かめ） ----
 async function testSources() {
   const [main, state, sw, tests] = await Promise.all(["js/main.js", "js/youtubeConsentState.js", "sw.js", "tests.html"].map(async (path) => (await fetchText(path)).text));
-  assertEqual(main.includes('import { hasYoutubeConsent, onYoutubeConsentGranted } from "./youtubeConsentState.js";'), true, "v466 起動：main.js は同意の印の小さな部品だけを読む（同意の画面は読まない）");
+  // 【v467 pp14】取り消し（onYoutubeConsentRevoked）も同じ小さな部品から読む
+  assertEqual(/import \{ hasYoutubeConsent, onYoutubeConsentGranted(, onYoutubeConsentRevoked)? \} from "\.\/youtubeConsentState\.js";/.test(main), true, "v466 起動：main.js は同意の印の小さな部品だけを読む（同意の画面は読まない）");
   assertEqual(/from\s+"\.\/youtubeConsent\.js"/.test(main), false, "v466 起動：同意の画面の部品は、今までどおり起動で読まない");
   assertEqual(
-    [main.includes("if (hasYoutubeConsent()) loadYoutubeAppearanceDataAfterConsent();"), main.includes("else onYoutubeConsentGranted(loadYoutubeAppearanceDataAfterConsent);"), (main.match(/loadYoutubeAppearanceData\(/g) ?? []).length],
+    // 【v467 pp14】取り消したあとの同意でも読むよう、同意の知らせの受け手はいつも登録する（知らせは同意したときにだけ届く）
+    [main.includes("if (hasYoutubeConsent()) loadYoutubeAppearanceDataAfterConsent();"), /\nonYoutubeConsentGranted\(loadYoutubeAppearanceDataAfterConsent\);/.test(main), (main.match(/loadYoutubeAppearanceData\(/g) ?? []).length],
     [true, true, 1],
     "v466 起動：出演図鑑のデータ（YouTube API の題・公開日）は、同意したあとでだけ読む（同意の前に読む道が無い）"
   );

@@ -222,7 +222,12 @@ async function testEntries() {
   // 起動で読まない・ホームと index.html は変えない・クラウドのバックアップに入らない
   const [indexHtml, backupSync, ytaScreen, sw] = await Promise.all(["index.html", "js/backupSync.js", "js/youtubeAppearancesScreen.js", "sw.js"].map(async (path) => (await fetchText(path)).text));
   assertEqual([main, entrySource, ytaScreen].map((source) => /from\s+"\.\/youtubeConsent\.js"/.test(source)), [false, false, false], "起動：同意の部品を静的に読むファイルが無い（main.js・入口・出演図鑑の画面）");
-  assertEqual([indexHtml.includes("youtube-consent"), indexHtml.includes("youtubeConsent")], [false, false], "ホーム：index.html に同意の画面を足していない（［スタート］の位置は変わらない）");
+  // 【v467 pp14】設定・データ管理に［YouTube の機能の同意］の行（settings-youtube-consent と説明の -desc）を足した。同意の画面（シート）とホームは変えていない
+  assertEqual(
+    [indexHtml.includes("youtube-consent-overlay"), indexHtml.includes("youtubeConsent"), (indexHtml.match(/youtube-consent/g) ?? []).length, indexHtml.indexOf('id="settings-youtube-consent"') > indexHtml.indexOf('id="settings-screen"')],
+    [false, false, 2, true],
+    "ホーム：index.html に同意の画面を足していない（［スタート］の位置は変わらない）。同意の行は設定の画面だけ"
+  );
   assertEqual([backupSync.includes("youtubeConsent"), backupSync.includes("qaVoiceConsent")], [false, false], "保存：同意の印はクラウドのバックアップの対象に入らない（マイクの同意と同じ）");
   const shellStart = sw.indexOf("const APP_SHELL_FILES = [");
   assertEqual(sw.slice(shellStart, sw.indexOf("];", shellStart)).includes('"./js/youtubeConsent.js"'), true, "SW：同意の部品も APP_SHELL_FILES にある（オフラインでも出せる）");
