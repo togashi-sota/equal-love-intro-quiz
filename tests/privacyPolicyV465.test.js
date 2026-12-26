@@ -88,15 +88,19 @@ async function testSheetAgree() {
     assertEqual(document.activeElement === card.firstElementChild, true, "同意の画面：初めのフォーカスは［×］（Enter で同意してしまわない）");
     assertEqual(card.querySelectorAll("img, iframe, video, picture, source, object, embed").length, 0, "同意の画面：同意の前は、YouTube の画像も動画も読み込まない");
     const text = card.textContent;
-    assertEqual(["YouTube API サービス", "IP アドレス", "この端末から YouTube API は呼ばず", "YouTube のアカウントも使いません", "1回だけ", "ほかの機能はそのまま使えます"].filter((word) => !text.includes(word)), [], "同意の画面：何に同意するか（YouTube API サービス・端末から YouTube への通信・API は呼ばない・1回だけ・ほかの機能は使える）");
-    assertEqual([YOUTUBE_CONSENT_TEXTS.titleParts.join(""), card.children[1].querySelectorAll("wbr").length], [YOUTUBE_CONSENT_TEXTS.title, 1], "同意の画面：題名は「YouTube の機能を／使う前に」の所で折れる（<wbr> 1つ。字は title と同じ）");
-    // 「何に同意するか」の文とリンクは前置きのすぐ後（SE でも［同意して開く］と同じ最初の画面に見える）。読み上げでも続けて読む
-    assertEqual([...card.children].map((child) => child.className.split(" ").find((name) => name.startsWith("youtube-consent-") || name === "modal-close-button")), ["modal-close-button", "youtube-consent-title", "youtube-consent-lead", "youtube-consent-ask", "youtube-consent-links", "youtube-consent-points", "youtube-consent-note", "youtube-consent-actions"], "同意の画面：並びは［×］→題名→前置き→何に同意するか→リンク→通信の説明→注記→ボタン");
+    // 【v468 c15】画面を短くした（本人の依頼）。仕組みの説明（YouTube API サービス・IP アドレス・端末から API を呼ばない・アカウントを使わない・1回だけ）は
+    //   privacy.html の「1.」へまとめた（ページにあることは tests/youtubeConsentV468.test.js で確かめる）。画面には「何に同意するか」と「ほかの機能は使える」を残す
+    assertEqual(["YouTube 利用規約とプライバシーポリシーに同意したことになります", "［同意して開く］を押すと", "ほかの機能はそのまま使えます", "取り消せます"].filter((word) => !text.includes(word)), [], "同意の画面：何に同意するか（YouTube 利用規約とプライバシーポリシー・押すと同意）・同意しなくてもほかの機能は使える・取り消せる");
+    assertEqual(["YouTube API", "IP アドレス", "API は呼ばず"].filter((word) => text.includes(word)), [], "同意の画面（v468）：仕組みの長い説明は画面に出さない（privacy.html にある）");
+    assertEqual([YOUTUBE_CONSENT_TEXTS.titleParts.join(""), card.children[1].querySelectorAll("wbr").length], [YOUTUBE_CONSENT_TEXTS.title, 1], "同意の画面：題名は「YouTubeの公式動画を／楽しむ」の所で折れる（<wbr> 1つ。字は title と同じ）");
+    // 【v468 c15】並びは［×］→ 題名 → 本文 → 2つのリンク → 小さな注記 → ボタンの段（何に同意するかの1文はその頭。tests/youtubeConsentV468.test.js）。読み上げでも本文と「何に同意するか」を続けて読む
+    assertEqual([...card.children].map((child) => child.className.split(" ").find((name) => name.startsWith("youtube-consent-") || name === "modal-close-button")), ["modal-close-button", "youtube-consent-title", "youtube-consent-lead", "youtube-consent-links", "youtube-consent-note", "youtube-consent-actions"], "同意の画面：並びは［×］→題名→前置き→何に同意するか→リンク→通信の説明→注記→ボタン");
     assertEqual(card.getAttribute("aria-describedby"), `${YOUTUBE_CONSENT_OVERLAY_ID}-lead ${YOUTUBE_CONSENT_OVERLAY_ID}-ask`, "同意の画面：読み上げでは、前置きと「何に同意するか」の文を読む");
     const actionsStyle = getComputedStyle(card.querySelector(".youtube-consent-actions"));
     assertEqual([actionsStyle.position, actionsStyle.bottom], ["sticky", "-20px"], "同意の画面：ボタンの段はカードの下に貼りつく（説明が長い SE でも、ボタンがいつも見える）");
     const links = [...card.querySelectorAll("a")].map((link) => [link.getAttribute("href"), link.getAttribute("target"), /noopener/.test(link.getAttribute("rel") ?? "")]);
-    assertEqual(links, [[YOUTUBE_TERMS_URL, "_blank", true], [GOOGLE_PRIVACY_URL, "_blank", true], ["privacy.html#youtube", null, false]], "同意の画面：YouTube 利用規約・Google プライバシーポリシー（新しいタブ）と、このアプリのプライバシーポリシー（同じタブ）");
+    // 【v468 c15】リンクは2つ（YouTube 利用規約・このアプリのプライバシーポリシー）。Google プライバシーポリシーは privacy.html の「1.」にある（v468 のテスト）
+    assertEqual(links, [[YOUTUBE_TERMS_URL, "_blank", true], ["privacy.html#youtube", null, false]], "同意の画面：YouTube 利用規約（新しいタブ）と、このアプリのプライバシーポリシー（同じタブ）");
     assertEqual([YOUTUBE_TERMS_URL, GOOGLE_PRIVACY_URL], ["https://www.youtube.com/t/terms", "https://www.google.com/policies/privacy"], "同意の画面：リンクの URL は privacy.html と同じ");
     const buttons = [...card.querySelectorAll("[data-youtube-consent]")];
     assertEqual(buttons.map((button) => [button.dataset.youtubeConsent, button.textContent]), [["decline", "今は使わない"], ["agree", "同意して開く"]], "同意の画面：ボタンは［今は使わない］［同意して開く］の2つ");

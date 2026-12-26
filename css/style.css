@@ -23858,32 +23858,32 @@ button.search-mode-tab:active {
   }
 }
 
-.youtube-consent-lead,
-.youtube-consent-ask {
-  margin: 8px 0;
-  font-size: 0.9rem;
+.youtube-consent-lead {
+  margin: 6px 0 4px;
+  font-size: 0.92rem;
   line-height: 1.65;
 }
 
-.youtube-consent-ask {
+/* 【v468 c15】何に同意するかの1文。ボタンの段（.youtube-consent-actions。下に貼りつく）の頭に、段の幅いっぱいで置く
+   （段を折り返しにして、1文の下に2つのボタンが並ぶ）。説明の箇条書き（.youtube-consent-points）は短くしたときに無くした */
+.youtube-consent-actions {
+  flex-wrap: wrap;
+}
+
+.youtube-consent-actions > .youtube-consent-ask {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.84rem;
   font-weight: 700;
+  line-height: 1.55;
 }
 
-.youtube-consent-points {
-  margin: 6px 0 8px;
-  padding-left: 1.2em;
-  font-size: 0.85rem;
-  line-height: 1.65;
-}
-
-.youtube-consent-points li + li {
-  margin-top: 4px;
-}
-
+/* 2つのリンクは横に並べ、入らないときは折り返す（押せる高さは 44px のまま） */
 .youtube-consent-links {
   display: flex;
-  flex-direction: column;
-  margin: 2px 0 6px;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -23901,7 +23901,7 @@ button.search-mode-tab:active {
 }
 
 .youtube-consent-note {
-  margin: 6px 0 0;
+  margin: 2px 0 0;
   font-size: 0.8rem;
   line-height: 1.6;
   opacity: 0.85;
@@ -23913,8 +23913,8 @@ button.search-mode-tab:active {
   position: sticky;
   bottom: -20px;
   z-index: 3;
-  margin: 14px -20px -20px;
-  padding: 12px 20px 16px;
+  margin: 12px -20px -20px;
+  padding: 10px 20px 14px;
   background: var(--color-surface);
   box-shadow: 0 -1px 0 rgba(122, 59, 143, 0.12);
 }
@@ -23924,7 +23924,25 @@ button.search-mode-tab:active {
   min-height: 48px;
 }
 
+/* 【v468 c15】画面を短くしたので、SE（320px）でもボタンは横に並べる（縦に並べると段が 137px になり、
+   「［同意して開く］を押すと…」の1文がボタンの段の下に隠れたため）。ボタンの字（6字）は折らず、左右の余白を少し詰める。
+   280px より狭い画面（拡大表示など）だけ、今までどおり縦に並べる */
 @media (max-width: 360px) {
+  .youtube-consent-actions {
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .youtube-consent-actions .secondary-button,
+  .youtube-consent-actions .primary-button {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 279px) {
   .youtube-consent-actions {
     flex-direction: column;
   }
@@ -23934,6 +23952,7 @@ button.search-mode-tab:active {
   .youtube-consent-actions .primary-button {
     flex: none;
     width: 100%;
+    white-space: normal;
   }
 }
 
