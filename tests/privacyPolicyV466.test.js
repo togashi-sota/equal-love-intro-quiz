@@ -93,7 +93,9 @@ function testConsentState() {
     [true, true, YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE],
     "v466 同意の画面の部品：同意の印の関数は、小さな部品と同じもの"
   );
-  assertEqual(consentSheet.YOUTUBE_CONSENT_TEXTS.note.includes("質問AI・検索・メンバーのページなどにも"), true, "v466 同意の画面：同意すると、ほかの画面にも YouTube の情報が出ることを書く");
+  // 【v468 c15】同意の画面を短くしたので、「同意すると、ほかの画面にも YouTube の情報が出る」ことは privacy.html の「使う前の同意」で知らせる
+  //   （同意の画面の本文・リンクから開ける）。確かめは tests/youtubeConsentV468.test.js（ページの文）と、ここ（画面にリンクがある）で行う
+  assertEqual(consentSheet.YOUTUBE_CONSENT_TEXTS.lead.includes("プライバシーポリシーをご確認ください"), true, "v466 同意の画面：ほかの画面にも YouTube の情報が出ることを書いたプライバシーポリシーを確かめるよう案内する");
 }
 
 // ---- 2. 起動・SW・互換（ソースの確かめ） ----
