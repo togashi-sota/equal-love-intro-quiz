@@ -79,7 +79,7 @@ function testOshiGuide() {
   assertEqual(leaked.length, 0, "推しの公式動画：全員が出る動画を、推しの個人の動画として出さない");
   // 札：単独のセンターは「センター」、W センター・ユニット曲・ソロ曲
   const labels = new Set(MEMBERS.flatMap((member) => [...(buildGalleryOshiGuide(member.id)?.mvRoles.values() ?? [])]));
-  assertEqual(["センター", "W センター", "ユニット曲", "ソロ曲"].every((label) => labels.has(label)), true, "推しの公式動画：札は センター・W センター・ユニット曲・ソロ曲");
+  assertEqual(["センター", "Wセンター", "ユニット曲", "ソロ曲"].every((label) => labels.has(label)), true, "推しの公式動画：札は センター・Wセンター・ユニット曲・ソロ曲（メンバーのページと同じ言葉）");
   // 推しの並び：最推しが先・登録の順・重なりと知らない ID は外す
   const [a, b, c] = MEMBERS.map((member) => member.id);
   assertEqual(listGalleryOshiMemberIds({ favoriteIds: [a, b, c, b, "no-such-member"], mostOshiId: c }), [c, a, b], "推しの公式動画：最推しが先、ほかは登録した順（重なり・知らない人は外す）");

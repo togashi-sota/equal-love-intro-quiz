@@ -748,7 +748,7 @@ function buildMvCard(card, ctx, { roleTag = null } = {}) {
   button.setAttribute("aria-label", `${roleTag ? `${roleTag}・` : ""}${card.title}の MV${viewsLabel}。曲のページを開く`);
   button.append(buildThumb(card.videoId, { kindLabel: "MV", title: card.title }, ctx));
   const text = el("span", "mvg-card-text");
-  // 【v467】推しの絞り込みのときだけ、その人の立ち位置の札（センター・W センター・ユニット曲・ソロ曲）
+  // 【v467】推しの絞り込みのときだけ、その人の立ち位置の札（センター・Wセンター・ユニット曲・ソロ曲）
   if (roleTag) text.append(el("span", "mvg-card-kind mvg-card-role", roleTag));
   text.append(el("span", "mvg-card-title", card.title));
   if (card.viewsText) {
