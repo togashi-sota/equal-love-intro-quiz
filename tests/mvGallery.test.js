@@ -56,6 +56,25 @@ import { SEICHI_MV_LEDGER } from "../js/data/seichiMvLedger.js";
 import { buildOtdIndex, eventsOnDayFromIndex } from "../js/onThisDay.js";
 import { collectOtdEvents } from "../js/onThisDayData.js";
 import { assertEqual } from "./test-utils.js";
+import { resetYoutubeConsentMemoryForTest, saveYoutubeConsent, YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE } from "../js/youtubeConsentState.js";
+
+// 【v467】YouTube の同意をテストの間だけ切り替える（ブラウザでは端末の印を、node ではメモリーの印を使う。終わったら元に戻す）
+const savedConsent = globalThis.localStorage ? globalThis.localStorage.getItem(YOUTUBE_CONSENT_KEY) : null;
+function setConsentForTest(on) {
+  resetYoutubeConsentMemoryForTest();
+  const storage = globalThis.localStorage;
+  if (storage) {
+    if (on) storage.setItem(YOUTUBE_CONSENT_KEY, YOUTUBE_CONSENT_VALUE);
+    else if (savedConsent === null || !on) storage.removeItem(YOUTUBE_CONSENT_KEY);
+  } else if (on) saveYoutubeConsent(null);
+}
+function restoreConsentForTest() {
+  resetYoutubeConsentMemoryForTest();
+  const storage = globalThis.localStorage;
+  if (!storage) return;
+  if (savedConsent === null) storage.removeItem(YOUTUBE_CONSENT_KEY);
+  else storage.setItem(YOUTUBE_CONSENT_KEY, savedConsent);
+}
 
 const NOW = new Date("2026-12-24T03:00:00Z");
 const DAY = 24 * 60 * 60 * 1000;
@@ -562,14 +581,15 @@ function testMvAnniversaries() {
   const song = SONGS.find((item) => mainMvVideoId(item.id));
   const other = SONGS.filter((item) => mainMvVideoId(item.id))[1];
   const url = (id) => `https://www.youtube.com/watch?v=${mainMvVideoId(id)}`;
+  // 【v467】作った台帳の日は「公式 NEWS」の根拠つき（根拠の無い日は記念日に使わない決まりになったため）
   const ledger = [
-    { songId: song.id, mv: "official", videoUrl: url(song.id), publishedAt: "2019-03-01" },
-    { songId: other.id, mv: "official", videoUrl: url(other.id), publishedAt: "2022-03-01" },
-    { songId: other.id, mv: "official", videoUrl: url(other.id), publishedAt: "2026-03-01" }, // 今年：記念日ではない
-    { songId: song.id, mv: "unknown", videoUrl: null, publishedAt: "2018-03-01" }, // 公式 MV でない
-    { songId: song.id, mv: "official", videoUrl: url(song.id), publishedAt: null }, // 公開日が無い
-    { songId: "no-such-song", mv: "official", videoUrl: url(song.id), publishedAt: "2020-03-01" }, // 曲が無い
-    { songId: song.id, mv: "official", videoUrl: url(song.id), publishedAt: "2024-02-29" },
+    { songId: song.id, mv: "official", videoUrl: url(song.id), dateSource: "official-news", publishedAt: "2019-03-01" },
+    { songId: other.id, mv: "official", videoUrl: url(other.id), dateSource: "official-news", publishedAt: "2022-03-01" },
+    { songId: other.id, mv: "official", videoUrl: url(other.id), dateSource: "official-news", publishedAt: "2026-03-01" }, // 今年：記念日ではない
+    { songId: song.id, mv: "unknown", videoUrl: null, dateSource: "official-news", publishedAt: "2018-03-01" }, // 公式 MV でない
+    { songId: song.id, mv: "official", videoUrl: url(song.id), dateSource: "unknown", publishedAt: null }, // 公開日が無い
+    { songId: "no-such-song", mv: "official", videoUrl: url(song.id), dateSource: "official-news", publishedAt: "2020-03-01" }, // 曲が無い
+    { songId: song.id, mv: "official", videoUrl: url(song.id), dateSource: "official-news", publishedAt: "2024-02-29" },
   ];
   const march = listMvAnniversaries({ now: jstNoon("2026-03-01"), ledger });
   assertEqual(march.map((row) => [row.songId, row.yearsAgo, row.yearsAgoLabel]), [[other.id, 4, "4年前の今日"], [song.id, 7, "7年前の今日"]], "MV 公開記念日：去年までの公式 MV だけ・新しい年から（今年・公式でない・日の無い・曲の無いものは出さない）");
@@ -577,17 +597,35 @@ function testMvAnniversaries() {
   assertEqual(listMvAnniversaries({ now: jstNoon("2027-02-28"), ledger }).map((row) => [row.songId, row.yearsAgoLabel, row.leapShift]), [[song.id, "3年前の2月29日", true]], "MV 公開記念日：平年の2月28日は2月29日の公開も（「N年前の2月29日」）");
   assertEqual(listMvAnniversaries({ now: jstNoon("2028-02-28"), ledger }).length, 0, "MV 公開記念日：うるう年の2月28日には2月29日の公開を出さない（2月29日に出す）");
   assertEqual(listMvAnniversaries({ now: jstNoon("2028-02-29"), ledger }).map((row) => row.yearsAgoLabel), ["4年前の今日"], "MV 公開記念日：うるう年の2月29日");
-  // 日付は MV の台帳だけ：YouTube API の公開日（再生回数のファイルの publishedOn）が違う日でも、記念日は変わらない
+  // 【v467 mvx14】日付の根拠（info14 の台帳の dateSource）：公式 NEWS などの独立した根拠の日 → 同意のあと・期限内の YouTube Data API の公開日 →
+  //   （切り替えが true のときだけ）12/03 にページを読んだ日。同意の前・期限切れでは API の日を使わない
   const realDay = jstNoon("2026-10-04");
-  const before = listMvAnniversaries({ now: realDay }).map((row) => row.songId);
   const shifted = {};
   MAIN_MV_IDS.forEach((id) => (shifted[id] = "2020-10-04"));
+  const pageOnly = SEICHI_MV_LEDGER.filter((entry) => entry.mv === "official" && entry.dateSource === "youtube-page-2026-12-03");
+  setConsentForTest(false);
+  const noConsentBase = listMvAnniversaries({ now: realDay }).map((row) => row.songId);
   setOfficialVideoStats(fakeStats({ fetchedAt: new Date(realDay.getTime() - 3600 * 1000), dates: shifted }), { now: realDay });
-  assertEqual(listMvAnniversaries({ now: realDay }).map((row) => row.songId), before, "MV 公開記念日：YouTube API の公開日は使わない（台帳の日だけ。30日の期限・オフラインで出たり消えたりしない）");
+  assertEqual(listMvAnniversaries({ now: realDay }).map((row) => row.songId), noConsentBase, "v467 MV 公開記念日：同意の前は YouTube API の公開日を使わない");
+  setConsentForTest(true);
+  const withApi = listMvAnniversaries({ now: realDay });
+  assertEqual(withApi.length > noConsentBase.length && withApi.every((row) => row.publishedOn.slice(5) === "10-04"), true, `v467 MV 公開記念日：同意のあと・期限内は API の公開日も使う（作った日付で ${withApi.length}本）`);
+  setOfficialVideoStats(fakeStats({ fetchedAt: new Date(realDay.getTime() - 31 * DAY), dates: shifted }), { now: realDay });
+  assertEqual(listMvAnniversaries({ now: realDay }).map((row) => row.songId), noConsentBase, "v467 MV 公開記念日：取得から30日を過ぎた API の公開日は使わない");
+  restoreConsentForTest();
+  resetOfficialVideoStats();
+  const pageEntry = pageOnly[0];
+  const pageDay = jstNoon(`2030-${pageEntry.publishedAt.slice(5)}`);
+  assertEqual(
+    [listMvAnniversaries({ now: pageDay, ledger: [pageEntry] }).length, listMvAnniversaries({ now: pageDay, ledger: [pageEntry], allowYoutubePageDates: true }).length],
+    [0, 1],
+    "v467 MV 公開記念日：12/03 にページを読んだだけの日は、切り替えが true のときだけ使う（仮は false）"
+  );
   resetOfficialVideoStats();
   // 「今日はイコラブの何の日？」の MV の公開日と、どの日も同じ（平年 2026 と うるう年 2028 の全部の日）
   const index = buildOtdIndex(collectOtdEvents({ todayIso: "2026-12-26" }));
   let mismatch = 0;
+  let notInOtd = 0;
   let daysWith = 0;
   [2026, 2028].forEach((year) => {
     for (let ymd = `${year}-01-01`; ymd <= `${year}-12-31`; ymd = addDays(ymd, 1)) {
@@ -596,12 +634,15 @@ function testMvAnniversaries() {
         .past.filter((event) => event.sources.includes("mvLedger"))
         .map((event) => `${event.refs.songIds[0]}:${event.date}`)
         .sort();
-      const gallery = listMvAnniversaries({ now: jstNoon(ymd) }).map((row) => `${row.songId}:${row.publishedOn}`).sort();
+      const gallery = listMvAnniversaries({ now: jstNoon(ymd), allowYoutubePageDates: true }).map((row) => `${row.songId}:${row.publishedOn}`).sort();
+      const safeGallery = listMvAnniversaries({ now: jstNoon(ymd) }).map((row) => `${row.songId}:${row.publishedOn}`);
       if (otd.join() !== gallery.join()) mismatch += 1;
-      if (gallery.length && year === 2026) daysWith += 1;
+      if (safeGallery.some((key) => !otd.includes(key))) notInOtd += 1;
+      if (safeGallery.length && year === 2026) daysWith += 1;
     }
   });
-  assertEqual(mismatch, 0, `MV 公開記念日：何の日の MV の公開日と、どの日も同じ（2026年・2028年の全部の日。2026年に記念日のある日 ${daysWith}日）`);
+  assertEqual(notInOtd, 0, "v467 MV 公開記念日：切り替えが false（仮）のときの記念日は、何の日の MV 公開の出来事の中にある（何の日は今の仕様のまま）");
+  assertEqual(mismatch, 0, `MV 公開記念日（切り替えが true のとき）：何の日の MV の公開日と、どの日も同じ（2026年・2028年の全部の日。2026年に記念日のある日 ${daysWith}日）`);
   const officialWithDate = SEICHI_MV_LEDGER.filter((entry) => entry.mv === "official" && mvLedgerPublishedOn(entry));
   assertEqual(officialWithDate.every((entry) => entry.videoUrl.includes(mainMvVideoId(entry.songId))), true, `MV 公開記念日：台帳の公式 MV（${officialWithDate.length}本）は、曲のデータの公式 MV と同じ動画`);
   // おすすめが記念日の MV と同じ日は、おすすめの行を出さない（同じ MV を2回並べない）

@@ -93,7 +93,7 @@ function fakeLedger(ymd, count) {
   const year = Number(ymd.slice(0, 4));
   return SONGS.filter((song) => mainMvVideoId(song.id))
     .slice(0, count)
-    .map((song, index) => ({ songId: song.id, mv: "official", videoUrl: `https://www.youtube.com/watch?v=${mainMvVideoId(song.id)}`, publishedAt: `${year - 1 - index}-${ymd.slice(5)}` }));
+    .map((song, index) => ({ songId: song.id, mv: "official", videoUrl: `https://www.youtube.com/watch?v=${mainMvVideoId(song.id)}`, dateSource: "official-news", publishedAt: `${year - 1 - index}-${ymd.slice(5)}` }));
 }
 
 async function testTodayLayouts() {

@@ -12,7 +12,9 @@
 import { SONGS, CATEGORY } from "./data/songs.js";
 import { MV_MILESTONES } from "./data/mvMilestones.js";
 // 【v466 mvx13】MV 公開記念日の日付（MV の台帳の publishedAt。js/officialVideos.js がすでに読んでいるので、読み込みは増えない）
-import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
+import { SEICHI_MV_LEDGER, mvAnniversaryDate, MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES } from "./data/seichiMvLedger.js";
+// 【v467 mvx14】YouTube の同意（pp14 の係の共通の関数。ここでは使うだけで、新しい判定は作らない）
+import { hasYoutubeConsent } from "./youtubeConsentState.js";
 import {
   youtubeVideoIdFromUrl,
   listAllOfficialVideos,
@@ -23,6 +25,7 @@ import {
   officialVideoThumbnailUrl,
   youtubeWatchUrl,
   videoViewCount,
+  videoPublishedOn,
   isViewCountStale,
   isVideoReportedUnavailable,
   getOfficialVideoStatsState,
@@ -714,18 +717,26 @@ export function mvLedgerPublishedOn(entry) {
   return month >= 1 && month <= 12 && day >= 1 && day <= last ? entry.publishedAt : null;
 }
 
-// 【v467 mvx14】記念日に使う日付の切り替え口（ここの1行だけを変える）。
-//   今：台帳の publishedAt（v466 と同じ。何の日の buildMvEvents と同じ日）。
-//   info14 の台帳の「根拠の種類」（js/data/seichiMvLedger.js の mvAnniversaryDate）を合わせたあとで使うなら、ここを
-//   `return mvAnniversaryDate(entry, { apiPublishedOn })?.date ?? null;` に変える（apiPublishedOn は同意のあと・期限内だけ。
-//   C:\EqualLove-ai-lab\v467\info14\NOTES.md「mvx14 へ」）。何の日も同じにするかは本人の判断（tests/mvGallery.test.js の「何の日と同じ」の確かめも合わせる）
-function anniversaryDateOf(entry) {
-  return mvLedgerPublishedOn(entry);
+// 【v467 mvx14】記念日に使う日付（info14 の台帳の「根拠の種類」に合わせた。C:\EqualLove-ai-lab\v467\info14\NOTES.md「mvx14 へ」）。
+//   js/data/seichiMvLedger.js の mvAnniversaryDate の順：独立した根拠（公式 NEWS など）の台帳の日 → YouTube Data API の公開日 →
+//   （切り替え MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES が true のときだけ）2026-12-03 にページを読んだ日。
+//   API の公開日は、YouTube の同意のあと（hasYoutubeConsent）かつ自動の取得の期限内（videoPublishedOn が 30日を過ぎたら null）のときだけ渡す。
+//   切り替えは台帳のファイルの1行（本人の判断）。allowYoutubePageDates はテストで両方の形を確かめるときだけ渡す。
+function anniversaryDateOf(entry, { now, allowYoutubePageDates = MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES } = {}) {
+  const videoId = youtubeVideoIdFromUrl(entry?.videoUrl);
+  let apiPublishedOn = null;
+  try {
+    apiPublishedOn = videoId && hasYoutubeConsent() ? videoPublishedOn(videoId, { now }) : null;
+  } catch {
+    apiPublishedOn = null;
+  }
+  const picked = mvAnniversaryDate(entry, { apiPublishedOn, allowYoutubePageDates });
+  return picked ? mvLedgerPublishedOn({ publishedAt: picked.date }) : null; // 暦にある日だけ（今までの決まり）
 }
 
 // MV 公開記念日：今日（日本時間）の月日に、去年までに公開された公式 MV。公開の新しい年から（「1年前」が先頭）。
 // 戻り値の1件：{ songId, title, videoId, thumbnailUrl, publishedOn, yearsAgo, leapShift, yearsAgoLabel, target }
-export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGER } = {}) {
+export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGER, allowYoutubePageDates = MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES } = {}) {
   const today = todayJst(now);
   const year = Number(today.slice(0, 4));
   const md = today.slice(5);
@@ -734,7 +745,7 @@ export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGE
   const rows = [];
   ledger.forEach((entry) => {
     if (entry.mv !== "official" || !SONG_BY_ID.has(entry.songId)) return;
-    const date = anniversaryDateOf(entry);
+    const date = anniversaryDateOf(entry, { now, allowYoutubePageDates });
     if (!date || !wanted.has(date.slice(5))) return;
     const published = Number(date.slice(0, 4));
     if (published >= year) return; // 今年の分は「記念日」ではない（公開した日そのもの・まだ来ていない日）
