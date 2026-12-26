@@ -126,12 +126,22 @@ function runViewCountTests() {
   const expired = all(ask("とくべチュのMVって何万回再生？", "2027-01-30"));
   assertEqual([/31,234,567/.test(expired), /3,123万/.test(expired)], [false, false], "qaV460: 30日を過ぎた数を言わない");
   resetOfficialVideoStats();
-  // 順位・比べは作らない（数の順に並べない）
-  ["一番再生されてるMVは？", "再生回数ランキング教えて", "人気のMVは？", "とくべチュとしゅきぴどっちが再生されてる？", "再生数が多い順にMVを並べて"].forEach((question) => {
+  // 曲どうしの比べは作らない（数の順に並べない）
+  // 【v468 q15】本人の依頼（2026-12-27【3】【6】）で、公式 MV の再生回数 TOP30 だけは順位を答える（js/qaMvTop30.js。くわしくは tests/qaMvTop30V468.test.js）。
+  //   前はここで「一番再生されてるMVは？」なども「順位を作らない」と確かめていた。今は TOP30 の答えになることと、TOP30 の画面への行き先を確かめる
+  ["とくべチュとしゅきぴどっちが再生されてる？"].forEach((question) => {
     const answer = ask(question);
-    assertEqual(/^mvView(Ranking|Compare)Declined$/.test(answer.intent), true, `qaV460: 「${question}」は順位を作らないと答える`);
+    assertEqual(/^mvView(Ranking|Compare)Declined$/.test(answer.intent), true, `qaV460: 「${question}」は比べを作らないと答える`);
     assertEqual(answer.links.some((link) => link.target?.action?.tab === "memorial") || answer.links.some((link) => link.target?.action?.type === "officialVideos"), true, `qaV460: 「${question}」に図鑑・メモリアルの行き先`);
   });
+  ["一番再生されてるMVは？", "再生回数ランキング教えて", "再生数が多い順にMVを並べて"].forEach((question) => {
+    const answer = ask(question);
+    assertEqual(answer.intent, "mvViewTop30", `qaV460: 「${question}」は MV の再生回数 TOP30 の答え（v468）`);
+    assertEqual(answer.links.some((link) => link.target?.action?.tab === "gallery:top30"), true, `qaV460: 「${question}」に TOP30 の行き先`);
+  });
+  // 「人気のMVは？」（再生回数の言葉が無い）：人気の比べはしないと答えて、TOP30 を案内する
+  const popular = ask("人気のMVは？");
+  assertEqual([popular.intent, popular.links.some((link) => link.target?.action?.tab === "gallery:top30")], ["mvViewPopularityDeclined", true], "qaV460: 「人気のMVは？」は人気の比べはしないと答え、TOP30 を案内する（v468）");
   // 「1000万回いったMVは？」：公式の発表がある曲だけ、曲の発売の順
   // 【v463 qa11】今の数で答える（js/qaV463.js）。数が取れていないときは「取得できていません」と言い、公式の発表で答える
   const milestone = ask("1000万回いったMVは？");

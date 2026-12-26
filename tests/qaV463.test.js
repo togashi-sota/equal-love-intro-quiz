@@ -212,7 +212,13 @@ function runNoStatsTests() {
 // ---- 5. 順位を作らない・少ない方を選ばない ----
 function runRankingTests() {
   withStats(() => {
-    ["いちばん再生されてるMVは？", "再生回数ランキング", "一番多いMVは？", "MVの再生回数を比べて", "再生数が多い順にMVを並べて", "とくべチュと絶アイどっちが再生されてる？"].forEach((question) => {
+    // 【v468 q15】「いちばん再生されてるMVは？」「再生回数ランキング」「一番多いMVは？」「再生数が多い順にMVを並べて」は、本人の依頼（2026-12-27【3】【6】）で
+    //   MV の再生回数 TOP30 の答えになった（tests/qaMvTop30V468.test.js）。ここでは TOP30 の答えになることだけを確かめ、比べの質問は今までどおり確かめる
+    ["いちばん再生されてるMVは？", "再生回数ランキング", "一番多いMVは？", "再生数が多い順にMVを並べて"].forEach((question) => {
+      const answer = ask(question);
+      assertEqual([answer.intent, tabsOf(answer).includes("gallery:top30")], ["mvViewTop30", true], `qaV463: 「${question}」は TOP30 の答え（v468）`);
+    });
+    ["MVの再生回数を比べて", "とくべチュと絶アイどっちが再生されてる？"].forEach((question) => {
       const answer = ask(question);
       assertEqual(/^mvView(Ranking|Compare)Declined$/.test(answer.intent), true, `qaV463: 「${question}」は順位・比べを作らない`);
       assertEqual(/約[\d,]+万回|[\d,]{5,}回/.test(answer.text), false, `qaV463: 「${question}」数を並べない`);
@@ -290,7 +296,8 @@ function runKeepTests() {
 // ---- 9. 行き先の形（v463\mvg11\INTERFACE.md §1-2）と、数を読む準備 ----
 function runLinkTests() {
   withStats(() => {
-    const ok = new Set(["gallery", "gallery:recent", "gallery:milestones", "gallery:all", "shows", null, ...QA_GALLERY_VIEW_STEPS.map((step) => `gallery:views-${step}`)]);
+    // 【v468 q15】MV の再生回数 TOP30 の行き先 "gallery:top30"（同じ tab の形に section の印。TOP30 の画面は g15 の係）を足した
+    const ok = new Set(["gallery", "gallery:recent", "gallery:milestones", "gallery:all", "gallery:top30", "shows", null, ...QA_GALLERY_VIEW_STEPS.map((step) => `gallery:views-${step}`)]);
     const questions = [...Q1, ...Q2, ...Q3, ...Q5, ...Q6, "とくべチュの再生記念は？", "いちばん再生されてるMVは？", "1000万回いってないMVは？", "とくべチュって何万回再生？", "3億回再生されたMVある？"];
     const bad = questions.flatMap((question) => tabsOf(ask(question)).filter((tab) => !ok.has(tab)).map((tab) => `${question}→${tab}`));
     assertEqual(bad, [], "qaV463: 図鑑・ギャラリーの行き先は INTERFACE.md の tab の形だけ");
