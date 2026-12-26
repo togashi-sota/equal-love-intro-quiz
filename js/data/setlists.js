@@ -1828,8 +1828,35 @@ export const LIVE_VIDEO_PRODUCTS = [
       // /discography/VVBL-235（DAY1 TYPE-D）と /discography/VVBL-236（DAY2 TYPE-E）があり、VVXL-235・VVXL-236 のページは無い。
       // 公式 DISCOGRAPHY の 156（TYPE-D）・157（TYPE-E）のページだけが「VVXL-235」「VVXL-236」と書いている（DVD は VVBL、
       // Blu-ray は VVXL の形なので、公式サイト側の書き間違いと思われる）。公式サイトの直しは運営の判断なので、アプリは変えない。
-      { label: "TYPE-D 初回仕様限定盤 DAY1", format: "DVD", productCode: "VVBL-235", url: "https://equal-love.jp/discography/detail/156/" },
-      { label: "TYPE-E 初回仕様限定盤 DAY2", format: "DVD", productCode: "VVBL-236", url: "https://equal-love.jp/discography/detail/157/" },
+      // 【v467 info14・2026-12-27】品番の根拠をデータの項目として残す（productCodeSources：品番を確かめた公式の場所。kind は official-news＝公式 NEWS／label＝レーベルの商品ページ）。
+      //   公式 DISCOGRAPHY の表記（VVXL-235・236）は「公式の表記の揺れ」として officialSiteCodeVariant に記録するだけ（画面・検索には使わない）。
+      //   2026-12-27 にもう一度確かめた：レーベルの /discography/VVBL-235・VVBL-236 は開ける（200）、/discography/VVXL-236 は開けない（302 で移る）。
+      {
+        label: "TYPE-D 初回仕様限定盤 DAY1",
+        format: "DVD",
+        productCode: "VVBL-235",
+        url: "https://equal-love.jp/discography/detail/156/",
+        productCodeSources: [
+          { kind: "official-news", url: "https://equal-love.jp/news/detail/12281" },
+          { kind: "official-news", url: "https://equal-love.jp/news/detail/12483" },
+          { kind: "official-news", url: "https://equal-love.jp/news/detail/12551" },
+          { kind: "label", url: "https://www.sonymusic.co.jp/artist/equal-love/discography/VVBL-235" },
+        ],
+        officialSiteCodeVariant: { code: "VVXL-235", url: "https://equal-love.jp/discography/detail/156/", note: "公式 DISCOGRAPHY の表記の揺れ（DVD なのに VVXL）。公式 NEWS とレーベルは VVBL-235" },
+      },
+      {
+        label: "TYPE-E 初回仕様限定盤 DAY2",
+        format: "DVD",
+        productCode: "VVBL-236",
+        url: "https://equal-love.jp/discography/detail/157/",
+        productCodeSources: [
+          { kind: "official-news", url: "https://equal-love.jp/news/detail/12281" },
+          { kind: "official-news", url: "https://equal-love.jp/news/detail/12483" },
+          { kind: "official-news", url: "https://equal-love.jp/news/detail/12551" },
+          { kind: "label", url: "https://www.sonymusic.co.jp/artist/equal-love/discography/VVBL-236" },
+        ],
+        officialSiteCodeVariant: { code: "VVXL-236", url: "https://equal-love.jp/discography/detail/157/", note: "公式 DISCOGRAPHY の表記の揺れ（DVD なのに VVXL）。公式 NEWS とレーベルは VVBL-236" },
+      },
     ],
     // 【2026-12-23 v460 auto9】note の「発売前」は日付を過ぎると古くなるので外した（配信は今も未確認）
     // 【2026-12-25 v465 info12】公式 NEWS 12483・DISCOGRAPHY に映像の配信の記載が無い。8周年の横浜スタジアム公演と同じ書き方（日付つき）にした

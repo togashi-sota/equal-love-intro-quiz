@@ -42,10 +42,16 @@ export const ACTIVITY_TYPE = {
   AMBASSADOR: "ambassador",
   // 【2026-12-26 v466 info13・本人の依頼「ドラマ出演も増える可能性があるので、既存の分類を活用して整理」】
   // 実写のドラマ（地上波・配信のシリーズ。ゲスト出演の回も）。前は一番近い TV（テレビ）で代用していた。
-  // 声の出演（アニメ・ボイスドラマ）は js/data/memberStageVoice.js、舞台は STAGE、映画は今までどおり OTHER（活動）。
+  // 声の出演（アニメ・ボイスドラマ）は js/data/memberStageVoice.js、舞台は STAGE、映画は MOVIE（v467 から。前は OTHER）。
   // 札は「ドラマ」（js/membersScreen.js の ACTIVITY_TYPE_LABELS）。全体検索では「出演作品」に入る（js/appSearchIndex.js）。
   // 質問AI：「ドラマ」と聞かれたらこの種類（と題・説明の「ドラマ」）で探す。「テレビ・番組」と聞かれたときも今までどおり含める（js/qaActivities.js）。
   DRAMA: "drama",
+  // 【2026-12-27 v467 info14・本人の依頼「映画はドラマやテレビ番組と混同しないように、既存の分類の中で整理」】
+  // 映画（実写・アニメの劇場公開作品への出演・参加）。前は OTHER（活動）で代用していた。ドラマ（DRAMA）・テレビ（TV）とは分ける。
+  // 映画に関係するイベント（DVD 発売記念のトークなど）は、イベントなので今までどおり OTHER（memberEvent つき）のまま。
+  // 札は「映画」（js/membersScreen.js）。全体検索では「出演作品」に入る（js/appSearchIndex.js）。
+  // 質問AI：「映画」と聞かれたらこの種類（と題・説明の「映画」）で探す。「テレビ・番組」には入れない。
+  MOVIE: "movie",
   OTHER: "other",
 };
 
@@ -1050,6 +1056,7 @@ export const MEMBER_ACTIVITIES = [
   // ドラマは一番近い TV（テレビ）、映画は OTHER（活動）で登録している（ドラマ欄の作り方は本人判断の保留事項）。
   // 【2026-12-26 v466 info13】種類 DRAMA（ドラマ）を足し、ドラマはすべて DRAMA にした（題の「（ドラマ）」は、前の記録・質問AI の答えと合わせるため残す）。
   //   映画は今までどおり OTHER（活動）。新しいドラマは type: ACTIVITY_TYPE.DRAMA で足す（新しい画面は作らず、個人ページの活動のカードに出る）。
+  // 【2026-12-27 v467 info14】種類 MOVIE（映画）を足し、映画の2件（おそ松さん・GROTESQQQUE）を MOVIE にした。新しい映画は type: ACTIVITY_TYPE.MOVIE で足す。
   // 説明文に放送・公開時期を書いているのは、個人ページのカードには日付が表示されないため。
   {
     // ＝LOVE公式スケジュール2986（2020-07-03放送回）と、株式会社アルジーのPR TIMES 2本（2022-02-03・2022-09-16）で確認。
@@ -1099,7 +1106,7 @@ export const MEMBER_ACTIVITIES = [
     memberId: "noguchi-iori",
     relatedMemberIds: [],
     title: "映画『GROTESQQQUE-グロテスク-』第2部『夜露死駆★少女』アーティスト参加",
-    type: ACTIVITY_TYPE.OTHER,
+    type: ACTIVITY_TYPE.MOVIE,
     description:
       "錦織敦史監督・CloverWorks制作のオリジナルアニメーション映画（2026年11月6日公開）の第2部『夜露死駆★少女』にアーティストとして参加。劇中歌『Tokyo Gals』（歌唱：野口衣織、MIRI）を2026年9月2日に先行配信。",
     url: null,
@@ -1298,12 +1305,12 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-10-27",
   },
   {
-    // 映画（種別が無いため OTHER）。＝LOVE公式ニュース10399（2025-09-29）で確認。公開日はページの現在の表示（2026年6月12日）。
+    // 映画（v467 から MOVIE。前は種別が無いため OTHER）。＝LOVE公式ニュース10399（2025-09-29）で確認。公開日はページの現在の表示（2026年6月12日）。
     id: "noguchi-movie-osomatsu",
     memberId: "noguchi-iori",
     relatedMemberIds: [],
     title: "映画『おそ松さん 人類クズ化計画!!!!!?』",
-    type: ACTIVITY_TYPE.OTHER,
+    type: ACTIVITY_TYPE.MOVIE,
     description: "実写映画（2026年6月12日公開）に橋本にゃー役で出演した。",
     url: "https://equal-love.jp/news/detail/10399",
     status: ACTIVITY_STATUS.PAST,

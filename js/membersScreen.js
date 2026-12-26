@@ -732,6 +732,8 @@ export const ACTIVITY_TYPE_LABELS = {
   ambassador: "観光・PR大使",
   // 【v466 info13】実写のドラマ（前は「テレビ」の札で代用していた。js/data/memberActivities.js の ACTIVITY_TYPE.DRAMA）
   drama: "ドラマ",
+  // 【v467 info14】映画（前は「活動」の札で代用していた。js/data/memberActivities.js の ACTIVITY_TYPE.MOVIE）
+  movie: "映画",
   other: "活動",
 };
 

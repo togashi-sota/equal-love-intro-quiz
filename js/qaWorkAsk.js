@@ -576,6 +576,8 @@ const ACTIVITY_KINDS = [
   { type: "showroom", label: "SHOWROOM の企画", words: /SHOWROOM|ショールーム/i, need: /企画|番組/ },
   // 【v466 info13】ドラマ（ACTIVITY_TYPE.DRAMA）。「ドラマに出た（出演した）メンバーは？」の「に出た・に出演」も種類の言葉として読む
   { type: "drama", label: "ドラマ", words: /ドラマ(?:に|へ)?(?:出演|出)?/ },
+  // 【v467 info14】映画（ACTIVITY_TYPE.MOVIE）。映画は公開で一区切りの活動なので、「出演している」も「出たことがある」と同じに読む（once）
+  { type: "movie", label: "映画", words: /映画(?:に|へ)?(?:出演|出|参加)?/, once: true },
 ];
 // 質問から、メンバーの名前・種類の言葉・聞き方の言葉を除いた残り（ほかの条件が残っていれば、今までの答え方に任せる）
 const ACTIVITY_ASK_FILLERS = /メンバー|みんな|全員|誰|だれ|人|子|今も|今|現在|これまで|今まで|過去|活動|仕事|担当|務め|して(い|る|た)*|やって(い|る|た)*|した|やった|こと|ある|いる|経験|教えて|一覧|全部|まとめて|知りたい|って|とは|何|なに|開催|された|済み|もう|開いた|やった|は|が|を|の|に|で|も|と|か|な|よ|ね|て|た|る|い|？|\?|。|、|!|！|ちゃん|さん|くん|専属|レギュラー|個人/g;
@@ -697,7 +699,7 @@ export function answerActivityKindAsk(rawText, { memberIds = [], today = todayIs
   if (!memberIds.length && !/メンバー|誰|だれ|人|子/.test(raw)) return null;
   if (memberIds.length && !/活動|仕事|して|やって|務め|担当|何|教えて|一覧|ある/.test(raw)) return null;
   const pool = MEMBER_ACTIVITIES.filter((activity) => activity.type === kind.type && (!memberIds.length || activity.memberId === memberIds[0] || (activity.relatedMemberIds ?? []).includes(memberIds[0])) && MEMBER_BY_ID.get(activity.memberId)?.status !== MEMBER_STATUS.GRADUATED);
-  const nowOnly = /今|現在|している|してる|やってる|やっている|担当して|務めて/.test(raw) && !/したこと|やったこと|経験|今まで|これまで|過去/.test(raw);
+  const nowOnly = !kind.once && /今|現在|している|してる|やってる|やっている|担当して|務めて/.test(raw) && !/したこと|やったこと|経験|今まで|これまで|過去/.test(raw);
   // 【v466 info13】「今〜している」は、もう始まっているものだけ。始まる日がまだ先のものは「これから」として別に伝える
   const list = (nowOnly ? pool.filter((activity) => isCurrent(activity, today) && !notStartedYet(activity, today)) : pool).slice().sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
   const later = nowOnly ? pool.filter((activity) => isCurrent(activity, today) && notStartedYet(activity, today)).sort((a, b) => String(a.startDate).localeCompare(String(b.startDate))) : [];
