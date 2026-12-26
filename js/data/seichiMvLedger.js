@@ -41,7 +41,9 @@ export const MV_INDEPENDENT_DATE_SOURCES = Object.freeze([MV_DATE_SOURCE.OFFICIA
 // 【切り替えの1行（本人の判断が要る）】MV 公開記念日に、YouTube のページを道具で読んだだけの日付（youtube-page-2026-12-03）も使うか。
 //   false（仮の安全な形）＝ 独立した根拠の日付と、使う側が渡した YouTube Data API の日付（期限内・同意の後）だけを使う
 //   true                ＝ v466 と同じ（台帳の日付をすべて使う）
-export const MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES = false;
+//   v467 の公開では true（本人が v466 で MV 公開記念日と「何の日」との連携を採用したため、何の日のシートと日付をそろえる）。
+//   使わないと決めたら、この1行を false にする（記念日は独立した根拠の日付と、同意の後・期限内の API の日付だけになる）。
+export const MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES = true;
 
 // 台帳の1件の根拠の種類（古い形の項目〈dateSource が無い〉は、日付があれば 12/03 のページの読み取り、無ければ unknown とみなす）
 export function mvLedgerDateSource(entry) {

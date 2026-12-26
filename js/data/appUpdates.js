@@ -18,6 +18,34 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v467】公開した日（2026-12-27）で書く
+    id: "v467-mv-gallery",
+    version: "v467",
+    date: "2026-12-27",
+    title: "MVギャラリー：推しの公式動画・動画のお気に入り",
+    change: "added",
+    description: "MVギャラリーの選ぶ欄に「推しの公式動画」を足しました。推しメンがセンター・Wセンター・ユニット・ソロの MV と、その人が中心の公式動画（Dance Focus・FAN CAM など）をまとめて見られます（全員が出る動画は入れません）。曲のページの動画ごとに［☆ お気に入り］を付けられるようになりました（端末の中に動画の番号だけを残します）。今日のMVは、同じ MV がなるべく続けて出ないよう、全部の MV を一巡する順番にしました。お祝いのカードを小さくし、MV公開記念日が何本もある日は1本だけを出して、ほかは［ほかの MV 公開記念日を見る］で開くようにしました。",
+    links: [{ label: "MVギャラリーを開く", target: { kind: "feature", action: { type: "officialVideos", songId: null, tab: "gallery" } } }],
+  },
+  {
+    id: "v467-youtube-consent-revoke",
+    version: "v467",
+    date: "2026-12-27",
+    title: "YouTube の機能の同意を設定から取り消せるように",
+    change: "changed",
+    description: "設定・データ管理に「YouTube の機能の同意」を足し、同意をいつでも取り消せるようにしました。取り消すと、YouTube から取った情報・サムネイル画像・埋め込みの動画がその場で消えます。同意する前は、楽曲一覧や聖地巡礼などでも YouTube のサムネイル画像を読み込まず、［YouTube の機能を使う］から同意の画面へ進めるようにしました。同意しなくても、ゲームやほかの機能はそのまま使えます。",
+    links: [{ label: "プライバシーポリシーを開く", target: { kind: "feature", action: { type: "click", selector: "#settings-privacy-link" } } }],
+  },
+  {
+    id: "v467-info-movie",
+    version: "v467",
+    date: "2026-12-27",
+    title: "個人の活動に「映画」",
+    change: "changed",
+    description: "メンバーの個人の活動に「映画」の種類を足し、映画をドラマやテレビ番組と分けて出すようにしました。DVD の品番には、公式のお知らせの出典を付けました。",
+    links: [{ label: "野口衣織のページを開く", target: { kind: "member", memberId: "noguchi-iori" } }],
+  },
+  {
     // 【v466】公開した日（2026-12-26）で書く
     id: "v466-mv-today",
     version: "v466",

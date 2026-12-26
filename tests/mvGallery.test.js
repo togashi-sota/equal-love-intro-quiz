@@ -617,9 +617,9 @@ function testMvAnniversaries() {
   const pageEntry = pageOnly[0];
   const pageDay = jstNoon(`2030-${pageEntry.publishedAt.slice(5)}`);
   assertEqual(
-    [listMvAnniversaries({ now: pageDay, ledger: [pageEntry] }).length, listMvAnniversaries({ now: pageDay, ledger: [pageEntry], allowYoutubePageDates: true }).length],
+    [listMvAnniversaries({ now: pageDay, ledger: [pageEntry], allowYoutubePageDates: false }).length, listMvAnniversaries({ now: pageDay, ledger: [pageEntry], allowYoutubePageDates: true }).length],
     [0, 1],
-    "v467 MV 公開記念日：12/03 にページを読んだだけの日は、切り替えが true のときだけ使う（仮は false）"
+    "v467 MV 公開記念日：12/03 にページを読んだだけの日は、切り替えが true のときだけ使う（false なら使わない）"
   );
   resetOfficialVideoStats();
   // 「今日はイコラブの何の日？」の MV の公開日と、どの日も同じ（平年 2026 と うるう年 2028 の全部の日）
