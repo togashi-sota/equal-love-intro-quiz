@@ -34,7 +34,7 @@ export const APP_UPDATES = [
     title: "YouTube の機能の確認の画面を短く",
     change: "changed",
     description: "MVギャラリーなどを初めて開くときの確認の画面を短くしました。くわしい説明はプライバシーポリシーにまとめています。すでに同意している方には、もう一度は出ません。",
-    links: [],
+    links: [{ label: "プライバシーポリシーを開く", target: { kind: "feature", action: { type: "click", selector: "#settings-privacy-link" } } }],
   },
   {
     // 【v467】公開した日（2026-12-27）で書く
