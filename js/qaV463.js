@@ -42,6 +42,8 @@ import {
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
 import { officialVideosLink, readViewThreshold, formatMilestoneViewsQa, viewCountPhrase, statsAtOf, statsUnavailableReason, answerMilestoneSongs, answerRanking, prepareVideoStatsForQuestion } from "./qaV460.js";
 import { officialVideoFocusLink } from "./qaV461.js";
+// 【v468 q15】MV の再生回数 TOP30 の質問も、答える前に再生回数を読む
+import { needsTop30Stats } from "./qaMvTop30.js";
 
 // ---- ギャラリーと同じ値（v463\mvg11\INTERFACE.md） ----
 export const QA_GALLERY_RECENT_MILESTONE_DAYS = 60; // = MV_GALLERY_RECENT_MILESTONE_DAYS（発表からこの日数までを「最近の再生記念」）
@@ -495,5 +497,5 @@ export function needsGalleryStats(rawText) {
 // 画面（js/qaScreen.js）から：答える前に、自動の取得の数を読み終えるまで待つ（最大 3 秒。読めなくても答えは「取得できていません」で出る）
 // 読むのは自分のサイトの JSON だけ（質問の文は外に送らない）
 export function prepareVideoStatsForQa(rawText, options = {}) {
-  return prepareVideoStatsForQuestion(rawText, { ...options, always: needsGalleryStats(rawText) });
+  return prepareVideoStatsForQuestion(rawText, { ...options, always: needsGalleryStats(rawText) || needsTop30Stats(rawText) });
 }

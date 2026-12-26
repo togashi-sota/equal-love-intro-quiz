@@ -311,6 +311,18 @@ function answerAllFirsts(raw, filter) {
   };
 }
 
+// 【v468 q15】ほかの答え（MV の再生回数 TOP30 の「衣織のセンター曲で一番再生されているMVは？」）から、
+//   センターの曲の絞り込みだけを、ここと同じ数え方（単独・W・表題曲の読み方、発売当時のセンター）で使うための入口。
+//   戻り値：{ songIds（発売の順）, label（「センター曲」など）, rule（数え方の1行） }。答えの文は作らない
+export function centerSongsForQuestion(memberId, rawText) {
+  const raw = String(rawText ?? "").normalize("NFKC");
+  const name = MEMBER_BY_ID.get(memberId)?.name;
+  if (!name) return null;
+  const filter = readFilter(raw);
+  const rows = filterRows(summarizeMemberCenters(name, SONGS).rows, filter);
+  return { songIds: rows.map((row) => row.song.id), label: FILTER_LABELS[filter], rule: RULE[filter] };
+}
+
 // 質問を読む（parsed は qaEngine.parseQuestion の結果）。当てはまらなければ null
 export function answerCenterFacts(parsed) {
   const raw = String(parsed?.raw ?? "").normalize("NFKC");
