@@ -356,16 +356,12 @@ function songTitleOf(songId) {
 // TOP30 のサムネイル（同意のあとだけ画像を読む。前は種類・曲名の札だけ）
 function buildTop30Thumb(item, ctx) {
   const title = songTitleOf(item.songId);
-  if (canLoadYoutubeMedia()) {
-    const box = buildThumb(item.videoId, { kindLabel: "MV", title }, ctx);
-    box.append(el("span", `mvg-top30-medal mvg-top30-medal--${Math.min(item.rank, 4)}`, `${item.rank}位`));
-    return box;
-  }
+  if (canLoadYoutubeMedia()) return buildThumb(item.videoId, { kindLabel: "MV", title }, ctx);
   const box = el("span", "mvg-thumb is-noimage");
   const fallback = el("span", "mvg-thumb-fallback");
   fallback.setAttribute("aria-hidden", "true");
   fallback.append(el("span", "mvg-thumb-fallback-kind", "MV"), el("span", "mvg-thumb-fallback-title", title));
-  box.append(fallback, el("span", `mvg-top30-medal mvg-top30-medal--${Math.min(item.rank, 4)}`, `${item.rank}位`));
+  box.append(fallback);
   return box;
 }
 

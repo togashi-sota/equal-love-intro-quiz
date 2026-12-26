@@ -931,33 +931,6 @@
   color: #b0306a;
 }
 
-/* 順位の札（サムネイルの左上） */
-.mvg-top30-medal {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  z-index: 1;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgba(60, 30, 50, 0.78);
-  color: #fff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.6;
-}
-
-.mvg-top30-medal--1 {
-  background: var(--mvg-gold);
-}
-
-.mvg-top30-medal--2 {
-  background: var(--mvg-silver);
-}
-
-.mvg-top30-medal--3 {
-  background: var(--mvg-bronze);
-}
-
 /* TOP30 の一覧（画面と、案 C の3行） */
 .mvg-top30-list {
   display: grid;
@@ -1001,10 +974,6 @@
   font-weight: 800;
   color: #8a2f5c;
   font-variant-numeric: tabular-nums;
-}
-
-.mvg-top30-line .mvg-top30-medal {
-  display: none; /* 行では左の数字があるので、サムネイルの札は出さない（案 B のカードだけ） */
 }
 
 .mvg-top30-text {

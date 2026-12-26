@@ -340,6 +340,21 @@ async function testInPanel() {
     await waitFor(() => overlay.querySelector(".mvg-top30-list"));
     assertEqual([overlay.querySelector(".mvg").dataset.view, overlay.querySelector(".ovd-back").id], ["top30", "ovd-back-to-list"], "TOP30（図鑑の中）：\"gallery:top30\" で直接開くと、端末の戻る1回で閉じる");
     screen.closeOfficialVideosPanel();
+    // 質問AI の答えの行き先 { type: "officialVideos", tab: "gallery:top30" }：main.js は "app-navigate" に tab をそのまま載せる → 図鑑の入口が受けて TOP30 の画面を開く
+    //   （main.js は変えていない。入口の部品を、作った window・同意・試験の行き先で動かす）
+    const entry = await import("../js/officialVideosEntry.js");
+    const target = new EventTarget();
+    entry.initOfficialVideosEntry({
+      target,
+      ensureConsent: async () => true,
+      loadModule: async () => ({ ...screen, openOfficialVideosPanel: (options) => screen.openOfficialVideosPanel({ ...options, ...opts }) }),
+      alert: () => {},
+    });
+    target.dispatchEvent(Object.assign(new Event("app-navigate"), { detail: { screen: "officialVideos", songId: null, tab: "gallery:top30", liveId: null, focusVideoId: null } }));
+    await waitFor(() => document.querySelector(".ovd-overlay:not([hidden]) .mvg-top30-list"));
+    const navOverlay = document.querySelector(".ovd-overlay:not([hidden])");
+    assertEqual([navOverlay?.querySelector('.ovd-tab[aria-selected="true"]')?.dataset.tab, navOverlay?.querySelector(".mvg")?.dataset.view], ["gallery", "top30"], "TOP30（質問AI の行き先）：tab \"gallery:top30\" の app-navigate で、ギャラリーのタブの TOP30 の画面が開く");
+    screen.closeOfficialVideosPanel();
   } finally {
     // 図鑑を開いたときに始まった再生回数の読み込み（試験の行き先＝無いファイル）を待ってから戻す（次のテストの読み込みの試験に残さない）
     await loadOfficialVideoStats({ fetchImpl: NOT_FOUND_FETCH });
