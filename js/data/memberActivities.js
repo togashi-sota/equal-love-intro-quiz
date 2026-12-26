@@ -40,6 +40,12 @@ export const ACTIVITY_TYPE = {
   SPORTS: "sports",
   // 観光大使・アンバサダー・公的なPR大使など（2026-10-02追加。大場花菜のさいたま観光大使が最初の例）
   AMBASSADOR: "ambassador",
+  // 【2026-12-26 v466 info13・本人の依頼「ドラマ出演も増える可能性があるので、既存の分類を活用して整理」】
+  // 実写のドラマ（地上波・配信のシリーズ。ゲスト出演の回も）。前は一番近い TV（テレビ）で代用していた。
+  // 声の出演（アニメ・ボイスドラマ）は js/data/memberStageVoice.js、舞台は STAGE、映画は今までどおり OTHER（活動）。
+  // 札は「ドラマ」（js/membersScreen.js の ACTIVITY_TYPE_LABELS）。全体検索では「出演作品」に入る（js/appSearchIndex.js）。
+  // 質問AI：「ドラマ」と聞かれたらこの種類（と題・説明の「ドラマ」）で探す。「テレビ・番組」と聞かれたときも今までどおり含める（js/qaActivities.js）。
+  DRAMA: "drama",
   OTHER: "other",
 };
 
@@ -1020,7 +1026,7 @@ export const MEMBER_ACTIVITIES = [
     memberId: "saito-nagisa",
     relatedMemberIds: [],
     title: "女優業（実写版『【推しの子】』星野ルビー役 ほか）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "＝LOVE卒業後、女優として活動中。ドラマ・映画への出演が継続している。",
     url: null,
     status: ACTIVITY_STATUS.ONGOING,
@@ -1042,6 +1048,8 @@ export const MEMBER_ACTIVITIES = [
   // status は UNKNOWN（画面では現況タグを出さない）にしている。
   // 【ドラマ・映画について】このファイルにはドラマ・映画の種別（type）が無いため、新しい種別は作らず、
   // ドラマは一番近い TV（テレビ）、映画は OTHER（活動）で登録している（ドラマ欄の作り方は本人判断の保留事項）。
+  // 【2026-12-26 v466 info13】種類 DRAMA（ドラマ）を足し、ドラマはすべて DRAMA にした（題の「（ドラマ）」は、前の記録・質問AI の答えと合わせるため残す）。
+  //   映画は今までどおり OTHER（活動）。新しいドラマは type: ACTIVITY_TYPE.DRAMA で足す（新しい画面は作らず、個人ページの活動のカードに出る）。
   // 説明文に放送・公開時期を書いているのは、個人ページのカードには日付が表示されないため。
   {
     // ＝LOVE公式スケジュール2986（2020-07-03放送回）と、株式会社アルジーのPR TIMES 2本（2022-02-03・2022-09-16）で確認。
@@ -1200,7 +1208,7 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-10-27",
   },
   {
-    // ドラマ（TVで代用）。＝LOVE公式ニュース9754（2025-03-16）・9858（2025-04-05）で確認。
+    // ドラマ（v466 から DRAMA。前は TV で代用）。＝LOVE公式ニュース9754（2025-03-16）・9858（2025-04-05）で確認。
     // 初回放送日は公式ニュースに「2025年4月スタート」とだけあるため、startDate は月初日を並べ替え用の目安として仮置き。
     id: "sasaki-drama-caster",
     // 【2026-11-03 R10 メンバー紹介3】「これまでの代表的な活動」に出すメンバーと、選んだ理由（知名度では選ばない）
@@ -1210,7 +1218,7 @@ export const MEMBER_ACTIVITIES = [
     memberId: "sasaki-maika",
     relatedMemberIds: [],
     title: "日曜劇場「キャスター」（ドラマ）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "TBS系日曜劇場（2025年4月期）に戸山紗矢役で出演。U-NEXTで配信されたサイドストーリー『恋するキャスター』にも出演した。",
     url: "https://equal-love.jp/news/detail/9754",
     status: ACTIVITY_STATUS.ENDED,
@@ -1221,12 +1229,12 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-10-27",
   },
   {
-    // ドラマ（TVで代用）。＝LOVE公式ニュース7338（2023-10-06）で確認。最終回の日付は公式で未確認のため endDate は入れない。
+    // ドラマ（v466 から DRAMA。前は TV で代用）。＝LOVE公式ニュース7338（2023-10-06）で確認。最終回の日付は公式で未確認のため endDate は入れない。
     id: "sasaki-drama-maybe-koi",
     memberId: "sasaki-maika",
     relatedMemberIds: [],
     title: "よるおびドラマ「Maybe 恋が聴こえる」（ドラマ）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "TBSのよるおびドラマ（2023年10月16日放送開始）に橋口琴音役で出演した。",
     url: "https://equal-love.jp/news/detail/7338",
     status: ACTIVITY_STATUS.ENDED,
@@ -1237,12 +1245,12 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-10-27",
   },
   {
-    // ドラマ（TVで代用）。＝LOVE公式ニュース5618（2022-07-18）で確認。
+    // ドラマ（v466 から DRAMA。前は TV で代用）。＝LOVE公式ニュース5618（2022-07-18）で確認。
     id: "sasaki-drama-ikinokotta-6nin",
     memberId: "sasaki-maika",
     relatedMemberIds: [],
     title: "ドラマイズム「生き残った6人によると」（ドラマ）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "MBS/TBSドラマイズム（2022年8月9日放送開始）に明美役で出演した。",
     url: "https://equal-love.jp/news/detail/5618",
     status: ACTIVITY_STATUS.ENDED,
@@ -1253,7 +1261,7 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-10-27",
   },
   {
-    // ドラマ（TVで代用）。＝LOVE公式ニュース692（2018-07-04）で確認。公式ページに役名の記載が無いため役名は書かない。
+    // ドラマ（v466 から DRAMA。前は TV で代用）。＝LOVE公式ニュース692（2018-07-04）で確認。公式ページに役名の記載が無いため役名は書かない。
     // 齊藤なぎさは在籍当時（2018年）の共演なので relatedMemberIds に入れている（卒業メンバーは個人ページを持たないため、検索結果にだけ名前が出る）。
     id: "sasaki-drama-sachiiro",
     // 【2026-11-03 R10 メンバー紹介3】「これまでの代表的な活動」に出すメンバーと、選んだ理由（知名度では選ばない）
@@ -1263,7 +1271,7 @@ export const MEMBER_ACTIVITIES = [
     memberId: "sasaki-maika",
     relatedMemberIds: ["saito-nagisa"],
     title: "ドラマ「幸色のワンルーム」（ドラマ）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "ABCテレビの連続ドラマ（2018年7月8日放送開始、毎週日曜23:35〜）に齊藤なぎさとともに出演した。",
     url: "https://equal-love.jp/news/detail/692",
     status: ACTIVITY_STATUS.ENDED,
@@ -1274,12 +1282,12 @@ export const MEMBER_ACTIVITIES = [
     lastVerifiedDate: "2026-10-27",
   },
   {
-    // ドラマ（TVで代用）。＝LOVE公式ニュース6694（2023-05-28）で確認。
+    // ドラマ（v466 から DRAMA。前は TV で代用）。＝LOVE公式ニュース6694（2023-05-28）で確認。
     id: "noguchi-drama-diy",
     memberId: "noguchi-iori",
     relatedMemberIds: [],
     title: "ドラマイズム「DIY!!-どぅー・いっと・ゆあせるふ-」（ドラマ）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "MBS/TBSドラマイズム（2023年7月4日放送開始）に須理出未来役で出演した。",
     url: "https://equal-love.jp/news/detail/6694",
     status: ACTIVITY_STATUS.ENDED,
@@ -1311,7 +1319,7 @@ export const MEMBER_ACTIVITIES = [
     memberId: "takamatsu-hitomi",
     relatedMemberIds: [],
     title: "金曜ドラマ『フェイクマミー』第3話（ドラマ）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "TBS系金曜ドラマ『フェイクマミー』第3話（2025年10月24日放送）にゲスト出演した。",
     url: "https://equal-love.jp/schedule/detail/10826",
     status: ACTIVITY_STATUS.PAST,
@@ -1324,13 +1332,13 @@ export const MEMBER_ACTIVITIES = [
   {
     // 【2026-12-25 v465 info12】＝LOVE公式ニュース12548（2026-12-14）で確認：Netflixシリーズ「フジヤマBOY」に小雪役で出演、
     // 2027年1月21日（木）世界独占配信。Netflix の作品ページは種類を「TVドラマ」としている（実写のドラマ。声の出演ではないので memberStageVoice.js には入れない）。
-    // ドラマ（TVで代用）。配信開始の前なので UPCOMING。配信開始のあとは自動の点検（activity-started）が知らせるので、
+    // ドラマ（v466 から DRAMA。前は TV で代用）。配信開始の前なので UPCOMING。配信開始のあとは自動の点検（activity-started）が知らせるので、
     // 配信を公式で確かめて status を PAST・endDate を配信日に直す（映画『GROTESQQQUE』と同じ。UPCOMING のままだと「継続中」と出るため）。
     id: "otani-drama-fujiyama-boy",
     memberId: "otani-emiri",
     relatedMemberIds: [],
     title: "Netflixシリーズ「フジヤマBOY」（ドラマ）",
-    type: ACTIVITY_TYPE.TV,
+    type: ACTIVITY_TYPE.DRAMA,
     description: "Netflixシリーズ（2027年1月21日から世界独占配信予定）に小雪役で出演する。",
     url: "https://equal-love.jp/news/detail/12548",
     status: ACTIVITY_STATUS.UPCOMING,
@@ -1339,6 +1347,25 @@ export const MEMBER_ACTIVITIES = [
     sourceType: "official",
     sourceUrls: ["https://equal-love.jp/news/detail/12548"],
     lastVerifiedDate: "2026-12-25",
+  },
+  {
+    // 【2026-12-26 v466 info13】＝LOVE公式ニュース11509（2026-05-23）で出演と役名、公式スケジュール11626（7/1：野口衣織）・
+    // 11726（7/15：野口衣織・大場花菜）で出演した回の放送日を確認（日本テレビ・関東ローカル 25:09〜）。
+    // ≠ME 主演の連続ドラマに、劇中のアイドルグループ「Aurora5」の役で出演した（＝LOVE について の「ドラマ・映像作品」の drama-yanten と同じ作品。
+    // あちらは作品の紹介、こちらは2人の個人ページの活動のカード）。出演した回は公式スケジュールの2回だけを書く（ほかの回は推測しない）。
+    id: "noguchi-drama-yanten",
+    memberId: "noguchi-iori",
+    relatedMemberIds: ["oba-hana"],
+    title: "連続ドラマ「ヤンキー激戦区の四天王がアイドルグループに転生したら？」（ドラマ）",
+    type: ACTIVITY_TYPE.DRAMA,
+    description: "日本テレビ（関東ローカル）の連続ドラマ（2026年6月10日放送開始）に、劇中のアイドルグループ「Aurora5」の役で出演した（野口衣織：一ノ瀬星羅役／大場花菜：九条リオ役）。出演の回は公式スケジュールでは2026年7月1日（野口衣織）・7月15日（野口衣織・大場花菜）。",
+    url: "https://equal-love.jp/news/detail/11509",
+    status: ACTIVITY_STATUS.PAST,
+    startDate: "2026-07-01",
+    endDate: "2026-07-15",
+    sourceType: "official",
+    sourceUrls: ["https://equal-love.jp/news/detail/11509", "https://equal-love.jp/schedule/detail/11626", "https://equal-love.jp/schedule/detail/11726"],
+    lastVerifiedDate: "2026-12-26",
   },
   {
     // ＝LOVE公式ニュース3694（2021-01-17）で確認。書籍の種別は無いため OTHER。

@@ -38,6 +38,17 @@ export function isMemberOutsideAppearance(title) {
   return /※/.test(text) && !/=LOVE|イコラブ/i.test(text);
 }
 
+// 【v466 info13】ほかの主催の番組・合同のイベントへの＝LOVE の出演（題の「※」より前に ＝LOVE が無く、「※」の後ろが ＝LOVE）。
+// 実例：「CDTVライブ！ライブ！春の大感謝祭2027」※＝LOVE（公式 SCHEDULE 12553）・「INKIGAYO LIVE in TOKYO」※＝LOVE。
+// 合同のイベントは、ライブ履歴（＝LOVE の単独公演・ツアー・周年・卒業公演の記録）には入れない決まり。
+// 自動の欄・推しフォトスタジオには今までどおり出すが、「ライブ履歴にまだ無い公演」とは書かず、合同のイベントと分かるようにする
+export function isGroupGuestAppearance(title) {
+  const text = String(title ?? "").normalize("NFKC");
+  const mark = text.indexOf("※");
+  if (mark < 0) return false;
+  return !/=LOVE|イコラブ/i.test(text.slice(0, mark)) && /=LOVE|イコラブ/i.test(text.slice(mark));
+}
+
 // 1つのツアーを会場ごとに分けすぎないための、まとめのかぎ（「」の中があればそれ、無ければ括弧・日目・公演名の後ろを除いた題）
 export function liveGroupKey(title) {
   const text = String(title ?? "").normalize("NFKC");
@@ -100,7 +111,8 @@ export function buildAutoLiveGroups({ events = [], liveEvents = [], today }) {
       const sorted = [...list].sort((a, b) => a.dates[0].localeCompare(b.dates[0]));
       const dates = [...new Set(sorted.flatMap((event) => event.dates))].sort();
       const venues = [...new Set(sorted.map((event) => event.detail?.venue).filter((venue) => typeof venue === "string" && venue.trim()))];
-      return { key, title: sorted[0].title, dates, venues, count: sorted.length, notice: noticeOf(sorted), url: sorted[0].url ?? null, sourceIds: sorted.map((event) => event.sourceId) };
+      const guest = sorted.every((event) => isGroupGuestAppearance(event.title));
+      return { key, title: sorted[0].title, dates, venues, count: sorted.length, notice: noticeOf(sorted), url: sorted[0].url ?? null, sourceIds: sorted.map((event) => event.sourceId), guest };
     })
     .sort((a, b) => b.dates[0].localeCompare(a.dates[0]));
 }
@@ -140,14 +152,18 @@ export function buildAutoLiveSection(snapshot, liveEvents, today, soloRecords = 
   const section = el("section", "auto-feed-section auto-live-section");
   section.dataset.autoLive = "true";
   section.append(el("p", "live-hub-group-heading", "公式で発表されたライブ（自動取得）"));
-  section.append(el("p", "auto-feed-note", "＝LOVEカレンダー（公式 SCHEDULE）から自動で見つけた、ライブ履歴にまだ無い公演です。確かめ済みの記録ではありません。"));
+  // 【v466 info13】合同のイベントへの出演だけのときは「ライブ履歴にまだ無い公演」とは書かない（ライブ履歴には入れないので）
+  const allGuest = groups.every((group) => group.guest);
+  section.append(el("p", "auto-feed-note", allGuest ? "＝LOVEカレンダー（公式 SCHEDULE）から自動で見つけた、これからの出演の予定です。確かめ済みの記録ではありません。" : "＝LOVEカレンダー（公式 SCHEDULE）から自動で見つけた、ライブ履歴にまだ無い公演です。確かめ済みの記録ではありません。"));
   const updated = fetchedLine(snapshot.fetchedAt);
   if (updated) section.append(updated);
   groups.forEach((group) => {
     const card = el("div", "auto-feed-card");
     card.dataset.autoLiveKey = group.key;
+    if (group.guest) card.dataset.autoLiveGuest = "true";
     card.append(el("span", `auto-feed-badge${group.notice ? " is-notice" : ""}`, autoLiveStatusText(group, today)));
     card.append(el("p", "auto-feed-title", group.title));
+    if (group.guest) card.append(el("p", "auto-feed-meta", "ほかの主催の番組・イベントへの出演です（合同のイベントなので、ライブ履歴には入れません）"));
     const dateText = group.dates.length > 1 ? `${formatDate(group.dates[0])}〜${formatDate(group.dates[group.dates.length - 1])}（${group.count}公演）` : formatDate(group.dates[0]);
     card.append(el("p", "auto-feed-meta", `日付：${dateText}`));
     if (group.venues.length) card.append(el("p", "auto-feed-meta", `会場：${group.venues.join("／")}`));

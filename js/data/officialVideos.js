@@ -270,8 +270,11 @@ export const OFFICIAL_VIDEOS = Object.freeze([
   { id: "GeGS_uXb8Ro", channel: "ikonoijoy", kind: "making", scope: "song", songIds: ["egao-no-recipe"], label: "MV 撮影の裏側" },
   { id: "r1jy3nWzZQc", channel: "ikonoijoy", kind: "making", scope: "song", songIds: ["kiara-tiara"], label: "MV 撮影の裏側" },
   { id: "5SFFsz_PQ0Y", channel: "ikonoijoy", kind: "making", scope: "song", songIds: ["heroines"], label: "MV 撮影の裏側" },
-  { id: "noI_pkrUIT0", channel: "ikonoijoy", kind: "other", scope: "song", songIds: ["weekend-citron"], variant: "commentary", label: "メンバーによる MV 解説" },
-  { id: "0OyydFeFGhk", channel: "ikonoijoy", kind: "other", scope: "song", songIds: ["shiran-kedo"], variant: "commentary", label: "メンバーによる MV 解説" },
+  // 【v466 info13】MV 解説の2本：公式チャンネル（イコノイジョイチャンネル）の題が「…MVをメンバーが徹底解説します！」「…MVをイコラブメンバーが完全解説しちゃいます！」で、
+  //   メンバーが MV について話す回（歌唱・ダンスの映像ではない）。種類を「そのほか」から「トーク」（talk）にした（札は「トーク」「MV 解説」）。
+  //   題は YouTube の oEmbed（公開の埋め込み情報）で読んだだけ。動画は取っていない・説明欄は読んでいない（記録 C:/EqualLove-ai-lab/v466/info13/NOTES.md）
+  { id: "noI_pkrUIT0", channel: "ikonoijoy", kind: "talk", scope: "song", songIds: ["weekend-citron"], variant: "commentary", label: "メンバーによる MV 解説" },
+  { id: "0OyydFeFGhk", channel: "ikonoijoy", kind: "talk", scope: "song", songIds: ["shiran-kedo"], variant: "commentary", label: "メンバーによる MV 解説" },
   { id: "rx01xjyLtM0", channel: "ikonoijoy", kind: "making", scope: "multi", songIds: ["bokura-no-seifuku-christmas","oh-darling"], label: "ツアーの公演メイキング（北海道公演）", show: "t2022", performedOn: "2022-04-03" },
   { id: "VK-lm-GicVk", channel: "ikonoijoy", kind: "making", scope: "multi", songIds: ["sakura-no-saku-oto-ga-shita","kono-sora-ga-trigger"], label: "ツアーの公演メイキング（福岡公演）", show: "t2023" },
   { id: "urSt17s1Luo", channel: "ikonoijoy", kind: "making", scope: "multi", songIds: ["weekend-citron","koibito-ijou-suki-miman"], label: "ツアーの初日公演メイキング", show: "ar2025", venue: "さいたまスーパーアリーナ（初日・2/2）", performedOn: "2025-02-02" },

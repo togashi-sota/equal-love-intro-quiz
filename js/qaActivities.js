@@ -21,7 +21,9 @@ const KINDS = [
   { ask: /大使|アンバサダー/, test: (activity) => activity.type === ACTIVITY_TYPE.AMBASSADOR || /大使|アンバサダー/.test(activity.title) },
   // 【R18】ブランド（「みりにゃのアパレルブランド」「プロデュースしてるカラコンのブランド」）：説明に「ブランド」と、聞かれた種類の言葉がある活動
   { ask: /ブランド|アパレル|カラコン|カラーコンタクト|コスメ/, test: (activity) => /ブランド/.test(`${activity.title} ${activity.description ?? ""}`) },
-  { ask: /番組|テレビ/, test: (activity) => [ACTIVITY_TYPE.TV, ACTIVITY_TYPE.RADIO].includes(activity.type) || /番組/.test(activity.title) },
+  // 【v466 info13】ドラマ（ACTIVITY_TYPE.DRAMA）。「テレビ・番組」と聞かれたときも、今までどおりテレビのドラマを含める（前は TV の種類で代用していたため）
+  { ask: /ドラマ/, test: (activity) => activity.type === ACTIVITY_TYPE.DRAMA || /ドラマ/.test(activity.title) },
+  { ask: /番組|テレビ/, test: (activity) => [ACTIVITY_TYPE.TV, ACTIVITY_TYPE.RADIO, ACTIVITY_TYPE.DRAMA].includes(activity.type) || /番組/.test(activity.title) },
   { ask: /連載|コラム/, test: (activity) => /連載|コラム/.test(`${activity.title} ${activity.description ?? ""}`) },
 ];
 const ROLES = ["ナビゲーター", "MC", "パーソナリティ", "アシスタント", "レギュラー", "キャスター", "リポーター", "ナレーション"];

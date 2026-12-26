@@ -2411,7 +2411,8 @@ function normalizedTitleOf(title) {
 function answerProgramCast(parsed, today) {
   // 「次のライブに出るのは誰？」のような、名前の無い質問はこの型にしない（よくある言葉では探さない）
   if (/次の|次回|今度の|今後/.test(parsed.raw)) return null;
-  const GENERIC = new Set(normalizePhrases(["ライブ", "イベント", "番組", "テレビ", "ラジオ", "予定", "今日", "明日", "今週", "来週", "今月", "来月", "出演", "公演", "コンサート"]));
+  // 【v466 info13】「ドラマ」だけ（「ドラマに出たメンバーは？」）は番組の名前ではない（いろいろなドラマの予定を1つの番組として答えていた）。種類の答え（qaWorkAsk.js の answerActivityKindAsk）に任せる
+  const GENERIC = new Set(normalizePhrases(["ライブ", "イベント", "番組", "テレビ", "ラジオ", "予定", "今日", "明日", "今週", "来週", "今月", "来月", "出演", "公演", "コンサート", "ドラマ"]));
   const alias = findEventAlias(parsed.loose);
   const future = /出る|出演する|出ます/.test(parsed.raw) && !/出た|出てた|出演した/.test(parsed.raw);
   const past = /出た|出てた|出演した/.test(parsed.raw);
@@ -3261,6 +3262,11 @@ function decide(parsed, today) {
   // 【2026-12-02追加】予定の名前（東京ドーム・紅白・会場の名前）＋いつ → ＝LOVEカレンダーをその名前で探す
   // 【R14】番組・企画の出演者（「イマフレランチに出てるのは誰？」）
   if (!memberId && !song && !has("youtube") && CAST_QUESTION.test(parsed.raw)) {
+    // 【v466 info13】「ドラマに出演しているメンバーは？」：「ドラマ」は番組の名前ではなく種類の言葉。個人の活動の種類（ドラマ）で答える（番組の名前のある質問は下の答え方のまま）
+    if (/ドラマ/.test(parsed.raw)) {
+      const dramaKind = answerActivityKindAsk(parsed.raw, { memberIds: [], today });
+      if (dramaKind?.status === QA_STATUS.ANSWER) return dramaKind;
+    }
     const cast = answerProgramCast(parsed, today);
     if (cast) return cast;
   }

@@ -266,7 +266,10 @@ export function buildLiveItems({ calendarData, liveEvents = [], today }) {
       detail: { venues: group.venues, performances: group.count, scheduleIds: group.sourceIds },
       source: { label: "＝LOVE 公式サイト SCHEDULE", url: group.url },
       fetchedAt: calendarData?.fetchedAt ?? null,
-      todo: "ライブ履歴（liveHistory.js）に足すか確かめる（ツアー名のまとめ・中止や延期の扱いは人が決める）",
+      // 【v466 info13】ほかの主催の番組・合同のイベントへの出演は、ライブ履歴に入れない決まりなので、確かめることを分ける
+      todo: group.guest
+        ? "ほかの主催の番組・合同のイベントへの出演。ライブ履歴（liveHistory.js）には入れない（カレンダーで出演を確かめる。放送があればテレビの記録に足すかを人が決める）"
+        : "ライブ履歴（liveHistory.js）に足すか確かめる（ツアー名のまとめ・中止や延期の扱いは人が決める）",
       links: [link("liveHistory", "ライブ履歴で見る"), link("calendar", "カレンダーで見る", { date: group.dates[0] })],
     };
   });
