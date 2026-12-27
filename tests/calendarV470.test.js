@@ -309,7 +309,7 @@ async function runScreenTests() {
   await Promise.resolve();
   assertEqual(
     [q(".cal-otd-card")?.dataset.mode, q(".cal-otd-card-when")?.textContent, q(".cal-otd-card-title")?.textContent, q(".cal-otd-card-more")?.textContent, q(".cal-otd-card img"), q(".cal-otd-card-thumb-tag")?.textContent],
-    ["past", "5年前の今日（2021年12月17日）", "「ダミー曲」の MV 公開", "・ほか1件", null, "MV"],
+    ["past", "5年前の今日（2021年）", "「ダミー曲」の MV 公開", "・ほか1件", null, "MV"],
     "v470 画面：記念日が複数の日は1件＋「ほか1件」。同意の前は画像を作らず「MV」の札だけ"
   );
   const ytBefore = performance.getEntriesByType("resource").filter((entry) => /ytimg|youtube\.com|googlevideo/.test(entry.name)).length;

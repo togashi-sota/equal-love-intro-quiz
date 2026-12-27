@@ -838,7 +838,7 @@ function fillOtdCard(card, model, consent) {
     body.appendChild(thumb);
   }
   const text = el("span", "cal-otd-card-text");
-  if (model.when) text.appendChild(el("span", "cal-otd-card-when", model.date ? `${model.when}（${model.date}）` : model.when));
+  if (model.when) text.appendChild(el("span", "cal-otd-card-when", model.year ? `${model.when}（${model.year}年）` : model.when));
   text.appendChild(el("span", "cal-otd-card-title", model.title));
   if (model.more) text.appendChild(el("span", "cal-otd-card-more", `・${model.more}`));
   body.appendChild(text);

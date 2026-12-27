@@ -97,6 +97,7 @@ export function otdCardModel(result, { month, day, todayTitleOf = (event) => eve
       when: representative.yearsAgoLabel,
       title: representative.title,
       date,
+      year: y, // カードには年だけ添える（「5年前の今日（2021年）」。月日は今日と同じなので、狭い画面で題を長く見せる）
       more,
       videoId: representative.kind === "publish" && representative.videoId ? representative.videoId : null,
       action: "すべて見る ›",
