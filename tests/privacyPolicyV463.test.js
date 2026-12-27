@@ -48,7 +48,8 @@ async function testPageAndServiceWorker() {
   const shellBody = sw.slice(shellStart, sw.indexOf("];", shellStart));
   const needed = ["./privacy.html", "./css/privacy.css", "./js/privacyPolicyLink.js", "./css/fonts.css", "./favicon.svg", "./index.html"];
   assertEqual(needed.filter((path) => !shellBody.includes(`"${path}"`)), [], "SW：ページと、ページが読む CSS・字体の CSS・アイコン・戻る先が APP_SHELL_FILES にある（オフラインでも開ける）");
-  assertEqual(/const CACHE_VERSION = "v46[3-9]";/.test(sw), true, "SW：CACHE_VERSION は v463 以降（取りまとめ役が公開のときに上げる）");
+  // 【v470】前は v46[3-9] の正規表現で、v470 で外れた。番号で比べる
+  assertEqual(Number(/const CACHE_VERSION = "v(\d+)";/.exec(sw)?.[1]) >= 463, true, "SW：CACHE_VERSION は v463 以降（取りまとめ役が公開のときに上げる）");
   return { doc: parseHtml(page.text), html: page.text, cssText: css.text };
 }
 
