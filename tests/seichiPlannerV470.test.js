@@ -22,6 +22,7 @@ import {
   filterPlannerEntries,
   buildPlannerAreas,
   newSpotsFeed,
+  PLANNER_AREA_LANDMARK_CATEGORIES,
 } from "../js/seichiPlannerFacets.js";
 import {
   PLANNER_TIME_PRESETS,
@@ -101,6 +102,11 @@ function runPresetTests() {
   assertEqual(PLANNER_MODES.map((item) => item.id), ["walking", "transit", "driving"], "プランナー：移動は徒歩・電車バス＋徒歩・車");
   assertEqual(PLANNER_TEMPLATES.map((item) => item.id), ["short-1h", "walk-2h", "half-day", "full-day", "oshi", "mv", "sns", "recent", "live-before"], "プランナー：テンプレート 9 つ（依頼 5 の例と同じ）");
   assertEqual(PLANNER_TEMPLATES.find((item) => item.id === "live-before").marginMinutes, 60, "テンプレート：ライブ前は余裕 60 分");
+  // 最近追加は 7 日（30 日だと addedOn が 12-03 以降の全件になる）。v470 で入った 2026-12-27 の場所が入る
+  const recent = PLANNER_TEMPLATES.find((item) => item.id === "recent");
+  const recentIds = new Set(filterPlannerEntries(INDEX, recent.conditions, { today: TODAY }).entries.map((row) => row.entry.id));
+  const all = filterPlannerEntries(INDEX, {}, { today: TODAY }).entries.length;
+  assertEqual([recent.conditions.recentDays, ["tohocinemas-hibiya", "suntory-hall", "nippon-budokan"].every((id) => recentIds.has(id)), recentIds.size < all], [7, true, true], "テンプレート：最近追加は 7 日。2026-12-27 に入った場所（TOHOシネマズ 日比谷・サントリーホールなど）が入り、全件にはならない");
   assertEqual(
     [DEFAULT_STAY_MINUTES({ spot: { category: "mv-location" } }), DEFAULT_STAY_MINUTES({ spot: { category: "cafe" } }), DEFAULT_STAY_MINUTES({ spot: { category: "shop" } }), DEFAULT_STAY_MINUTES({ spot: { category: "sightseeing" } }), DEFAULT_STAY_MINUTES({ spot: { category: "collab-shop" } }), DEFAULT_STAY_MINUTES({ spot: { category: "live-venue" } })],
     [10, 30, 20, 30, 30, 10],
@@ -220,6 +226,20 @@ function runAreaTests() {
   const shibuya = filterPlannerEntries(INDEX, { area: { type: "cluster", id: SHIBUYA.id } }, { today: TODAY, areas: AREAS });
   assertEqual(shibuya.entries.length, SHIBUYA.count, "おすすめエリアの数は、そのエリアで絞り込んだ数と同じ");
   assertEqual(filterPlannerEntries(INDEX, { area: { type: "cluster", id: "area-no-such-place" } }, { today: TODAY, areas: AREAS }).entries.length, 0, "無いエリアは 0 か所（全国にしない）");
+  // 呼び名：代表はよく知られた所（観光地・ライブ会場・イベント会場・施設を先に、その中で登場の多い順・同じなら spotId の順）
+  const shibuyaRep = INDEX.byId.get(SHIBUYA.representativeSpotId).spot;
+  assertEqual([PLANNER_AREA_LANDMARK_CATEGORIES.includes(shibuyaRep.category), ["restaurant", "cafe", "shop"].includes(shibuyaRep.category), SHIBUYA.name], [true, false, `渋谷区（${shibuyaRep.name}のあたり）`], "呼び名：渋谷のまとまりは飲食店・お店の名前にならない（目印になる場所の名前）");
+  assertEqual(AREAS.clusters.every((area) => SEICHI_SPOTS.some((spot) => spot.spotId === area.representativeSpotId && area.name.includes(`（${spot.name}のあたり）`))), true, "呼び名：データにある場所の名前だけを使う（地名・駅名を作らない）");
+  // 決まった順：目印の場所 → 登場の数 → spotId（作ったデータで確かめる）
+  const nameIdx = mkIndex(
+    [mkSpot("n-cafe", 0, 0, { category: "cafe" }), mkSpot("n-b-hall", 100, 0, { category: "live-venue" }), mkSpot("n-a-hall", 200, 0, { category: "event-venue" }), mkSpot("n-shop", 300, 0, { category: "shop" }), mkSpot("n-shop2", 0, 100, { category: "shop" }), mkSpot("n-shop3", 0, 200, { category: "shop" })],
+    [mkAppearance("n-cafe"), { ...mkAppearance("n-cafe"), appearanceId: "n-cafe--b" }, { ...mkAppearance("n-cafe"), appearanceId: "n-cafe--c" }, mkAppearance("n-b-hall"), mkAppearance("n-a-hall")],
+  );
+  const nameAreas = buildPlannerAreas(nameIdx, { today: TODAY });
+  assertEqual([nameAreas.clusters.length, nameAreas.clusters[0]?.representativeSpotId, nameAreas.clusters[0]?.name], [1, "n-a-hall", "渋谷区（テストn-a-hallのあたり）"], "呼び名：登場の多いカフェより会場を先に、会場どうしは登場の数→spotId の順");
+  assertEqual(JSON.stringify(buildPlannerAreas(nameIdx, { today: TODAY })) === JSON.stringify(nameAreas), true, "呼び名：同じデータなら同じ名前");
+  const noLandmark = buildPlannerAreas(mkIndex(gridSpots(6, 200, "c").map((spot) => ({ ...spot, category: "cafe" })), [mkAppearance("c3"), { ...mkAppearance("c3"), appearanceId: "c3--b" }]), { today: TODAY });
+  assertEqual(noLandmark.clusters[0]?.representativeSpotId, "c3", "呼び名：目印の場所が無いまとまりは登場のいちばん多い場所");
   const near = filterPlannerEntries(INDEX, { area: { type: "near", spotId: "harajuku-takeshita-dori", radiusKm: 1 } }, { today: TODAY });
   assertEqual(near.entries.length > 0, true, "登録済みの場所の周辺（原宿・竹下通りの 1km）");
 }
@@ -301,7 +321,8 @@ function runPlanTests() {
   const shibuya2 = areas2.clusters.find((area) => area.id === SHIBUYA.id);
   assertEqual([shibuya2?.spotIds.includes(added.spotId), filterPlannerEntries(index2, { area: { type: "cluster", id: SHIBUYA.id } }, { today: TODAY, areas: areas2 }).entries.some((row) => row.entry.id === added.spotId)], [true, true], "新しい聖地：索引を作り直すと、おすすめエリアと絞り込みに入る");
   const feed = newSpotsFeed(index2, { today: TODAY, basis: "added", days: 7 });
-  assertEqual([feed[0]?.entry.id, feed[0]?.what, feed[0]?.dateLabel], [added.spotId, "spot", "アプリに登録"], "新しい聖地：新着（アプリに登録）のいちばん上に出る");
+  const addedItem = feed.find((item) => item.entry.id === added.spotId);
+  assertEqual([addedItem?.date, addedItem?.what, addedItem?.dateLabel, feed.findIndex((item) => item.date < TODAY) === -1 || feed.indexOf(addedItem) < feed.findIndex((item) => item.date < TODAY)], [TODAY, "spot", "アプリに登録", true], "新しい聖地：新着（アプリに登録）に今日の日付で出る（前の日の場所より上）");
 }
 
 function runFeedTests() {
