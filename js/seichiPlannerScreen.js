@@ -67,7 +67,8 @@ let deps = null;
 let els = null;
 const pl = {
   view: "form",
-  origin: "hub", // hub（聖地のトップから）／my（マイ巡礼のルートから）
+  origin: "hub", // hub（聖地のトップから）／my（マイ巡礼のルートから）／outside（質問AI などほかの画面から。［戻る］でその画面へ）
+  returnScreen: null, // origin outside のときの［戻る］の行き先
   form: null,
   detailsOpen: false,
   areaMore: null, // 地域の選び方を開いている所（null／"region"／"spot"）
@@ -152,10 +153,21 @@ const entryOf = (id) => index().byId.get(id);
 // ---- 入口 ----
 
 // view：form（プランを作る）／feed（新着聖地）。routeId：保存したプランを開く（マイ巡礼の巡礼ルートから）
-export function openSeichiPlanner({ view = "form", routeId = null } = {}) {
+// 【v470 係F】preset：条件を先に入れて開く（質問AI の案内から。js/qaActions.js の seichiPlanner の params）。
+//   プランは作り始めない（利用者が［プランを作る］を押す）。値は聖地のデータでもう一度確かめ、知らない値は使わない
+// returnScreen：ほかの画面（質問AI など）から開いたとき、［戻る］の行き先（条件の画面・新着聖地の画面から1回で戻る）
+export function openSeichiPlanner({ view = "form", routeId = null, preset = null, returnScreen = null } = {}) {
   if (!deps) return false;
   pl.message = "";
-  if (routeId) {
+  pl.returnScreen = null;
+  if (returnScreen && !routeId) {
+    pl.origin = "outside";
+    pl.returnScreen = returnScreen;
+    pl.view = view === "feed" ? "feed" : "form";
+    pl.plan = null;
+    if (pl.view === "feed") pl.feed = feedFromPreset(preset);
+    else applyPreset(preset);
+  } else if (routeId) {
     const route = deps.store.getRoute(routeId);
     if (!route) return false;
     pl.origin = "my";
@@ -175,9 +187,70 @@ export function openSeichiPlanner({ view = "form", routeId = null } = {}) {
 function goBack() {
   if (pl.view === "run") return show("result");
   if (pl.view === "pick") return show(pl.pickMode === "add" ? "result" : "form");
-  if (pl.view === "result" && pl.origin === "hub") return show("form");
+  if (pl.view === "result" && (pl.origin === "hub" || pl.origin === "outside")) return show("form");
   destroyMap();
+  // 【v470 係F】質問AI などから開いたときは、その画面へ戻る（聖地巡礼のトップを挟まない）
+  if (pl.origin === "outside" && pl.returnScreen) {
+    const back = pl.returnScreen;
+    pl.origin = "hub";
+    pl.returnScreen = null;
+    deps.navigate(back);
+    return;
+  }
   deps.backToSeichi({ tab: pl.origin === "my" ? "my" : null });
+}
+
+// ---- 【v470 係F】条件を先に入れる（質問AI の案内から）----
+// 新着聖地：情報源・日数・日付の種類（決まりの中の値だけ）
+function feedFromPreset(preset) {
+  const p = preset && typeof preset === "object" ? preset : {};
+  return {
+    basis: p.feedBasis === "posted" ? "posted" : "added",
+    source: FEED_SOURCES.some((item) => item.id === p.feedSource) ? p.feedSource : "all",
+    days: FEED_DAYS.includes(p.feedDays) ? p.feedDays : 30,
+  };
+}
+// 条件の画面：ひな形 → エリア・時間・手段・くわしい条件の順に入れる。データに無い値（消えたエリア・曲・公演）は入れない
+function applyPreset(preset) {
+  const p = preset && typeof preset === "object" ? preset : {};
+  pl.form = defaultForm();
+  pl.detailsOpen = false;
+  pl.areaMore = null;
+  const t = PLANNER_TEMPLATES.find((item) => item.id === p.template);
+  if (t) setTemplateForm(t, null);
+  const f = pl.form;
+  const area = presetArea(p.area);
+  if (area) f.area = area;
+  const { min, max, step } = PLANNER_CUSTOM_MINUTES;
+  if (Number.isInteger(p.minutes) && p.minutes >= min && p.minutes <= max && p.minutes % step === 0) {
+    f.minutes = p.minutes;
+    f.customMinutes = !PLANNER_TIME_PRESETS.some((item) => item.minutes === p.minutes);
+  }
+  if (PLANNER_MODES.some((m) => m.id === p.mode)) f.mode = p.mode;
+  const kindIds = PLANNER_KIND_FACETS.map((facet) => facet.id);
+  const sourceIds = PLANNER_SOURCE_FACETS.map((facet) => facet.id);
+  if (Array.isArray(p.kinds)) f.kinds = [...new Set(p.kinds.filter((id) => kindIds.includes(id)))];
+  if (Array.isArray(p.sources)) f.sources = [...new Set(p.sources.filter((id) => sourceIds.includes(id)))];
+  if (typeof p.memberId === "string" && MEMBERS.some((m) => m.id === p.memberId)) f.memberId = p.memberId;
+  if (typeof p.songId === "string" && index().entries.some((e) => e.songIds.has(p.songId))) f.songId = p.songId;
+  if (FEED_DAYS.includes(p.recentDays)) f.recentDays = p.recentDays;
+  if (p.unvisited === true) f.unvisitedOnly = true;
+  // ライブ前：発表済みで会場が聖地につながる公演だけ（日は最初の日。利用者が選び直せる）
+  if (isLiveForm(f) && typeof p.liveId === "string") {
+    const option = liveOptions().find((o) => o.liveId === p.liveId);
+    if (option) f.live = { ...f.live, liveId: option.liveId, date: option.dates[0] };
+  }
+  // くわしい条件に入れたものがあれば、開いて見えるようにする（何で絞られているか分かるように）
+  if (f.kinds.length || f.sources.length || f.memberId || f.songId || f.recentDays || f.unvisitedOnly) pl.detailsOpen = true;
+}
+function presetArea(area) {
+  if (!area || typeof area !== "object") return null;
+  if (area.type === "cluster") return areas().clusters.some((c) => c.id === area.id) ? { type: "cluster", id: area.id } : null;
+  if (area.type === "prefecture") return areas().prefectures.some((p) => p.name === area.name) ? { type: "prefecture", name: area.name } : null;
+  if (area.type === "city") return areas().prefectures.some((p) => p.name === area.prefecture && (p.cities ?? []).some((c) => c.name === area.city)) ? { type: "city", prefecture: area.prefecture, city: area.city } : null;
+  if (area.type === "near") return entryOf(area.spotId)?.located && RADIUS_CHOICES_KM.includes(area.radiusKm) ? { type: "near", spotId: area.spotId, radiusKm: area.radiusKm } : null;
+  // here（現在地）は受け付けない：現在地は［現在地から］を押したときだけ
+  return null;
 }
 
 function show(view) {
@@ -297,7 +370,12 @@ function applyTemplate(t) {
     render();
     return;
   }
-  const keepArea = f.area;
+  setTemplateForm(t, f.area);
+  render();
+}
+
+// ひな形の条件を入れる（［テンプレート］を押したとき・質問AI の案内から開いたとき）
+function setTemplateForm(t, keepArea) {
   pl.form = { ...defaultForm(), area: keepArea, templateId: t.id, minutes: t.minutes ?? 180, mode: t.mode };
   const c = t.conditions ?? {};
   if (c.kinds) pl.form.kinds = [...c.kinds];
@@ -314,7 +392,6 @@ function applyTemplate(t) {
     pl.form.oshi = false;
     pl.message = "推しメンが登録されていません。くわしい条件でメンバーを選んでください。";
   } else pl.message = "";
-  render();
 }
 
 function liveOptions() {
@@ -1322,10 +1399,12 @@ function feedRow(item) {
 
 // ---- テスト用 ----
 export function getPlannerStateForTest() {
-  return { view: pl.view, origin: pl.origin, here: pl.here ? { ...pl.here } : null, plan: pl.plan ? { ...pl.plan, mustIds: [...pl.plan.mustIds] } : null, run: pl.run ? { ...pl.run } : null, form: { ...pl.form }, feed: { ...pl.feed } };
+  return { view: pl.view, origin: pl.origin, returnScreen: pl.returnScreen, detailsOpen: pl.detailsOpen, message: pl.message, here: pl.here ? { ...pl.here } : null, plan: pl.plan ? { ...pl.plan, mustIds: [...pl.plan.mustIds] } : null, run: pl.run ? { ...pl.run } : null, form: { ...pl.form }, feed: { ...pl.feed } };
 }
 export function resetPlannerForTest() {
   pl.form = defaultForm();
+  pl.origin = "hub";
+  pl.returnScreen = null;
   pl.view = "form";
   pl.plan = null;
   pl.pick = new Map();

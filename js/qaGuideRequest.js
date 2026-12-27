@@ -11,6 +11,8 @@ import { matchFeatureFact, featureFactGuideId, answerFeatureFact, matchFeatureSc
 import { answerSeichiGuide, readSeichiGuideAsk, asksOtherSeichiCandidates, readSeichiAreaFollowUp, normalizeSeichiWords } from "./qaSeichiGuide.js";
 import { findSpotsInText } from "./qaSeichiAsk.js";
 import { answerBeginnerGuide, LIVE_GOING } from "./qaBeginnerGuide.js";
+// 【v470 係F】巡礼プランナー・新着聖地の案内（js/qaSeichiPlanner.js）
+import { answerSeichiPlannerRequest } from "./qaSeichiPlanner.js";
 
 // 今までの答え方が、聞かれたことに何も答えられなかった答え（「海外の聖地はいくつ？」を年齢と読み違えた、など）
 const NOTHING_INTENTS = new Set(["unknown", "memberUnknownAttribute", "droppedCondition"]);
@@ -48,7 +50,11 @@ function answerGuideFollowUp(rawText, base, conversation) {
 export function answerQaGuideRequest(rawText, base, options = {}) {
   const conversation = options.conversation ?? null;
   const followed = answerGuideFollowUp(rawText, base, conversation);
-  const answer = followed ?? answerQaGuideRequestOnce(rawText, base, options);
+  const guided = followed ?? answerQaGuideRequestOnce(rawText, base, options);
+  // 【v470 係F】巡礼プランナーの質問（時間・ライブ前・新着・巡りたい）と、聖地の答えに足すプランナーのボタン。
+  // 使い方の続けての質問（followed）には使わない。当てはまらなければ今までの答えのまま
+  const planned = followed ? null : answerSeichiPlannerRequest(rawText, base, guided, { memberIds: options.memberIds ?? [], songIds: options.songIds ?? [], device: options.device ?? null, today: options.today ?? null });
+  const answer = planned ?? guided;
   if (conversation) {
     // 話題：続けての質問で答えたときは、話題を決めた質問のまま。使い方で答えたときはその質問。ほかの答えのあとは消す
     const isGuide = answer?.status === "answer" && /^appGuide/.test(answer.intent ?? "") && answer.appGuideId;

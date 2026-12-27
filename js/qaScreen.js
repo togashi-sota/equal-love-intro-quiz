@@ -10,6 +10,8 @@
 import { copyText } from "./clipboardCopy.js"; // 【v451 report】コピーの処理は共通の部品へ（「この情報が違うかも」と同じもの）
 // 【v463 qa11】MV ギャラリーの質問（最近公開・何万回以上・MV を見たい）も数を読む（js/qaV463.js が js/qaV460.js の準備を呼ぶ）
 import { prepareVideoStatsForQa } from "./qaV463.js";
+// 【v470 係F】巡礼プランナー・新着聖地の質問のときだけ、聖地のデータを読み込む（js/qaSeichiPlanner.js）
+import { prepareSeichiPlannerForQa } from "./qaSeichiPlanner.js";
 import { answerQuestion, prepareQaSearch, prepareCalendarForQuestion, QA_STATUS, formatQaDate, createQaConversation, resetQaConversation } from "./qaEngine.js";
 import { QA_SUGGESTION_CATEGORIES } from "./data/qaSuggestions.js";
 import { buildQaAnswerView, splitLeadAsides, isQaCautionText, buildQaReportText, splitAnswerSentences } from "./qaAnswerView.js";
@@ -459,6 +461,12 @@ async function ask(question) {
     await prepareCalendarForQuestion(text, { conversation: state.conversation });
     // 【v460 qa9】再生回数の質問のときだけ、自動で取得した再生回数のファイルを読み終えるまで待つ（最大3秒。読めなければ「取得できていません」と答える）
     await prepareVideoStatsForQa(text);
+    // 【v470 係F】巡礼プランナーの質問（「原宿で1時間で回れる聖地は？」など）のときだけ、聖地のデータを読み終えるまで待つ（読めなければ今までの答え）
+    try {
+      await prepareSeichiPlannerForQa(text);
+    } catch (error) {
+      // 読み込めなくても、今までの答え方で答える
+    }
     // 【v441】この端末の推しメン・聖地の行きたい・行った記録（id だけ）を、答えを作るときだけ読む（外へ送らない・保存しない：js/qaDeviceContext.js）
     state.answer = answerQuestion(text, { conversation: state.conversation, device: readQaDeviceContext() });
   } finally {

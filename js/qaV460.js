@@ -518,7 +518,8 @@ function linksOfEvents(events) {
 }
 
 // ---- 4. 最近追加した聖地 ----
-const SEICHI_RECENT_ASK = /(最近|新しく|あたらしく|新た(に)?|今回|直近|最新|この前|こないだ)(の|に)?.{0,8}(追加|足さ|足し|増え|加わ|登録|入っ)(.{0,8})(聖地|スポット|ロケ地|巡礼)|(聖地|スポット|ロケ地|巡礼)(.{0,8})(最近|新しく|新た(に)?|最新)(.{0,4})(追加|足|増え|加わ|登録|入)|(新しい|新着|最新)(の)?(聖地|巡礼スポット)/;
+// 【v470 係F】js/qaSeichiPlanner.js も使う（情報源・期間を言わない「最近追加された聖地」は、ここの答えにそろえるため）
+export const SEICHI_RECENT_ASK = /(最近|新しく|あたらしく|新た(に)?|今回|直近|最新|この前|こないだ)(の|に)?.{0,8}(追加|足さ|足し|増え|加わ|登録|入っ)(.{0,8})(聖地|スポット|ロケ地|巡礼)|(聖地|スポット|ロケ地|巡礼)(.{0,8})(最近|新しく|新た(に)?|最新)(.{0,4})(追加|足|増え|加わ|登録|入)|(新しい|新着|最新)(の)?(聖地|巡礼スポット)/;
 function spotName(spotId) {
   return SPOT_ROW.get(spotId)?.[1] ?? spotId;
 }
@@ -553,6 +554,8 @@ function answerRecentSeichi() {
     evidence: [{ label: "聖地巡礼の追加の記録（js/data/seichiRecentAdditions.js。場所・登場の addedOn から作ったもの）と聖地の索引", checkedAt: latest.addedOn, urls: [] }],
     links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }, ...linkIds.map((id) => ({ label: `聖地巡礼で「${spotName(id)}」を見る`, target: { kind: "seichi", spotId: id } }))],
     refs: latest.spotIds.slice(0, 6).map((id) => ({ type: "spot", id })),
+    // 【v470 係F】新着聖地（アプリに登録した日の順・7日）を開くボタン（js/qaActions.js の seichiPlanner）
+    actions: [{ type: "open", screen: "seichiPlanner", params: { view: "feed", feedBasis: "added", feedDays: 7 }, label: "新着聖地を開く" }],
   };
 }
 
@@ -571,7 +574,8 @@ export function answerV460Question(rawText, ctx = {}) {
   if (otd?.invalid) return { status: "notFound", intent: "onThisDay", reason: "noData", text: `${otd.label}は、暦にない日付です。`, details: [], evidence: [], links: [] };
 
   // 最近追加した聖地
-  if (SEICHI_RECENT_ASK.test(raw)) return answerRecentSeichi();
+  // 【v470 係F】情報源（X・Instagram など）を言った「最近追加された聖地」は、巡礼プランナーの新着聖地の答え（js/qaSeichiPlanner.js）がもう答えている
+  if (SEICHI_RECENT_ASK.test(raw) && !(base?.intent === "seichiPlannerFeed")) return answerRecentSeichi();
 
   if (STREAMING_WORD.test(raw)) return null;
   // 再生回数の順位・比べ：作らないと答える
