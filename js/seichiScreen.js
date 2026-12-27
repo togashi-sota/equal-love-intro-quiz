@@ -139,9 +139,13 @@ import { queryPermissionState, permissionSettingsHint, PERMISSION_STATE } from "
 // 【v442】おまかせ（今日のおすすめ・推しメン・まだ行っていない・写真が充実・地域・曲）。選び方は質問AI と共通（js/seichiPick.js）
 import { OMAKASE_THEMES, OMAKASE_THEME_IDS, omakaseSpotOf, omakaseSongOptions, omakaseRegionOptions, pickOmakase, todaySeed } from "./seichiOmakase.js";
 import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
+// 【v470】巡礼プランナー・新着聖地（別の画面 seichiPlanner。索引・記録・詳細を開く・共有の確認はこのファイルから渡す）
+import { initSeichiPlannerScreen, openSeichiPlanner, renderSeichiPlanner } from "./seichiPlannerScreen.js";
+import { findCandidateDuplicates } from "./seichiCandidate.js";
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
-const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
+// 【v470】seichiPlanner（巡礼プランナー・新着聖地。js/seichiPlannerScreen.js）もモードの中
+const SEICHI_SCREENS = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto", "seichiPlanner"]);
 // 【2026-12-03 UX v2】タブは3つ（前の「一覧」「メンバー別」は「さがす」の中へ。機能は消していない）。
 // 前に見たタブは覚えない（開いたら、いつも「さがす」のトップ＝次に何を押せばよいか分かる画面から）
 const TABS = [
@@ -653,7 +657,70 @@ export function initSeichiScreen(elements, callbacks) {
   });
 
   buildMainSkeleton();
+  initPlanner(elements, callbacks);
   ui.ready = true;
+}
+
+// 【v470】巡礼プランナー・新着聖地の画面を準備する。画面の入れ物が無い（古いテストなど）ときは何もしない
+function initPlanner(elements, callbacks) {
+  const container = elements.plannerContainer ?? document.getElementById("seichi-planner-content");
+  ui.plannerReady = Boolean(container);
+  if (!container) return;
+  initSeichiPlannerScreen(
+    { container, backButton: elements.plannerBackButton ?? document.getElementById("seichi-planner-back-button"), title: elements.plannerTitle ?? document.getElementById("seichi-planner-title") },
+    {
+      h,
+      put,
+      getIndex: () => ui.index,
+      store: ui.store,
+      storage: safeStorage,
+      navigate: (name) => ui.callbacks.navigate(name),
+      playClickSound: () => ui.callbacks.playClickSound?.(),
+      playBackSound: () => ui.callbacks.playBackSound?.(),
+      onScreenChange: callbacks.onScreenChange,
+      // 現在地は［現在地から］を押したときだけ（同じ取り方・同じ断られたときの文。保存しない）
+      requestPosition: () => requestPositionOnce({ highAccuracy: true, timeout: 15000, maximumAge: 0 }),
+      mapsEnabled,
+      today: () => callbacks.today?.() ?? todayInJapan(),
+      now: () => callbacks.now?.() ?? Date.now(),
+      openSpot: (spotId) => openSpot(spotId, { from: "seichiPlanner" }),
+      openCandidateForm,
+      backToSeichi: ({ tab = null } = {}) => {
+        ui.callbacks.navigate("seichi");
+        if (tab === "my") ui.tab = "my";
+        else {
+          ui.tab = "search";
+          ui.view = "hub";
+        }
+        renderMain();
+      },
+      showShareConfirm,
+      appBaseUrl,
+      oshiIds: () => {
+        const ids = callbacks.oshiIds ? callbacks.oshiIds() : [getMostOshiMemberId(), ...getFavoriteMemberIds()];
+        return [...new Set(ids.filter(Boolean))];
+      },
+    },
+  );
+}
+
+// 【v470】新着聖地などから「投稿の URL で候補を送る」：マイ巡礼の「そのほか」の候補の欄を開いて、URL の欄へ
+export function openCandidateForm() {
+  ui.myMoreOpen = true;
+  ui.candidateOpen = true;
+  ui.tab = "my";
+  ui.callbacks.navigate("seichi");
+  renderMain();
+  const input = document.getElementById("seichi-candidate-url");
+  input?.scrollIntoView?.({ block: "center" });
+  input?.focus({ preventScroll: true });
+  return Boolean(input);
+}
+
+// 【v470】マイ巡礼・聖地のトップ・質問AI などから巡礼プランナーを開く
+export function openPlanner(options = {}) {
+  if (!ui.plannerReady) return false;
+  return openSeichiPlanner(options);
 }
 
 // 絞り込み・タブ・候補を覚える場所（テストではにせもの〈callbacks.storage〉を使う）
@@ -1324,7 +1391,28 @@ function renderHubView(body) {
     h("span", { class: "seichi-hub-link-text" }, h("b", { text: "思い出を残す" }), h("small", { text: memoryReady ? "載っていない場所でも、写真だけ・自分だけの聖地" : "準備中" })),
     iconSvg("chevron", "seichi-chevron-icon"),
   );
-  put(body, near, tiles, hubOmakase(), scenes, memory, recordStrip(), aboutDetails());
+  put(body, near, plannerEntries(), tiles, hubOmakase(), scenes, memory, recordStrip(), aboutDetails());
+}
+
+// 【v470】［近くの聖地を探す］のすぐ下：巡礼プランナー（大きめの入口1つ）と新着聖地（小さな1行）。
+// 今の入口の順番・動きは変えない（間に足すだけ）。プランナーの画面が無いとき（入れ物の無いテストなど）は出さない
+function plannerEntries() {
+  if (!ui.plannerReady) return null;
+  const planner = h(
+    "button",
+    { class: "seichi-planner-hero", type: "button", id: "seichi-hub-planner", dataset: { tile: "planner" }, onclick: () => { ui.callbacks.playClickSound?.(); openPlanner({ view: "form" }); } },
+    h("span", { class: "seichi-planner-hero-icon", "aria-hidden": "true" }, iconSvg("route", "seichi-planner-hero-svg")),
+    h("span", { class: "seichi-planner-hero-text" }, h("b", { text: "巡礼プランナー" }), h("small", { text: "時間と場所から、回る順番を作る" })),
+    iconSvg("chevron", "seichi-chevron-icon"),
+  );
+  const feed = h(
+    "button",
+    { class: "seichi-hub-link seichi-hub-link--new", type: "button", id: "seichi-hub-new", dataset: { tile: "new" }, onclick: () => { ui.callbacks.playClickSound?.(); openPlanner({ view: "feed" }); } },
+    iconSvg("sparkle", "seichi-hub-link-icon"),
+    h("span", { class: "seichi-hub-link-text" }, h("b", { text: "新着聖地" }), h("small", { text: "最近登録した場所・最近の投稿" })),
+    iconSvg("chevron", "seichi-chevron-icon"),
+  );
+  return h("div", { class: "seichi-planner-entries" }, planner, feed);
 }
 
 // ======================================================================
@@ -3887,12 +3975,14 @@ function drawMyPanel(panel) {
   if (routes.length === 0) put(routeBox, h("p", { class: "seichi-my-empty-line", text: "1日で回る場所を順番に並べて、Google マップで行き方を調べられます。" }));
   routes.forEach((route) => {
     const names = route.spotIds.map((id) => ui.index.byId.get(id)?.spot.name).filter(Boolean);
+    // 【v470】プランナーで作ったルート（plan 欄がある）は、プランナーで開く（時間・滞在・巡礼中の続き）
+    const isPlan = Boolean(route.plan) && ui.plannerReady;
     put(
       routeBox,
       h(
         "button",
-        { class: "seichi-my-row", type: "button", onclick: () => openRouteEditor(route.routeId) },
-        h("span", { class: "seichi-my-row-text" }, h("b", { text: route.name }), h("small", { text: names.length > 0 ? `${names.length}か所：${names.slice(0, 3).join(" → ")}${names.length > 3 ? " …" : ""}` : "場所がまだありません" })),
+        { class: "seichi-my-row", type: "button", dataset: { routeId: route.routeId, plan: isPlan ? "true" : null }, onclick: () => (isPlan ? openPlanner({ routeId: route.routeId }) : openRouteEditor(route.routeId)) },
+        h("span", { class: "seichi-my-row-text" }, h("b", { text: route.name }, isPlan ? h("span", { class: "seichi-badge seichi-badge--time seichi-route-plan-badge", text: "プラン" }) : null), h("small", { text: names.length > 0 ? `${names.length}か所：${names.slice(0, 3).join(" → ")}${names.length > 3 ? " …" : ""}` : "場所がまだありません" })),
         iconSvg("chevron", "seichi-chevron-icon"),
       ),
     );
@@ -4417,10 +4507,27 @@ function buildCandidateSection() {
       { memberIds: MEMBERS.map((item) => item.id) },
     );
   const message = h("p", { class: "seichi-inline-message", role: "status", hidden: !ui.candidateMessage, text: ui.candidateMessage });
+  // 【v470】登録済みの場所との重複の確かめ（URL・名前）。入れるたびに確かめて、見つかったら知らせる（保存は止めない）
+  const dupBox = h("div", { class: "seichi-candidate-dup", id: "seichi-candidate-dup", role: "status", hidden: true });
+  const checkDuplicates = () => {
+    const found = findCandidateDuplicates({ sourceUrl: url.value, placeName: name.value }, ui.index.entries);
+    dupBox.replaceChildren();
+    dupBox.hidden = found.length === 0;
+    if (found.length === 0) return;
+    put(
+      dupBox,
+      h("p", { class: "seichi-candidate-dup-lead", text: found.some((item) => item.reason === "url") ? "同じ投稿・動画の URL の場所が、もう登録されています：" : "同じ名前の場所が、もう登録されているかもしれません：" }),
+      ...found.map((item) => h("button", { class: "seichi-text-button", type: "button", dataset: { dupSpot: item.spotId, dupReason: item.reason }, text: `${item.name}（${item.reason === "url" ? "同じ URL" : "似た名前"}）`, onclick: () => openSpot(item.spotId, { from: "seichi" }) })),
+      h("p", { class: "seichi-note", text: "同じ場所の新しい投稿なら、補足に「○○に追加」と書いて送ってください。" }),
+    );
+  };
+  url.addEventListener("input", checkDuplicates);
+  name.addEventListener("input", checkDuplicates);
   put(details, 
     h("p", { class: "seichi-panel-lead", text: "見つけた場所を「候補」として、この端末に保存し、ファイルで管理者（本人）へ送れます。候補はアプリに自動では載りません（確かめてから追加します）。現在地・写真は入りません。" }),
     h("label", { class: "seichi-field", for: url.id }, h("span", { class: "seichi-field-label", text: "元の投稿・動画の URL（必須）" }), url),
     h("label", { class: "seichi-field", for: name.id }, h("span", { class: "seichi-field-label", text: "場所の名前（必須）" }), name),
+    dupBox,
     h("div", { class: "seichi-field-grid" },
       h("label", { class: "seichi-field", for: prefecture.id }, h("span", { class: "seichi-field-label", text: "都道府県" }), prefecture),
       h("label", { class: "seichi-field", for: kind.id }, h("span", { class: "seichi-field-label", text: "元の種類" }), kind),

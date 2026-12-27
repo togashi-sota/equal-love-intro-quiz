@@ -1,0 +1,654 @@
+/* ===== 【v470新設】聖地巡礼プランナー・新着聖地（#seichi-planner-screen）と、聖地のトップの入口 =====
+   見た目は css/seichi.css の部品（seichi-button・seichi-chip・seichi-badge・seichi-route-number など）をそのまま使い、
+   ここにはプランナーだけの並べ方を書く。幅390px前後を基準に、320px でも横にはみ出さない。押す所は 44px 以上。 */
+
+@media (min-width: 768px) {
+  body[data-screen="seichiPlanner"] .game-frame {
+    max-width: min(860px, 100%);
+  }
+}
+
+/* ---- 聖地のトップの入口（［近くの聖地を探す］のすぐ下） ---- */
+.seichi-planner-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.seichi-planner-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 12px 10px 14px;
+  border: 1.5px solid var(--seichi-line);
+  border-radius: 18px;
+  background: linear-gradient(120deg, #fff4f8 0%, #ffffff 70%);
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seichi-planner-hero:active {
+  transform: scale(0.985);
+}
+.seichi-planner-hero-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark));
+  color: #fff;
+}
+.seichi-planner-hero-svg {
+  width: 24px;
+  height: 24px;
+}
+.seichi-planner-hero-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.seichi-planner-hero-text b {
+  font-size: 1.02rem;
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--color-primary-dark);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.seichi-planner-hero-text small {
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--seichi-sub);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.seichi-planner-hero .seichi-chevron-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--color-primary-dark);
+}
+.seichi-hub-link--new {
+  min-height: 48px;
+}
+.seichi-route-plan-badge {
+  margin-left: 6px;
+  vertical-align: 2px;
+}
+
+/* ---- 条件の画面 ---- */
+#seichi-planner-content .seichi-chip,
+#seichi-planner-content .seichi-button--small {
+  min-height: 44px;
+}
+.planner-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.planner-step-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+.planner-templates {
+  padding-bottom: 6px;
+}
+.planner-area-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planner-area-more .seichi-button,
+.planner-area-more .seichi-chip {
+  min-height: 44px;
+  max-width: 100%;
+}
+.planner-area-more .seichi-chip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.planner-inline-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+.planner-minutes-input {
+  width: 7em;
+  min-height: 44px;
+}
+.planner-make {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.planner-make-button {
+  min-height: 52px;
+  font-size: 1rem;
+}
+.planner-make .seichi-button--ghost {
+  min-height: 44px;
+}
+.planner-details {
+  padding: 0 10px;
+}
+.planner-details > .planner-details-summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+  cursor: pointer;
+}
+.planner-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 12px;
+}
+.planner-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.planner-field .seichi-select,
+.planner-step .seichi-select,
+.planner-finder .seichi-input,
+.planner-step .seichi-input {
+  min-height: 44px;
+  width: 100%;
+  max-width: 100%;
+}
+.planner-field-grid,
+.planner-time-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@container seichi (max-width: 21rem) {
+  .planner-field-grid,
+  .planner-time-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.planner-checks {
+  display: flex;
+  flex-direction: column;
+}
+.planner-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.84rem;
+}
+.planner-check input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.planner-finder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.planner-finder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* ---- 写真の小さな画像（場所の写真・無ければ種類の絵） ---- */
+.planner-visual {
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--seichi-soft);
+}
+.planner-visual > .seichi-spot-photo,
+.planner-visual > .seichi-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+.planner-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.planner-visual .seichi-spot-photo-badge {
+  display: none;
+}
+.planner-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+/* ---- 結果 ---- */
+.planner-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 6px 18px -12px rgba(200, 30, 100, 0.6);
+}
+.planner-summary p {
+  margin: 0;
+}
+.planner-summary-main b {
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+.planner-summary-main span {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.planner-summary-sub {
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+}
+.planner-fits {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+.planner-fits--yes { background: var(--seichi-visited-soft); color: var(--seichi-visited); }
+.planner-fits--maybe { background: var(--seichi-probable-soft); color: var(--seichi-probable); }
+.planner-fits--no { background: #ffe3e3; color: var(--seichi-danger); }
+.planner-notice-line {
+  margin: 0;
+}
+.planner-stops {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planner-stop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.planner-stop-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.planner-stop-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px;
+  border: none;
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.planner-stop-name b {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.planner-stop-name small {
+  font-size: 0.72rem;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.planner-stop-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.planner-stay {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.planner-stay-button,
+.planner-icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--seichi-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.planner-stay-button:disabled,
+.planner-icon-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.planner-icon-button--danger {
+  color: var(--seichi-danger);
+}
+.planner-stay-value {
+  min-width: 5.2em;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+}
+.planner-order-buttons {
+  display: inline-flex;
+  gap: 4px;
+}
+.planner-caution summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--seichi-probable);
+  cursor: pointer;
+}
+.planner-leg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 8px 4px 22px;
+  position: relative;
+  min-width: 0;
+}
+.planner-leg-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 21px;
+  border-left: 2px dashed var(--seichi-line);
+}
+.planner-leg-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding-left: 14px;
+  font-size: 0.76rem;
+  line-height: 1.5;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.planner-leg.is-far .planner-leg-text {
+  color: var(--seichi-danger);
+  font-weight: 700;
+}
+.planner-leg-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--color-primary-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.planner-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.planner-actions > :first-child,
+.planner-actions > #planner-gmaps {
+  grid-column: 1 / -1;
+  min-height: 52px;
+  font-size: 1rem;
+}
+.planner-actions .seichi-button {
+  min-height: 44px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+/* ---- 自分で選ぶ ---- */
+.planner-pick-list,
+.planner-feed-list,
+.planner-run-rest {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planner-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+.planner-pick-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.planner-pick-text b {
+  font-size: 0.88rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.planner-pick-text small {
+  font-size: 0.72rem;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.planner-pick-buttons {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+.planner-toggle {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--seichi-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.planner-toggle[aria-pressed="true"] {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+}
+.planner-sticky-bar {
+  position: sticky;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: 0 8px 22px -10px rgba(120, 20, 60, 0.45);
+}
+.planner-sticky-count {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.planner-sticky-bar .seichi-button {
+  flex: none;
+}
+
+/* ---- 巡礼中 ---- */
+.planner-next {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 2px solid var(--color-primary);
+  border-radius: 18px;
+  background: var(--color-surface);
+}
+.planner-next-label {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+.planner-next-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.planner-next-head .planner-visual {
+  width: 72px;
+  height: 72px;
+}
+.planner-next-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.planner-next-actions .seichi-button {
+  min-height: 48px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+@container seichi (max-width: 21rem) {
+  .planner-next-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.planner-run-rest li {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+/* ---- 新着聖地 ---- */
+.planner-feed-count {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.planner-feed-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* ---- 候補の重複の知らせ（css/seichi.css の候補の欄の中） ---- */
+.seichi-candidate-dup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--color-accent-soft);
+}
+.seichi-candidate-dup[hidden] {
+  display: none;
+}
+.seichi-candidate-dup-lead {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.seichi-candidate-dup .seichi-text-button {
+  min-height: 44px;
+  text-align: left;
+}
+
+/* ［Google マップで開く］が分かれるとき（経由地はスマホで3か所まで）・電車・バスで区間ごとのとき */
+.planner-gmaps-split,
+.planner-gmaps-note {
+  grid-column: 1 / -1;
+}
+.planner-gmaps-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planner-gmaps-split .seichi-field-label {
+  width: 100%;
+}
+.planner-gmaps-split .seichi-button {
+  flex: 1 1 6rem;
+  min-height: 44px;
+}
+
+/* 巡礼中の［巡礼を終える］・プランの削除も外で押しやすい 44px（今の文字ボタンは 40px） */
+#seichi-planner-content .seichi-text-button {
+  min-height: 44px;
+}
+
+/* おすすめエリアの名前は長い（「渋谷区（○○のあたり）・19」）ので、狭い画面では2行まで折り返す */
+.planner-area-chip {
+  max-width: min(78vw, 320px);
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}

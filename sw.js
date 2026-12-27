@@ -636,6 +636,8 @@ const APP_SHELL_FILES = [
   "./js/seichiShare.js",
   "./js/seichiMap.js",
   "./js/seichiScreen.js",
+  "./js/seichiPlannerScreen.js", // 【v470】巡礼プランナー・新着聖地の画面
+  "./css/seichiPlanner.css",
   "./js/seichiPhotoHooks.js",
   "./js/seichiCandidate.js",
   // 【2026-12-03 UX v2】絵（サムネイル・種類の絵）・使い方の図・MV 図鑑（どれも聖地巡礼を開いたときに読み込む）

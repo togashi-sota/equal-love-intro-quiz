@@ -155,3 +155,68 @@ export function saveCandidates(candidates, storage = globalThis.localStorage) {
     return false;
   }
 }
+
+// ---- 【v470】登録済みの場所との重複の確かめ（本人の依頼 11「既に登録されている場所との重複確認」） ----
+// 同じ投稿・動画の URL、または同じ（よく似た）名前の場所が、もうアプリにあるかを確かめる。見つけても保存は止めない
+// （同じ施設に新しい投稿が見つかったときは、施設を重ねずに今の場所へ情報を足すため。管理者が見て決める）。
+// URL は「x.com と twitter.com」「www.・m.・mobile.」「? 以降・# 以降・最後の /」の違いを同じとみなす。
+// entries：聖地の索引（js/seichiModel.js の buildSeichiIndex の entries。{ id, spot, appearances }）。
+// 戻り値：[{ spotId, name, reason: "url"｜"name" }]（URL が同じものを先に、最大 limit 件）
+export function normalizeCandidateUrl(url) {
+  try {
+    const parsed = new URL(String(url ?? "").trim());
+    let host = parsed.hostname.toLowerCase().replace(/^(?:www|m|mobile)\./, "");
+    if (host === "twitter.com") host = "x.com";
+    if (host === "youtu.be") return `youtube.com/watch/${parsed.pathname.replace(/^\/+|\/+$/g, "")}`;
+    if (host === "youtube.com" && parsed.searchParams.get("v")) return `youtube.com/watch/${parsed.searchParams.get("v")}`;
+    if (host === "youtube.com" && parsed.pathname.startsWith("/shorts/")) return `youtube.com/watch/${parsed.pathname.slice(8).replace(/\/+$/, "")}`;
+    return `${host}${parsed.pathname.replace(/\/+$/, "")}`;
+  } catch {
+    return "";
+  }
+}
+
+// 名前の比べ方：全角・半角、大文字・小文字、空白・記号の違いを無視する
+export function normalizeCandidateName(name) {
+  return String(name ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s・･,，.。、「」『』（）()［］\[\]【】!！?？'"’”＆&\-‐−ー〜~]/g, "");
+}
+
+function urlsOfEntry(entry) {
+  return [
+    ...(entry.spot?.sources ?? []).map((source) => source?.url),
+    ...(entry.appearances ?? []).flatMap((item) => [item?.url, ...(item?.sources ?? []).map((source) => source?.url), item?.post?.url, ...(item?.posts ?? []).map((post) => post?.url)]),
+  ].filter((url) => typeof url === "string" && url);
+}
+
+export function findCandidateDuplicates({ sourceUrl = "", placeName = "" } = {}, entries = [], { limit = 5 } = {}) {
+  const url = normalizeCandidateUrl(sourceUrl);
+  const name = normalizeCandidateName(placeName);
+  const found = [];
+  const seen = new Set();
+  if (url) {
+    entries.forEach((entry) => {
+      if (seen.has(entry.id)) return;
+      if (urlsOfEntry(entry).some((other) => normalizeCandidateUrl(other) === url)) {
+        seen.add(entry.id);
+        found.push({ spotId: entry.id, name: entry.spot.name, reason: "url" });
+      }
+    });
+  }
+  // 名前：同じ、または片方がもう片方を含む（短すぎる名前〈2文字以下〉は「含む」で比べない。「駅」などで全部に当たらないように）
+  if (name.length >= 2) {
+    entries.forEach((entry) => {
+      if (seen.has(entry.id)) return;
+      const other = normalizeCandidateName(entry.spot?.name);
+      if (!other) return;
+      const same = other === name || (name.length >= 3 && other.length >= 3 && (other.includes(name) || name.includes(other)));
+      if (same) {
+        seen.add(entry.id);
+        found.push({ spotId: entry.id, name: entry.spot.name, reason: "name" });
+      }
+    });
+  }
+  return found.slice(0, limit);
+}
