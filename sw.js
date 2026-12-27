@@ -594,6 +594,7 @@ const APP_SHELL_FILES = [
   "./js/data/groupHistory.js",
   "./js/qaAppGuide.js",
   "./js/qaSeichiGuide.js",
+  "./js/qaSeichiPlanner.js", // 【v470 係F】質問AI から巡礼プランナー・新着聖地への案内
   "./js/qaDeviceContext.js",
   "./js/data/qaAppGuide.js",
   "./js/data/qaSeichiTraits.js",

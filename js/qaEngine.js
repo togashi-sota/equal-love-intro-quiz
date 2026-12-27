@@ -7305,7 +7305,7 @@ function answerQuestionCore(text, options = {}) {
   // ほかの答え方が答えていても案内を優先する（曲・人の名前が入った質問は除く）。画面から聞いた質問（会話あり）だけ
   let guided = false;
   if (!options.noNavigation && (conversation || options.withSources)) {
-    const guide = answerQaGuideRequest(original.raw, answer, { memberIds: original.memberIds ?? [], songIds: original.songIds ?? [], hasNamedEntity: (original.entities ?? []).length > 0, device: options.device ?? null, random: options.random, conversation });
+    const guide = answerQaGuideRequest(original.raw, answer, { memberIds: original.memberIds ?? [], songIds: original.songIds ?? [], hasNamedEntity: (original.entities ?? []).length > 0, device: options.device ?? null, random: options.random, conversation, today });
     if (guide) {
       answer = result(guide.status, guide.intent, { ...guide, guarded: true });
       route = `guide:${guide.intent}`;
