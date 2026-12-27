@@ -114,6 +114,7 @@ function runOwnerExampleTests() {
     assertEqual([pair.intent, counts.every((item) => pair.text.includes(`「${TITLE.get(item.songId)}」：${item.viewCount.toLocaleString("ja-JP")}回`))], ["mvViewCompare", true], "v469 質問AI：2曲の再生回数はそれぞれの今の数");
     assertEqual(/方が|より多い|より少ない|勝|差は|合計/.test(pair.text), false, "v469 質問AI：2曲の比べで、どちらが上か・差・合計は言わない");
     assertEqual(ask("とくべチュとしゅきぴどっちが再生されてる？").intent, "mvViewCompare", "v469 質問AI：「どっちが再生されてる？」もそれぞれの数");
+    assertEqual(ask("とくべチュと絶アイの再生回数の順位は？").intent, "mvViewRankOfSong", "v469 質問AI：2曲の順位を聞く言い方は、今まで通り曲ごとの順位の答え（v468 と同じ）");
   });
 }
 

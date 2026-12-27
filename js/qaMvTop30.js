@@ -136,10 +136,9 @@ export function readTop30Question(rawText, { songIds = [], memberIds = [], conte
   const mv = MV_WORD.test(raw);
   // 【v469】2〜5曲の再生回数（それぞれの数を並べるだけ）。再生回数の言葉が要る（「どっちが人気？」は人気の比べなので答えない）。
   //   合計・差・何倍などの新しい数は作らない（今まで通りの答え）
-  if (songIds.length >= 2 && songIds.length <= 5 && !memberIds.length && views && !DERIVED_WORD.test(raw)) {
-    if (strong && !COMPARE_WORD.test(raw) && !/再生回数は|再生数は|何回/.test(raw)) return null;
-    return { kind: "compare", songIds: [...songIds] };
-  }
+  //   順位を聞く言い方（「再生回数の順位は？」「何位？」）は、今まで通り曲ごとの順位の答え（下の kind: "song"）
+  const asksRank = strong && !COMPARE_WORD.test(raw) && !/再生回数は|再生数は|何回/.test(raw);
+  if (songIds.length >= 2 && songIds.length <= 5 && !memberIds.length && views && !DERIVED_WORD.test(raw) && !asksRank) return { kind: "compare", songIds: [...songIds] };
   if (COMPARE_WORD.test(raw)) return null;
   if (!strong && !weak) return null;
   const condition = songIds.length || memberIds.length ? null : readCondition(raw, today);
