@@ -195,6 +195,18 @@ export async function openSeichiNearFromOutside({ returnScreen = "start" } = {})
     return true;
   }, () => openSeichiNearFromOutside({ returnScreen }));
 }
+// 【v470 係F】質問AI の案内から、巡礼プランナー（条件を先に入れた条件の画面）・新着聖地を開く（［戻る］で元の画面へ）。
+// target：{ view: "form"|"feed", preset }（js/qaActions.js の qaActionToTarget）。プランは作り始めない（利用者が［プランを作る］を押す）
+export async function openSeichiPlannerFromOutside(target = {}, { returnScreen = "start" } = {}) {
+  return openSeichiWith((screen) => {
+    // 聖地巡礼の中から開いたとき（returnScreen が聖地巡礼の画面）は、今までどおり聖地巡礼のトップへ戻る
+    const back = returnScreen && !SEICHI_SCREEN_NAMES.has(returnScreen) ? returnScreen : null;
+    if (screen.openPlanner({ view: target.view === "feed" ? "feed" : "form", preset: target.preset ?? null, returnScreen: back })) return true;
+    // プランナーの画面を準備できない（古い画面など）ときは、聖地巡礼のトップ
+    screen.openSeichi({ returnScreen });
+    return false;
+  }, () => openSeichiPlannerFromOutside(target, { returnScreen }));
+}
 async function openSeichiWith(open, retry) {
   if (!deps) return false;
   if (!modules) {

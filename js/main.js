@@ -464,7 +464,7 @@ import { quoteTitle } from "./titleQuote.js"; // 【v448】「」付きの曲名
 // 【2026-12-03新設】聖地巡礼モード（地図・一覧・メンバー別・マイ巡礼・スポットの詳細・巡礼ルート・共有リンク・写真）。
 // 起動時に読むのは小さな入口だけ。データ（約 440KB）と画面のプログラムは、［聖地巡礼］を押したとき・共有リンクで開いたときに読み込む
 import { initOfficialVideosEntry } from "./officialVideosEntry.js"; // 【v460 mv9】MV・公式動画図鑑の入口（中身は開いたときに読む）
-import { initSeichiEntry, loadSeichiModules, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside, openSeichiNearFromOutside } from "./seichiEntry.js";
+import { initSeichiEntry, loadSeichiModules, openSeichiSpotFromOutside, openSeichiMvFromOutside, openSeichiSearchFromOutside, openSeichiNearFromOutside, openSeichiPlannerFromOutside } from "./seichiEntry.js";
 import { initPhotoStudioEntry } from "./photoStudioEntry.js";
 // 【質問AI R24】フォトスタジオを「入力済み」で開けるかの印（PHOTO_STUDIO_CREATE_READY）を、無くても壊れない形で見るため、名前空間で読む
 import * as photoStudioEntryModule from "./photoStudioEntry.js";
@@ -6870,6 +6870,9 @@ async function openSearchTarget(target, options = {}) {
       // 【v438 I-07】near：近くの聖地の一覧（現在地は一覧の画面で利用者が許可したときだけ。質問AI は使わない）
       if (target.near === true) await openSeichiNearFromOutside({ returnScreen: searchScreen });
       else await openSeichiSearchFromOutside({ query: target.query ?? "", area: target.area ?? "", memberId: target.memberId ?? "" }, { returnScreen: searchScreen });
+    } else if (target.kind === "seichiPlanner") {
+      // 【v470 係F】質問AI の案内から、巡礼プランナー（条件を先に入れて）・新着聖地。［戻る］で元の画面へ
+      await openSeichiPlannerFromOutside({ view: target.view ?? "form", preset: target.preset ?? null }, { returnScreen: searchScreen });
     } else if (target.kind === "photoStudio") {
       // 【質問AI R24】推しフォトスタジオ（CONTRACTS A）。「入力済み」で開けない版では、今までどおりトップを開く
       const args = target.args ?? {};

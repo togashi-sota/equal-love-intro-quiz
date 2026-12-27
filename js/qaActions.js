@@ -1,8 +1,9 @@
 // 【R24】質問AI のアプリ内の案内（CONTRACTS C）：答えに「この画面を開く」ボタン（actions）を足す。
 //
 // 形：actions: [{ type: "open", screen, params, label }]（最大2つ。画面には2つまで出す）
-//   screen：song ／ call ／ mvBook ／ seichiSpot ／ seichiSearch ／ member ／ memberActivities ／ photoStudio ／ liveHistory ／ cd ／ calendar
+//   screen：song ／ call ／ mvBook ／ seichiSpot ／ seichiSearch ／ seichiPlanner ／ member ／ memberActivities ／ photoStudio ／ liveHistory ／ cd ／ calendar
 //   params：{ songId?, workId?, spotId?, memberId?, liveId?, query?, area?, date?, template?, view? }
+//   【v470】seichiPlanner（巡礼プランナー・新着聖地）の params は下の QA_PLANNER_PARAM_KEYS（条件を先に入れて開く。プランは利用者が［プランを作る］で作る）
 //
 // 決まり：
 //  - 実在するデータ・実在する画面だけ。id はここで必ず確かめる（isValidQaAction）。知らない id・存在しない画面の案内は作らない。
@@ -22,7 +23,7 @@ import { isOverseasArea } from "./qaSeichiOverseas.js";
 // 【v441】アプリの使い方の案内：機能の入口（appFeature）と遊び方・機能ガイドの項目（appGuide）。行き先は機能の索引（js/data/qaAppGuide.js）で確かめる
 import { appGuideTarget, isKnownGuideSection } from "./qaAppGuide.js";
 
-export const QA_ACTION_SCREENS = ["song", "call", "mvBook", "seichiSpot", "seichiSearch", "member", "memberActivities", "photoStudio", "liveHistory", "cd", "calendar", "appFeature", "appGuide"];
+export const QA_ACTION_SCREENS = ["song", "call", "mvBook", "seichiSpot", "seichiSearch", "seichiPlanner", "member", "memberActivities", "photoStudio", "liveHistory", "cd", "calendar", "appFeature", "appGuide"];
 export const QA_MAX_ACTIONS = 2;
 
 const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
@@ -46,6 +47,71 @@ export const QA_PREFECTURE_REGIONS = [
 const PREFECTURES = QA_PREFECTURE_REGIONS.map(([name]) => name);
 const REGIONS = ["北海道", "東北", "関東", "中部", "近畿", "中国", "四国", "九州・沖縄"];
 const DATE_TEXT = /^\d{4}-\d{2}-\d{2}$/;
+
+// ---- 【v470 係F】巡礼プランナー（screen seichiPlanner）の決まり ----
+// ひな形・種類・情報源・移動の手段の id は js/seichiPlanner.js・js/seichiPlannerFacets.js と同じ（質問AI を軽くするため写している。
+// 聖地の部品を読むと大きなデータも一緒に読むことになる。tests/qaSeichiPlannerV470.test.js で同じか確かめる）
+export const QA_PLANNER_TEMPLATE_IDS = ["short-1h", "walk-2h", "half-day", "full-day", "oshi", "mv", "sns", "recent", "live-before"];
+export const QA_PLANNER_KIND_IDS = ["mv", "youtube", "visited", "live", "event", "media", "collab", "exhibition"];
+export const QA_PLANNER_SOURCE_IDS = ["x", "instagram", "youtube", "official", "media", "other"];
+export const QA_PLANNER_MODE_IDS = ["walking", "transit", "driving"];
+export const QA_PLANNER_FEED_SOURCES = ["all", "x", "instagram", "youtube", "mv", "other"];
+export const QA_PLANNER_DAYS = [7, 30, 90];
+export const QA_PLANNER_RADIUS_KM = [1, 2, 5];
+// 受け取れる params（画面 js/seichiPlannerScreen.js の openSeichiPlanner の preset が受け取るものだけ）。
+// 現在地（area の here）は質問AI からは使わない（現在地は画面で［現在地から］を押したときだけ）
+export const QA_PLANNER_PARAM_KEYS = ["view", "template", "area", "minutes", "mode", "memberId", "songId", "kinds", "sources", "recentDays", "unvisited", "liveId", "feedSource", "feedDays", "feedBasis"];
+const QA_PLANNER_FEED_KEYS = new Set(["view", "feedSource", "feedDays", "feedBasis"]);
+// おすすめエリア（データのまとまり）の id は聖地のデータから作るので、ここでは持たない。
+// 質問AI がデータを読み込んだとき（js/qaSeichiPlanner.js）に、その時点のまとまりの id を教えてもらう（知らない id の案内は作らない）
+let plannerClusterIds = new Set();
+export function setQaPlannerClusterIds(ids) {
+  plannerClusterIds = new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []);
+}
+const sameKeys = (object, keys) => object && typeof object === "object" && !Array.isArray(object) && Object.keys(object).every((key) => keys.includes(key));
+function isValidPlannerArea(area) {
+  if (!area || typeof area !== "object") return false;
+  switch (area.type) {
+    case "cluster":
+      return sameKeys(area, ["type", "id"]) && plannerClusterIds.has(area.id);
+    case "prefecture":
+      return sameKeys(area, ["type", "name"]) && PREFECTURES.includes(area.name) && (AREA_COUNTS.get(area.name) ?? 0) > 0;
+    case "city":
+      return sameKeys(area, ["type", "prefecture", "city"]) && [...SPOT_BY_ID.values()].some((spot) => spot.prefecture === area.prefecture && spot.city === area.city && area.city);
+    case "near":
+      return sameKeys(area, ["type", "spotId", "radiusKm"]) && SPOT_BY_ID.has(area.spotId) && QA_PLANNER_RADIUS_KM.includes(area.radiusKm);
+    default:
+      // here（現在地）・bounds（地図の範囲）・country は質問AI からは開かない
+      return false;
+  }
+}
+const isIdList = (list, allowed) => Array.isArray(list) && list.length > 0 && list.length <= allowed.length && list.every((id) => allowed.includes(id)) && new Set(list).size === list.length;
+function isValidPlannerParams(p) {
+  if (!sameKeys(p, QA_PLANNER_PARAM_KEYS)) return false;
+  if (p.view != null && !["form", "feed"].includes(p.view)) return false;
+  if (p.view === "feed") {
+    if (!Object.keys(p).every((key) => QA_PLANNER_FEED_KEYS.has(key))) return false;
+    if (p.feedSource != null && !QA_PLANNER_FEED_SOURCES.includes(p.feedSource)) return false;
+    if (p.feedDays != null && !QA_PLANNER_DAYS.includes(p.feedDays)) return false;
+    if (p.feedBasis != null && !["added", "posted"].includes(p.feedBasis)) return false;
+    return true;
+  }
+  if (["feedSource", "feedDays", "feedBasis"].some((key) => p[key] != null)) return false;
+  if (p.template != null && !QA_PLANNER_TEMPLATE_IDS.includes(p.template)) return false;
+  // ライブは「ライブ前」のひな形のときだけ。発表済み（announced）の公演だけ（会場が聖地につながるかは画面がデータで確かめる）
+  if (p.liveId != null && (p.template !== "live-before" || LIVE_BY_ID.get(p.liveId)?.status !== "announced")) return false;
+  if (p.area != null && !isValidPlannerArea(p.area)) return false;
+  if (p.minutes != null && !(Number.isInteger(p.minutes) && p.minutes >= 10 && p.minutes <= 1440 && p.minutes % 10 === 0)) return false;
+  if (p.mode != null && !QA_PLANNER_MODE_IDS.includes(p.mode)) return false;
+  if (p.kinds != null && !isIdList(p.kinds, QA_PLANNER_KIND_IDS)) return false;
+  if (p.sources != null && !isIdList(p.sources, QA_PLANNER_SOURCE_IDS)) return false;
+  if (p.recentDays != null && !QA_PLANNER_DAYS.includes(p.recentDays)) return false;
+  if (p.unvisited != null && p.unvisited !== true) return false;
+  // メンバー・曲は、聖地のデータにその人・曲の場所があるときだけ
+  if (p.memberId != null && countSpots({ memberId: p.memberId }) === 0) return false;
+  if (p.songId != null && ![...SPOT_BY_ID.values()].some((spot) => spot.songIds.includes(p.songId))) return false;
+  return true;
+}
 const WORK_TITLE = new Map(CD_BONUS_WORKS.map((work) => [work.workId, work.title]));
 const workTitleOf = (workId) => WORK_TITLE.get(workId) ?? null;
 
@@ -98,6 +164,8 @@ export function isValidQaAction(action) {
       return Boolean(p.songId && MV_SONG_IDS.has(p.songId) && SONG_BY_ID.get(p.songId)?.workId);
     case "seichiSpot":
       return Boolean(p.spotId);
+    case "seichiPlanner":
+      return isValidPlannerParams(p);
     case "seichiSearch":
       // 【v438 I-07】近くの聖地の一覧（near: true だけ。現在地は質問AI では使わない＝一覧の画面で利用者が許可したときだけ）
       if (p.near != null) return p.near === true && !p.query && !p.area && !p.memberId;
@@ -138,6 +206,11 @@ export function qaActionToTarget(action) {
       return { kind: "mvBook", songId: p.songId, workId: p.workId ?? SONG_BY_ID.get(p.songId)?.workId ?? null };
     case "seichiSpot":
       return { kind: "seichi", spotId: p.spotId };
+    case "seichiPlanner": {
+      // 【v470】巡礼プランナー（view form）・新着聖地（view feed）。条件は preset に写して渡す（画面が聖地のデータでもう一度確かめる）
+      const { view = "form", ...rest } = p;
+      return { kind: "seichiPlanner", view, preset: JSON.parse(JSON.stringify(rest)) };
+    }
     case "seichiSearch":
       if (p.near === true) return { kind: "seichiSearch", near: true };
       return { kind: "seichiSearch", query: p.query ?? "", area: p.area ?? "", memberId: p.memberId ?? "" };
