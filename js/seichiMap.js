@@ -240,9 +240,13 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     }
   }
 
+  // 【v470 係G1】動きの途中に頼まれて、動きが終わるのを待っている「現在地へ動かす」（あとから別の位置を決めたら取り消す）
+  let pendingCenter = null;
+
   // 現在地（誤差の円も出す）。保存しない。center：false なら印だけ（地図は動かさない）
   function showUserPosition(position, { center = true, zoom = 12 } = {}) {
     clearUserPosition();
+    pendingCenter = null;
     if (!position) return;
     userLayer = L.layerGroup();
     L.circle([position.lat, position.lng], { radius: Math.min(position.accuracy ?? 0, 2000), color: "#3d8fe0", weight: 1, fillOpacity: 0.12 }).addTo(userLayer);
@@ -252,8 +256,14 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     // 【v437】地図を開いた直後は、日本へ合わせる拡大縮小の動き（fitBounds）の途中のことがある。
     // Leaflet は動きの途中の setView を黙って無視するので、動きが終わってから現在地へ動かす（本人の指示「開いたときは現在地から」）
     const go = () => map.setView([position.lat, position.lng], Math.max(map.getZoom(), zoom), { animate: false });
-    if (map._animatingZoom) map.once("zoomend", go);
-    else go();
+    if (map._animatingZoom) {
+      pendingCenter = go;
+      map.once("zoomend", () => {
+        if (pendingCenter !== go) return; // 待っている間に別の位置へ決めた（詳細から戻ったなど）
+        pendingCenter = null;
+        go();
+      });
+    } else go();
   }
 
   // 【v437】利用者が地図を指で動かした・拡大縮小した（プログラムの動きは数えない）。1回だけ呼ぶ。戻り値：やめる関数
@@ -287,6 +297,12 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     setWideView,
     onUserInteract,
     getZoom: () => map.getZoom(),
+    // 【v470 係G1】決まった中心・ズームへ、動きなしですぐ（詳細から戻ったとき。動きの途中なら止めてから。待っている現在地へ動かすのは取り消す）
+    setViewNow: (center, zoom) => {
+      pendingCenter = null;
+      map.stop?.();
+      map.setView([center.lat, center.lng], zoom, { animate: false });
+    },
     getCenter: () => map.getCenter(),
     focusSpot,
     showRoute,
