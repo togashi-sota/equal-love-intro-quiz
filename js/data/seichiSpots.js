@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 586 件（確認済み 408・ファン調査による推定 178。うち海外 24）／
+// 【件数】スポット 594 件（確認済み 416・ファン調査による推定 178。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-27）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v470 係D：新しい聖地 8 か所・登場 26 件（公式スケジュール・お知らせの会場、本人の公式Xの投稿）と、今ある登場 7 件への本人の投稿 12 件）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-25）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v465 info12：カラフルタウン岐阜（東京ドーム公演の開催記念コラボ。施設のイベントページの詳細が公開された））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：根拠の足りないみなとみらいグランドセントラルタワーを一覧から外し、元の記録を tools/seichi/held-spots.json へ（名前は js/data/seichiHeldSpots.js））。既存の spotId・appearanceId は変えていない。
@@ -24455,5 +24456,349 @@ export const SEICHI_SPOTS = [
     "confirmScope": "featured",
     "addedOn": "2026-12-25",
     "addedIn": "v465"
+  },
+  {
+    "spotId": "tohocinemas-hibiya",
+    "name": "TOHOシネマズ 日比谷（スクリーン12・東京宝塚ビル地下）",
+    "prefecture": "東京都",
+    "city": "千代田区",
+    "address": "東京都千代田区有楽町1-1-3 東京宝塚ビル地下",
+    "lat": 35.673,
+    "lng": 139.7592,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2026-06-12 映画『おそ松さん 人類クズ化計画!!!!!?』初日舞台挨拶＆全国同時生中継）。座標は Wikipedia「東京宝塚ビル」（国土地理院の住所検索は一丁目1番までしか当たらない）",
+    "visit": "ok",
+    "cautions": [
+      "映画館。見るには鑑賞券が要る。舞台挨拶は終わった催し",
+      "館内での撮影は劇場のルールに従う（上映中の撮影は禁止）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11546、2026-06-12：会場 TOHOシネマズ日比谷 スクリーン12・登壇者 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11546",
+        "kind": "official"
+      },
+      {
+        "label": "TOHOシネマズ 日比谷 公式（劇場の案内）",
+        "url": "https://www.tohotheater.jp/theater/081/",
+        "kind": "facility"
+      },
+      {
+        "label": "座標（ja.wikipedia.org「東京宝塚ビル」）",
+        "url": "https://ja.wikipedia.org/wiki/東京宝塚ビル",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "spotId": "ginza-base-granbell",
+    "name": "銀座 BASE GRANBELL（グランベルスクエア B2F・B3F）",
+    "prefecture": "東京都",
+    "city": "中央区",
+    "address": "東京都中央区銀座7-2-18 グランベルスクエア B2F・B3F",
+    "lat": 35.6708,
+    "lng": 139.76,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2025-12-14 GOBOU FES. 2025 -吉田尚記 50th Anniversary-）。座標は国土地理院の住所検索（東京都中央区銀座七丁目2-18）",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10384、2025-12-14：会場 銀座 BASE GRANBELL・出演 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/10384",
+        "kind": "official"
+      },
+      {
+        "label": "BASE GRANBELL 公式（所在地）",
+        "url": "https://basegranbell.jp/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都中央区銀座七丁目2-18）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E4%B8%AD%E5%A4%AE%E5%8C%BA%E9%8A%80%E5%BA%A7%E4%B8%83%E4%B8%81%E7%9B%AE2-18",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "spotId": "emiterrace-tokorozawa",
+    "name": "エミテラス所沢（2F TOKOROZAWA e-CUBE）",
+    "prefecture": "埼玉県",
+    "city": "所沢市",
+    "address": "埼玉県所沢市東住吉10-1",
+    "lat": 35.7852,
+    "lng": 139.4708,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2025-04-29 FM NACK5「カメレオンパーティー」公開収録）。座標は国土地理院の住所検索（埼玉県所沢市東住吉10-1・東住吉10番の代表点）",
+    "visit": "ok",
+    "cautions": [
+      "営業中の商業施設。営業時間は施設の案内で確かめる",
+      "撮影は施設のルールに従い、ほかの人が写り込まないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9820、2025-04-29：会場 エミテラス所沢 2F TOKOROZAWA e-CUBE・出演 大場花菜）",
+        "url": "https://equal-love.jp/schedule/detail/9820",
+        "kind": "official"
+      },
+      {
+        "label": "エミテラス所沢 公式（営業時間・施設案内。TOKOROZAWA e-CUBE は 2F の吹き抜けの広場）",
+        "url": "https://et-ge-tokorozawa.com/guide/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（埼玉県所沢市東住吉10-1）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%9F%BC%E7%8E%89%E7%9C%8C%E6%89%80%E6%B2%A2%E5%B8%82%E6%9D%B1%E4%BD%8F%E5%90%8910-1",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "spotId": "kitazawa-town-hall",
+    "name": "北沢タウンホール（北沢区民会館）",
+    "prefecture": "東京都",
+    "city": "世田谷区",
+    "address": "東京都世田谷区北沢2-8-18",
+    "lat": 35.6621,
+    "lng": 139.67,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2025-05-29 高木豊のプロ野球大会議2025 セ・リーグ編）。座標は国土地理院の住所検索（東京都世田谷区北沢二丁目8-18）",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9913、2025-05-29：会場 北沢タウンホール・出演 瀧脇笙古）",
+        "url": "https://equal-love.jp/schedule/detail/9913",
+        "kind": "official"
+      },
+      {
+        "label": "北沢タウンホール 公式（世田谷区立北沢区民会館）",
+        "url": "https://www.setagaya.co.jp/kuminkaikan/kitazawatownhall/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都世田谷区北沢二丁目8-18）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E4%B8%96%E7%94%B0%E8%B0%B7%E5%8C%BA%E5%8C%97%E6%B2%A2%E4%BA%8C%E4%B8%81%E7%9B%AE8-18",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "spotId": "suntory-hall",
+    "name": "サントリーホール（ブルーローズ・小ホール）",
+    "prefecture": "東京都",
+    "city": "港区",
+    "address": "東京都港区赤坂1-13-1",
+    "lat": 35.6667,
+    "lng": 139.7414,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2024-07-09 朗読劇「THE MOST DISTANT DAY FROM YOU」）。座標は国土地理院の住所検索（東京都港区赤坂一丁目13-1・赤坂一丁目13番の代表点）",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/8409、2024-07-09：会場 サントリーホール ブルーローズ（小ホール）・出演 諸橋沙夏）",
+        "url": "https://equal-love.jp/schedule/detail/8409",
+        "kind": "official"
+      },
+      {
+        "label": "サントリーホール 公式",
+        "url": "https://www.suntory.co.jp/suntoryhall/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都港区赤坂一丁目13-1）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8C%BA%E8%B5%A4%E5%9D%82%E4%B8%80%E4%B8%81%E7%9B%AE13-1",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "spotId": "theater-alpha-tokyo",
+    "name": "シアター・アルファ東京（EAST GALLERY B1F）",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区東3-24-7 EAST GALLERY B1F",
+    "lat": 35.649,
+    "lng": 139.7094,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2024-11-30 朗読劇「刻め！秒針よりも速く！！」（ゲスト出演））。座標は国土地理院の住所検索（東京都渋谷区東三丁目24-7）",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9110、2024-11-30：会場 シアター・アルファ東京・ゲスト出演 諸橋沙夏）",
+        "url": "https://equal-love.jp/schedule/detail/9110",
+        "kind": "official"
+      },
+      {
+        "label": "シアター・アルファ東京 公式",
+        "url": "https://www.alpha-tk.com/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区東三丁目24-7）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E6%9D%B1%E4%B8%89%E4%B8%81%E7%9B%AE24-7",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "spotId": "nagoya-fukiage-hall",
+    "name": "名古屋市中小企業振興会館 吹上ホール",
+    "prefecture": "愛知県",
+    "city": "名古屋市千種区",
+    "address": "愛知県名古屋市千種区吹上2-6-3",
+    "lat": 35.1593,
+    "lng": 136.9303,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2024-07-18 17thシングル「絶対アイドル辞めないで」スペシャルリリースイベント（名古屋・グループお見送り会））。座標は国土地理院の住所検索（愛知県名古屋市千種区吹上二丁目6-3）",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/8639、2024-07-18：名古屋市中小企業振興会館 吹上ホール 第1ファッション展示場・参加 齋藤樹愛羅／髙松瞳／諸橋沙夏）",
+        "url": "https://equal-love.jp/schedule/detail/8639",
+        "kind": "official"
+      },
+      {
+        "label": "吹上ホール 公式（名古屋市中小企業振興会館）",
+        "url": "https://www.nipc.or.jp/fukiage/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（愛知県名古屋市千種区吹上二丁目6-3）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%84%9B%E7%9F%A5%E7%9C%8C%E5%90%8D%E5%8F%A4%E5%B1%8B%E5%B8%82%E5%8D%83%E7%A8%AE%E5%8C%BA%E5%90%B9%E4%B8%8A%E4%BA%8C%E4%B8%81%E7%9B%AE6-3",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "spotId": "yunika-vision",
+    "name": "ユニカビジョン（西武新宿駅前・ユニカビル壁面）",
+    "prefecture": "東京都",
+    "city": "新宿区",
+    "address": "東京都新宿区新宿3-23-7（ユニカビル壁面・靖国通り沿い）",
+    "lat": 35.6934,
+    "lng": 139.7005,
+    "precision": "facility",
+    "category": "exhibition",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトに会場名と日付がある（2026-10-14 ＝LOVE 特集の放映（8周年ツアー FINAL in 横浜スタジアムの映像商品の発売記念））。座標は国土地理院の住所検索（東京都新宿区新宿三丁目23-7）",
+    "visit": "ok",
+    "cautions": [
+      "街頭の大型ビジョン。＝LOVE の特集の放映は 2026年10月14日〜20日で終わっている",
+      "見るときは歩道で立ち止まり続けず、通行のじゃまにならないようにする"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（news/detail/12259、2026-10-13：放映場所 西武新宿駅前 ユニカビジョン・期間 2026-10-14〜10-20）",
+        "url": "https://equal-love.jp/news/detail/12259",
+        "kind": "official"
+      },
+      {
+        "label": "ユニカビジョン 公式",
+        "url": "https://www.yunikavision.jp/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都新宿区新宿三丁目23-7）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%96%B0%E5%AE%BF%E5%8C%BA%E6%96%B0%E5%AE%BF%E4%B8%89%E4%B8%81%E7%9B%AE23-7",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-27",
+    "confirmScope": "featured",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
   }
 ];

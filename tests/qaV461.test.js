@@ -216,7 +216,9 @@ function runRecentSeichiTests() {
   });
   const answer = ask("最近増えた聖地は？");
   const text = all(answer);
-  const types = Object.values(latest.placeTypes);
+  // 【v470 係D】placeTypes には「今ある場所に登場だけを足した場所」も入る（v470 の国立競技場の限定メニュー＝コラボなど）。
+  //   答えの「新しい場所（○か所：…）」は新しい場所（spotIds）だけを数えるので、数え方を答えと同じ spotIds の範囲にそろえた（v465 までは両方が同じだった）
+  const types = latest.spotIds.map((id) => latest.placeTypes[id]);
   const collab = types.filter((type) => type === "collab").length;
   const upcoming = types.filter((type) => type === "upcoming").length;
   assertEqual(text.includes(`期間限定のコラボ・展示 ${collab}・開催前の予定の会場 ${upcoming}・そのほか ${latest.spotIds.length - collab - upcoming}`), true, "qaV461: 種類ごとの数（コラボ・予定の会場・そのほか）");
