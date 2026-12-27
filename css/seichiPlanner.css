@@ -644,3 +644,11 @@
 #seichi-planner-content .seichi-text-button {
   min-height: 44px;
 }
+
+/* おすすめエリアの名前は長い（「渋谷区（○○のあたり）・19」）ので、狭い画面では2行まで折り返す */
+.planner-area-chip {
+  max-width: min(78vw, 320px);
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}

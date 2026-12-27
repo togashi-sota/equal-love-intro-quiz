@@ -330,7 +330,7 @@ function nowTimeText() {
 function areaChips() {
   const f = pl.form;
   const row = h("div", { class: "seichi-chips planner-areas", role: "group", "aria-label": "おすすめエリア" });
-  areas().clusters.slice(0, 10).forEach((c) => put(row, chip(`${c.name}・${c.count}`, f.area?.type === "cluster" && f.area.id === c.id, () => { f.area = { type: "cluster", id: c.id }; pl.areaMore = null; render(); }, { dataset: { area: c.id } })));
+  areas().clusters.slice(0, 10).forEach((c) => put(row, chip(`${c.name}・${c.count}`, f.area?.type === "cluster" && f.area.id === c.id, () => { f.area = { type: "cluster", id: c.id }; pl.areaMore = null; render(); }, { dataset: { area: c.id }, class: "seichi-chip planner-chip planner-area-chip" })));
   return row;
 }
 
