@@ -10,6 +10,7 @@ import { SONGS } from "../js/data/songs.js";
 import { MEMBERS } from "../js/data/members.js";
 import { LIVE_EVENTS } from "../js/data/liveHistory.js";
 import { buildSeichiIndex } from "../js/seichiModel.js";
+import { distanceMeters } from "../js/seichiSchema.js";
 import { createSeichiStore, createMemoryStorage, sanitizeSeichiState, mergeSeichiStates, SEICHI_STORAGE_KEY } from "../js/seichiStore.js";
 import { sanitizePlan } from "../js/seichiPlanSanitize.js";
 import {
@@ -23,6 +24,7 @@ import {
   buildPlannerAreas,
   newSpotsFeed,
   PLANNER_AREA_LANDMARK_CATEGORIES,
+  PLANNER_AREA_NAME_RADIUS_METERS,
 } from "../js/seichiPlannerFacets.js";
 import {
   PLANNER_TIME_PRESETS,
@@ -229,6 +231,9 @@ function runAreaTests() {
   // 呼び名：代表はよく知られた所（観光地・ライブ会場・イベント会場・施設を先に、その中で登場の多い順・同じなら spotId の順）
   const shibuyaRep = INDEX.byId.get(SHIBUYA.representativeSpotId).spot;
   assertEqual([PLANNER_AREA_LANDMARK_CATEGORIES.includes(shibuyaRep.category), ["restaurant", "cafe", "shop"].includes(shibuyaRep.category), SHIBUYA.name], [true, false, `渋谷区（${shibuyaRep.name}のあたり）`], "呼び名：渋谷のまとまりは飲食店・お店の名前にならない（目印になる場所の名前）");
+  const shibuyaCenter = INDEX.byId.get(SHIBUYA.centerSpotId).spot;
+  assertEqual([PLANNER_AREA_NAME_RADIUS_METERS, distanceMeters(shibuyaCenter, shibuyaRep) <= 600, SHIBUYA.representativeSpotId === "japan-national-stadium", SHIBUYA.name.includes("国立競技場")], [600, true, false, false], "呼び名：渋谷のまとまりの名前は中心から 600m 以内の場所（端の国立競技場にしない）");
+  assertEqual(AREAS.clusters.every((area) => distanceMeters(INDEX.byId.get(area.centerSpotId).spot, INDEX.byId.get(area.representativeSpotId).spot) <= 600), true, "呼び名：どのエリアも代表は中心から 600m 以内");
   assertEqual(AREAS.clusters.every((area) => SEICHI_SPOTS.some((spot) => spot.spotId === area.representativeSpotId && area.name.includes(`（${spot.name}のあたり）`))), true, "呼び名：データにある場所の名前だけを使う（地名・駅名を作らない）");
   // 決まった順：目印の場所 → 登場の数 → spotId（作ったデータで確かめる）
   const nameIdx = mkIndex(
