@@ -586,8 +586,10 @@ export function planRoute({
   result.stays = Object.fromEntries(result.stops.map((stop) => [stop.spotId, stop.stayMinutes]));
   result.candidateCount = poolNodes.length + mustNodes.length;
 
-  if (mustOver) {
-    result.fits = "no";
+  // 必ず行く場所だけで余裕の分を使い切ったら、時間があれば行く場所は足さない（上の 2）。
+  // そのうえで真ん中の目安でも時間を超える（fits no）ときだけ「超えます」と、どれを外すと入るかの案を出す
+  // （余裕の分だけ超えて目安では入るときは yes／maybe のまま。超えていないのに「超えます」と言わないため）
+  if (mustOver && result.fits === "no") {
     warn("must-over", "必ず行く場所だけで時間を超えます（目安）");
     result.dropSuggestions = suggestDrops(mustNodes, ctx, { stayFn, fitsTotal, nodes });
   } else result.dropSuggestions = [];
