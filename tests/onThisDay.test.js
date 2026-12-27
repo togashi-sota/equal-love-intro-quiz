@@ -517,12 +517,13 @@ async function runV461SheetTests() {
   resetCalendarScreenStateForTest?.();
   initCalendarScreen({ container: calBox }, { now: () => new Date("2026-12-23T03:00:00Z"), openOnThisDay: (date) => asked.push(date) });
   renderCalendar();
-  const calLink = calBox.querySelector(".cal-otd-link");
+  // 【v470】入口は、一番下の小さなボタンから、上の小さなカード（.cal-otd-card）へ移した（tests/calendarV470.test.js）。押すと今日の日付でシートを開くのは同じ
+  const calLink = calBox.querySelector(".cal-otd-card");
   calLink?.click();
-  assertEqual([calLink?.textContent, asked], ["今日はイコラブの何の日？ ›", ["2026-12-23"]], "何の日 v461：カレンダーの画面に小さな入口（今日の日付でシートを開く）");
+  assertEqual([calLink?.querySelector(".cal-otd-card-label")?.textContent, asked], ["今日はイコラブの何の日？", ["2026-12-23"]], "何の日 v461（v470 で上のカードへ）：カレンダーの画面に入口（今日の日付でシートを開く）");
   initCalendarScreen({ container: calBox }, { now: () => new Date("2026-12-23T03:00:00Z") });
   renderCalendar();
-  assertEqual(calBox.querySelector(".cal-otd-link"), null, "何の日 v461：開く関数を渡さないときは入口を出さない");
+  assertEqual([calBox.querySelector(".cal-otd-link"), calBox.querySelector(".cal-otd-card")], [null, null], "何の日 v461：開く関数を渡さないときは入口を出さない");
   resetCalendarScreenStateForTest?.();
   calBox.remove();
   const html = await fetchText("./tests.html");

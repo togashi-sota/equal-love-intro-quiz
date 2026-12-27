@@ -44,6 +44,9 @@ import {
 } from "./calendarViews.js";
 // 【2026-12-07 v443 home-cal】気になる予定（☆・端末の中だけ）と、スマホのカレンダーに追加（.ics を端末の中で作る）
 import { favoriteKeyOf, loadCalendarFavorites, onCalendarFavoritesChange, resolveCalendarFavorites, toggleCalendarFavorite, upcomingFavoriteItems } from "./calendarFavorites.js";
+// 【2026-12-27 v470・本人の依頼】開いたら今日の予定がすぐ見える（今日より前の日を折りたたむ・次の週への入口・上の「何の日？」のカード）
+import { nextWeekJump, otdCardModel, splitPastDays, todayEmptyText, withTodayDay } from "./calendarToday.js";
+import { jstDateParts, pickTodayEvent, todayTitleOf } from "./onThisDay.js";
 
 // 【2026-11-26】見られる一番古い月。公式 SCHEDULE は 2017年9月からだが、結成（4月29日）などの記念日を見られるように 2017年1月から
 const VIEW_EARLIEST_MONTH = "2017-01";
@@ -76,7 +79,12 @@ let options = {};
 let nowProvider = () => new Date();
 let unsubscribe = null;
 let unsubscribeFavorites = null;
-const state = { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all", expanded: new Set() };
+// pastOpen：【v470】今日を含む期間で、折りたたんだ「今日より前の日」を開いているか（開いたとき・期間や見え方を変えたときは閉じた状態に戻す）
+const state = { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all", expanded: new Set(), pastOpen: false };
+
+// 【v470】「今日はイコラブの何の日？」のカードの置き場所。"top"＝上の共通の所（見え方の切り替えの上。3つの見え方で同じ場所）／
+// "agenda"＝週間・月間一覧の予定のすぐ上。NOTES の比較（今日の最初の予定までの距離は同じ。3つの見え方で同じ場所に出る "top" を採った）
+export const OTD_CARD_PLACE = "top";
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -191,6 +199,8 @@ function renderPeriodNav(coverage) {
     const back = button("cal-today-button", "今週", () => {
       state.anchor = todayText;
       state.selectedDate = todayText;
+      state.pastOpen = false; // 【v470】今週に戻ったら、今日がすぐ見える形（前の日は折りたたむ）に戻す
+      state.expanded.clear();
       render();
     });
     back.disabled = isThisWeek;
@@ -221,10 +231,13 @@ function renderPeriodNav(coverage) {
   picker.append(monthSelect);
   const next = button("cal-nav-arrow", "›", () => moveMonth(1));
   next.setAttribute("aria-label", "次の月");
-  const back = button("cal-today-button", "今月", () => {
+  // 【v470】カレンダー（月のマス）では、このボタンで「今日」を選んで今日の予定へ進む（名前も「今日」。月間一覧は今までどおり「今月」）
+  const back = button("cal-today-button", state.view === "grid" ? "今日" : "今月", () => {
     state.anchor = todayText;
     state.selectedDate = todayText;
+    state.pastOpen = false;
     render();
+    if (state.view === "grid") scrollIntoViewSafe(elements.container.querySelector(".cal-day"), { block: "nearest" });
   });
   back.disabled = monthKey === todayText.slice(0, 7) && (state.view !== "grid" || state.selectedDate === todayText);
   nav.append(prev, picker, next, back);
@@ -380,7 +393,7 @@ function renderAgendaItem(item) {
 function renderAgenda(view, { includeEmpty }) {
   const todayText = today();
   const { from, to } = state.view === "week" ? weekRange(state.anchor) : monthRangeOf(state.anchor);
-  const days = buildAgenda(view.events, { from, to, filter: currentFilter(), today: todayText, now: nowProvider(), includeEmpty });
+  let days = buildAgenda(view.events, { from, to, filter: currentFilter(), today: todayText, now: nowProvider(), includeEmpty });
   const section = el("section", `cal-agenda cal-agenda--${state.view}`);
   section.setAttribute("aria-label", state.view === "week" ? "週間の予定" : "月間の予定一覧");
   const count = agendaCount(days);
@@ -390,11 +403,9 @@ function renderAgenda(view, { includeEmpty }) {
   // 【2026-12-08 v444 data-safety】古いデータ（更新が止まった・土台に戻った）で、この期間がその日より後にかかるとき：0件を「予定なし」と読ませない
   const asOf = asOfDateOf(view);
   if (asOf && to > asOf) section.appendChild(el("p", "cal-empty cal-asof-note", `${formatDateJa(asOf)}より後に発表された予定は、ここに入っていないことがあります（予定が無いという意味ではありません）。`));
-  // 月間一覧：今日がこの月にあるのに予定が無い日なら、今日の印の行を入れる
-  if (state.view === "list" && todayText >= from && todayText <= to && !days.some((day) => day.date === todayText)) {
-    days.push({ date: todayText, isToday: true, isPast: false, items: [] });
-    days.sort((a, b) => (a.date < b.date ? -1 : 1));
-  }
+  // 月間一覧：今日がこの月にあるのに予定が無い日なら、今日の印の行を入れる。
+  // 【v470】週間でも、絞り込み中（予定のある日だけ並べる）に今日の行が消えないように入れる（「今日は、この条件に合う予定はありません」を出す）
+  if (state.kind !== FAVORITE_KIND || days.length) days = withTodayDay(days, { today: todayText, from, to });
   // 【v444 data-safety】気になる予定（☆）を見ているとき：日程が変わった☆・公式の予定表に見当たらない☆を、消さずに一言で知らせる
   if (state.kind === FAVORITE_KIND) {
     const { moved, missing } = resolvedFavorites();
@@ -425,24 +436,78 @@ function renderAgenda(view, { includeEmpty }) {
       section.appendChild(jump);
     }
   }
-  for (const day of days) {
-    const block = el("section", "cal-agenda-day");
-    block.dataset.date = day.date;
-    if (day.isToday) block.classList.add("is-today");
-    if (day.isPast) block.classList.add("is-past");
-    if (!day.items.length) block.classList.add("is-empty");
-    const weekday = new Date(`${day.date}T00:00:00Z`).getUTCDay();
-    if (weekday === 6) block.classList.add("is-sat");
-    if (weekday === 0) block.classList.add("is-sun");
-    const head = el("h3", "cal-agenda-date");
-    head.appendChild(el("span", "cal-agenda-date-text", shortDateJa(day.date)));
-    if (day.isToday) head.appendChild(el("span", "cal-today-tag", "今日"));
-    if (!day.items.length) head.appendChild(el("span", "cal-agenda-none", isMonthCovered(view.months, day.date.slice(0, 7)) ? "予定なし" : "未収録"));
-    block.appendChild(head);
-    day.items.forEach((item) => block.appendChild(renderAgendaItem(item)));
-    section.appendChild(block);
+  // 【v470・本人の依頼 1・2（案A）】今日を含む期間（今週・今月）では、今日より前の日を1行に折りたたむ（押すと開く）。
+  // 今日の行と、これからの日はいつも通り。過去の週・未来の週・ほかの月は全部出す。元の予定は消さない（画像で保存は全部）
+  const split = splitPastDays(days, { today: todayText, from, to });
+  if (split.fold) {
+    section.appendChild(renderPastToggle(split));
+    if (state.pastOpen) split.pastDays.forEach((day) => section.appendChild(renderAgendaDay(day, view)));
   }
+  split.shownDays.forEach((day) => section.appendChild(renderAgendaDay(day, view)));
+  // 【v470】週の終わりに「次の週へ」の入口（日曜は「明日以降の予定を見る」）。前の週・次の週・今週のボタンはそのまま
+  if (state.view === "week") section.appendChild(renderNextWeekJump(view));
   return section;
+}
+
+// 【v470】折りたたんだ「今日より前の日」の1行（押すと開く・もう一度押すと閉じる）。今日の何の日？（過去の同じ日の出来事）とは別のもの
+function renderPastToggle(split) {
+  const toggle = button("cal-past-toggle", null, () => {
+    state.pastOpen = !state.pastOpen;
+    render({ keepScroll: true });
+  });
+  toggle.setAttribute("aria-expanded", String(state.pastOpen));
+  toggle.appendChild(el("span", "cal-past-toggle-text", state.pastOpen ? `${split.label.replace(/（\d+件）$/, "")}を閉じる` : split.label));
+  const mark = el("span", "cal-past-toggle-mark", state.pastOpen ? "▲" : "▼");
+  mark.setAttribute("aria-hidden", "true");
+  toggle.appendChild(mark);
+  return toggle;
+}
+
+// 【v470】週の終わりの「次の週へ」。押すと次の週の月曜から（画面は週の見出しの所へ戻す）
+function renderNextWeekJump(view) {
+  const jump = nextWeekJump(view.events, { anchor: state.anchor, today: today(), filter: currentFilter(), now: nowProvider() });
+  const node = button("cal-week-next", null, () => {
+    const todayText = today();
+    state.anchor = todayText >= jump.from && todayText <= jump.to ? todayText : jump.from;
+    state.selectedDate = state.anchor;
+    state.pastOpen = false;
+    state.expanded.clear();
+    render();
+    scrollIntoViewSafe(elements.container.querySelector(".cal-nav"), { block: "start" });
+  });
+  node.setAttribute("aria-label", jump.ariaLabel);
+  const text = el("span", "cal-week-next-text");
+  text.append(el("b", "cal-week-next-title", jump.title), el("span", "cal-week-next-sub", jump.sub));
+  const chevron = el("span", "cal-week-next-chevron", "›");
+  chevron.setAttribute("aria-hidden", "true");
+  node.append(text, chevron);
+  return node;
+}
+
+function scrollIntoViewSafe(node, opts) {
+  if (node && typeof node.scrollIntoView === "function") node.scrollIntoView(opts);
+}
+
+// 1日ぶんの箱（週間・月間一覧）
+function renderAgendaDay(day, view) {
+  const block = el("section", "cal-agenda-day");
+  block.dataset.date = day.date;
+  if (day.isToday) block.classList.add("is-today");
+  if (day.isPast) block.classList.add("is-past");
+  const covered = isMonthCovered(view.months, day.date.slice(0, 7));
+  if (!day.items.length && !(day.isToday && covered)) block.classList.add("is-empty"); // 今日の空の日は「今日の予定はありません」の1行があるので、小さな空の行にしない
+  const weekday = new Date(`${day.date}T00:00:00Z`).getUTCDay();
+  if (weekday === 6) block.classList.add("is-sat");
+  if (weekday === 0) block.classList.add("is-sun");
+  const head = el("h3", "cal-agenda-date");
+  head.appendChild(el("span", "cal-agenda-date-text", shortDateJa(day.date)));
+  if (day.isToday) head.appendChild(el("span", "cal-today-tag", "今日"));
+  // 【v470】今日に予定が無いときは、小さな「予定なし」ではなく「今日の予定はありません」の1行（収録できていない月は今までどおり「未収録」）
+  if (!day.items.length && !(day.isToday && covered)) head.appendChild(el("span", "cal-agenda-none", covered ? "予定なし" : "未収録"));
+  block.appendChild(head);
+  if (!day.items.length && day.isToday && covered) block.appendChild(el("p", "cal-today-empty", todayEmptyText({ filtered: isFilterActive(state) || state.kind === FAVORITE_KIND })));
+  day.items.forEach((item) => block.appendChild(renderAgendaItem(item)));
+  return block;
 }
 
 // ---- 月のカレンダー（今までの形） ----
@@ -620,7 +685,8 @@ function renderDay(view) {
   const heading = el("h3", "cal-day-title", formatDateJa(date, { withYear: true }));
   if (date === today()) heading.appendChild(el("span", "cal-today-tag", "今日"));
   section.appendChild(heading);
-  const otdLink = renderOnThisDayLink(date);
+  // 【v470】今日の分は上の「何の日？」のカードにあるので、ほかの日を選んだときだけ小さな入口を出す
+  const otdLink = date === today() && otdCardShown() ? null : renderOnThisDayLink(date);
   if (otdLink) section.appendChild(otdLink);
   const events = eventsOn(view.events, date);
   if (!isMonthCovered(view.months, monthKey)) {
@@ -646,8 +712,7 @@ function renderTools(view) {
     save.disabled = true;
     try {
       const module = await import("./calendarImage.js");
-      const { from, to } = state.view === "week" ? weekRange(state.anchor) : monthRangeOf(state.anchor);
-      const days = buildAgenda(view.events, { from, to, filter: currentFilter(), today: today(), now: nowProvider(), includeEmpty: false });
+      const { from, to, days } = imageAgendaOf(view);
       const memberItem = state.member === "all" ? null : state.member;
       await module.openCalendarImagePreview({
         days,
@@ -678,6 +743,13 @@ function renderTools(view) {
   return box;
 }
 
+// 画像に描く予定：週・月の全部の日（画面で今日より前を折りたたんでいても、画像はいつも通り全部。【v470】本人の依頼 5）
+function imageAgendaOf(view) {
+  const { from, to } = state.view === "week" ? weekRange(state.anchor) : monthRangeOf(state.anchor);
+  const days = buildAgenda(view.events, { from, to, filter: currentFilter(), today: today(), now: nowProvider(), includeEmpty: false });
+  return { from, to, days };
+}
+
 function describeFilterForImage(member) {
   const parts = [];
   if (state.kind === FAVORITE_KIND) parts.push("気になる予定");
@@ -704,12 +776,94 @@ function renderOnThisDayLink(date) {
   return link;
 }
 
+// ---- 【v470・本人の依頼 3・4】上の「今日はイコラブの何の日？」の小さなカード ----
+// 過去の同じ日の出来事があれば1件だけ（「N年前の今日」＋題＋日付）と［過去の出来事をすべて見る ›］。無い日も、シートを開ける小さな入口として残す
+// （「この日の出来事は、まだアプリにありません」と書き、「何も無かった」とは言わない。記念日を作らない）。カード全体が1つのボタン（押すとシート）。
+// 出来事のデータ（js/onThisDayData.js）は import() で読む（ホームの何の日？が先に読んでいれば、すぐ入る。読めるまでは「開く」の形で、読めたら中身だけ入れ替える）。
+// MV の公開日の出来事のときだけ小さなサムネイル。YouTube の機能に同意した端末だけ画像を読む（同意の前は画像の要素を作らない＝YouTube へ通信しない）。
+let otdCache = { iso: null, result: null, consent: false, loaded: false };
+let otdLoading = null;
+
+function otdCardShown() {
+  return typeof options.openOnThisDay === "function";
+}
+
+function loadOtdData() {
+  const nowDate = nowProvider();
+  const parts = jstDateParts(nowDate);
+  if (otdCache.loaded && otdCache.iso === parts.iso) return Promise.resolve(otdCache);
+  if (otdLoading?.iso === parts.iso) return otdLoading.promise;
+  const loader = options.loadOnThisDayData ?? (() => import("./onThisDayData.js"));
+  const consentReader = options.hasYoutubeConsent ?? (async () => (await import("./youtubeConsent.js")).hasYoutubeConsent());
+  const promise = Promise.all([
+    Promise.resolve().then(loader).catch(() => null),
+    Promise.resolve().then(consentReader).catch(() => false),
+  ]).then(([module, consent]) => {
+    let result = null;
+    try {
+      result = module ? module.eventsOnDay(parts.month, parts.day, { year: parts.year, now: nowDate }) : null;
+    } catch (error) {
+      console.error(error);
+    }
+    otdCache = { iso: parts.iso, result, consent: Boolean(consent), loaded: Boolean(module) };
+    otdLoading = null;
+    return otdCache;
+  });
+  otdLoading = { iso: parts.iso, promise };
+  return promise;
+}
+
+// カードの中身：上の段「今日はイコラブの何の日？ … すべて見る ›」、下の段「N年前の今日（日付）題・ほかN件」（2行まで）。
+function fillOtdCard(card, model, consent) {
+  card.dataset.mode = model.mode;
+  card.setAttribute("aria-label", model.ariaLabel);
+  const head = el("span", "cal-otd-card-head");
+  head.append(el("b", "cal-otd-card-label", "今日はイコラブの何の日？"), el("span", "cal-otd-card-action", model.action));
+  const body = el("span", "cal-otd-card-body");
+  if (model.videoId) {
+    const thumb = el("span", "cal-otd-card-thumb");
+    thumb.setAttribute("aria-hidden", "true");
+    if (consent) {
+      const img = el("img", "cal-otd-card-img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => img.remove());
+      img.src = typeof options.thumbnailUrl === "function" ? options.thumbnailUrl(model.videoId) : `https://i.ytimg.com/vi/${model.videoId}/mqdefault.jpg`;
+      thumb.appendChild(img);
+    } else {
+      thumb.appendChild(el("span", "cal-otd-card-thumb-tag", "MV")); // 同意の前：画像を読まず「MV」の札だけ
+    }
+    body.appendChild(thumb);
+  }
+  const text = el("span", "cal-otd-card-text");
+  if (model.when) text.appendChild(el("span", "cal-otd-card-when", model.date ? `${model.when}（${model.date}）` : model.when));
+  text.appendChild(el("span", "cal-otd-card-title", model.title));
+  if (model.more) text.appendChild(el("span", "cal-otd-card-more", `・${model.more}`));
+  body.appendChild(text);
+  card.replaceChildren(head, body);
+}
+
+function renderOtdCard() {
+  if (!otdCardShown()) return null;
+  const parts = jstDateParts(nowProvider());
+  const card = button("cal-otd-card", null, () => options.openOnThisDay(parts.iso));
+  card.dataset.date = parts.iso;
+  const modelOf = (cache) => otdCardModel(cache.loaded && cache.iso === parts.iso ? cache.result : null, { month: parts.month, day: parts.day, todayTitleOf, pickTodayEvent });
+  fillOtdCard(card, modelOf(otdCache), otdCache.consent);
+  if (!(otdCache.loaded && otdCache.iso === parts.iso)) {
+    loadOtdData().then((cache) => {
+      if (card.isConnected === false) return; // 描き直された後の古いカードには入れない
+      fillOtdCard(card, modelOf(cache), cache.consent);
+    });
+  }
+  return card;
+}
+
 function renderFooter() {
   const footer = el("div", "cal-footer");
-  if (state.view !== "grid") {
-    const otdLink = renderOnThisDayLink(today());
-    if (otdLink) footer.appendChild(otdLink);
-  }
+  // 【v470】「今日はイコラブの何の日？」の入口は、上のカードへ移した（一番下まで送らないと見つからず、気づかない人がいたため。本人の依頼 3）
   footer.appendChild(el("p", null, "出典：＝LOVE 公式サイトの SCHEDULE（日付・種類・タイトル・時間・出演だけを、毎日自動で取得）。時刻・出演は変わることがあります。詳しい内容は公式サイトで見てください。メンバーの誕生日・＝LOVE の記念日は、アプリのメンバー情報と年表から出しています。"));
   const link = el("a", "cal-link-official", "公式サイトの SCHEDULE を開く");
   link.href = OFFICIAL_SCHEDULE_URL;
@@ -731,9 +885,12 @@ export function renderCalendar({ keepScroll = false } = {}) {
   container.textContent = "";
   container.dataset.view = state.view;
   container.appendChild(renderStatus(snapshot));
+  const otdCard = renderOtdCard();
+  if (otdCard && OTD_CARD_PLACE === "top") container.appendChild(otdCard);
   container.appendChild(renderViewSwitch());
   container.appendChild(renderPeriodNav(coverageOf(snapshot.months)));
   container.appendChild(renderFilters());
+  if (otdCard && OTD_CARD_PLACE !== "top") container.appendChild(otdCard);
   const usable = snapshot.state === CALENDAR_STATE.READY || snapshot.state === CALENDAR_STATE.STALE;
   // 【2026-11-26】メンバーの誕生日・＝LOVE の記念日（アプリのデータから）も出す
   const view = usable ? { ...snapshot, events: withGeneratedEvents(snapshot.events, today()) } : { ...snapshot, events: [], months: {} };
@@ -753,6 +910,7 @@ const render = renderCalendar;
 function setView(view) {
   if (!VIEW_KEYS.has(view) || view === state.view) return;
   state.view = view;
+  state.pastOpen = false; // 【v470】見え方を変えたら、今日がすぐ見える形から
   // カレンダーへ：選んだ日を基準の日に（週間・月間で見ていた期間の中）
   if (view === "grid" && (!state.selectedDate || !state.selectedDate.startsWith(state.anchor.slice(0, 7)))) state.selectedDate = state.anchor;
   render({ keepScroll: true });
@@ -762,6 +920,7 @@ function setMonth(key) {
   const todayText = today();
   state.anchor = key === todayText.slice(0, 7) ? todayText : `${key}-01`;
   state.selectedDate = state.anchor;
+  state.pastOpen = false;
   render({ keepScroll: true });
 }
 
@@ -770,6 +929,7 @@ function moveMonth(delta) {
   if (key < VIEW_EARLIEST_MONTH) return;
   state.anchor = shiftMonth(state.anchor, delta, today());
   state.selectedDate = state.anchor;
+  state.pastOpen = false;
   render({ keepScroll: true });
 }
 
@@ -780,6 +940,7 @@ function moveWeek(delta) {
   const { from, to } = weekRange(next);
   state.anchor = todayText >= from && todayText <= to ? todayText : next;
   state.selectedDate = state.anchor;
+  state.pastOpen = false; // 【v470】今週に戻ってきたときも、今日より前は折りたたんだ形から
   state.expanded.clear();
   render({ keepScroll: true });
 }
@@ -792,6 +953,7 @@ export function openCalendar({ date = null, view = null, memberId = null, catego
   state.selectedDate = target;
   state.view = VIEW_KEYS.has(view) ? view : date && !view ? "grid" : "week";
   state.expanded.clear();
+  state.pastOpen = false;
   if (member) state.member = member;
   else if (memberId) state.member = memberId;
   if (kind) state.kind = kind;
@@ -848,13 +1010,27 @@ export function initCalendarScreen(screenElements, screenOptions = {}) {
 }
 
 export function getCalendarScreenStateForTest() {
-  return { view: state.view, anchor: state.anchor, selectedDate: state.selectedDate, kind: state.kind, member: state.member };
+  return { view: state.view, anchor: state.anchor, selectedDate: state.selectedDate, kind: state.kind, member: state.member, pastOpen: state.pastOpen };
+}
+
+// テスト用（v470）：今の見え方で［画像で保存］を押したときに画像へ渡す日の並び（画面の折りたたみに関係なく、期間の全部）
+export function getImageAgendaForTest() {
+  const snapshot = getCalendarSnapshot();
+  const usable = snapshot.state === CALENDAR_STATE.READY || snapshot.state === CALENDAR_STATE.STALE;
+  return imageAgendaOf({ ...snapshot, events: usable ? withGeneratedEvents(snapshot.events, today()) : [] });
+}
+
+// テスト用（v470）：何の日？のカードのデータの読み込みを待つ・覚えた分を消す
+export function waitOtdCardForTest() {
+  return loadOtdData();
 }
 
 // テスト用：状態を初めに戻す
 export function resetCalendarScreenStateForTest() {
-  Object.assign(state, { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all" });
+  Object.assign(state, { view: "week", anchor: null, selectedDate: null, kind: "all", member: "all", pastOpen: false });
   state.expanded.clear();
+  otdCache = { iso: null, result: null, consent: false, loaded: false };
+  otdLoading = null;
 }
 
 // テスト用（v458 ui8）：見え方の切り替えの3つのボタンだけを作る（文字を大きくしたときの幅・折り返しを測る。tests/largeTextV458.test.js）

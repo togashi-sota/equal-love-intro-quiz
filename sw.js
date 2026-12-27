@@ -517,6 +517,7 @@ const APP_SHELL_FILES = [
   "./js/calendarModel.js",
   "./js/calendarScreen.js",
   "./js/calendarViews.js", // 【2026-12-07 v442】週間・月間一覧・ホームの今日の予定
+  "./js/calendarToday.js", // 【2026-12-27 v470】開いたら今日の予定がすぐ見える（今日より前の日の折りたたみ・次の週へ・何の日？のカード）
   "./js/calendarHome.js", // 【2026-12-07 v442】ホームの今日の予定の1行・小さな控え
   "./js/onThisDay.js", // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（計算）
   "./js/onThisDayData.js", // 【2026-12-23 v460 otd9】同（既存のデータから出来事を作る）

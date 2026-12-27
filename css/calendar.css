@@ -1327,3 +1327,215 @@
 .cal-ics-batch:active {
   transform: scale(0.97);
 }
+
+/* ===== 【2026-12-27 v470・本人の依頼】開いたら今日の予定がすぐ見える ===== */
+/* 上の「今日はイコラブの何の日？」の小さなカード（カード全体が1つのボタン。押すと何の日？のシート）。
+   大きくしすぎない：上の段（名前・すべて見る）と下の段（N年前の今日・題。2行まで）だけ。
+   下の段の高さは決め打ちしない（出来事の無い日は1行で済む）。出来事のデータはホームを開いた後に読み終えていることが多く、
+   カレンダーを開いたときはすぐ中身が入る（読み終えていないときだけ、開いた直後に1行ぶん伸びることがある） */
+.cal-otd-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 12px 8px;
+  border: 1.5px solid #ead8f3;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff7fb 0%, #f8f1fd 100%);
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-otd-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cal-otd-card-label {
+  min-width: 0;
+  color: #6a2f8a;
+  font-size: 0.8rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.cal-otd-card-action {
+  flex: none;
+  color: #b0306a;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.cal-otd-card-body {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cal-otd-card-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-width: 0;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.cal-otd-card-when {
+  margin-right: 6px;
+  color: #b0306a;
+  font-weight: 800;
+}
+
+.cal-otd-card-title {
+  font-weight: 700;
+}
+
+.cal-otd-card-more {
+  color: #7d6c77;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cal-otd-card[data-mode="none"] .cal-otd-card-title,
+.cal-otd-card[data-mode="unknown"] .cal-otd-card-title {
+  color: #6b5a66;
+  font-weight: 600;
+}
+
+/* MV の公開日の出来事のときだけ。同意の前は画像の代わりに「MV」の札 */
+.cal-otd-card-thumb {
+  position: relative;
+  flex: none;
+  width: 64px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #fde3ef 0%, #f6d3ea 55%, #e9d6f5 100%);
+}
+
+.cal-otd-card-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cal-otd-card-thumb-tag {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b0306a;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* 今日より前の日を折りたたんだ1行（押すと開く）。過去の記念日（上のカード）とは色を分ける：灰色の控えめな行 */
+.cal-past-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1.5px dashed #e3d3dc;
+  border-radius: 14px;
+  background: #f8f4f6;
+  color: #5d4d58;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-past-toggle[aria-expanded="true"] {
+  border-style: solid;
+}
+
+.cal-past-toggle-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cal-past-toggle-mark {
+  flex: none;
+  font-size: 0.7rem;
+  color: #8a7884;
+}
+
+/* 今日に予定が無いとき */
+.cal-today-empty {
+  margin: 0 2px 2px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #6b5a66;
+}
+
+/* 週の終わりの「次の週へ」（日曜は「明日以降の予定を見る」） */
+.cal-week-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 2px;
+  padding: 7px 14px;
+  border: 1.5px solid var(--color-card-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-primary-dark);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cal-week-next-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cal-week-next-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.cal-week-next-sub {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6b5a66;
+  overflow-wrap: anywhere;
+}
+
+.cal-week-next-chevron {
+  flex: none;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+/* 次の週へ進んだとき、週の見出しが上に浮かぶ［戻る］に隠れないように */
+.cal-nav {
+  scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 72px);
+}
+
+/* 月のマス：今日をもっと目立たせる（選んでいないときも、太い枠と薄い色） */
+.cal-cell.is-today:not([aria-pressed="true"]) {
+  border-width: 2.5px;
+  background: #fde7f1;
+}
