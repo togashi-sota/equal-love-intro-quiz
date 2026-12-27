@@ -320,8 +320,10 @@ function updateHead() {
 function renderTop() {
   const wrap = el("div", "ovd-top");
   const counts = countOfficialVideos();
-  // 【v464】v461 から押したときにその場で再生するのに、説明が「YouTube で開きます」のままだった
-  wrap.append(el("p", "ovd-lead", `＝LOVE の公式チャンネルなどにある MV・ライブ映像・ダンス映像を、曲ごとにまとめました（${counts.songs}曲・${counts.total}本）。動画は押したときだけ、その場で再生します（［YouTube で開く］からも見られます）。`));
+  // 【v469・本人の依頼【3】】いちばん上の説明を短く（本人の文のまま）。曲数・本数は今の登録データから数える（固定の数を書かない）。
+  //   再生のしかた（押したときだけその場で再生）は見れば分かるので外した。規約の文・出典は下の注記（renderFootnote）にそのまま残す
+  wrap.append(el("p", "ovd-lead", "＝LOVEの公式MV・ライブ・ダンス映像などを楽しめます。"));
+  wrap.append(el("p", "ovd-lead-count", `${counts.songs}曲・${counts.total}本の公式動画`));
   const tabs = el("div", "ovd-tabs");
   tabs.setAttribute("role", "tablist");
   [

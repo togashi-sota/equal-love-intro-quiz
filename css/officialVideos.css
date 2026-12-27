@@ -81,6 +81,13 @@
   color: #6b5263;
 }
 
+/* v469：説明の下の小さな数（「84曲・271本の公式動画」） */
+.ovd-lead + .ovd-lead-count {
+  margin: -6px 0 10px;
+  font-size: 0.72rem;
+  color: #6b5263;
+}
+
 .ovd-tabs {
   display: flex;
   gap: 6px;

@@ -18,6 +18,16 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v469】公開した日（2026-12-27）で書く
+    id: "v469-mv-gallery-polish",
+    version: "v469",
+    date: "2026-12-27",
+    title: "MVギャラリー：公開年で探す・季節の MV",
+    change: "changed",
+    description: "「すべての MV」の絞り込みに公開年（2017年〜）を足しました。夏・クリスマスなどの季節の間は、今日のMV に季節の MV が1本出ます。質問AI は「2025年に公開されたMVで一番再生されているのは？」「表題曲で一番は？」「とくべチュと絶アイの再生回数は？」にも答えます。図鑑のいちばん上の説明を短くしました。",
+    links: [{ label: "MVギャラリーを開く", target: { kind: "feature", action: { type: "officialVideos", songId: null, tab: "gallery:all" } } }],
+  },
+  {
     // 【v468】公開した日（2026-12-27）で書く
     id: "v468-mv-top30",
     version: "v468",

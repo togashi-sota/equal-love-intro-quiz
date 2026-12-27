@@ -218,7 +218,8 @@ function runRankingTests() {
       const answer = ask(question);
       assertEqual([answer.intent, tabsOf(answer).includes("gallery:top30")], ["mvViewTop30", true], `qaV463: 「${question}」は TOP30 の答え（v468）`);
     });
-    ["MVの再生回数を比べて", "とくべチュと絶アイどっちが再生されてる？"].forEach((question) => {
+    // 【v469】「とくべチュと絶アイどっちが再生されてる？」はそれぞれの今の数を答えるようになった（tests/qaMvTop30V469.test.js）。合計・何倍は今までどおり作らない
+    ["MVの再生回数を比べて", "とくべチュと絶アイの再生回数を足すと？", "とくべチュは絶アイの何倍再生されてる？"].forEach((question) => {
       const answer = ask(question);
       assertEqual(/^mvView(Ranking|Compare)Declined$/.test(answer.intent), true, `qaV463: 「${question}」は順位・比べを作らない`);
       assertEqual(/約[\d,]+万回|[\d,]{5,}回/.test(answer.text), false, `qaV463: 「${question}」数を並べない`);

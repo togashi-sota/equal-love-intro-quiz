@@ -71,7 +71,8 @@ function withStats(fn, { consent = true, fetchedAt = FETCHED_AT, now = NOW, over
     restoreConsentForTest();
   }
 }
-const STAMP = `${formatFetchedAtJst(FETCHED_AT)} 時点・YouTube の再生回数の多い順`;
+// 【v469】数が取れていない MV（この架空の数では台帳の4本目の1本）があるときは「N本の取得データに基づく」も添える
+const STAMP = `${formatFetchedAtJst(FETCHED_AT)} 時点・YouTube の再生回数の多い順・${CANDIDATES.length - 1}本の取得データに基づく`;
 const line = (item) => `${item.rank}位 ${quote(TITLE.get(item.songId))} ${item.viewCount.toLocaleString("ja-JP")}回`;
 
 // ---- 1. 本人の例の5問と、画面と同じ順位 ----
@@ -220,10 +221,9 @@ function runNotMineTests() {
       ["一番新しいMVは？", null],
       ["とくべちゅしてが入ってるシングル 何番目のやつ", "workNumberOfSong"],
       ["一番再生されてるライブ映像は？", null],
-      ["とくべチュと絶アイどっちが再生されてる？", null],
+      // 【v469】「とくべチュと絶アイどっちが再生されてる？」「表題曲で一番…」「2024年のMVで一番…」は、本人の依頼で答えるようになった
+      //   （それぞれの数・条件の中で一番。tests/qaMvTop30V469.test.js）
       ["再生回数が少ないMVは？", null],
-      ["表題曲で一番再生されているMVは？", null],
-      ["2024年のMVで一番再生されているのは？", null],
     ].forEach(([question, intent]) => {
       const answer = ask(question);
       assertEqual(/^mvView(Top30|RankOfSong|Top30Center)$/.test(answer.intent), false, `qaMvTop30: 「${question}」は TOP30 の答えにしない`);

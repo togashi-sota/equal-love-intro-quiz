@@ -236,6 +236,8 @@ export function filterMvGalleryCards(cards, filter = { type: "all" }, { favorite
   } else if (type === "title") picked = cards.filter((card) => card.role === "title");
   else if (type === "coupling") picked = cards.filter((card) => card.role === "coupling");
   else if (type === "work") picked = cards.filter((card) => card.workId === filter.workId);
+  // 【v469・本人の依頼【5】A】公開年：カードの公開日（並び・「最近1年に公開」と同じ日付）の年。公開日が無い MV はどの年にも入れない（推測しない）
+  else if (type === "year") picked = cards.filter((card) => mvCardPublishedYear(card) === filter.year);
   else if (type === "favorite") {
     const favorites = new Set(favoriteSongIds);
     picked = cards.filter((card) => favorites.has(card.songId));
@@ -244,7 +246,7 @@ export function filterMvGalleryCards(cards, filter = { type: "all" }, { favorite
 }
 
 // 絞り込みの選択肢（画面の1つの選ぶ欄）。{ value, label, count, group } の配列。count は今のデータで当てはまる本数
-//   value の形："all"・"recent"・"title"・"coupling"・"favorite"・"views:10000000"・"work:single-18"
+//   value の形："all"・"recent"・"title"・"coupling"・"favorite"・"views:10000000"・"work:single-18"・"year:2025"（v469）
 export function listMvGalleryFilterOptions(cards, { favoriteSongIds = [], now = new Date() } = {}) {
   const count = (filter) => filterMvGalleryCards(cards, filter, { favoriteSongIds, now }).cards.length;
   const options = [
@@ -262,7 +264,20 @@ export function listMvGalleryFilterOptions(cards, { favoriteSongIds = [], now = 
     (a, b) => Math.max(...cards.filter((c) => c.workId === b).map((c) => SONG_ORDER.get(c.songId) ?? 0)) - Math.max(...cards.filter((c) => c.workId === a).map((c) => SONG_ORDER.get(c.songId) ?? 0))
   );
   works.forEach((workId) => options.push({ value: `work:${workId}`, label: galleryWorkLabel(workId) || workId, count: count({ type: "work", workId }), group: "work" }));
+  // 【v469】公開年（新しい年から。1本もない年は出さない）
+  listMvGalleryYears(cards).forEach((year) => options.push({ value: `year:${year}`, label: `${year}年に公開`, count: count({ type: "year", year }), group: "year" }));
   return options;
+}
+
+// 【v469】カードの公開年（数）か null。公開日（YYYY-MM-DD）が無い・読めないときは null（推測しない）
+export function mvCardPublishedYear(card) {
+  const match = /^(\d{4})-\d{2}-\d{2}$/.exec(String(card?.publishedOn ?? ""));
+  return match ? Number(match[1]) : null;
+}
+
+// 【v469】公開年の一覧（新しい年から）。公開日のある MV がある年だけ
+export function listMvGalleryYears(cards) {
+  return [...new Set(cards.map(mvCardPublishedYear).filter((year) => year !== null))].sort((a, b) => b - a);
 }
 
 // 選ぶ欄の value → filter
@@ -270,6 +285,7 @@ export function parseMvGalleryFilterValue(value) {
   const text = String(value ?? "all");
   if (text.startsWith("views:")) return { type: "views", minViews: Number(text.slice(6)) };
   if (text.startsWith("work:")) return { type: "work", workId: text.slice(5) };
+  if (/^year:\d{4}$/.test(text)) return { type: "year", year: Number(text.slice(5)) };
   return ["all", "recent", "title", "coupling", "favorite"].includes(text) ? { type: text } : { type: "all" };
 }
 
@@ -773,9 +789,50 @@ export function listMvAnniversaries({ now = new Date(), ledger = SEICHI_MV_LEDGE
 
 // ギャラリーの「今日の MV」の中身。{ date（"YYYY-MM-DD"）, anniversaries, pick（今日のおすすめ。記念日の MV と同じなら null）, pickIsAnniversary }
 //   ledger：テスト・画面の確かめで作った台帳を渡すときだけ（ふだんは MV の台帳）
-export function describeTodayMvs({ now = new Date(), ledger = SEICHI_MV_LEDGER } = {}) {
+export function describeTodayMvs({ now = new Date(), ledger = SEICHI_MV_LEDGER, seasons = MV_SEASON_FEATURES } = {}) {
   const anniversaries = listMvAnniversaries({ now, ledger });
   const pick = pickTodaysMv({ now });
   const same = Boolean(pick && anniversaries.some((row) => row.songId === pick.songId));
-  return { date: todayJst(now), anniversaries, pick: same ? null : pick, pickIsAnniversary: same };
+  const shownPick = same ? null : pick;
+  // 【v469】季節の MV（その季節の間だけ1行。同じ曲がもう出ていれば出さない）
+  const season = pickSeasonMv({ now, ledger, features: seasons, exclude: [...anniversaries.map((row) => row.songId), ...(shownPick ? [shownPick.songId] : [])] });
+  return { date: todayJst(now), anniversaries, pick: shownPick, pickIsAnniversary: same, season };
+}
+
+// ---- 【v469・本人の依頼【5】B】季節の MV 特集 ----
+// 季節に関係することが明確な曲だけ：曲名にその季節の言葉がはっきり入っている曲（推測しない・歌詞からは選ばない）。
+// その季節の間（日本時間・両端を含む）だけ、今日の MV の下に1行出す。何曲かあるときは日付で1曲（みんな同じ・毎日かわる）。
+// 曲を足すときは、ここに書くだけ（公式 MV が台帳に無い曲は出ない）。
+export const MV_SEASON_FEATURES = Object.freeze([
+  Object.freeze({ key: "spring", label: "春の MV", from: "03-15", to: "04-15", songIds: Object.freeze(["sakura-no-saku-oto-ga-shita"]), reason: "曲名に「桜」" }),
+  Object.freeze({ key: "summer", label: "夏の MV", from: "07-01", to: "08-31", songIds: Object.freeze(["natsumatsuri-koishitau", "natsumatope", "natsunagori-summer-tune"]), reason: "曲名に「夏」「ナツ」「サマー」" }),
+  Object.freeze({ key: "christmas", label: "クリスマスの MV", from: "12-01", to: "12-25", songIds: Object.freeze(["bokura-no-seifuku-christmas"]), reason: "曲名に「クリスマス」" }),
+]);
+
+// 今日が季節の間なら { key, label, songId, title, videoId, publishedOn, target }。間でない・出せる曲が無いときは null
+export function pickSeasonMv({ now = new Date(), ledger = SEICHI_MV_LEDGER, features = MV_SEASON_FEATURES, exclude = [] } = {}) {
+  const monthDay = todayJst(now).slice(5);
+  const feature = features.find((item) => item.from <= monthDay && monthDay <= item.to);
+  if (!feature) return null;
+  const skip = new Set(exclude);
+  const songs = feature.songIds
+    .map((songId) => {
+      const entry = ledger.find((row) => row.songId === songId && row.mv === "official");
+      const videoId = entry ? youtubeVideoIdFromUrl(entry.videoUrl ?? "") : null;
+      return videoId && SONG_BY_ID.has(songId) ? { songId, videoId } : null;
+    })
+    .filter(Boolean);
+  if (!songs.length || songs.every((song) => skip.has(song.songId))) return null;
+  const choices = songs.filter((song) => !skip.has(song.songId));
+  const chosen = choices[((jstDayNumber(now) % choices.length) + choices.length) % choices.length];
+  const video = listAllOfficialVideos().find((item) => item.id === chosen.videoId && item.isMainMv);
+  return Object.freeze({
+    key: feature.key,
+    label: feature.label,
+    songId: chosen.songId,
+    title: SONG_BY_ID.get(chosen.songId).title,
+    videoId: chosen.videoId,
+    publishedOn: video ? officialVideoPublishedOn(video, { now })?.date ?? null : null,
+    target: Object.freeze({ songId: chosen.songId, focusVideoId: chosen.videoId }),
+  });
 }

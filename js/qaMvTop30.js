@@ -10,13 +10,23 @@
 //   - 「衣織のセンター曲で一番」は、センターの答え（js/qaCenterFacts.js）と同じ数え方で曲を絞り、TOP30 の中でいちばん上の曲を答える。
 //     独自の点数は作らない。メンバー別の順位表は作らない（いちばん上の1曲と、その曲の TOP30 の順位だけ）。
 //   - 「人気の MV」は、再生回数の言葉があるときだけ再生回数の順として読む（言葉が無いときは、人気の比べはしないと答えて TOP30 を案内する）。
-//   - 曲どうしの比べ（「とくべチュとしゅきぴどっちが再生されてる？」）・少ない順・ライブ映像などほかの動画の順位は、ここでは答えない（今までの答え）。
+//   - 少ない順・ライブ映像などほかの動画の順位は、ここでは答えない（今までの答え）。
+// 【v469 の追加（本人の依頼 2026-12-27【4】）】
+//   - 条件つきの「一番」：公開年（「2025年に公開されたMV」「2025年のMV」「今年」「去年」）・表題曲・カップリング曲（両方の組み合わせも）。
+//     条件に合う公式 MV の中で、TOP30 と同じ並び（mvViewTop30 の答え）のいちばん上の1曲だけを答える。条件の中の順位表は作らない。
+//     その曲が TOP30 の中なら順位も添え、31位より下なら全体の順位は言わない（「TOP30 には入っていません」）。
+//     公開年は MV ギャラリーのカードと同じ日付（YouTube から取った公開日 → 台帳の公開日）。公開日の無い MV はどの年にも入れない（推測しない）。
+//     表題曲・カップリング曲は MV ギャラリーの絞り込み（mvGalleryModel.js の gallerySongRole）と同じ分け方（tests/qaMvTop30V469.test.js で確かめる）。
+//     ほかの条件（ユニット曲・季節・作詞など）や、条件つきの TOP N・何位は、今まで通り答えない。
+//   - 2〜5曲の再生回数（「とくべチュと絶対アイドル辞めないでの再生回数は？」「どっちが再生されてる？」）：それぞれの今の数を並べるだけ。
+//     どちらが上かの判定・差・合計・何倍などの新しい数は作らない（YouTube の規約 III.E.4.h）。TOP30 の中なら順位も添える。
 // 答えの形は、ほかの層と同じ（status・intent・text・details・evidence・links）。答えないときは null（今までの答え方に任せる）。
 import { SONGS } from "./data/songs.js";
 import { MEMBERS } from "./data/members.js";
 import { OFFICIAL_VIDEOS_VERIFIED_ON } from "./data/officialVideos.js";
-import { mvViewTop30, MV_VIEW_TOP_LIMIT } from "./mvViewTop30.js";
-import { formatFetchedAtJst, OFFICIAL_VIDEO_STATS_STALE_DAYS, youtubeWatchUrl, youtubeVideoIdFromUrl } from "./officialVideos.js";
+import { mvViewTop30, MV_VIEW_TOP_LIMIT, top30BasisText } from "./mvViewTop30.js";
+import { formatFetchedAtJst, OFFICIAL_VIDEO_STATS_STALE_DAYS, youtubeWatchUrl, youtubeVideoIdFromUrl, officialVideoPublishedOn } from "./officialVideos.js";
+import { CATEGORY } from "./data/songs.js";
 import { officialVideosLink, statsAtOf, statsUnavailableReason, STATS_NO_CONSENT_REASON } from "./qaV460.js";
 import { centerSongsForQuestion } from "./qaCenterFacts.js";
 import { SEICHI_MV_LEDGER } from "./data/seichiMvLedger.js";
@@ -69,6 +79,41 @@ const POINTS_SONG = /(この|その|さっきの|今の|あの)(曲|歌|MV|ミ�
 const KANJI_NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 二十: 20, 三十: 30 };
 const numberOf = (text) => (/^\d+$/.test(text) ? Number(text) : KANJI_NUM[text] ?? null);
 
+// 【v469】合計・差・何倍・平均など、YouTube の数から新しい数を作る言い方（答えない）
+const DERIVED_WORD = /合わせ|合計|足す|足し|たす|差|何倍|倍|割合|平均|引く|ひく/;
+const YEAR_PHRASE = /(\d{4})\s*年\s*(?:に|の)?\s*(?:(?:公開|アップ|投稿)(?:された|した|の)?)?/;
+const RELATIVE_YEAR = /(今年|去年|昨年)\s*(?:に|の)?\s*(?:(?:公開|アップ|投稿)(?:された|した|の)?)?/;
+const ROLE_PHRASE = [
+  { re: /表題曲|タイトル曲/, role: "title" },
+  { re: /カップリング(曲)?/, role: "coupling" },
+];
+// 条件（公開年・表題曲・カップリング曲）を読む。{ filter: { year?, role? } | null, rest（条件の言葉を外した残り） }
+//   「発売」「リリース」の年は曲の発売の年と読める（MV の公開の年と違うことがある）ので、年の条件にしない（今まで通り答えない）
+function readCondition(raw, today) {
+  let rest = raw;
+  const filter = {};
+  const absolute = YEAR_PHRASE.exec(rest);
+  if (absolute && !/^\s*(発売|リリース)/.test(rest.slice(absolute.index + absolute[0].length))) {
+    filter.year = Number(absolute[1]);
+    rest = rest.replace(absolute[0], " ");
+  } else if (!absolute) {
+    const relative = RELATIVE_YEAR.exec(rest);
+    // today が無いとき（画面の「読む前に数を読むか」の確かめ）は、日本時間の今年
+    const thisYear = /^\d{4}/.test(String(today ?? "")) ? Number(String(today).slice(0, 4)) : new Date(Date.now() + 9 * 3600 * 1000).getUTCFullYear();
+    if (relative && thisYear && !/^\s*(発売|リリース)/.test(rest.slice(relative.index + relative[0].length))) {
+      filter.year = relative[1] === "今年" ? thisYear : thisYear - 1;
+      rest = rest.replace(relative[0], " ");
+    }
+  }
+  const roles = ROLE_PHRASE.filter((entry) => entry.re.test(rest));
+  if (roles.length > 1) return { filter: null, rest: raw }; // 表題曲とカップリング曲の両方：読まない
+  if (roles.length === 1) {
+    filter.role = roles[0].role;
+    rest = rest.replace(roles[0].re, " ");
+  }
+  return { filter: Object.keys(filter).length ? filter : null, rest };
+}
+
 // 何曲まで（「TOP10」「上位5」「ベスト3」「10位まで」）。読めなければ null
 function readTopCount(raw) {
   const m = /(?:TOP|トップ|上位|ベスト)\s*(\d+|三十|二十|[一二三四五六七八九十])/i.exec(raw) ?? /(\d+|三十|二十|[一二三四五六七八九十])\s*位\s*まで/.exec(raw);
@@ -82,15 +127,23 @@ function readSpecificRank(raw) {
 }
 
 // TOP30 の質問か。{ kind: "list" | "rank" | "song" | "center" | "popularity", ... } か null
-export function readTop30Question(rawText, { songIds = [], memberIds = [], contextSongId = null } = {}) {
+export function readTop30Question(rawText, { songIds = [], memberIds = [], contextSongId = null, today = null } = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
-  if (!raw.trim() || OTHER_RANK.test(raw) || OTHER_VIDEO.test(raw) || LOW_WORD.test(raw) || COMPARE_WORD.test(raw)) return null;
+  if (!raw.trim() || OTHER_RANK.test(raw) || OTHER_VIDEO.test(raw) || LOW_WORD.test(raw)) return null;
   const strong = STRONG_RANK.test(raw);
   const weak = WEAK_RANK.test(raw);
   const views = VIEW_WORD.test(raw);
   const mv = MV_WORD.test(raw);
+  // 【v469】2〜5曲の再生回数（それぞれの数を並べるだけ）。再生回数の言葉が要る（「どっちが人気？」は人気の比べなので答えない）。
+  //   合計・差・何倍などの新しい数は作らない（今まで通りの答え）
+  if (songIds.length >= 2 && songIds.length <= 5 && !memberIds.length && views && !DERIVED_WORD.test(raw)) {
+    if (strong && !COMPARE_WORD.test(raw) && !/再生回数は|再生数は|何回/.test(raw)) return null;
+    return { kind: "compare", songIds: [...songIds] };
+  }
+  if (COMPARE_WORD.test(raw)) return null;
   if (!strong && !weak) return null;
-  if (ORDER_OTHER.test(raw.replace(/再生/g, ""))) return null;
+  const condition = songIds.length || memberIds.length ? null : readCondition(raw, today);
+  if (ORDER_OTHER.test((condition ? condition.rest : raw).replace(/再生/g, ""))) return null;
   // 曲の名前（1〜5曲）：「とくべチュは何位？」「とくべチュのMVはTOP30に入ってる？」
   const ids = songIds.length ? songIds : contextSongId && POINTS_SONG.test(raw) ? [contextSongId] : [];
   if (ids.length && ids.length <= 5 && !memberIds.length) {
@@ -107,6 +160,11 @@ export function readTop30Question(rawText, { songIds = [], memberIds = [], conte
   if (!(strong || (weak && views) || (/多い/.test(raw) && mv))) return null;
   // センター曲の中で一番（人が1人で「センター」があるとき）
   if (memberIds.length === 1 && /センター/.test(raw)) return CONDITION_WORD.test(raw.replace(CENTER_FILTER_WORDS, "")) ? null : { kind: "center", memberId: memberIds[0] };
+  // 【v469】公開年・表題曲・カップリング曲の中で一番（ほかの条件が残っているとき・TOP N や何位のときは答えない）
+  if (condition && condition.filter && !CONDITION_WORD.test(condition.rest)) {
+    const onlyFirst = weak && !STRONG_RANK.test(condition.rest);
+    return onlyFirst ? { kind: "filtered", filter: condition.filter } : null;
+  }
   if (CONDITION_WORD.test(raw)) return null;
   if (memberIds.length) return null; // メンバー別の順位は作らない（今までの答え）
   const specific = readSpecificRank(raw);
@@ -151,7 +209,8 @@ function unavailable(top, intent) {
   };
 }
 
-const stamp = (top) => `${formatFetchedAtJst(top.fetchedAt)} 時点・YouTube の再生回数の多い順`;
+// 【v469】数が取れていない MV があるときは「78本の取得データに基づく」も添える（TOP30 の画面と同じ言葉。全部取れているときは出さない）
+const stamp = (top) => `${formatFetchedAtJst(top.fetchedAt)} 時点・YouTube の再生回数の多い順${top30BasisText(top) ? `・${top30BasisText(top)}` : ""}`;
 const rankLine = (item) => `${item.rank}位 ${quote(titleOf(item.songId))} ${exactCount(item.viewCount)}`;
 function commonDetails(top) {
   return [
@@ -271,6 +330,93 @@ function answerCenter(top, memberId, raw) {
   };
 }
 
+// ---- 【v469】条件つきの一番・2〜5曲の数 ----
+// 曲の種類：MV ギャラリーの gallerySongRole（js/mvGalleryModel.js）と同じ分け方。
+//   title（表題曲・アルバムのリード曲）／coupling（シングルの表題曲以外）／それ以外は null
+export function top30SongRole(songId) {
+  const song = SONG_BY_ID.get(songId);
+  if (!song) return null;
+  if (song.category === CATEGORY.TITLE_TRACK) return "title";
+  return String(song.workId ?? "").split("-")[0] === "single" ? "coupling" : null;
+}
+// 公開年：MV ギャラリーのカードの公開日（officialVideoPublishedOn：YouTube から取った公開日 → 台帳の公開日）の年。無ければ null（推測しない）
+export function top30PublishedYear(videoId, { now = new Date() } = {}) {
+  const picked = videoId ? officialVideoPublishedOn({ id: videoId, isMainMv: true }, { now }) : null;
+  const match = /^(\d{4})-\d{2}-\d{2}$/.exec(String(picked?.date ?? ""));
+  return match ? Number(match[1]) : null;
+}
+const ROLE_LABEL = { title: "表題曲", coupling: "カップリング曲" };
+function conditionLabel(filter) {
+  const parts = [];
+  if (filter.year) parts.push(`${filter.year}年に公開された`);
+  if (filter.role) parts.push(ROLE_LABEL[filter.role]);
+  return `${parts.join("")}${filter.role ? "の" : ""}公式 MV `;
+}
+const ROLE_RULE = {
+  title: "表題曲は、シングルの表題曲とアルバムのリード曲です（MV ギャラリーの絞り込み「表題曲」と同じ分け方）。",
+  coupling: "カップリング曲は、シングルの表題曲以外の曲です（MV ギャラリーの絞り込み「カップリング曲」と同じ分け方）。",
+};
+
+function answerFiltered(top, whole, filter, now) {
+  const label = conditionLabel(filter);
+  const matches = (songId, videoId) => (!filter.role || top30SongRole(songId) === filter.role) && (!filter.year || top30PublishedYear(videoId, { now }) === filter.year);
+  // 条件に合う公式 MV（台帳にある・数が取れたかどうかを分けるため、対象の全部から数える）
+  const pool = [...OFFICIAL_MV_SONGS].filter((songId) => matches(songId, videoIdOf(songId)));
+  const rules = [
+    ...(filter.role ? [ROLE_RULE[filter.role]] : []),
+    ...(filter.year ? ["公開年は、MV ギャラリーのカードと同じ公開日で数えています（公開日が分からない MV は、どの年にも入れていません）。"] : []),
+  ];
+  if (!pool.length) {
+    return { status: "notFound", reason: "noData", intent: "mvViewTop30Filtered", text: `${label}は、アプリの記録にありません。`, details: rules, evidence: evidence(top.fetchedAt), links: [top30Link()] };
+  }
+  const best = whole.items.find((item) => matches(item.songId, item.videoId)); // 並べ直さない（TOP30 と同じ並びのいちばん上）
+  const missing = pool.length - whole.items.filter((item) => matches(item.songId, item.videoId)).length;
+  const missingLine = missing > 0 ? [`条件に合う ${pool.length}本のうち ${missing}本は再生回数が取れていないため、比べていません（0回とは数えていません）。`] : [];
+  if (!best) {
+    return { status: "notFound", reason: "noData", intent: "mvViewTop30Filtered", text: `${label}は、今は再生回数が取れていないため答えられません（${stamp(top)}）。`, details: [...rules, ...missingLine], evidence: evidence(top.fetchedAt), links: [top30Link()] };
+  }
+  const inTop = best.rank <= MV_VIEW_TOP_LIMIT;
+  const place = inTop ? `TOP30 の${best.rank}位・` : "";
+  return {
+    status: "answer",
+    intent: "mvViewTop30Filtered",
+    answerSongId: best.songId,
+    text: `${label}で、いちばん再生されているのは${quote(titleOf(best.songId))}です（${place}${exactCount(best.viewCount)}・${stamp(top)}）。`,
+    details: [
+      ...rules,
+      ...missingLine,
+      inTop ? "条件の中での順位表は作っていません（全体の TOP30 の中で、条件に合ういちばん上の曲です）。" : "この曲は全体の TOP30 には入っていません（31位より下の順位は出していません）。条件の中での順位表は作っていません。",
+      ...commonDetails(top),
+    ],
+    evidence: evidence(top.fetchedAt),
+    links: [top30Link(), ...songLinks(best.songId)].slice(0, 3),
+    refs: [{ type: "song", id: best.songId }],
+  };
+}
+
+// 2〜5曲：それぞれの今の数（どちらが上かは言わない・差や合計も作らない）
+function answerCompare(top, whole, songIds) {
+  const rows = songIds.map((songId) => {
+    const name = quote(titleOf(songId));
+    if (!OFFICIAL_MV_SONGS.has(songId)) return { text: `${name}：公式 MV がアプリに登録されていません。`, counted: false };
+    const counted = whole.items.find((item) => item.songId === songId);
+    if (!counted) return { text: `${name}：今は再生回数が取れていません（0回とは数えていません）。`, counted: false };
+    const rank = counted.rank <= MV_VIEW_TOP_LIMIT ? `（TOP30 の${counted.rank}位）` : "";
+    return { text: `${name}：${exactCount(counted.viewCount)}${rank}`, counted: true };
+  });
+  const any = rows.some((row) => row.counted);
+  return {
+    status: any ? "answer" : "notFound",
+    reason: any ? undefined : "noData",
+    intent: "mvViewCompare",
+    text: `公式 MV の今の再生回数です（${formatFetchedAtJst(top.fetchedAt)} 時点・YouTube）。${rows.map((row) => row.text).join("／")}`,
+    details: ["それぞれの数を並べています（どちらが上か・差・合計などの数は作っていません）。", ...commonDetails(top)],
+    evidence: evidence(top.fetchedAt),
+    links: [top30Link(), ...songIds.filter((id) => OFFICIAL_MV_SONGS.has(id)).slice(0, 2).map((id) => officialVideosLink(id))],
+    refs: songIds.map((id) => ({ type: "song", id })),
+  };
+}
+
 function answerPopularity() {
   return {
     status: "answer",
@@ -288,18 +434,20 @@ export function answerMvTop30Question(rawText, ctx = {}) {
   const raw = String(rawText ?? "").normalize("NFKC");
   const { today, parsed = null, contextSongId = null } = ctx;
   if (!raw.trim() || !today) return null;
-  const ask = readTop30Question(raw, { songIds: parsed?.songIds ?? [], memberIds: parsed?.memberIds ?? [], contextSongId });
+  const ask = readTop30Question(raw, { songIds: parsed?.songIds ?? [], memberIds: parsed?.memberIds ?? [], contextSongId, today });
   if (!ask) return null;
   if (ask.kind === "popularity") return answerPopularity();
   const options = { now: statsAtOf(today).now ?? new Date(), ...(ctx.consent ? { consent: ctx.consent } : {}) };
   const top = mvViewTop30(options);
-  const intent = ask.kind === "song" ? "mvViewRankOfSong" : ask.kind === "center" ? "mvViewTop30Center" : "mvViewTop30";
+  const intent = { song: "mvViewRankOfSong", center: "mvViewTop30Center", filtered: "mvViewTop30Filtered", compare: "mvViewCompare" }[ask.kind] ?? "mvViewTop30";
   if (top.status !== "ok") return unavailable(top, intent);
   if (ask.kind === "list") return answerList(top, ask.count);
   if (ask.kind === "rank") return answerSpecificRank(top, ask.rank);
   if (ask.kind === "center") return answerCenter(top, ask.memberId, raw);
   // 曲の順位：31位より下と数が無い曲を分けるためだけに、同じ関数で全部を並べた結果も使う（順位の数字は出さない）
   const whole = mvViewTop30({ ...options, limit: Number.MAX_SAFE_INTEGER });
+  if (ask.kind === "filtered") return answerFiltered(top, whole, ask.filter, options.now);
+  if (ask.kind === "compare") return answerCompare(top, whole, ask.songIds);
   return answerSongs(top, whole, ask.songIds);
 }
 

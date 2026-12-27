@@ -686,6 +686,12 @@
   color: #fff;
 }
 
+/* v469：季節の MV の札（季節の間だけ出る1行） */
+.mvg-today-badge--season {
+  background: #e3f1ff;
+  color: #1d5d99;
+}
+
 .mvg-today-title {
   font-size: 0.86rem;
   font-weight: 700;
@@ -1050,8 +1056,12 @@
   width: 100%;
 }
 
-.mvg-top30-excluded {
-  font-size: 0.72rem;
+/* v469：数が取れていない MV があるときだけの注意（「78本の取得データに基づく」） */
+.mvg-top30-basis {
+  margin: 0 0 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #7a4a10;
 }
 
 /* 狭い箱（SE 320・文字120%）：サムネイルを小さく（曲名を細切れにしない） */

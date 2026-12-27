@@ -243,6 +243,7 @@
     import { runMvGalleryTests } from "./tests/mvGallery.test.js";
     import { runMvGalleryV467Tests } from "./tests/mvGalleryV467.test.js";
     import { runMvTop30V468Tests } from "./tests/mvTop30V468.test.js";
+    import { runMvGalleryV469Tests } from "./tests/mvGalleryV469.test.js"; // 【v469】TOP30 の「N本の取得データに基づく」・図鑑の説明を短く・公開年の絞り込み
     // 【2026-11-03 R11-B】出演者の判定の直し
     import { runYoutubeR11JudgmentTests } from "./tests/youtubeR11Judgment.test.js";
     // 【2026-11-03 R12】サムネイルに登場・本人の確認の取り込み
@@ -293,6 +294,7 @@
     import { runSeichiV451Tests } from "./tests/seichiV451.test.js"; // 【v451 seichi2】聖地：ゼロイチの川越氷川神社（推定）・#オルガン坂生徒会は生出演ではない・制作のエピソード（公式ブログの裏話・インタビュー）
     import { runQaV461Tests } from "./tests/qaV461.test.js"; // 【v461 qa10】質問AI：FAN CAM・センター曲の MV・この公演の公式映像・何の日のシート・最近追加した聖地・今日発売
     import { runQaV463Tests } from "./tests/qaV463.test.js"; // 【v463 qa11】質問AI：MV ギャラリー（最近公開・何万回以上は今の数で・最近60日の再生記念・MV を見たい・順位を作らない）
+    import { runQaMvTop30V469Tests } from "./tests/qaMvTop30V469.test.js"; // 【v469】質問AI：公開年・表題曲・カップリング曲の中で一番、2〜5曲の今の再生回数
     import { runQaMvTop30V468Tests } from "./tests/qaMvTop30V468.test.js"; // 【v468 q15】質問AI：MV の再生回数 TOP30（画面と同じ順位・正確な数と取得の日時・同意の前／期限切れ／古いときは答えない・31位より下は順位を言わない・センター曲の中で一番）
     import { runQaV460Tests } from "./tests/qaV460.test.js"; // 【v460 qa9】質問AI：発売・開催の言い方（日付だけで発売済み・開催済みと言わない）・MV の再生回数・公式動画・何の日・最近追加した聖地
     import { runSeichiV460Tests } from "./tests/seichiV460.test.js"; // 【v460 seichi9】聖地の確認待ちの候補をまとめて見つける手順（候補だけ・データは変えない）・東京ドーム開催記念コラボの施設・GIFT・ラブ!!Jリーグ・紅白・渋谷の直筆POP
@@ -835,6 +837,7 @@
     await runMvGalleryTests();
     await runMvGalleryV467Tests();
     await runMvTop30V468Tests();
+    await runMvGalleryV469Tests();
     await runYoutubeR11JudgmentTests();
     await runYoutubeR12ThumbnailTests();
     await runOfficialNewsTests();
@@ -1137,6 +1140,7 @@
     await runQaV461Tests();
     await runQaV463Tests();
     await runQaMvTop30V468Tests();
+    await runQaMvTop30V469Tests();
     await runSeichiSnsV440Tests();
     await runFiltersV444Tests();
     await runUiV445Tests();

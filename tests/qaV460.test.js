@@ -129,7 +129,9 @@ function runViewCountTests() {
   // 曲どうしの比べは作らない（数の順に並べない）
   // 【v468 q15】本人の依頼（2026-12-27【3】【6】）で、公式 MV の再生回数 TOP30 だけは順位を答える（js/qaMvTop30.js。くわしくは tests/qaMvTop30V468.test.js）。
   //   前はここで「一番再生されてるMVは？」なども「順位を作らない」と確かめていた。今は TOP30 の答えになることと、TOP30 の画面への行き先を確かめる
-  ["とくべチュとしゅきぴどっちが再生されてる？"].forEach((question) => {
+  // 【v469】「とくべチュとしゅきぴどっちが再生されてる？」は本人の依頼でそれぞれの今の数を答えるようになった（tests/qaMvTop30V469.test.js）。
+  //   ここでは、合計のような新しい数を作る言い方が、今までどおり作らない答えになることを確かめる
+  ["とくべチュとしゅきぴの再生回数を合わせると？"].forEach((question) => {
     const answer = ask(question);
     assertEqual(/^mvView(Ranking|Compare)Declined$/.test(answer.intent), true, `qaV460: 「${question}」は比べを作らないと答える`);
     assertEqual(answer.links.some((link) => link.target?.action?.tab === "memorial") || answer.links.some((link) => link.target?.action?.type === "officialVideos"), true, `qaV460: 「${question}」に図鑑・メモリアルの行き先`);

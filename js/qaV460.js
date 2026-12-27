@@ -256,7 +256,8 @@ export function answerRanking() {
     // 【v468 q15】本人の依頼（2026-12-27【3】【7】）で、公式 MV の再生回数 TOP30 だけは順位を出す（js/qaMvTop30.js が先に答える）。
     //   ここに来るのは、曲どうしの比べ・ライブ映像などほかの動画の順位・言い方が当てはまらない順位の質問。
     //   前の文（「順位・ランキングは作っていません」）は TOP30 ができて事実と合わなくなったので、TOP30 だけがあることを言う形に直した
-    text: "再生回数の順位は、公式 MV の「MV再生回数 TOP30」（YouTube の再生回数の多い順の1〜30位）だけです。曲どうしの比べ・条件で絞った順位（センター曲の中で一番、を除く）・ほかの動画の順位は作っていません。",
+    // 【v469】公開年・表題曲・カップリング曲の中で一番と、2〜5曲の今の数も答えるようになった（js/qaMvTop30.js）。言い方をそれに合わせた
+    text: "再生回数の順位は、公式 MV の「MV再生回数 TOP30」（YouTube の再生回数の多い順の1〜30位）だけです。条件で絞った順位表・ほかの動画の順位は作っていません（公開年・表題曲・カップリング曲・センター曲の中で一番は答えます）。",
     // 【v463 qa11】曲ごとの数を見る入口も案内する
     details: ["例：「再生回数トップ10を教えて」「とくべチュは何位？」のように聞くと、TOP30 と同じ順位で答えます。", "今の再生回数は、MV ギャラリーの「すべての MV」で、どの MV も同じ形のカード（取得の日時つき・公開日の新しい順）で見られます。", "「1,000万回以上のMVは？」のように節目で聞くと、その数より多い MV を答えます（多い順には並べません）。", "公式が発表した再生回数の節目（100万回・1,000万回など）は、MV ギャラリーの「再生記念」で見られます。", "例：「とくべチュのMVって何回再生？」のように、曲の名前で聞いてください。"],
     evidence: [videoEvidence()],
@@ -579,7 +580,7 @@ export function answerV460Question(rawText, ctx = {}) {
   // 再生回数
   if (VIEW_ASK.test(raw) && !DISC_WORD.test(raw) && !/披露|歌った|やった|セトリ|プレイ|遊|クイズ|正解|対戦/.test(raw)) {
     if (songs.ids.length === 1) return answerViewsOfSong(songs.ids[0], raw, today);
-    if (songs.ids.length > 1) return { ...answerRanking(), intent: "mvViewCompareDeclined", text: "曲どうしの再生回数の比べは、アプリではしていません（どの曲も同じように楽しめるようにするため）。曲ごとの再生回数は、1曲ずつ聞いてください（例：「とくべチュのMVって何回再生？」）。" };
+    if (songs.ids.length > 1) return { ...answerRanking(), intent: "mvViewCompareDeclined", text: "再生回数の合計・差・何倍などの数は作っていません（YouTube の数をそのまま出すため）。それぞれの今の再生回数なら、「とくべチュと絶アイの再生回数は？」のように聞くと答えます。" };
     const threshold = readViewThreshold(raw);
     if (threshold && (MV_WORD.test(raw) || /曲|動画|ライブ映像/.test(raw))) return answerMilestoneSongs(threshold, raw);
     if (songs.pointed) return { status: "notFound", intent: "mvViewCount", reason: "needSong", text: "どの曲の MV のことか分かりませんでした。曲の名前を入れて聞いてください（例：「とくべチュのMVって何回再生？」）。", details: [], evidence: [], links: [officialVideosLink()] };

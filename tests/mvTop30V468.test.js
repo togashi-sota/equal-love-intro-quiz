@@ -266,7 +266,7 @@ async function testScreen() {
     assertEqual(rows.map((row) => [...row.classList].filter((name) => /^is-top/.test(name)).join("")).slice(0, 5), ["is-top1", "is-top2", "is-top3", "", ""], "TOP30 画面：1〜3位だけ特別な色・4位からは同じ形");
     assertEqual(rows.every((row) => row.querySelector("img")?.getAttribute("src").includes(row.querySelector(".mvg-top30-line").dataset.videoId)), true, "TOP30 画面：同意のあとはその MV のサムネイル");
     assertEqual(rows.every((row) => row.querySelector(".mvg-top30-line").getBoundingClientRect().height >= 44), true, "TOP30 画面：各行は 44px 以上");
-    assertEqual([page.querySelector(".mvg-top30-when").textContent.includes("時点・YouTube"), page.querySelector(".mvg-top30-excluded")?.textContent], [true, "1本は再生回数が取れていないため入れていません。"], "TOP30 画面：取得の日時・取れていない本数");
+    assertEqual([page.querySelector(".mvg-top30-when").textContent.includes("時点・YouTube"), page.querySelector(".mvg-top30-basis")?.textContent], [true, `${top.total - 1}本の取得データに基づく順位です（全${top.total}本のうち1本は再生回数を取得できていないため、入れていません）。`], "TOP30 画面：取得の日時・取れていない本数（v469：上部に「N本の取得データに基づく」）");
     assertEqual([rows.some((row) => row.querySelector(".mvg-top30-line").dataset.videoId === skipped), /(^|[^\d,])0回/.test(page.textContent), page.querySelectorAll("iframe, video, audio").length], [false, false, 0], "TOP30 画面：取れていない MV は 0回にせず出さない・再生しない");
     opened.length = 0;
     rows[4].querySelector(".mvg-top30-line").click();

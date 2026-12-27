@@ -51,7 +51,7 @@ import { getFavoriteVideoIds } from "./favoriteVideos.js";
 // 【v467 mvx14】推しの公式動画（絞り込みの選ぶ欄の中だけ。データはメンバーのページと同じ部品から）
 import { listGalleryOshiMemberIds, buildGalleryOshiGuide, parseOshiFilterValue } from "./mvGalleryOshi.js";
 // 【v468 g15】MV再生回数 TOP30（順位はこの部品だけで決める。画面と質問AI が同じ答えになるように）
-import { mvViewTop30 } from "./mvViewTop30.js";
+import { mvViewTop30, top30BasisText } from "./mvViewTop30.js";
 import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 
 // 【v466 mvx13】お祝いのカード（最近60日の公式の発表）の大きさ。**実機で大きすぎたときは、ここを変える**（1か所）。
@@ -304,7 +304,7 @@ function renderTop30Entry(ctx, now) {
     row.type = "button";
     const text = el("span", "mvg-top30-row-text");
     text.append(el("b", null, TOP30_TITLE));
-    const status = describeTop30Status(top);
+    const status = describeTop30Status(top) || top30BasisText(top);
     if (status) text.append(el("small", null, status));
     row.append(text, el("span", "mvg-top30-row-count", top.status === "ok" ? "30位まで見る ›" : "見る ›"));
     row.setAttribute("aria-label", `${TOP30_TITLE}を見る${status ? `（${status}）` : ""}`);
@@ -317,6 +317,9 @@ function renderTop30Entry(ctx, now) {
   title.append(el("small", "mvg-count", top30When(top.fetchedAt)));
   head.append(title);
   section.append(head);
+  // 【v469】数が取れていない MV があるときだけ「78本の取得データに基づく」（全部取れているときは出さない）
+  const basis = top30BasisText(top);
+  if (basis) section.append(el("p", "mvg-top30-basis", basis));
   if (variant === "b") {
     const first = top.items[0];
     const card = el("button", "mvg-top30-card");
@@ -330,7 +333,7 @@ function renderTop30Entry(ctx, now) {
     text.append(el("span", "mvg-top30-views", formatViewCount({ count: first.viewCount })));
     text.append(el("span", "mvg-top30-card-more", "TOP30 を見る ›"));
     card.append(text);
-    card.setAttribute("aria-label", `${TOP30_TITLE}。いまの1位は${songTitleOf(first.songId)}、${formatViewCount({ count: first.viewCount })}。TOP30 を見る`);
+    card.setAttribute("aria-label", `${TOP30_TITLE}。${basis ? `${basis}、` : ""}いまの1位は${songTitleOf(first.songId)}、${formatViewCount({ count: first.viewCount })}。TOP30 を見る`);
     card.addEventListener("click", () => openTop30(ctx));
     section.append(card);
     return section;
@@ -406,7 +409,7 @@ export function loadMvTop30Screen() {
 }
 
 function renderTop30PageHost(ctx, now) {
-  const parts = { el, buildTop30Row, describeTop30Status, mvViewTop30, formatFetchedAtJst, title: TOP30_TITLE };
+  const parts = { el, buildTop30Row, describeTop30Status, mvViewTop30, formatFetchedAtJst, top30BasisText, title: TOP30_TITLE };
   if (top30Module) return top30Module.renderMvTop30Page(ctx, now, parts);
   const page = el("section", "mvg-page mvg-page--top30");
   page.dataset.gallerySection = "top30";
@@ -504,6 +507,21 @@ function renderTodayMvs(ctx, now) {
     list.append(...anniversaryRows);
     if (pickRow) list.append(pickRow);
   }
+  // 【v469・本人の依頼【5】B】季節の MV：その季節の間だけ、いちばん下に1行（画面を長くしすぎない）
+  if (today.season) {
+    const season = today.season;
+    const seasonRow = buildTodayRow(ctx, {
+      kind: "season",
+      videoId: season.videoId,
+      title: season.title,
+      badge: season.label,
+      line: season.publishedOn ? `${formatGalleryDate(season.publishedOn)} 公開` : "",
+      label: `${season.label}：${season.title}。曲のページで見る`,
+      target: season.target,
+    });
+    seasonRow.dataset.season = season.key;
+    list.append(seasonRow);
+  }
   section.append(list);
   // 【v468 g15】カードの下の「おすすめは日付で毎日かわります（再生回数では選びません）。」は本人の依頼で消した（選び方＝日付だけ、は変えていない）
   return section;
@@ -543,8 +561,9 @@ function renderAllMvs(ctx, now) {
   const tools = el("div", "mvg-tools");
   const filterSelect = el("select", "mvg-select mvg-filter");
   filterSelect.setAttribute("aria-label", "MV を絞り込む");
-  const groups = { main: null, views: el("optgroup"), work: el("optgroup") };
+  const groups = { main: null, views: el("optgroup"), year: el("optgroup"), work: el("optgroup") };
   groups.views.label = "再生回数（取得できた今の数）";
+  groups.year.label = "公開年"; // 【v469・本人の依頼【5】A】
   groups.work.label = "シングル・アルバム";
   listMvGalleryFilterOptions(allCards, { favoriteSongIds, now }).forEach((option) => {
     const node = el("option", null, `${option.label}（${option.count}）`);
@@ -577,7 +596,7 @@ function renderAllMvs(ctx, now) {
     hint.disabled = true;
     oshiGroup.append(hint);
   }
-  filterSelect.append(oshiGroup, groups.views, groups.work);
+  filterSelect.append(oshiGroup, groups.views, groups.year, groups.work);
   filterSelect.value = ctx.state.filter;
   if (filterSelect.value !== ctx.state.filter) {
     ctx.state.filter = "all";

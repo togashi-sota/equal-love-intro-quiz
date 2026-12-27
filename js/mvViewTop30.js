@@ -91,3 +91,11 @@ export function mvViewRankOfSong(songId, options = {}) {
   if (top.status !== "ok") return null;
   return top.items.find((item) => item.songId === songId)?.rank ?? null;
 }
+
+// 【v469】数が取れていない公式 MV があるときだけの短い注意（本人の依頼 2026-12-27【1】）。
+//   例：79本中78本が取れたとき「78本の取得データに基づく」。全部取れているとき・順位を出さない状態は ""（何も出さない）。
+//   取りこぼしがあるのに「全79本の中の確かな1位」と読まれないようにするため。入口と TOP30 の画面・質問AI で同じ言葉を使う。
+export function top30BasisText(top) {
+  if (top?.status !== "ok" || !(top.excluded > 0) || !(top.total > top.excluded)) return "";
+  return `${top.total - top.excluded}本の取得データに基づく`;
+}
