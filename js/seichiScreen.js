@@ -505,6 +505,20 @@ const ui = {
   pendingFocusSpotId: null,
   spotId: null,
   spotReturnScreen: "seichi",
+  // 【v470 係G1】詳細から［戻る］で元の状態へ（端末の中のメモリーだけ。保存しない・送らない）
+  //   spotMapView：地図から詳細を開いた直前の地図の中心・ズーム（{ lat, lng, zoom }）。［戻る］でそのまま戻す
+  //   pendingMapRestore：［戻る］で聖地の地図へ戻るとき、次の描き直しで戻す地図の位置（描き直したら消す）
+  //   spotStack：詳細 → 写真の画面など → 別の詳細 と進んだときの、前の詳細（{ spotId, returnScreen, mapView, scrollY }）。［戻る］で通った順に戻る
+  //   spotListAnchor：一覧（さがす・近くの聖地・まとまりの一覧など）から開いたカードの位置（戻ったらそのカードを同じ高さへ）
+  //   mapOriginCentered：地図をその現在地（ui.origin）の位置へ動かし済みか（同じ現在地で、描き直すたびに現在地へ動かさない）
+  spotMapView: null,
+  spotListAnchor: null,
+  pendingMapRestore: null,
+  spotStack: [],
+  spotPendingPop: false,
+  photoFromDetail: false,
+  lastScreen: null,
+  mapOriginCentered: null,
   checkInMessage: null,
   route: null, // { mode: "edit"|"shared", routeId, name, spotIds, sharedType, unknownCount }
   routeMap: null,
@@ -594,7 +608,18 @@ export function initSeichiScreen(elements, callbacks) {
   });
   elements.spotBackButton?.addEventListener("click", () => {
     callbacks.playBackSound?.();
+    // 【v470 係G1】詳細 → 別の詳細 と進んだときは、前の詳細へ（通った順に戻る）
+    if (ui.spotReturnScreen === "seichiSpot" && backToPreviousSpot()) return;
+    // 写真の画面などから開いた詳細：その画面へ戻り、その画面からさらに戻ったときに前の詳細を出す（onScreenChange の seichiSpot）
+    ui.spotPendingPop = ui.spotStack.length > 0 && ui.spotReturnScreen !== "seichi";
+    // 地図から開いた詳細：戻ったら、開く直前の地図の中心・ズーム・選んだピンのまま（現在地を取り直さない。依頼の A）
+    ui.pendingMapRestore = ui.spotReturnScreen === "seichi" && ui.tab === "map" && ui.spotMapView ? { ...ui.spotMapView } : null;
+    if (ui.spotReturnScreen === "seichi") ui.spotStack = [];
     callbacks.navigate(ui.spotReturnScreen);
+    // 【v470 係G1】一覧へ戻ったら、開いたカードの位置に合わせる（数字の位置との差だけ動かす）
+    const anchor = ui.spotListAnchor;
+    ui.spotListAnchor = null;
+    if (ui.spotReturnScreen === "seichi") alignOpenedCard(anchor);
     // 【v440 R-04】一覧へ戻った直後の短い間、戻した位置を見張る（js/scrollKeep.js の holdScrollPosition の説明）
     if (ui.spotReturnScreen === "seichi" && document.body.dataset.screen === "seichi") {
       const { tab, view } = ui;
@@ -641,11 +666,30 @@ export function initSeichiScreen(elements, callbacks) {
   });
   // モードを出たら、位置（近い順・地図の現在地）を忘れる
   callbacks.onScreenChange?.((screenName) => {
+    // 【v470 係G1】どの画面から来たか（写真の画面を詳細から開いたか。詳細 → 写真 → 別の詳細 の［戻る］の順に使う）
+    const previousScreen = ui.lastScreen;
+    ui.lastScreen = screenName;
+    if (screenName === "seichiPhoto" && previousScreen !== "seichiPhoto") {
+      ui.photoFromDetail = previousScreen === "seichiSpot";
+      ui.spotScrollBeforePhoto = ui.photoFromDetail ? window.scrollY : 0;
+    }
+    if (screenName === "seichiSpot" && ui.spotPendingPop) {
+      ui.spotPendingPop = false;
+      if (previousScreen !== "seichiSpot") popSpotStack();
+    } else if (screenName !== "seichiSpot" && screenName !== "seichiPhoto") {
+      // 詳細・写真の画面の外へ出たら、詳細の通り道は終わり
+      ui.spotPendingPop = false;
+      ui.spotStack = [];
+    }
     if (SEICHI_SCREENS.has(screenName)) {
       // トップへ戻ったとき：詳細で変えた「行きたい」などを描き直す（地図は、まだなら作る・大きさを測り直す）
       if (screenName === "seichi" && ui.ready) {
         renderActivePanel();
-        if (ui.tab === "map") requestAnimationFrame(() => ui.map?.refreshSize());
+        if (ui.tab === "map") requestAnimationFrame(() => {
+          ui.map?.refreshSize();
+          // 【v470 係G1】画面が隠れていた間に地図の大きさが 0 と測られ（iPhone の画面の大きさの変化など）、出した直後に中心がずれたときは、戻した位置へもう一度
+          reapplyRestoredMapView();
+        });
       }
       if (screenName === "seichiSpot" && ui.ready && ui.spotId) renderSpotRecords();
       if (screenName === "seichiRoute") requestAnimationFrame(() => ui.routeMap?.refreshSize());
@@ -654,6 +698,8 @@ export function initSeichiScreen(elements, callbacks) {
     }
     forgetPosition();
     releaseMyThumbUrls();
+    ui.spotMapView = null;
+    ui.pendingMapRestore = null;
   });
 
   buildMainSkeleton();
@@ -3139,6 +3185,10 @@ async function renderMapPanel() {
     ui.map.refreshSize();
     ui.map.setSpots(results, { stateOf: (spotId) => (ui.store.isVisited(spotId) ? "visited" : ui.store.isWished(spotId) ? "wish" : ""), roleOf: pinRoleOf });
     const key = JSON.stringify({ ...ui.filters, sort: "" });
+    // 【v470 係G1】この描き直しで地図の位置を決めたか（詳細の［アプリの地図で見る］・詳細から戻ったとき）。決めたときは現在地へ動かさない
+    let placed = false;
+    const restore = ui.pendingMapRestore;
+    ui.pendingMapRestore = null;
     if (ui.pendingNearFit) {
       // 【v438】近くの聖地の一覧から：基準の場所と、近い順の上から8か所が入るように（同じ条件のピンは全部出ている）
       const { base, spotIds } = ui.pendingNearFit;
@@ -3154,6 +3204,11 @@ async function renderMapPanel() {
       if (!ui.map.focusSpot(spotId)) ui.map.fitToSpots(results);
       renderMapSelected();
       ui.mapFittedKey = key;
+      placed = true;
+    } else if (restore && ui.mapFittedKey === key) {
+      // 【v470 係G1】詳細から［戻る］：開く直前の中心・ズームへ動きなしで戻す（日本・現在地を一瞬も出さない）。条件は詳細へ行く前と同じなので合わせ直さない
+      restoreMapView(restore);
+      placed = true;
     } else if (ui.mapFittedKey !== key) {
       // 絞り込みが変わったら、その場所が全部見えるように動かす（【v437 海外】海外を選んだときだけ国・地域の範囲へ）
       const fitted = fitMapToResults(results);
@@ -3162,8 +3217,15 @@ async function renderMapPanel() {
       if (fitted?.mode === "domestic" && !filtersAreActive()) ui.mapStartPromise = startMapFromCurrentLocation();
     }
     if (ui.mapSelectedId) ui.map.setSelected(ui.mapSelectedId);
-    if (ui.origin) ui.map.showUserPosition(ui.origin);
-    else if (ui.mapStartPosition) ui.map.showUserPosition(ui.mapStartPosition, { center: false });
+    // 【v470 係G1 不具合の原因】前は ui.origin（［現在地を表示］・近くの聖地・近い順で取った現在地）があると、描き直すたびに
+    //   地図を現在地へ動かしていた（showUserPosition の center の初めの値は true）。詳細から［戻る］・［行きたい］を押した・写真の機能が変わった、
+    //   のどれでも描き直すので、仙台を見ていても千葉の現在地へ戻った（2026-12-28 本人の iPhone）。
+    //   今は、その現在地を取ったあとの最初の1回だけ（タブを地図へ移したときなど。今までの動き）現在地へ動かし、あとは印だけ。
+    //   この描き直しで位置を決めた（詳細から戻った・［アプリの地図で見る］）ときは、最初の1回でも動かさない
+    if (ui.origin) {
+      ui.map.showUserPosition(ui.origin, { center: !placed && ui.mapOriginCentered !== ui.origin });
+      ui.mapOriginCentered = ui.origin;
+    } else if (ui.mapStartPosition) ui.map.showUserPosition(ui.mapStartPosition, { center: false });
   }
 }
 
@@ -3516,7 +3578,10 @@ async function onMapLocate() {
   }
   ui.origin = position;
   show(`現在地を表示しました（誤差 ${formatDistance(position.accuracy)}）。位置は保存していません。`);
+  // 【v470 係G1】利用者が押したとき（依頼の D）だけ、いつでも現在地へ動かす
+  ui.mapStartToken = (ui.mapStartToken ?? 0) + 1;
   ui.map?.showUserPosition(position);
+  ui.mapOriginCentered = position;
 }
 
 // ======================================================================
@@ -4721,12 +4786,126 @@ function showShareConfirm(slot, payload) {
 // ④ この場所で何があったか（作品ごと。⑤ 公式の動画・投稿へのリンクもここに）
 // ⑥ 地図と行き方 ⑦ 参考写真と比べる ⑧ 自分の記録（行った日・写真）⑨ 根拠・確認の範囲・注意（折りたたみ）
 
+// ---- 【v470 係G1】詳細から［戻る］で、元の画面・元の位置へ ----
+// 区別（本人の依頼 §4）：A 詳細から戻る＝ここで戻す／B ホームなどから新しく開く＝openSeichi の初めの表示（現在地から）／
+//   C 条件の解除＝初めの状態／D ［現在地を表示］＝現在地へ（onMapLocate）／E 詳細の［アプリの地図で見る］など新しい条件＝そちらを優先（pendingFocusSpotId）
+// 地図の中心・ズームはメモリーの中だけ（保存しない・送らない）。現在地の数字は覚えない（地図の中心は、利用者が見ていた場所）
+
+// 今の聖地の地図の中心・ズーム（地図を見ていないときは null）
+function currentMapView() {
+  if (document.body?.dataset.screen !== "seichi" || ui.tab !== "map" || !ui.map || ui.mapState !== "ready") return null;
+  const center = ui.map.getCenter?.();
+  const zoom = ui.map.getZoom?.();
+  if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng) || !Number.isFinite(zoom)) return null;
+  return { lat: center.lat, lng: center.lng, zoom };
+}
+
+// 覚えていた地図の位置へ、動きなしですぐ戻す（一瞬ほかの場所を出さない）。戻したら、あとから来る現在地の結果では動かさない
+function restoreMapView(view) {
+  if (!ui.map || !view) return false;
+  ui.mapStartToken = (ui.mapStartToken ?? 0) + 1;
+  ui.map.setViewNow?.(view, view.zoom);
+  ui.mapRestoredView = { ...view };
+  ui.mapRestoreCount = (ui.mapRestoreCount ?? 0) + 1;
+  return true;
+}
+
+// 地図の大きさを測り直したあとに中心がずれていたら、戻した位置へもう一度（1回だけ）
+function reapplyRestoredMapView() {
+  const view = ui.mapRestoredView;
+  ui.mapRestoredView = null;
+  if (!view || !ui.map || document.body?.dataset.screen !== "seichi" || ui.tab !== "map") return;
+  const center = ui.map.getCenter?.();
+  if (!center) return;
+  if (Math.abs(center.lat - view.lat) > 1e-5 || Math.abs(center.lng - view.lng) > 1e-5 || ui.map.getZoom?.() !== view.zoom) ui.map.setViewNow?.(view, view.zoom);
+}
+
+// 一覧から詳細を開くときの、そのカードの文書の上からの位置と、そのときのスクロール（{ spotId, docTop, scrollY, tab, view }）。カードが見えていなければ null
+function captureOpenedCard(spotId) {
+  if (document.body?.dataset.screen !== "seichi") return null;
+  const card = openedCardOf(spotId);
+  return card ? { spotId, docTop: documentTopOf(card), scrollY: window.scrollY, tab: ui.tab, view: ui.view } : null;
+}
+
+// 要素の文書の上からの位置（offsetTop を親へたどって足す）。画面を移るときの出だしの動き（css の screenEnter：少し小さい→元の大きさ）の
+// 途中でも変わらない（getBoundingClientRect は動きの拡大縮小を含むので、戻った直後に測ると 100px 以上ずれた：WebKit・iPhone 15 で確認）
+function documentTopOf(element) {
+  let top = 0;
+  for (let node = element; node; node = node.offsetParent) top += node.offsetTop;
+  return top;
+}
+
+// 今のタブの中で、その場所のカード（画面に見えているもの）
+function openedCardOf(spotId) {
+  const panel = panelOf(ui.tab);
+  if (!panel || panel.hidden) return null;
+  const height = window.innerHeight || 0;
+  return [...panel.querySelectorAll(`.seichi-card[data-spot-id="${CSS.escape(spotId)}"]`)].find((card) => {
+    const rect = card.getBoundingClientRect();
+    return rect.height > 0 && rect.bottom > 0 && rect.top < height;
+  }) ?? null;
+}
+
+// 一覧へ戻ったあと：アプリの共通の仕組みが数字の位置（scrollY）へ戻したうえで、開いたカードが同じ高さに来るように合わせる
+// （上の画像・帯があとから入って高さが変わっても、開いた項目の所へ戻る。カードが無ければ数字の位置のまま）
+function alignOpenedCard(anchor) {
+  if (!anchor || document.body.dataset.screen !== "seichi" || ui.tab !== anchor.tab || ui.view !== anchor.view) return 0;
+  const panel = panelOf(ui.tab);
+  const card = [...(panel?.querySelectorAll(`.seichi-card[data-spot-id="${CSS.escape(anchor.spotId)}"]`) ?? [])].find((item) => item.offsetHeight > 0);
+  if (!card) return 0;
+  // 開いたときと同じ「画面の上からの高さ」に来る位置（カードの上にある物の高さが変わった分だけ、開いたときのスクロールからずらす）
+  const target = Math.max(0, anchor.scrollY + documentTopOf(card) - anchor.docTop);
+  const delta = target - window.scrollY;
+  if (Math.abs(delta) >= 1) window.scrollTo(0, target);
+  return delta;
+}
+
+// 詳細 → 別の詳細 の［戻る］：前の詳細を出す（同じ画面のまま）。前が無ければ false
+function backToPreviousSpot() {
+  if (ui.spotStack.length === 0) return false;
+  popSpotStack();
+  return true;
+}
+
+function popSpotStack() {
+  const previous = ui.spotStack.pop();
+  if (!previous) return;
+  ui.spotReturnScreen = previous.returnScreen;
+  ui.spotMapView = previous.mapView ?? null;
+  if (ui.spotId !== previous.spotId || !ui.elements.spotContainer?.childElementCount) renderSpotDetail(previous.spotId);
+  const y = previous.scrollY ?? 0;
+  // 画面を移る途中（写真の画面から戻ってきたとき）は、アプリの共通の位置の戻し（js/main.js）が終わってから合わせる
+  const apply = () => {
+    if (document.body.dataset.screen !== "seichiSpot" || ui.spotId !== previous.spotId) return;
+    window.scrollTo(0, y);
+    // 写真の画像などがあとから入って高さが変わっても、短い間は戻した位置を見張る
+    if (y > 0) holdScrollPosition(y, { shouldHold: () => document.body.dataset.screen === "seichiSpot" && ui.spotId === previous.spotId });
+  };
+  apply();
+  queueMicrotask(apply);
+}
+
 export function openSpot(spotId, { from = "seichi" } = {}) {
   const entry = ui.index.byId.get(spotId);
   // 【v463 seichi11】一覧から外した場所（写真・共有のリンクなどから来たとき）は、名前と外した理由・自分の記録だけの詳しい画面を開く
   if (!entry && !ui.index.heldById?.has(spotId)) return false;
   ui.callbacks.playClickSound?.();
-  ui.spotReturnScreen = SEICHI_SCREENS.has(from) && from !== "seichiSpot" ? from : "seichi";
+  // 【v470 係G1】詳細の中から（または詳細から開いた写真の画面から）別の詳細へ進むときは、今の詳細を覚えておく（［戻る］で通った順に戻る）
+  const screenNow = document.body?.dataset.screen;
+  const fromDetail = Boolean(ui.spotId) && (screenNow === "seichiSpot" || (screenNow === "seichiPhoto" && ui.photoFromDetail));
+  if (fromDetail) {
+    ui.spotStack.push({ spotId: ui.spotId, returnScreen: ui.spotReturnScreen, mapView: ui.spotMapView, scrollY: screenNow === "seichiSpot" ? window.scrollY : ui.spotScrollBeforePhoto ?? 0 });
+    ui.spotReturnScreen = screenNow;
+  } else {
+    ui.spotStack = [];
+    ui.spotReturnScreen = SEICHI_SCREENS.has(from) && from !== "seichiSpot" ? from : "seichi";
+    // 地図から開くとき：直前の地図の中心・ズームを覚える（ピン・まとまりの選択・絞り込み・タブは ui にそのまま残る）。
+    // 取りに行っている途中の「開いたときの現在地」は、戻ったあとに地図を動かさないよう無効にする（mapStartToken）
+    ui.spotMapView = ui.spotReturnScreen === "seichi" ? currentMapView() : null;
+    if (ui.spotMapView) ui.mapStartToken = (ui.mapStartToken ?? 0) + 1;
+    // 一覧（さがす・近くの聖地・まとまりの一覧・マイ巡礼）から開くとき：開いたカードが画面のどこにあったか（戻ったら同じ所へ）
+    ui.spotListAnchor = ui.spotReturnScreen === "seichi" ? captureOpenedCard(spotId) : null;
+  }
   ui.checkInMessage = null;
   ui.visitPanelOpen = false;
   ui.visitEditId = null;
@@ -5455,6 +5634,9 @@ export function renderSpotDetail(spotId) {
               ui.pendingFocusSpotId = spot.spotId;
               ui.mapSelectedId = spot.spotId;
               ui.mapCluster = null;
+              // 【v470 係G1】新しい条件（依頼の E）：詳細から戻ったときの地図の位置・詳細の通り道より、この場所を優先
+              ui.pendingMapRestore = null;
+              ui.spotStack = [];
               if (!currentResults().some((item) => item.id === spot.spotId)) resetFilters({ render: false });
               ui.callbacks.navigate("seichi");
               scrollToTopNow();
@@ -6074,4 +6256,29 @@ export async function runMapViewForTest(fakeMap, { start = false } = {}) {
   } finally {
     ui.map = previous;
   }
+}
+
+// 【v470 係G1】テストだけ：にせものの地図を「準備できた地図」として置く（本物の地図はテストでは読み込まない）。null で外す
+export function setMapForTest(fakeMap) {
+  ui.map = fakeMap;
+  ui.mapState = fakeMap ? "ready" : "idle";
+  ui.mapFittedKey = null;
+}
+
+// 【v470 係G1】テストだけ：地図のピンを押したのと同じ（js/seichiMap.js の onSelectSpot と同じ動き）
+export function selectMapSpotForTest(spotId) {
+  ui.mapSelectedId = spotId;
+  ui.mapCluster = null;
+  ui.map?.setSelected(spotId);
+  renderMapSelected({ reveal: false });
+}
+
+// 【v470 係G1】テストだけ：地図の描き直しが終わるのを待つ（renderMapPanel は地図の準備を待つため非同期）
+export function renderMapPanelForTest() {
+  return renderMapPanel();
+}
+
+// 【v470 係G1】テストだけ：詳細の通り道・戻す地図の位置
+export function getSeichiBackStateForTest() {
+  return { spotStack: ui.spotStack.map((item) => item.spotId), spotReturnScreen: ui.spotReturnScreen, spotMapView: ui.spotMapView ? { ...ui.spotMapView } : null, mapRestoreCount: ui.mapRestoreCount ?? 0, spotId: ui.spotId };
 }
