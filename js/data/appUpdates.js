@@ -18,6 +18,25 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v470】公開した日（2026-12-28）で書く
+    id: "v470-seichi-planner",
+    version: "v470",
+    date: "2026-12-28",
+    title: "聖地巡礼：巡礼プランナー・新着聖地",
+    change: "added",
+    description: "聖地巡礼に「巡礼プランナー」を足しました。エリア・使える時間（30分〜1日）・移動の方法を選ぶと、回る順番と時間の目安を出します。行きたい場所から自分で選ぶこともできます。移動時間はまっすぐの距離からの目安で、道順や電車の時刻は Google マップで確かめてください。作ったプランはこの端末に保存でき、巡礼中は次の場所・行き方・［行った］の記録ができます。「新着聖地」では最近アプリに追加された場所を見られます。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
+    id: "v470-calendar-today-first",
+    version: "v470",
+    date: "2026-12-28",
+    title: "カレンダー：今日の予定から見やすく",
+    change: "changed",
+    description: "今週の週間・月間一覧を開いたとき、今日より前の日をたたんで、今日の予定がすぐ見えるようにしました（たたんだ行を押すと開けます）。今日の予定が無い日は「今日の予定はありません」と出ます。週の終わりに「次の週の予定を見る」を足し、「今日はイコラブの何の日？」は上の小さなカードにまとめました。",
+    links: [{ label: "カレンダーを開く", target: { kind: "feature", action: { type: "click", selector: "#calendar-home-link" } } }],
+  },
+  {
     // 【v469】公開した日（2026-12-27）で書く
     id: "v469-mv-gallery-polish",
     version: "v469",
