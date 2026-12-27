@@ -70,6 +70,8 @@
   <link rel="stylesheet" href="css/celebrationArchive.css">
   <!-- 【2026-12-03新設】聖地巡礼モード（地図のライブラリの CSS は、地図を開いたときだけ js/seichiMap.js が読み込む） -->
   <link rel="stylesheet" href="css/seichi.css">
+  <!-- 【v470新設】聖地巡礼プランナー・新着聖地（#seichi-planner-screen） -->
+  <link rel="stylesheet" href="css/seichiPlanner.css">
   <!-- 【2026-12-03新設】推しフォトスタジオ・写真フレーム（ホームの入口のカードも） -->
   <link rel="stylesheet" href="css/photoStudio.css">
   <!-- 【2026-12-04新設】アプリに最近追加された情報（ホームの小さな入口とダイアログ） -->
@@ -6798,6 +6800,26 @@
         </div>
       </div>
       <div id="seichi-route-content" class="seichi-content"></div>
+    </section>
+
+    <!-- 【v470新設】聖地巡礼プランナー・新着聖地（中身は js/seichiPlannerScreen.js。現在地は［現在地から］を押したときだけ使い、保存しない） -->
+    <section id="seichi-planner-screen" class="screen seichi-screen">
+      <div class="list-header">
+        <button id="seichi-planner-back-button" class="back-link" type="button">
+          <svg class="back-link-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M15 5 8 12l7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          戻る
+        </button>
+        <div class="title-block">
+          <p class="eyebrow-chip">
+            <svg class="mini-star" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0 9.4 6.6 16 8 9.4 9.4 8 16 6.6 9.4 0 8 6.6 6.6Z"/></svg>
+            PLANNER
+          </p>
+          <h2 id="seichi-planner-title" tabindex="-1">巡礼プランナー</h2>
+        </div>
+      </div>
+      <div id="seichi-planner-content" class="seichi-content"></div>
     </section>
 
     <!-- 【2026-12-03新設・聖地巡礼モード 第2段階】写真再現・巡礼アルバム・写真1枚・バックアップと復元（1つの画面で中身を切り替える）。

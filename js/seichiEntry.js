@@ -19,7 +19,8 @@ import { SEICHI_SHOWN_SPOT_COUNT } from "./data/seichiSummary.js";
 export const SEICHI_ENTRY_SHARE_PARAM = "seichi";
 
 // 聖地巡礼の画面の名前（js/screens.js）
-const SEICHI_SCREEN_NAMES = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto"]);
+// 【v470】seichiPlanner：巡礼プランナー・新着聖地
+const SEICHI_SCREEN_NAMES = new Set(["seichi", "seichiSpot", "seichiRoute", "seichiPhoto", "seichiPlanner"]);
 
 let deps = null;
 let loadPromise = null;
@@ -100,6 +101,10 @@ export function loadSeichiModules() {
             mainBackButton: elements.mainBackButton,
             spotBackButton: elements.spotBackButton,
             routeBackButton: elements.routeBackButton,
+            // 【v470】巡礼プランナー・新着聖地の画面
+            plannerContainer: elements.plannerContainer,
+            plannerBackButton: elements.plannerBackButton,
+            plannerTitle: elements.plannerTitle,
           },
           { navigate: deps.navigate, playClickSound: deps.playClickSound, playBackSound: deps.playBackSound, onScreenChange: deps.onScreenChange }
         );

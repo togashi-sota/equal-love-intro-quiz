@@ -76,6 +76,7 @@ const SCREEN_ELEMENTS = {
   seichi: document.getElementById("seichi-screen"),
   seichiSpot: document.getElementById("seichi-spot-screen"),
   seichiRoute: document.getElementById("seichi-route-screen"),
+  seichiPlanner: document.getElementById("seichi-planner-screen"), // 【v470】巡礼プランナー・新着聖地（js/seichiPlannerScreen.js）
   seichiPhoto: document.getElementById("seichi-photo-screen"), // 写真再現・巡礼アルバム・バックアップ（js/seichiPhotoScreen.js）
   // 【2026-12-03新設】推しフォトスタジオ（js/photoStudioScreen.js）：写真を飾る・思い出アルバム
   photoStudio: document.getElementById("photo-studio-screen"),

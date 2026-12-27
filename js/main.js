@@ -7499,6 +7499,10 @@ initSeichiEntry({
     mainBackButton: document.getElementById("seichi-back-button"),
     spotBackButton: document.getElementById("seichi-spot-back-button"),
     routeBackButton: document.getElementById("seichi-route-back-button"),
+    // 【v470】巡礼プランナー・新着聖地（js/seichiPlannerScreen.js）
+    plannerContainer: document.getElementById("seichi-planner-content"),
+    plannerBackButton: document.getElementById("seichi-planner-back-button"),
+    plannerTitle: document.getElementById("seichi-planner-title"),
     homeLink: document.getElementById("seichi-home-link"),
     homeBadge: document.getElementById("home-seichi-count"),
     homeMvLink: document.getElementById("seichi-home-mv"),
