@@ -4,11 +4,17 @@
 //   wish   … 行きたい場所（spotId → 追加した時刻）
 //   visits … 巡礼の記録（複数回の訪問は別の記録）。{ visitId, spotId, date, method: "manual"|"gps", memo, createdAt }
 //            位置（緯度・経度）・誤差は保存しない（GPS で確かめたことだけを method: "gps" で残す）
-//   routes … 巡礼ルート。{ routeId, name, spotIds, createdAt, updatedAt }
+//   routes … 巡礼ルート。{ routeId, name, spotIds, createdAt, updatedAt, plan? }
+//            【v470 プランナー】plan（任意）＝プランナーで作ったときの条件（移動手段・時間・滞在・時間があれば行く場所・出発と終わり・
+//            絞り込み・テンプレート・ライブ前）。形は js/seichiPlanSanitize.js sanitizePlan で確かめる。現在地の座標は入れない。
+//            plan の無い古いルートは今までどおり使える（新しい欄を足しただけ。前の版のアプリは plan を読み飛ばす）
 // 写真は持たない（巡礼アルバムの担当が IndexedDB に持つ。visitId・spotId でつなぐ）。
 //
 // プレイヤー（同じ端末の別の人）ごとには分けていない（写真も端末ごとに持つため。必要になったらキーにプレイヤーの id を足す）。
 // 読み込むときは形を確かめ、壊れた記録は捨てる（アプリが落ちないように）。
+// 【v470】プランの形の確かめは、何も読み込まない小さなファイルにある（この記録のファイルを軽いままにするため）
+import { sanitizePlan } from "./seichiPlanSanitize.js";
+
 export const SEICHI_STORAGE_KEY = "equalLoveSeichi.v1";
 export const SEICHI_FILTERS_STORAGE_KEY = "equalLoveSeichi.filters.v1";
 export const SEICHI_STATE_VERSION = 1;
@@ -77,13 +83,17 @@ export function sanitizeSeichiState(raw) {
     if (!route || !isRecordId(route.routeId) || seenRoutes.has(route.routeId)) return;
     const spotIds = (Array.isArray(route.spotIds) ? route.spotIds : []).filter(isSpotId).slice(0, ROUTE_MAX_SPOTS);
     seenRoutes.add(route.routeId);
-    state.routes.push({
+    const cleanRoute = {
       routeId: route.routeId,
       name: cleanText(route.name, ROUTE_NAME_MAX_LENGTH).trim() || "巡礼ルート",
       spotIds,
       createdAt: isTime(route.createdAt) ? route.createdAt : 1,
       updatedAt: isTime(route.updatedAt) ? route.updatedAt : 1,
-    });
+    };
+    // 【v470】プランがあれば形を確かめて残す（使えない形なら捨てる。ルートそのものは残す）
+    const plan = route.plan === undefined ? null : sanitizePlan(route.plan, { spotIds });
+    if (plan) cleanRoute.plan = plan;
+    state.routes.push(cleanRoute);
   });
   state.routes = state.routes.slice(0, ROUTES_MAX);
   return state;
@@ -158,6 +168,13 @@ export function createMemoryStorage() {
     setItem: (key, value) => map.set(key, String(value)),
     removeItem: (key) => map.delete(key),
   };
+}
+
+// ルートの写し（plan は JSON の値だけなので、JSON で写す）
+function copyRoute(route) {
+  const copy = { ...route, spotIds: [...route.spotIds] };
+  if (route.plan) copy.plan = JSON.parse(JSON.stringify(route.plan));
+  return copy;
 }
 
 // storage：localStorage と同じ形（getItem・setItem）。テストではにせものを渡す
@@ -243,10 +260,16 @@ export function createSeichiStore(storage = globalThis.localStorage ?? null, { n
     },
 
     // ---- 巡礼ルート ----
-    routes: () => [...state.routes].sort((a, b) => b.updatedAt - a.updatedAt),
-    getRoute: (routeId) => state.routes.find((route) => route.routeId === routeId) ?? null,
+    // 【v470】プランを持つルートもあるので、写しを返す（画面が中身を書き換えても記録が変わらないように）
+    routes: () => [...state.routes].sort((a, b) => b.updatedAt - a.updatedAt).map(copyRoute),
+    getRoute: (routeId) => {
+      const route = state.routes.find((item) => item.routeId === routeId);
+      return route ? copyRoute(route) : null;
+    },
     // routeId が無ければ新しく作る。戻り値は保存したルート（保存できなければ null）
-    saveRoute({ routeId = null, name = "", spotIds = [] } = {}) {
+    // 【v470】plan：undefined＝今のプランをそのまま残す（今までの画面で名前・順番を直しても、プランナーの条件は消えない。
+    //   入っていない場所の滞在などは外す）／null＝プランを外す／オブジェクト＝sanitizePlan で確かめて入れる（使えない形なら外す）
+    saveRoute({ routeId = null, name = "", spotIds = [], plan = undefined } = {}) {
       const cleanIds = [...new Set(spotIds.filter(isSpotId))].slice(0, ROUTE_MAX_SPOTS);
       const cleanName = cleanText(name, ROUTE_NAME_MAX_LENGTH).trim() || "巡礼ルート";
       let route = routeId ? state.routes.find((item) => item.routeId === routeId) : null;
@@ -259,7 +282,10 @@ export function createSeichiStore(storage = globalThis.localStorage ?? null, { n
         route = { routeId: makeRecordId("r", now(), random), name: cleanName, spotIds: cleanIds, createdAt: now(), updatedAt: now() };
         state.routes.push(route);
       }
-      return save() ? { ...route, spotIds: [...route.spotIds] } : null;
+      const nextPlan = plan === undefined ? (route.plan ? sanitizePlan(route.plan, { spotIds: cleanIds }) : null) : plan === null ? null : sanitizePlan(plan, { spotIds: cleanIds });
+      if (nextPlan) route.plan = nextPlan;
+      else delete route.plan;
+      return save() ? copyRoute(route) : null;
     },
     deleteRoute(routeId) {
       const before = state.routes.length;
