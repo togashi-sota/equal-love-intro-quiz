@@ -1502,6 +1502,31 @@ export function resetSongListToDefaultView(initialTab = "all") {
   }
 }
 
+// 【v470 係G2】「戻る」で元の表示へ戻すための写し（js/backVisitStack.js の控え役が使う）。
+// タブ・検索語・開いているシングルの欄（上から何番目か）だけを写す。曲の行そのもの（お気に入りの印など）は写さない
+export function captureSongListViewState() {
+  if (pendingSongListSongs) return null; // まだ組み立てていない＝書き換えられていない
+  const open = [];
+  groupsContainerElement.querySelectorAll(".single-group").forEach((element, index) => {
+    if (element.classList.contains("is-open")) open.push(index);
+  });
+  return { tab: activeTab, query: searchInputElement.value, open };
+}
+
+export function restoreSongListViewState(snapshot) {
+  if (!snapshot || pendingSongListSongs) return;
+  const groupElements = groupsContainerElement.querySelectorAll(".single-group");
+  const openSet = new Set(snapshot.open);
+  groupElements.forEach((element, index) => element.classList.toggle("is-open", openSet.has(index)));
+  if (searchInputElement.value !== snapshot.query) {
+    searchQuery = snapshot.query;
+    searchInputElement.value = snapshot.query;
+    searchClearButtonElement.hidden = snapshot.query === "";
+    updateRowVisibility();
+  }
+  if (snapshot.tab !== activeTab) switchSonglistTab(snapshot.tab);
+}
+
 // ---- 「＋プレイリストに追加」モーダル ----
 
 // モーダルを開き、対象曲名・登録済みプレイリスト一覧を表示する。

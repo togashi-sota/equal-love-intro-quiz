@@ -1605,12 +1605,25 @@ onYoutubeConsentGranted(() => {
   if (lastAboutTabArgs) renderAboutTab(...lastAboutTabArgs);
 });
 
+// 【v470 係G2】作品のページで今出している作品（「戻る」で元の作品へ戻すため。js/backVisitStack.js）
+let lastOpenedWorkId = null;
+
 // 作品一覧・年表のカードがタップされたときに、作品詳細画面へ渡すデータを組み立てる。
 export function openWorkDetail(songs, discographyEntries, workId) {
   const workSummaries = buildWorkSummaries(songs, discographyEntries);
   const work = workSummaries.find((candidate) => candidate.workId === workId);
   if (!work) return;
+  lastOpenedWorkId = workId;
   renderWorkDetail(work);
+}
+
+export function getOpenedWorkId() {
+  return lastOpenedWorkId;
+}
+
+// 【v470 係G2】いま開いているタブ（about・history・works・live）
+export function getActiveDiscographyTab() {
+  return TAB_NAMES.find((name) => elements?.tabButtons?.[name]?.classList.contains("is-active")) ?? null;
 }
 
 // ディスコグラフィー画面・作品詳細画面を使えるようにする。main.jsの初期化処理から1回だけ呼ぶ想定。

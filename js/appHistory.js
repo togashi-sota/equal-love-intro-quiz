@@ -129,6 +129,19 @@ let pendingScreen = null;
 let pendingTimer = null;
 let systemBackFinalScreen = null;
 
+// 【v470 係G2】リンクで飛ぶ間（main.js の openSearchTarget・"app-navigate"）に切り替わった画面は、前に通った画面でも
+// 「戻る」にせず新しく1件積む。前は「楽曲一覧 → 歴代センター → 別の曲（楽曲一覧）」で、楽曲一覧への移動が「戻る」扱いになり、
+// 記録が [ホーム, 楽曲一覧] に縮んでいた。そのあと端末の「戻る」を2回押すと、歴代センターを飛ばしてホームへ、
+// さらにアプリの外へ出た（修正前の版 8ddfd93f で Playwright で確かめた）。ホームへの移動は今までどおり（積まない）
+let forwardLinkDepth = 0;
+let pendingForcePush = false;
+export function beginForwardLinkNavigation() {
+  forwardLinkDepth += 1;
+}
+export function endForwardLinkNavigation() {
+  forwardLinkDepth = Math.max(0, forwardLinkDepth - 1);
+}
+
 function handleScreenChange(screenName) {
   if (!stack) return;
   if (handlingSystemBack) {
@@ -136,6 +149,9 @@ function handleScreenChange(screenName) {
     systemBackFinalScreen = screenName;
     return;
   }
+  // 飛ぶ間の切り替えかどうかは、切り替わったその場で決める（まとめて反映する flush は少しあと）
+  if (forwardLinkDepth > 0 && screenName !== "start") pendingForcePush = true;
+  else if (pendingTimer === null) pendingForcePush = false;
   pendingScreen = screenName;
   if (pendingTimer === null) pendingTimer = setTimeout(flushPendingScreenChange, 0);
 }
@@ -145,7 +161,12 @@ function flushPendingScreenChange() {
   pendingTimer = null;
   const screenName = pendingScreen;
   pendingScreen = null;
-  if (screenName !== null && stack) applyScreenChangeNow(screenName);
+  const forcePush = pendingForcePush && screenName !== "start";
+  pendingForcePush = false;
+  if (screenName !== null && stack) {
+    if (forcePush) forcePushScreen = screenName;
+    applyScreenChangeNow(screenName);
+  }
 }
 
 // 次にその画面へ移るときだけ、記録を「戻る」ではなく新しく積む（ガイドの［イントロクイズへ］→ ホーム。main.js から使う）
