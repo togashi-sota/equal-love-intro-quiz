@@ -860,6 +860,19 @@ export function openLiveHubScreen(options = {}) {
   return { focusSelector };
 }
 
+// 【v470 係G2】「戻る」で元の表示へ戻すための写し（js/backVisitStack.js）。表示の積み重ね（どの表示・どの公演・覚えていた位置）だけ
+export function captureLiveHubState() {
+  return stack.map((entry) => ({ ...entry }));
+}
+
+// 写しへ戻す（画面が見えていないときに呼ぶ。見えている画面の位置は main.js の navigateWithScrollMemory が戻す）
+export function restoreLiveHubState(snapshot) {
+  if (!Array.isArray(snapshot) || snapshot.length === 0) return;
+  const same = snapshot.length === stack.length && snapshot.every((entry, index) => entry.view === stack[index].view && entry.performanceId === stack[index].performanceId);
+  stack = snapshot.map((entry) => ({ ...entry }));
+  if (!same) activate(currentEntry());
+}
+
 // pushView に渡した追加の指定（focusLiveId 等）を、表示を作ったあとに反映する
 // どれも一度きりの指定（「戻る」で戻ってきたときは、その後に入力した曲名や覚えておいたスクロール位置を優先する）
 function applyEntryExtras(entry) {

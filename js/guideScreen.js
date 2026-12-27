@@ -372,6 +372,11 @@ export function getGuideReturnScreenId() {
   return returnScreenId;
 }
 
+// 【v470 係G2】「戻る」で元へ戻すとき、ガイドの戻り先も元に戻す（js/backVisitStack.js）
+export function setGuideReturnScreenId(screenId) {
+  if (typeof screenId === "string" && screenId) returnScreenId = screenId;
+}
+
 // elements：{ content（中身を作る入れ物）, videoCard ほか動画カードの部品, videoOfflineNote }
 // options：{ onOpen(open)：機能を開く（main.js） }
 export function initGuideScreen(newElements, options = {}) {

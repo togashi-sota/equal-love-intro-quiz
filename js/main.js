@@ -10,7 +10,7 @@ import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
 import { showScreen, onScreenChange, scrollToTop } from "./screens.js";
 // 【2026-10-30新設・リニューアル第2段階】ホーム（案B）・ブラウザ／端末の「戻る」
 import { getScreenElement, findScreenNameOfElement } from "./screens.js";
-import { initAppHistory, resolveBackTarget, forcePushNextScreen, findBackControl } from "./appHistory.js";
+import { initAppHistory, resolveBackTarget, forcePushNextScreen, findBackControl, beginForwardLinkNavigation, endForwardLinkNavigation } from "./appHistory.js";
 import { initFloatingBack } from "./floatingBack.js";
 // 【2026-12-04 v437】アプリを裏から戻したときにも、新しい版が公開されていないかを確かめる（initServiceWorker 参照）
 import {
@@ -148,6 +148,8 @@ import {
   stopSongListPreview,
   refreshAllFavoriteButtons,
   getActiveSonglistTab,
+  captureSongListViewState,
+  restoreSongListViewState,
 } from "./songlist.js";
 import { evaluateAndSaveAchievements, syncLegacyAchievements } from "./achievementProgress.js";
 import { renderAchievementUnlockEvents, clearAchievementUnlockEvents } from "./achievementDisplay.js";
@@ -367,21 +369,23 @@ import { SISTER_GROUPS } from "./data/sisterGroups.js";
 import { UPCOMING_RELEASE } from "./data/upcomingRelease.js";
 import { HISTORY_EVENTS } from "./data/historyEvents.js";
 import { LIVE_EVENTS } from "./data/liveHistory.js";
-import { initDiscographyScreen, renderDiscographyScreen, openWorkDetail, activateDiscographyTab } from "./discographyScreen.js";
-import { initMembersScreen, renderMembersScreen, openMemberDetail } from "./membersScreen.js";
+import { initDiscographyScreen, renderDiscographyScreen, openWorkDetail, activateDiscographyTab, getOpenedWorkId, getActiveDiscographyTab } from "./discographyScreen.js";
+import { initMembersScreen, renderMembersScreen, openMemberDetail, getOpenedMemberId } from "./membersScreen.js";
 // 【2026-11-03 R10-3】ホームの「メンバーを知る」（現役メンバーのカード）
 import { renderHomeMembers } from "./homeMembersSection.js";
 import { initPlayerScreen, renderPlayerSummary } from "./playerScreen.js";
 import { getPlayerKeyPrefix } from "./playerProfile.js";
 import { initOnboardingScreen } from "./onboardingScreen.js";
 import { initFirstRunGuideState, initFirstRunGuideCard, reopenFirstRunGuide, markFirstRunGuideDone } from "./firstRunGuide.js";
-import { initGuideScreen, openGuideScreen, openGuideSection, getGuideReturnScreenId, revealGuideSection } from "./guideScreen.js";
+import { initGuideScreen, openGuideScreen, openGuideSection, getGuideReturnScreenId, setGuideReturnScreenId, revealGuideSection } from "./guideScreen.js";
 // 【2026-10-31新設・本人の依頼 D】ゲームの遊び方・記録
 import { initGameGuideScreen, openGameGuideScreen, getGameGuideReturnScreenId, revealGameGuideMode } from "./gameGuideScreen.js";
 import { initAppSearchScreen, openAppSearchScreen, shouldFocusAppSearchInput, focusAppSearchInput, getAppSearchQuery } from "./appSearchScreen.js";
 import { initLyricsSearchScreen, openLyricsSearchScreen, shouldFocusLyricsSearchInput, focusLyricsSearchInput, presetLyricsSearchQuery } from "./lyricsSearchScreen.js";
 import { initLiveGuideScreen, openLiveGuideScreen } from "./liveGuideScreen.js";
-import { initLiveHubScreen, openLiveHubScreen, goBackInLiveHub } from "./liveHubScreen.js";
+import { initLiveHubScreen, openLiveHubScreen, goBackInLiveHub, captureLiveHubState, restoreLiveHubState } from "./liveHubScreen.js";
+// 【v470 係G2】リンクで飛んだ先から［戻る］で帰ったとき、飛ぶ前の画面の状態へ戻す控え（js/backVisitStack.js）
+import { backVisitStack } from "./backVisitStack.js";
 import { initSetlistPractice, markCustomQuizOpenedFromSetlist, noteScreenForSetlistReturn, takeCustomQuizSetlistReturn, syncSetlistReturnButton } from "./setlistPractice.js";
 import { isCustomQuizSpecialMode } from "./setlistPracticePlan.js";
 // 【2026-10-27新設】歴代センター一覧
@@ -6641,6 +6645,12 @@ discographyBackButtonElement.addEventListener("click", () => {
 // ドラマ紹介カード・収録曲一覧の特別クレジットなど、離れた画面同士を相互リンクさせたい箇所が
 // 増えてきたため、カスタムイベント経由の汎用ナビゲーションを用意する（js/songlist.js・
 // js/discographyScreen.jsは画面遷移の仕組みを直接importしなくてよくなる。2026-08-23追加）。
+// 【v470 係G2】飛ぶ直前に、今の画面たちの状態を写す（下の受け手のあとで、行き先と一緒に積む。js/backVisitStack.js）
+let appNavigateVisit = null;
+window.addEventListener("app-navigate", () => {
+  appNavigateVisit = backVisitStack.begin(document.body.dataset.screen);
+  beginForwardLinkNavigation();
+});
 window.addEventListener("app-navigate", (event) => {
   const screen = event.detail?.screen;
   playClickSound();
@@ -6681,6 +6691,11 @@ window.addEventListener("app-navigate", (event) => {
     openCdSalesFrom(document.body.dataset.screen, { workId: event.detail?.workId ?? null });
   }
 });
+window.addEventListener("app-navigate", () => {
+  endForwardLinkNavigation();
+  backVisitStack.commit(appNavigateVisit, document.body.dataset.screen);
+  appNavigateVisit = null;
+});
 
 // ===== 全体検索・歌詞検索（2026-10-23新設・本人資料「検索機能 実装資料」） =====
 // 検索画面から開いた先のページで「戻る」を押したら、検索画面（前回の検索語・開いた結果・スクロール位置のまま）へ戻す。
@@ -6716,6 +6731,28 @@ document.addEventListener("click", (event) => {
 // 検索を経由せずにホームへ戻った場合は、以後の「戻る」を検索へ戻さない（古い記録を残さない）
 onScreenChange((screenName) => {
   if (screenName === "start" && backClickScreenBefore === null) searchReturn = null;
+});
+
+// 【v470 係G2】［戻る］（画面のボタン。端末の「戻る」も同じボタンを押す＝js/appHistory.js）で画面を離れたら、
+// その画面へリンクで飛んだときの控えを外し、飛ぶ前の状態（ほかの画面の絞り込み・見ていた人や作品・戻り先・位置）に戻す。
+// 上の searchReturn の受け手（検索などへ戻す移動）が済んだあと＝最後に着いた画面で判断する（受け手は登録の順に動く）
+let backVisitScreenBefore = null;
+document.addEventListener(
+  "click",
+  (event) => {
+    backVisitScreenBefore = event.target.closest?.(".back-link") ? document.body.dataset.screen : null;
+  },
+  true
+);
+document.addEventListener("click", () => {
+  const before = backVisitScreenBefore;
+  backVisitScreenBefore = null;
+  if (before === null) return;
+  backVisitStack.leaveByBack(before, document.body.dataset.screen);
+});
+// ［戻る］以外の道でホームへ着いた（ホームへのボタンなど）：控えは全部捨てる（ホームから開く画面は今までどおりの最初の表示）
+onScreenChange((screenName) => {
+  if (screenName === "start" && backVisitScreenBefore === null) backVisitStack.clear();
 });
 
 // 検索結果から開いたカード等を、折りたたみ（もっと見る・details）を開いてから画面中央へスクロールし、少しの間目立たせる
@@ -6779,8 +6816,20 @@ async function openSearchFeatureAction(action) {
 
 // 検索結果の「ページで詳しく見る」等で、該当ページ（できれば該当カード）を開く
 // options.silent：移るときの音を鳴らさない（行き先の操作が自分で音を鳴らすとき。間違えた曲のシート）
+// 【v470 係G2】飛ぶ間の画面の切り替えは、端末の「戻る」の記録に新しく1件積む（js/appHistory.js の beginForwardLinkNavigation）
 async function openSearchTarget(target, options = {}) {
+  beginForwardLinkNavigation();
+  try {
+    return await openSearchTargetNow(target, options);
+  } finally {
+    endForwardLinkNavigation();
+  }
+}
+
+async function openSearchTargetNow(target, options = {}) {
   const searchScreen = document.body.dataset.screen;
+  // 【v470 係G2】飛ぶ直前の状態を写す（行き先の画面が書き換わっても、［戻る］で元へ戻せるように。js/backVisitStack.js）
+  const backVisit = backVisitStack.begin(searchScreen);
   if (target.kind === "feature") {
     await openSearchFeatureAction(target.action);
   } else {
@@ -6882,6 +6931,7 @@ async function openSearchTarget(target, options = {}) {
     }
   }
   const landingScreen = document.body.dataset.screen;
+  backVisitStack.commit(backVisit, landingScreen);
   // ホームでは「戻る」の付け替えは不要。検索画面の上に開くモーダル（サウンド設定等）では、今の記録をそのまま残す。
   // 【2026-10-28追加】今いる画面自体が検索などから開いた画面なら、その記録を previous に残す（戻るを重ねられるように）
   if (landingScreen === "start") {
@@ -10974,3 +11024,84 @@ onScreenChange((screenName) => {
 installSetupStartGates({ onScreenChange, getIds: { audio: getImportedSongIds, lyrics: getImportedLyricsSongIds } });
 // 【v451 review・§12】画像を読み込めなかったとき（オフライン・通信が遅い・画像が消えた）に、壊れた画像の印を出さない最後の守り
 installImageErrorGuard();
+
+// ===== 【v470 係G2】「戻る」で元の画面・元の位置へ：控え役（js/backVisitStack.js）の登録 =====
+// リンクで飛ぶ直前に写し、［戻る］でその先を離れたら戻す。どれも端末のメモリの中だけ（保存・送信しない）。
+// 見えている画面（戻った先）の中身は描き直さない（visibleScreen）。ゲーム・対戦の画面と、その戻り先は入れない（ゲームのルール・進行は変えない）。
+// 1) 画面ごとに覚えていたスクロール位置（navigateWithScrollMemory の screenScrollPositions）
+backVisitStack.register("scrollPositions", {
+  capture: () => new Map(screenScrollPositions),
+  restore: (snapshot, { visibleScreen }) => {
+    snapshot.forEach((y, screenName) => {
+      if (screenName !== visibleScreen) screenScrollPositions.set(screenName, y);
+    });
+  },
+});
+// 2) 戻り先と、一覧へ戻すときの位置（画面の外の変数）。飛んだ先で上書きされると、さらに［戻る］で別の画面へ行ってしまうため
+backVisitStack.register("returnTargets", {
+  capture: () => ({
+    memberDetailReturnScreen,
+    membersReturnScreen,
+    discographyScrollY,
+    membersScrollY,
+    qaReturnScreen,
+    lyricsSearchReturnScreen,
+    liveHubReturnScreen,
+    centersReturnScreen,
+    anniversaryReturnScreen,
+    tvAppearancesReturnScreen,
+    tvVarietyReturnScreen,
+    goodsReturnScreen,
+    youtubeAppearancesReturnScreen,
+    officialNewsReturnScreen,
+    calendarReturnScreen,
+    cdBonusReturnScreen,
+    cdSalesReturnScreen,
+    liveCallReturnScreen,
+    guideReturnScreen: getGuideReturnScreenId(),
+    // 検索・質問AI などから開いた画面の「戻る先」の記録（searchReturn）。途中の画面から別のリンクで飛ぶと、前の記録が消えていた
+    // （全体検索 → A さん → 歴代センター → B さん → 戻る×3 で、全体検索ではなくメンバー紹介へ行った）
+    searchReturn,
+  }),
+  restore: (s) => {
+    searchReturn = s.searchReturn;
+    ({ memberDetailReturnScreen, membersReturnScreen, discographyScrollY, membersScrollY, qaReturnScreen, lyricsSearchReturnScreen } = s);
+    ({ liveHubReturnScreen, centersReturnScreen, anniversaryReturnScreen, tvAppearancesReturnScreen, tvVarietyReturnScreen, goodsReturnScreen } = s);
+    ({ youtubeAppearancesReturnScreen, officialNewsReturnScreen, calendarReturnScreen, cdBonusReturnScreen, cdSalesReturnScreen, liveCallReturnScreen } = s);
+    setGuideReturnScreenId(s.guideReturnScreen);
+  },
+});
+// 3) 使い回している画面の中身：楽曲一覧（タブ・検索語・開いている欄）・メンバーのページ（どの人）・作品のページ（どの作品）・
+//    ＝LOVEについて（どのタブ）・ライブ（表示の積み重ね）
+backVisitStack.register("songlist", {
+  capture: () => captureSongListViewState(),
+  restore: (snapshot, { visibleScreen }) => {
+    if (visibleScreen !== "songlist") restoreSongListViewState(snapshot);
+  },
+});
+backVisitStack.register("memberDetail", {
+  capture: () => getOpenedMemberId(),
+  restore: (memberId, { visibleScreen }) => {
+    if (visibleScreen === "memberDetail" || !memberId || memberId === getOpenedMemberId()) return;
+    openMemberDetail(SONGS, MEMBERS, MEMBER_PROFILES, MEMBER_ACTIVITIES, memberId);
+  },
+});
+backVisitStack.register("workDetail", {
+  capture: () => getOpenedWorkId(),
+  restore: (workId, { visibleScreen }) => {
+    if (visibleScreen === "workDetail" || !workId || workId === getOpenedWorkId()) return;
+    openWorkDetail(SONGS, DISCOGRAPHY, workId);
+  },
+});
+backVisitStack.register("discographyTab", {
+  capture: () => getActiveDiscographyTab(),
+  restore: (tab, { visibleScreen }) => {
+    if (visibleScreen !== "discography" && tab && tab !== getActiveDiscographyTab()) activateDiscographyTab(tab);
+  },
+});
+backVisitStack.register("liveHub", {
+  capture: () => captureLiveHubState(),
+  restore: (snapshot, { visibleScreen }) => {
+    if (visibleScreen !== "liveHub") restoreLiveHubState(snapshot);
+  },
+});

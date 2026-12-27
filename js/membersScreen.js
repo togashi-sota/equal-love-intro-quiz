@@ -1520,6 +1520,11 @@ export function openMemberDetail(songs, members, profiles, activities, memberId)
   renderMemberDetail(songs, members, profiles, activities, member);
 }
 
+// 【v470 係G2】メンバーのページで今出している人（「戻る」で元の人のページへ戻すため。js/backVisitStack.js）
+export function getOpenedMemberId() {
+  return lastViewedMemberId;
+}
+
 // メンバー一覧・詳細画面を使えるようにする。main.jsの初期化処理から1回だけ呼ぶ想定。
 //
 // elements: {

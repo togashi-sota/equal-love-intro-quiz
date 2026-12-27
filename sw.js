@@ -90,6 +90,7 @@ const APP_SHELL_FILES = [
   "./js/homeMembersSection.js",
   "./js/appHistory.js",
   "./js/appNavigationStack.js",
+  "./js/backVisitStack.js", // 【v470 係G2】「戻る」で元の画面の状態へ戻す控え
   "./js/floatingBack.js",
   "./js/liveHubScreen.js",
   // 【2026-12-15 v451 live】このセトリで予習・復習（聴く・クイズ・コール・アルバム）
