@@ -212,10 +212,10 @@ export function plannerEligibility(entry, { today, includeEstimated = false, are
 //   { type: "country", code }             … 海外の国
 export const PLANNER_AREA_RADIUS_METERS = 1500;
 export const PLANNER_AREA_MIN_SPOTS = 6;
-export const PLANNER_AREA_NAME_RADIUS_METERS = 500;
-// 名前に使いやすい場所（観光地・会場・施設は目印になりやすいので、お店より先に）
-const LANDMARK_CATEGORIES = ["sightseeing", "live-venue", "event-venue", "facility"];
-const nameWeight = (entry) => entry.appearances.length + (LANDMARK_CATEGORIES.includes(entry.spot.category) ? 3 : 0);
+// 名前に使いやすい場所（観光地・会場・施設は目印になりやすいので、お店・飲食店より先に）
+export const PLANNER_AREA_NAME_RADIUS_METERS = 600; // 呼び名の代表を選ぶ範囲（中心から）
+export const PLANNER_AREA_LANDMARK_CATEGORIES = ["sightseeing", "live-venue", "event-venue", "facility"];
+const LANDMARK_CATEGORIES = PLANNER_AREA_LANDMARK_CATEGORIES;
 
 // エリアの中心と半径（m）。中心が決まらないエリア（都道府県など）は null
 export function areaCircleOf(area, index, areas = null) {
@@ -402,13 +402,16 @@ export function buildPlannerAreas(index, { today } = {}) {
     const [prefecture, city] = topKey.split("\u0000");
     // 半径の中の数は、まとまりを取る前の数（ほかのまとまりに取られた場所も、円の中にあれば絞り込みで入る）
     const insideOk = [...usable].filter((entry) => distanceMeters(centerPoint, entry.spot) <= PLANNER_AREA_RADIUS_METERS);
-    // 名前に使う代表の場所：まとまりの確認済みの場所のうち、登場（作品・投稿）がいちばん多い場所（知られた場所の名前になりやすい）。
-    // 同じ数なら中心の場所、次に id の順。id は中心の場所で決める（代表の選び方を変えても id が変わらないように）
-    //   中心から 500m 以内の場所だけから選ぶ（まとまりの端の有名な場所の名前で、中心とずれた所を指さないため）
-    const representative = members
-      .map((j) => confirmed[j])
-      .filter((entry) => entry === center || distanceMeters(centerPoint, entry.spot) <= PLANNER_AREA_NAME_RADIUS_METERS)
-      .sort((a, b) => nameWeight(b) - nameWeight(a) || (a === center ? -1 : b === center ? 1 : a.id.localeCompare(b.id)))[0];
+    // 名前に使う代表の場所（とりまとめ役の決まり 2026-12-27）：よく知られた所を、まとまりの中心から 600m 以内の場所だけから選ぶ
+    //   （まとまりの端の有名な場所〈渋谷のまとまりの国立競技場など〉の名前にすると、中心のあたりにいる人が別の場所と思うため）。
+    //   1) 600m 以内の確認済みの場所のうち、観光地・ライブ会場・イベント会場・施設（目印になりやすい）を、登場の多い順・同じなら spotId の順
+    //   2) 無ければ 600m 以内で登場の多い場所（同じなら spotId の順）  3) それも無ければ中心の場所
+    //   名前はデータにある場所の名前だけ（地名・駅名は作らない）。id は中心の場所で決める（代表の選び方を変えても id が変わらないように）
+    const named = members.map((j) => confirmed[j]).filter((entry) => entry !== center && distanceMeters(centerPoint, entry.spot) <= PLANNER_AREA_NAME_RADIUS_METERS);
+    named.push(center);
+    const byFame = (a, b) => b.appearances.length - a.appearances.length || a.id.localeCompare(b.id);
+    const landmarks = named.filter((entry) => LANDMARK_CATEGORIES.includes(entry.spot.category)).sort(byFame);
+    const representative = landmarks[0] ?? named.sort(byFame)[0] ?? center;
     clusters.push({
       id: `area-${center.id}`,
       name: `${city || prefecture}（${representative.spot.name}のあたり）`,

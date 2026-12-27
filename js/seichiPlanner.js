@@ -45,7 +45,8 @@ export const PLANNER_TEMPLATES = [
   { id: "oshi", label: "推しメンの聖地", minutes: 240, mode: "transit", conditions: { oshi: true } },
   { id: "mv", label: "MV撮影地", minutes: 240, mode: "transit", conditions: { kinds: ["mv"] } },
   { id: "sns", label: "X・Instagram の聖地", minutes: 240, mode: "transit", conditions: { sources: ["x", "instagram"] } },
-  { id: "recent", label: "最近追加された聖地", minutes: 240, mode: "transit", conditions: { recentDays: 30 } },
+  // 最近追加：7日（2026-12-27 とりまとめ役。今のデータは addedOn がすべて 12-03 以降なので、30日だと全件になる）
+  { id: "recent", label: "最近追加された聖地", minutes: 240, mode: "transit", conditions: { recentDays: 7 } },
   { id: "live-before", label: "ライブ前の聖地巡礼", minutes: null, mode: "transit", conditions: {}, live: true, marginMinutes: 60 },
 ];
 
