@@ -628,6 +628,10 @@ const APP_SHELL_FILES = [
   "./js/seichiOverseas.js", // 【v437 海外】海外の場所の決まり（国の表・地図の範囲・所在地の言い方）
   "./js/seichiModel.js",
   "./js/seichiStore.js",
+  // 【v470 プランナー】中身の部品（画面を持たない計算・絞り込み・保存の形の確かめ）
+  "./js/seichiPlanSanitize.js",
+  "./js/seichiPlannerFacets.js",
+  "./js/seichiPlanner.js",
   "./js/seichiShare.js",
   "./js/seichiMap.js",
   "./js/seichiScreen.js",
