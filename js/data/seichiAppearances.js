@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 782 件（tv 146・youtube 132・event 123・live 114・mv 100・collab 60・bonus-video 41・photobook 18・magazine 17・exhibition 12・radio 7・sns 6・ad 3・drama 3）
+// 【件数】登場 808 件（tv 146・event 142・youtube 132・live 118・mv 100・collab 61・bonus-video 41・photobook 18・magazine 17・exhibition 13・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2026-12-27）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v470 係D：新しい聖地 8 か所・登場 26 件（公式スケジュール・お知らせの会場、本人の公式Xの投稿）と、今ある登場 7 件への本人の投稿 12 件）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-25）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v465 info12：カラフルタウン岐阜（東京ドーム公演の開催記念コラボ。施設のイベントページの詳細が公開された））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-24）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v463 seichi11：根拠の足りないみなとみらいグランドセントラルタワーを一覧から外し、元の記録を tools/seichi/held-spots.json へ（名前は js/data/seichiHeldSpots.js））。既存の spotId・appearanceId は変えていない。
@@ -261,7 +262,9 @@ export const SEICHI_APPEARANCES = [
     "date": "2025-09-22",
     "songIds": [],
     "memberIds": [
-      "takamatsu-hitomi"
+      "takamatsu-hitomi",
+      "takiwaki-shoko",
+      "sasaki-maika"
     ],
     "liveId": null,
     "url": "https://equal-love.jp/news/detail/9983",
@@ -279,6 +282,21 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式TikTok（2025-09-22）：ファイターズ対ロッテ戦の出演とファーストピッチのお礼",
         "url": "https://www.tiktok.com/@equal_love_12/video/7552862090214575367",
         "kind": "official"
+      },
+      {
+        "label": "髙松瞳 公式X（2025-09-22：ミニライブとファーストピッチのお礼）",
+        "url": "https://x.com/takamatsuhitomi/status/1970091766327165066",
+        "kind": "member"
+      },
+      {
+        "label": "瀧脇笙古 公式X（2025-09-22：エスコンでのライブの報告）",
+        "url": "https://x.com/shoko_takiwaki/status/1970072864864051230",
+        "kind": "member"
+      },
+      {
+        "label": "佐々木舞香 公式X（2025-09-22：出演とライブのお礼）",
+        "url": "https://x.com/sasaki_maika/status/1970086726971650554",
+        "kind": "member"
       }
     ],
     "sceneTitle": "ミニライブとファーストピッチ",
@@ -291,7 +309,30 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "addedOn": "2026-12-03",
-    "addedIn": "v428"
+    "addedIn": "v428",
+    "posts": [
+      {
+        "url": "https://x.com/takamatsuhitomi/status/1970091766327165066",
+        "author": "髙松瞳 公式X",
+        "postedAt": "2025-09-22",
+        "platform": "x",
+        "accessible": true
+      },
+      {
+        "url": "https://x.com/shoko_takiwaki/status/1970072864864051230",
+        "author": "瀧脇笙古 公式X",
+        "postedAt": "2025-09-22",
+        "platform": "x",
+        "accessible": true
+      },
+      {
+        "url": "https://x.com/sasaki_maika/status/1970086726971650554",
+        "author": "佐々木舞香 公式X",
+        "postedAt": "2025-09-22",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "sendai-sunplaza-hall--tour-2022",
@@ -1597,11 +1638,23 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 NEWS（諸橋沙夏 2nd Solo concert 開催決定）",
         "url": "https://equal-love.jp/news/detail/12171"
+      },
+      {
+        "label": "諸橋沙夏 公式X（2026-11-14：ソロコンサートのお礼）",
+        "url": "https://x.com/morohashi_sana/status/2121561712067514784",
+        "kind": "member"
       }
     ],
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-03",
-    "addedIn": "v428"
+    "addedIn": "v428",
+    "post": {
+      "url": "https://x.com/morohashi_sana/status/2121561712067514784",
+      "author": "諸橋沙夏 公式X",
+      "postedAt": "2026-11-14",
+      "platform": "x",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "omiya-bonsai-art-museum--oba-tsunagu-2025",
@@ -3276,11 +3329,49 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "PR TIMES（ソニー・ミュージックレーベルズ）STADIUM LIVE「Beyond \"KYUN\"♡」",
         "url": "https://prtimes.jp/main/html/rd/p/000004904.000013546.html"
+      },
+      {
+        "label": "髙松瞳 公式X（2026-06-20：スタジアムライブ1日目のお礼）",
+        "url": "https://x.com/takamatsuhitomi/status/2068313763531599964",
+        "kind": "member"
+      },
+      {
+        "label": "野口衣織 公式X（2026-06-20：1日目のお礼）",
+        "url": "https://x.com/noguchi_iori/status/2068331267687686469",
+        "kind": "member"
+      },
+      {
+        "label": "野口衣織 公式X（2026-06-21：2日間のお礼）",
+        "url": "https://x.com/noguchi_iori/status/2068690523368673398",
+        "kind": "member"
       }
     ],
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-03",
-    "addedIn": "v428"
+    "addedIn": "v428",
+    "post": {
+      "url": "https://x.com/takamatsuhitomi/status/2068313763531599964",
+      "author": "髙松瞳 公式X",
+      "postedAt": "2026-06-20",
+      "platform": "x",
+      "accessible": true
+    },
+    "posts": [
+      {
+        "url": "https://x.com/noguchi_iori/status/2068331267687686469",
+        "author": "野口衣織 公式X",
+        "postedAt": "2026-06-20",
+        "platform": "x",
+        "accessible": true
+      },
+      {
+        "url": "https://x.com/noguchi_iori/status/2068690523368673398",
+        "author": "野口衣織 公式X",
+        "postedAt": "2026-06-21",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "japan-national-stadium--yume-no-tsuzuki",
@@ -4544,7 +4635,8 @@ export const SEICHI_APPEARANCES = [
     "date": "2025-06-18",
     "songIds": [],
     "memberIds": [
-      "takiwaki-shoko"
+      "takiwaki-shoko",
+      "otani-emiri"
     ],
     "liveId": null,
     "url": "https://www.baystars.co.jp/news/2025/06/0605_03.php",
@@ -4566,6 +4658,16 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式TikTok（2025-06-18）：推せ推せ！YOKOHAMA☆IDOL SERIES 2025 出演と瀧脇笙古のセレモニアルピッチのお礼",
         "url": "https://www.tiktok.com/@equal_love_12/video/7517291321229413639",
         "kind": "official"
+      },
+      {
+        "label": "瀧脇笙古 公式X（2025-06-18：セレモニアルピッチとパフォーマンスの報告）",
+        "url": "https://x.com/shoko_takiwaki/status/1935345758196351226",
+        "kind": "member"
+      },
+      {
+        "label": "大谷映美里 公式X（2025-06-18：出演の報告）",
+        "url": "https://x.com/otani_emiri/status/1935334595677012428",
+        "kind": "member"
       }
     ],
     "sceneTitle": "球場のセレモニーとライブ",
@@ -4578,7 +4680,23 @@ export const SEICHI_APPEARANCES = [
       "accessible": true
     },
     "addedOn": "2026-12-03",
-    "addedIn": "v428"
+    "addedIn": "v428",
+    "posts": [
+      {
+        "url": "https://x.com/shoko_takiwaki/status/1935345758196351226",
+        "author": "瀧脇笙古 公式X",
+        "postedAt": "2025-06-18",
+        "platform": "x",
+        "accessible": true
+      },
+      {
+        "url": "https://x.com/otani_emiri/status/1935334595677012428",
+        "author": "大谷映美里 公式X",
+        "postedAt": "2025-06-18",
+        "platform": "x",
+        "accessible": true
+      }
+    ]
   },
   {
     "appearanceId": "yokohama-stadium--hamasuta-micchaku-2025",
@@ -4625,11 +4743,23 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式 8周年ツアー特設サイト（SCHEDULE）",
         "url": "https://equal-love.jp/feature/specialsite_8thconcert"
+      },
+      {
+        "label": "瀧脇笙古 公式X（2026-04-18：ツアーファイナル1日目のお礼）",
+        "url": "https://x.com/shoko_takiwaki/status/2045499090038120626",
+        "kind": "member"
       }
     ],
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-03",
-    "addedIn": "v428"
+    "addedIn": "v428",
+    "post": {
+      "url": "https://x.com/shoko_takiwaki/status/2045499090038120626",
+      "author": "瀧脇笙古 公式X",
+      "postedAt": "2026-04-18",
+      "platform": "x",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "yokohama-chinatown--kiamai-2023-1",
@@ -6309,12 +6439,24 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "＝LOVE 公式サイト（始球式のお知らせ）",
         "url": "https://equal-love.jp/news/detail/10286"
+      },
+      {
+        "label": "山本杏奈 公式X（2025-09-17：始球式の報告）",
+        "url": "https://x.com/yamamoto_anna_/status/1968317513789542789",
+        "kind": "member"
       }
     ],
     "sceneTitle": "地元の球場で始球式",
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-03",
-    "addedIn": "v428"
+    "addedIn": "v428",
+    "post": {
+      "url": "https://x.com/yamamoto_anna_/status/1968317513789542789",
+      "author": "山本杏奈 公式X",
+      "postedAt": "2025-09-17",
+      "platform": "x",
+      "accessible": true
+    }
   },
   {
     "appearanceId": "hiroshima-ujina-port--tabiran-ujina-2022",
@@ -19222,6 +19364,11 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式 NEWS（2024-08-21）",
         "url": "https://equal-love.jp/news/detail/8858",
         "kind": "official"
+      },
+      {
+        "label": "野口衣織 公式X（2024-09-14：ハーフタイムのパフォーマンスの報告）",
+        "url": "https://x.com/noguchi_iori/status/1834961527461625961",
+        "kind": "member"
       }
     ],
     "evidenceKind": "official-statement",
@@ -25609,5 +25756,800 @@ export const SEICHI_APPEARANCES = [
     "evidenceKind": "official-statement",
     "addedOn": "2026-12-25",
     "addedIn": "v465"
+  },
+  {
+    "appearanceId": "tohocinemas-hibiya--osomatsusan-butai-aisatsu-2026",
+    "spotId": "tohocinemas-hibiya",
+    "kind": "event",
+    "title": "映画『おそ松さん 人類クズ化計画!!!!!?』初日舞台挨拶＆全国同時生中継",
+    "date": "2026-06-12",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11546",
+    "timeSeconds": null,
+    "scene": "橋本にゃー役で出演した野口衣織が、16:50 の上映回の前に登壇（スクリーン12）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11546、2026-06-12：会場 TOHOシネマズ日比谷 スクリーン12・登壇者 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/11546",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式X（2026-06-12 当日の告知）",
+        "url": "https://x.com/Equal_LOVE_12/status/2065254006490820737",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "初日舞台挨拶",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/2065254006490820737",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2026-06-12",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "ginza-base-granbell--gobou-fes-2025",
+    "spotId": "ginza-base-granbell",
+    "kind": "event",
+    "title": "GOBOU FES. 2025 -吉田尚記 50th Anniversary-",
+    "date": "2025-12-14",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10384",
+    "timeSeconds": null,
+    "scene": "吉田尚記さんの 50 歳の記念イベントに野口衣織が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10384、2025-12-14：会場 銀座 BASE GRANBELL・出演 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/10384",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "GOBOU FES. 2025 に出演",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "emiterrace-tokorozawa--kamepa-koukai-2025",
+    "spotId": "emiterrace-tokorozawa",
+    "kind": "event",
+    "title": "FM NACK5「カメレオンパーティー」公開収録",
+    "date": "2025-04-29",
+    "songIds": [],
+    "memberIds": [
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9820",
+    "timeSeconds": null,
+    "scene": "2F の TOKOROZAWA e-CUBE での公開収録（観覧無料・整理券の抽選）に大場花菜が出演。放送は 2025-05-04",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9820、2025-04-29：会場 エミテラス所沢 2F TOKOROZAWA e-CUBE・出演 大場花菜）",
+        "url": "https://equal-love.jp/schedule/detail/9820",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式X（2025-04-29 当日の告知）",
+        "url": "https://x.com/Equal_LOVE_12/status/1916990815081029957",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "ラジオの公開収録",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/1916990815081029957",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2025-04-29",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "kitazawa-town-hall--takagi-yutaka-yakyu-kaigi-2025",
+    "spotId": "kitazawa-town-hall",
+    "kind": "event",
+    "title": "高木豊のプロ野球大会議2025 セ・リーグ編",
+    "date": "2025-05-29",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9913",
+    "timeSeconds": null,
+    "scene": "プロ野球のトークイベントに瀧脇笙古が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9913、2025-05-29：会場 北沢タウンホール・出演 瀧脇笙古）",
+        "url": "https://equal-love.jp/schedule/detail/9913",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "野球のトークイベント",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "suntory-hall--roudokugeki-2024-07",
+    "spotId": "suntory-hall",
+    "kind": "event",
+    "title": "朗読劇「THE MOST DISTANT DAY FROM YOU」",
+    "date": "2024-07-09",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/8409",
+    "timeSeconds": null,
+    "scene": "ブルーローズ（小ホール）での朗読劇に諸橋沙夏が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/8409、2024-07-09：会場 サントリーホール ブルーローズ（小ホール）・出演 諸橋沙夏）",
+        "url": "https://equal-love.jp/schedule/detail/8409",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "朗読劇に出演",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "theater-alpha-tokyo--roudokugeki-2024-11",
+    "spotId": "theater-alpha-tokyo",
+    "kind": "event",
+    "title": "朗読劇「刻め！秒針よりも速く！！」（ゲスト出演）",
+    "date": "2024-11-30",
+    "songIds": [],
+    "memberIds": [
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9110",
+    "timeSeconds": null,
+    "scene": "朗読劇に諸橋沙夏がゲスト出演（12:00 開演の回）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9110、2024-11-30：会場 シアター・アルファ東京・ゲスト出演 諸橋沙夏）",
+        "url": "https://equal-love.jp/schedule/detail/9110",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "朗読劇にゲスト出演",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "nagoya-fukiage-hall--release-event-2024-07",
+    "spotId": "nagoya-fukiage-hall",
+    "kind": "event",
+    "title": "17thシングル「絶対アイドル辞めないで」スペシャルリリースイベント（名古屋・グループお見送り会）",
+    "date": "2024-07-18",
+    "songIds": [],
+    "memberIds": [
+      "saito-kiara",
+      "takamatsu-hitomi",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/8639",
+    "timeSeconds": null,
+    "scene": "第1ファッション展示場でのグループお見送り会（参加 齋藤樹愛羅・髙松瞳・諸橋沙夏）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/8639、2024-07-18：名古屋市中小企業振興会館 吹上ホール 第1ファッション展示場・参加 齋藤樹愛羅／髙松瞳／諸橋沙夏）",
+        "url": "https://equal-love.jp/schedule/detail/8639",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "リリースイベント",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "yunika-vision--eight-anniv-final-feature-2026",
+    "spotId": "yunika-vision",
+    "kind": "exhibition",
+    "title": "＝LOVE 特集の放映（8周年ツアー FINAL in 横浜スタジアムの映像商品の発売記念）",
+    "date": "2026-10-14",
+    "endDate": "2026-10-20",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/12259",
+    "timeSeconds": null,
+    "scene": "LIVE 映像3曲（劇薬中毒・とくべチュ、して・絶対アイドル辞めないで）をフルで放映（1日7回・各約13分）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（news/detail/12259、2026-10-13：放映場所 西武新宿駅前 ユニカビジョン・期間 2026-10-14〜10-20）",
+        "url": "https://equal-love.jp/news/detail/12259",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "街頭ビジョンでの特集",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "cool-japan-park-osaka-tt-hall--plus-live-2025-03",
+    "spotId": "cool-japan-park-osaka-tt-hall",
+    "kind": "event",
+    "title": "『＋LIVE ～＝LOVE＆芸人ゲームバトル～』",
+    "date": "2025-03-21",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "oba-hana",
+      "saito-kiara",
+      "takamatsu-hitomi",
+      "noguchi-iori",
+      "morohashi-sana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9575",
+    "timeSeconds": null,
+    "scene": "芸人さんとのゲームバトルのイベントに6人が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9575、2025-03-21：会場 COOL JAPAN PARK OSAKA TT ホール・出演6人）",
+        "url": "https://equal-love.jp/schedule/detail/9575",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "＝LOVE と芸人のゲームバトル",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "cool-japan-park-osaka-tt-hall--plus-live2-2025-08",
+    "spotId": "cool-japan-park-osaka-tt-hall",
+    "kind": "event",
+    "title": "『＋LIVE2 ～＝LOVE＆芸人 MUSIC DAY～』（真夏のラフフェスin森ノ宮2025）",
+    "date": "2025-08-13",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara",
+      "sasaki-maika",
+      "takamatsu-hitomi",
+      "noguchi-iori",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10029",
+    "timeSeconds": null,
+    "scene": "「真夏のラフフェスin森ノ宮2025」の中の公演に6人が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10029、2025-08-13：会場 COOL JAPAN PARK OSAKA TTホール・出演6人）",
+        "url": "https://equal-love.jp/schedule/detail/10029",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "＝LOVE と芸人の MUSIC DAY",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "zendentsu-hall--matte-muri-fes-2026",
+    "spotId": "zendentsu-hall",
+    "kind": "event",
+    "title": "「まって、ムリ！Fes」公開収録 Vol.3",
+    "date": "2026-01-07",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10876",
+    "timeSeconds": null,
+    "scene": "公開収録 Vol.3（2回公演）に野口衣織が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10876、2026-01-07：会場 全電通ホール・出演 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/10876",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "公開収録 Vol.3",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "united-cinema-aquacity-odaiba--yuukawa-senkou-2026",
+    "spotId": "united-cinema-aquacity-odaiba",
+    "kind": "event",
+    "title": "TVアニメ「勇者パーティーにかわいい子がいたので、告白してみた。」キャスト舞台挨拶付き先行上映会",
+    "date": "2026-01-12",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10883",
+    "timeSeconds": null,
+    "scene": "スクリーン1 での先行上映会（2回）に野口衣織が登壇",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10883、2026-01-12：会場 ユナイテッド・シネマアクアシティお台場 スクリーン1・登壇者 野口衣織）",
+        "url": "https://equal-love.jp/schedule/detail/10883",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "アニメの先行上映会",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "kyocera-dome-osaka--kankore-2025aw",
+    "spotId": "kyocera-dome-osaka",
+    "kind": "event",
+    "title": "KANSAI COLLECTION 2025 AUTUMN & WINTER",
+    "date": "2025-08-06",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9952",
+    "timeSeconds": null,
+    "scene": "ファッションイベントに大谷映美里・齋藤樹愛羅が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9952、2025-08-06：会場 京セラドーム大阪・出演 大谷映美里、齋藤樹愛羅）",
+        "url": "https://equal-love.jp/schedule/detail/9952",
+        "kind": "official"
+      },
+      {
+        "label": "齋藤樹愛羅 公式X（2025-08-06 当日の出演の報告）",
+        "url": "https://x.com/saitou_kiara/status/1952924390405845279",
+        "kind": "member"
+      }
+    ],
+    "sceneTitle": "関西コレクション 2025 A/W",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/saitou_kiara/status/1952924390405845279",
+      "author": "齋藤樹愛羅 公式X",
+      "postedAt": "2025-08-06",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "k-arena-yokohama--cdtv-haru-2026",
+    "spotId": "k-arena-yokohama",
+    "kind": "live",
+    "title": "CDTVライブ！ライブ！春の大感謝祭2026（出演）",
+    "date": "2026-03-07",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11021",
+    "timeSeconds": null,
+    "scene": "音楽番組のイベントに＝LOVE が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11021、2026-03-07：会場 Kアリーナ横浜）",
+        "url": "https://equal-love.jp/schedule/detail/11021",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "CDTV 春の大感謝祭",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "k-arena-yokohama--beat-ax-summer-2026",
+    "spotId": "k-arena-yokohama",
+    "kind": "live",
+    "title": "BEAT AX -SUMMER EDITION 2026-（出演）",
+    "date": "2026-07-12",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11505",
+    "timeSeconds": null,
+    "scene": "音楽イベントに＝LOVE が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11505、2026-07-12：会場 Kアリーナ横浜）",
+        "url": "https://equal-love.jp/schedule/detail/11505",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "BEAT AX",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "nippon-budokan--momoiro-utagassen-2024",
+    "spotId": "nippon-budokan",
+    "kind": "live",
+    "title": "第8回 ももいろ歌合戦 ～愛の大晦日～（出演）",
+    "date": "2024-12-31",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/9416",
+    "timeSeconds": null,
+    "scene": "大晦日の歌のイベントに＝LOVE が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/9416、2024-12-31：会場 日本武道館）",
+        "url": "https://equal-love.jp/schedule/detail/9416",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "ももいろ歌合戦",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "makuhari-event-hall--girlsaward-2025aw",
+    "spotId": "makuhari-event-hall",
+    "kind": "event",
+    "title": "Rakuten GirlsAward 2025 AUTUMN/WINTER（幕張メッセ 国際展示場 9〜11ホール）",
+    "date": "2025-10-18",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "otoshima-risa",
+      "saito-kiara"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10330",
+    "timeSeconds": null,
+    "scene": "ファッションイベントに大谷映美里・音嶋莉沙・齋藤樹愛羅が出演。会場は同じ幕張メッセの国際展示場 9〜11ホール（イベントホールではない）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10330、2025-10-18：会場 幕張メッセ 9-11ホール・出演 大谷映美里、音嶋莉沙、齋藤樹愛羅）",
+        "url": "https://equal-love.jp/schedule/detail/10330",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "ガールズアワード 2025 A/W",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "pacifico-yokohama-national-convention-hall--music-verse-fes-2024",
+    "spotId": "pacifico-yokohama-national-convention-hall",
+    "kind": "live",
+    "title": "MUSIC VERSE Fes.（日本テレビ「MUSIC VERSE」1周年記念）",
+    "date": "2024-06-09",
+    "songIds": [],
+    "memberIds": [
+      "noguchi-iori"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/8412",
+    "timeSeconds": null,
+    "scene": "野口衣織が MC の番組の1周年の記念イベントに、野口衣織と＝LOVE が出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/8412、2024-06-09：会場 パシフィコ横浜 国立大ホール・出演 野口衣織、＝LOVE）",
+        "url": "https://equal-love.jp/schedule/detail/8412",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "MUSIC VERSE Fes.",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "lala-arena-tokyo-bay--sasuke-idol-2025",
+    "spotId": "lala-arena-tokyo-bay",
+    "kind": "event",
+    "title": "SASUKE アイドル予選会2025―出場権争奪バトル―",
+    "date": "2025-08-13",
+    "songIds": [],
+    "memberIds": [
+      "takiwaki-shoko",
+      "oba-hana"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10070",
+    "timeSeconds": null,
+    "scene": "瀧脇笙古が出場し、大場花菜が応援メンバーとして出演",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10070、2025-08-13：会場 LaLa arena TOKYO BAY・出演 瀧脇笙古／応援 大場花菜）",
+        "url": "https://equal-love.jp/schedule/detail/10070",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "SASUKE アイドル予選会",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "japan-national-stadium--stanaka-menu-2026",
+    "spotId": "japan-national-stadium",
+    "kind": "collab",
+    "title": "STADIUM LIVE「Beyond \"KYUN\"♡」開催記念 スーベニアミニタオル付き限定メニュー",
+    "date": "2026-06-20",
+    "endDate": "2026-06-21",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/news/detail/11614",
+    "timeSeconds": null,
+    "scene": "スタジアムの場内飲食（スタナカ）の対象店舗で、対象メニューにミニタオルを付けて販売（各店舗1日100人まで。終わった企画）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式 NEWS（news/detail/11614、2026-06-19：販売場所 スタナカ〈MUFGスタジアム場内飲食〉の対象店舗・6/20・6/21）",
+        "url": "https://equal-love.jp/news/detail/11614",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "スタジアムの限定メニュー",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "saitama-super-arena--release-event-2026-02",
+    "spotId": "saitama-super-arena",
+    "kind": "event",
+    "title": "20thシングル『劇薬中毒』発売記念スペシャルリリースイベント（展示ホール）",
+    "date": "2026-02-25",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11112",
+    "timeSeconds": null,
+    "scene": "展示ホールでのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11112、2026-02-25：会場 さいたまスーパーアリーナ 展示ホール）",
+        "url": "https://equal-love.jp/schedule/detail/11112",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "リリースイベント",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "matsushita-imp-hall--release-event-2026-08",
+    "spotId": "matsushita-imp-hall",
+    "kind": "event",
+    "title": "21stシングル『恋、はじめました。』発売記念スペシャルリリースイベント（大阪）",
+    "date": "2026-08-02",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11708",
+    "timeSeconds": null,
+    "scene": "大阪でのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11708、2026-08-02：会場 松下IMPホール）",
+        "url": "https://equal-love.jp/schedule/detail/11708",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "リリースイベント",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "lalaport-nagoya-minato-aquls--release-event-2026-08",
+    "spotId": "lalaport-nagoya-minato-aquls",
+    "kind": "event",
+    "title": "21stシングル『恋、はじめました。』発売記念スペシャルリリースイベント（名古屋）",
+    "date": "2026-08-15",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11709",
+    "timeSeconds": null,
+    "scene": "1F センターコートでのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11709、2026-08-15：会場 ららぽーと名古屋みなとアクルス 1F センターコート）",
+        "url": "https://equal-love.jp/schedule/detail/11709",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "リリースイベント",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "sumida-sangyo-kaikan--release-event-2026-08",
+    "spotId": "sumida-sangyo-kaikan",
+    "kind": "event",
+    "title": "21stシングル『恋、はじめました。』発売記念スペシャルリリースイベント（東京）",
+    "date": "2026-08-16",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11706",
+    "timeSeconds": null,
+    "scene": "サンライズホールでのリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11706、2026-08-16：会場 すみだ産業会館 サンライズホール）",
+        "url": "https://equal-love.jp/schedule/detail/11706",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "リリースイベント",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "shinagawa-the-grand-hall--release-event-2026-08",
+    "spotId": "shinagawa-the-grand-hall",
+    "kind": "event",
+    "title": "21stシングル『恋、はじめました。』発売記念スペシャルリリースイベント（品川）",
+    "date": "2026-08-25",
+    "songIds": [],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11710",
+    "timeSeconds": null,
+    "scene": "発売日前日のリリースイベント",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11710、2026-08-25：会場 品川ザ・グランドホール）",
+        "url": "https://equal-love.jp/schedule/detail/11710",
+        "kind": "official"
+      }
+    ],
+    "sceneTitle": "リリースイベント",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
+  },
+  {
+    "appearanceId": "mazda-stadium--yamamoto-carp-ouen-2026-08",
+    "spotId": "mazda-stadium",
+    "kind": "sns",
+    "title": "山本杏奈 公式X（2日間マツダスタジアムでカープを応援した報告）",
+    "date": "2026-08-16",
+    "songIds": [],
+    "memberIds": [
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://x.com/yamamoto_anna_/status/2088970460054888584",
+    "timeSeconds": null,
+    "scene": "カープの試合を2日間観戦した報告の投稿（観戦した日にちは書かれていない。日付は投稿の日）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式Xの投稿（公式の埋め込み用ページ publish.x.com で開けた）で、マツダスタジアムでカープを応援したことを確認。本文・写真は写していない",
+    "sources": [
+      {
+        "label": "山本杏奈 公式X（2026-08-16）",
+        "url": "https://x.com/yamamoto_anna_/status/2088970460054888584",
+        "kind": "member"
+      }
+    ],
+    "sceneTitle": "カープの応援",
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://x.com/yamamoto_anna_/status/2088970460054888584",
+      "author": "山本杏奈 公式X",
+      "postedAt": "2026-08-16",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-27",
+    "addedIn": "v470"
   }
 ];
