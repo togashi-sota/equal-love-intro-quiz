@@ -96,7 +96,7 @@ export async function runSeichiEntryTests() {
     assertEqual([env.navigations[0], env.elements.mainContainer.textContent.includes("読み込んでいます")], ["seichi", true], "押したらすぐ画面を移し、読み込み中と出す");
     await wait(40);
     assertEqual(env.loadCount(), 1, "続けて押しても、読み込みは1回だけ");
-    assertEqual(env.log.filter((item) => item[0] !== "openSeichi"), [["initScreen", 6, "function"], ["initPhoto", "function", "function"]], "読み終えたら：画面 → 写真の入口の順に準備する（前の main.js と同じ順番）");
+    assertEqual(env.log.filter((item) => item[0] !== "openSeichi"), [["initScreen", 9, "function"], ["initPhoto", "function", "function"]], "読み終えたら：画面 → 写真の入口の順に準備する（前の main.js と同じ順番。【v470】画面の入れ物は6つ＋プランナーの3つ）");
     assertEqual(env.log.filter((item) => item[0] === "openSeichi").length >= 1 && isSeichiLoaded(), true, "トップを開く");
     const opensBefore = env.log.length;
     env.elements.homeLink.click();

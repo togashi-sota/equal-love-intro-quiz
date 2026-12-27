@@ -142,7 +142,7 @@
 .planner-details {
   padding: 0 10px;
 }
-.planner-details-summary {
+.planner-details > .planner-details-summary {
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -620,4 +620,27 @@
 .seichi-candidate-dup .seichi-text-button {
   min-height: 44px;
   text-align: left;
+}
+
+/* ［Google マップで開く］が分かれるとき（経由地はスマホで3か所まで）・電車・バスで区間ごとのとき */
+.planner-gmaps-split,
+.planner-gmaps-note {
+  grid-column: 1 / -1;
+}
+.planner-gmaps-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.planner-gmaps-split .seichi-field-label {
+  width: 100%;
+}
+.planner-gmaps-split .seichi-button {
+  flex: 1 1 6rem;
+  min-height: 44px;
+}
+
+/* 巡礼中の［巡礼を終える］・プランの削除も外で押しやすい 44px（今の文字ボタンは 40px） */
+#seichi-planner-content .seichi-text-button {
+  min-height: 44px;
 }

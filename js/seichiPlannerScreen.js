@@ -17,36 +17,35 @@
 // ・［行った］は押したときだけ（今の記録に「自分で記録」として足す）。位置だけで行ったことにしない
 // ・文字は textContent（h() は js/seichiScreen.js のものを受け取って使う）。押す所は 44px
 import { buildSeichiShareUrl, buildRouteShareText } from "./seichiShare.js";
-import { buildGoogleMapsDirectionsUrl, buildGoogleMapsLegUrls, buildGoogleMapsRouteUrl, TRAVEL_MODES } from "./seichiModel.js";
+import { buildGoogleMapsDirectionsUrl } from "./seichiModel.js";
 import { spotPlaceText } from "./seichiOverseas.js";
 import { spotPhotoOf, spotPhotoElement } from "./seichiPlacePhoto.js";
 import { artElement, artOfCategory, iconSvg } from "./seichiArt.js";
 import { loadLeaflet, createSeichiMap } from "./seichiMap.js";
 import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
+// 中身（係B＋C）：絞り込みの見方・おすすめエリア・新着聖地（js/seichiPlannerFacets.js）と、移動の目安・巡回順・ライブ前・組み直し・
+// Google マップのリンク・保存の形（js/seichiPlanner.js）。画面はこれを呼ぶだけ（同じ計算を二重に書かない）
+import { PLANNER_KIND_FACETS, PLANNER_SOURCE_FACETS, sourceFacetsOf, kindFacetsOf, plannerEligibility, filterPlannerEntries, buildPlannerAreas, newSpotsFeed, PLANNER_HOURS_NOTICE } from "./seichiPlannerFacets.js";
 import {
-  PLANNER_KIND_FACETS,
-  PLANNER_SOURCE_FACETS,
-  sourceFacetsOf,
-  kindFacetsOf,
-  plannerEligibility,
-  filterPlannerEntries,
-  buildPlannerAreas,
-  newSpotsFeed,
   PLANNER_TIME_PRESETS,
+  PLANNER_CUSTOM_MINUTES,
+  PLANNER_MODES,
+  PLANNER_TEMPLATES,
   DEFAULT_STAY_MINUTES,
+  STAY_STEP_MINUTES,
   estimateLeg,
   planRoute,
   planBeforeLive,
   replanFromHere,
+  buildPlanMapsLinks,
   sanitizePlan,
-  PLANNER_TEMPLATES,
-  plannerLiveOptions,
-} from "./seichiPlannerTemp.js";
+  listLiveBeforeOptions,
+} from "./seichiPlanner.js";
 
 // 巡礼中の進み具合（場所の id・時刻だけ。位置は入れない）
 export const PLANNER_RUN_STORAGE_KEY = "equalLoveSeichi.plannerRun.v1";
-const STAY_STEP = 5;
+const STAY_STEP = STAY_STEP_MINUTES;
 const STAY_MAX = 240;
 const RADIUS_CHOICES_KM = [1, 2, 5];
 const FEED_DAYS = [7, 30, 90];
@@ -58,9 +57,9 @@ const FEED_SOURCES = [
   { id: "mv", label: "MV" },
   { id: "other", label: "その他" },
 ];
-const MODE_LABELS = { walking: "徒歩", transit: "電車・バス＋徒歩", driving: "車" };
-const NOTE_BADGE_KIND = { estimated: "probable", "outside-only": "muted", reservation: "time", until: "time", from: "time" };
-const HOURS_NOTE = "営業時間はアプリに登録がありません。行く前にお店・施設の公式で確かめてください。";
+const MODE_LABELS = Object.fromEntries(PLANNER_MODES.map((m) => [m.id, m.label]));
+const NOTE_BADGE_KIND = { must: "category", estimated: "probable", "outside-only": "muted", reservation: "time", "limited-until": "time", "limited-from": "time", "limited-ended": "muted" };
+const HOURS_NOTE = `${PLANNER_HOURS_NOTICE}。`;
 const LINE_NOTE = "地図の点線は巡る順番を示すだけで、実際の道順ではありません。";
 
 let h = null;
@@ -107,7 +106,7 @@ function defaultForm() {
     start: { type: "none" },
     end: { type: "last" },
     bufferRatio: 0.1,
-    live: { liveId: "", arriveBy: "", startAt: "", marginMinutes: 60 },
+    live: { liveId: "", date: "", arriveBy: "", startAt: "", marginMinutes: 60 },
   };
 }
 
@@ -234,17 +233,17 @@ function renderForm(box) {
 
   // 2. どこで
   const where = section("どこで", areaChips(), areaMoreRow(), pl.hereMessage ? h("p", { class: "seichi-inline-message", role: "status", text: pl.hereMessage }) : null);
-  const live = f.templateId === "live" ? liveBox() : null;
+  const live = isLiveForm(f) ? liveBox() : null;
 
   // 3. どのくらい
   const time = h("div", { class: "seichi-chips", role: "group", "aria-label": "使える時間" });
-  PLANNER_TIME_PRESETS.forEach((m) => put(time, chip(minutesLabel(m, { preset: true }), !f.customMinutes && f.minutes === m, () => { f.minutes = m; f.customMinutes = false; render(); }, { dataset: { minutes: String(m) } })));
+  PLANNER_TIME_PRESETS.forEach(({ minutes: m }) => put(time, chip(minutesLabel(m, { preset: true }), !f.customMinutes && f.minutes === m, () => { f.minutes = m; f.customMinutes = false; render(); }, { dataset: { minutes: String(m) } })));
   put(time, chip("自由", f.customMinutes, () => { f.customMinutes = true; render(); }, { dataset: { minutes: "custom" } }));
   const custom = f.customMinutes ? customMinutesInput() : null;
 
   // 4. 移動
   const mode = h("div", { class: "seichi-chips", role: "group", "aria-label": "移動の手段" });
-  TRAVEL_MODES.forEach((m) => put(mode, chip(MODE_LABELS[m.id], f.mode === m.id, () => { f.mode = m.id; render(); }, { dataset: { mode: m.id } })));
+  PLANNER_MODES.forEach((m) => put(mode, chip(MODE_LABELS[m.id], f.mode === m.id, () => { f.mode = m.id; render(); }, { dataset: { mode: m.id } })));
 
   // 5. 作る
   const make = h(
@@ -258,8 +257,8 @@ function renderForm(box) {
     box,
     templates,
     live,
-    f.templateId === "live" ? null : where,
-    section(f.templateId === "live" ? "ライブまでの時間" : "どのくらい", f.templateId === "live" ? h("p", { class: "seichi-note", text: "会場に着きたい時刻と出発する時刻から決めます。" }) : time, custom),
+    isLiveForm(f) ? null : where,
+    section(isLiveForm(f) ? "ライブまでの時間" : "どのくらい", isLiveForm(f) ? h("p", { class: "seichi-note", text: "会場に着きたい時刻と出発する時刻から決めます。" }) : time, custom),
     section("移動", mode),
     pl.message ? h("p", { class: "seichi-notice seichi-notice--warn", role: "alert", id: "planner-message", text: pl.message }) : null,
     make,
@@ -276,13 +275,19 @@ function minutesLabel(m, { preset = false } = {}) {
 
 function customMinutesInput() {
   const f = pl.form;
-  const input = h("input", { class: "seichi-input planner-minutes-input", id: "planner-custom-minutes", type: "number", inputmode: "numeric", min: "15", max: "720", step: "15", value: String(f.minutes), "aria-label": "使える時間（分）" });
+  const { min, max, step } = PLANNER_CUSTOM_MINUTES;
+  const input = h("input", { class: "seichi-input planner-minutes-input", id: "planner-custom-minutes", type: "number", inputmode: "numeric", min: String(min), max: String(max), step: String(step), value: String(f.minutes), "aria-label": "使える時間（分）" });
   input.addEventListener("change", () => {
-    const value = Math.round(Number(input.value) / 5) * 5;
-    if (Number.isFinite(value) && value >= 15 && value <= 720) f.minutes = value;
+    const value = Math.round(Number(input.value) / step) * step;
+    if (Number.isFinite(value) && value >= min && value <= max) f.minutes = value;
     input.value = String(f.minutes);
   });
-  return h("label", { class: "planner-inline-field", for: input.id }, input, h("span", { text: "分（15〜720）" }));
+  return h("label", { class: "planner-inline-field", for: input.id }, input, h("span", { text: `分（${min}〜${max}）` }));
+}
+
+// ライブ前のひな形か（ひな形の id ではなく live の印で見分ける）
+function isLiveForm(f) {
+  return Boolean(f.templateId && PLANNER_TEMPLATES.find((t) => t.id === f.templateId)?.live);
 }
 
 function applyTemplate(t) {
@@ -293,15 +298,15 @@ function applyTemplate(t) {
     return;
   }
   const keepArea = f.area;
-  pl.form = { ...defaultForm(), area: keepArea, templateId: t.id, minutes: t.minutes, mode: t.mode };
+  pl.form = { ...defaultForm(), area: keepArea, templateId: t.id, minutes: t.minutes ?? 180, mode: t.mode };
   const c = t.conditions ?? {};
   if (c.kinds) pl.form.kinds = [...c.kinds];
   if (c.sources) pl.form.sources = [...c.sources];
   if (c.oshi) pl.form.oshi = true;
   if (c.recentDays) pl.form.recentDays = c.recentDays;
   if (t.live) {
-    const first = plannerLiveOptions(index(), { today: today() })[0];
-    pl.form.live = { liveId: first?.liveId ?? "", arriveBy: "", startAt: nowTimeText(), marginMinutes: 60 };
+    const first = liveOptions()[0];
+    pl.form.live = { liveId: first?.liveId ?? "", date: first?.dates[0] ?? "", arriveBy: "", startAt: nowTimeText(), marginMinutes: t.marginMinutes ?? 60 };
   }
   // 推しメンが決まっていないときは、くわしい条件を開いてメンバーを選んでもらう
   if (c.oshi && deps.oshiIds().length === 0) {
@@ -310,6 +315,10 @@ function applyTemplate(t) {
     pl.message = "推しメンが登録されていません。くわしい条件でメンバーを選んでください。";
   } else pl.message = "";
   render();
+}
+
+function liveOptions() {
+  return listLiveBeforeOptions(index(), { today: today() });
 }
 
 function nowTimeText() {
@@ -321,7 +330,7 @@ function nowTimeText() {
 function areaChips() {
   const f = pl.form;
   const row = h("div", { class: "seichi-chips planner-areas", role: "group", "aria-label": "おすすめエリア" });
-  areas().clusters.slice(0, 10).forEach((c) => put(row, chip(`${c.label}・${c.count}`, f.area?.type === "cluster" && f.area.id === c.id, () => { f.area = { type: "cluster", id: c.id }; pl.areaMore = null; render(); }, { dataset: { area: c.id } })));
+  areas().clusters.slice(0, 10).forEach((c) => put(row, chip(`${c.name}・${c.count}`, f.area?.type === "cluster" && f.area.id === c.id, () => { f.area = { type: "cluster", id: c.id }; pl.areaMore = null; render(); }, { dataset: { area: c.id } })));
   return row;
 }
 
@@ -334,12 +343,12 @@ function areaMoreRow() {
     pl.hereStatus === "locating" ? "現在地を確かめています…" : "現在地から",
   );
   const regionButton = chip(f.area?.type === "prefecture" || f.area?.type === "city" ? areaText(f.area) : "地域を選ぶ", f.area?.type === "prefecture" || f.area?.type === "city", () => { pl.areaMore = pl.areaMore === "region" ? null : "region"; render(); }, { id: "planner-region-open" });
-  const spotButton = chip(f.area?.type === "spot" ? `${entryOf(f.area.spotId)?.spot.name ?? ""}の周辺` : "場所の周辺", f.area?.type === "spot", () => { pl.areaMore = pl.areaMore === "spot" ? null : "spot"; render(); }, { id: "planner-spot-open" });
+  const spotButton = chip(f.area?.type === "near" ? `${entryOf(f.area.spotId)?.spot.name ?? ""}の周辺` : "場所の周辺", f.area?.type === "near", () => { pl.areaMore = pl.areaMore === "spot" ? null : "spot"; render(); }, { id: "planner-spot-open" });
   const row = h("div", { class: "planner-area-more" }, here, regionButton, spotButton);
   const extra = [];
   if (pl.areaMore === "region") extra.push(regionSelect());
-  if (pl.areaMore === "spot") extra.push(spotFinder("planner-area-spot", (entry) => { f.area = { type: "spot", spotId: entry.id, center: { lat: entry.spot.lat, lng: entry.spot.lng }, radiusKm: 2 }; pl.areaMore = null; render(); }));
-  if (f.area?.type === "spot" || f.area?.type === "here") {
+  if (pl.areaMore === "spot") extra.push(spotFinder("planner-area-spot", (entry) => { f.area = { type: "near", spotId: entry.id, radiusKm: 2 }; pl.areaMore = null; render(); }));
+  if (f.area?.type === "near" || f.area?.type === "here") {
     const radius = h("div", { class: "seichi-chips", role: "group", "aria-label": "周辺の広さ" });
     RADIUS_CHOICES_KM.forEach((km) => put(radius, chip(`${km}km`, (f.area.radiusKm ?? 2) === km, () => { f.area = { ...f.area, radiusKm: km }; render(); }, { dataset: { radius: String(km) } })));
     extra.push(radius);
@@ -349,10 +358,10 @@ function areaMoreRow() {
 
 function areaText(area) {
   if (!area) return "";
-  if (area.type === "cluster") return areas().clusters.find((c) => c.id === area.id)?.label ?? "";
-  if (area.type === "prefecture") return area.value;
+  if (area.type === "cluster") return areas().clusters.find((c) => c.id === area.id)?.name ?? "";
+  if (area.type === "prefecture") return area.name;
   if (area.type === "city") return `${area.prefecture}${area.city}`;
-  if (area.type === "spot") return `${entryOf(area.spotId)?.spot.name ?? ""}の周辺 ${area.radiusKm ?? 2}km`;
+  if (area.type === "near") return `${entryOf(area.spotId)?.spot.name ?? ""}の周辺 ${area.radiusKm ?? 2}km`;
   if (area.type === "here") return `現在地の周辺 ${area.radiusKm ?? 2}km`;
   return "";
 }
@@ -360,17 +369,16 @@ function areaText(area) {
 function regionSelect() {
   const f = pl.form;
   const select = h("select", { class: "seichi-select planner-region-select", id: "planner-region-select", "aria-label": "都道府県・市区町村" }, h("option", { value: "", text: "都道府県・市区町村を選ぶ" }));
-  const { prefectures, cities } = areas();
-  prefectures.forEach((p) => {
-    const group = h("optgroup", { label: `${p.prefecture}（${p.count}）` }, h("option", { value: `p\u0000${p.prefecture}`, text: `${p.prefecture}の全体（${p.count}）` }));
-    cities.filter((c) => c.prefecture === p.prefecture).forEach((c) => put(group, h("option", { value: `c\u0000${c.prefecture}\u0000${c.city}`, text: `${c.city}（${c.count}）` })));
+  areas().prefectures.forEach((p) => {
+    const group = h("optgroup", { label: `${p.name}（${p.count}）` }, h("option", { value: `p\u0000${p.name}`, text: `${p.name}の全体（${p.count}）` }));
+    (p.cities ?? []).filter((c) => c.count > 0).forEach((c) => put(group, h("option", { value: `c\u0000${p.name}\u0000${c.name}`, text: `${c.name}（${c.count}）` })));
     put(select, group);
   });
-  if (f.area?.type === "prefecture") select.value = `p\u0000${f.area.value}`;
+  if (f.area?.type === "prefecture") select.value = `p\u0000${f.area.name}`;
   if (f.area?.type === "city") select.value = `c\u0000${f.area.prefecture}\u0000${f.area.city}`;
   select.addEventListener("change", () => {
     const [kind, a, b] = select.value.split("\u0000");
-    if (kind === "p") f.area = { type: "prefecture", value: a };
+    if (kind === "p") f.area = { type: "prefecture", name: a };
     else if (kind === "c") f.area = { type: "city", prefecture: a, city: b };
     else return;
     pl.areaMore = null;
@@ -417,12 +425,22 @@ async function useHere(target) {
 
 function liveBox() {
   const f = pl.form;
-  const options = plannerLiveOptions(index(), { today: today() });
+  const options = liveOptions();
   if (options.length === 0) return h("p", { class: "seichi-empty", id: "planner-live-none", text: "日程と会場が決まっている公演がありません。" });
-  const select = h("select", { class: "seichi-select", id: "planner-live-select", "aria-label": "ライブ" }, ...options.map((o) => h("option", { value: o.liveId, text: `${o.title}（${Number(o.date.slice(5, 7))}月${Number(o.date.slice(8, 10))}日・${o.venueName}）` })));
-  select.value = f.live.liveId || options[0].liveId;
-  f.live.liveId = select.value;
-  select.addEventListener("change", () => { f.live.liveId = select.value; render(); });
+  // 公演と日（2日ある公演は日ごとに選ぶ）
+  const md = (date) => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
+  const select = h("select", { class: "seichi-select", id: "planner-live-select", "aria-label": "ライブ" }, ...options.flatMap((o) => o.dates.map((date) => h("option", { value: `${o.liveId}\u0000${date}`, text: `${md(date)} ${o.venueName}（${o.title}）` }))));
+  if (!options.some((o) => o.liveId === f.live.liveId && o.dates.includes(f.live.date))) {
+    f.live.liveId = options[0].liveId;
+    f.live.date = options[0].dates[0];
+  }
+  select.value = `${f.live.liveId}\u0000${f.live.date}`;
+  select.addEventListener("change", () => {
+    const [liveId, date] = select.value.split("\u0000");
+    f.live.liveId = liveId;
+    f.live.date = date;
+    render();
+  });
   const chosen = options.find((o) => o.liveId === f.live.liveId) ?? options[0];
   const arrive = h("input", { class: "seichi-input", id: "planner-live-arrive", type: "time", value: f.live.arriveBy, "aria-label": "会場に着きたい時刻" });
   arrive.addEventListener("change", () => { f.live.arriveBy = arrive.value; });
@@ -433,10 +451,10 @@ function liveBox() {
   return section(
     "ライブ",
     select,
-    chosen.note ? h("p", { class: "seichi-note", text: `公式の案内：${chosen.note}` }) : null,
+    chosen.note ? h("p", { class: "seichi-note", id: "planner-live-note", text: `公式の案内：${chosen.note}` }) : h("p", { class: "seichi-note", id: "planner-live-note", text: "開場・開演の時刻はアプリに登録がありません。公式の案内で確かめてください。" }),
     h("div", { class: "planner-time-grid" }, h("label", { class: "seichi-field", for: arrive.id }, h("span", { class: "seichi-field-label", text: "会場に着きたい時刻" }), arrive), h("label", { class: "seichi-field", for: start.id }, h("span", { class: "seichi-field-label", text: "出発する時刻" }), start)),
     margin,
-    h("p", { class: "seichi-note", text: "入場・物販のため、会場には余裕をもって着く順番にします。" }),
+    h("p", { class: "seichi-note", text: "入場・物販のため、遅い方の目安でも余裕をもって着く順番にします。" }),
   );
 }
 
@@ -465,7 +483,7 @@ function detailsBox() {
   const recent = h("select", { class: "seichi-select", id: "planner-recent", "aria-label": "最近追加" }, h("option", { value: "0", text: "追加した日で絞らない" }), ...FEED_DAYS.map((d) => h("option", { value: String(d), text: `最近${d}日に追加` })));
   recent.value = String(f.recentDays);
   recent.addEventListener("change", () => { f.recentDays = Number(recent.value); });
-  const start = h("select", { class: "seichi-select", id: "planner-start", "aria-label": "出発地" }, h("option", { value: "none", text: "最初の聖地から" }), h("option", { value: "here", text: "現在地から（押したときだけ）" }), f.area?.type === "spot" ? h("option", { value: "area-spot", text: `${entryOf(f.area.spotId)?.spot.name ?? ""}から` }) : null);
+  const start = h("select", { class: "seichi-select", id: "planner-start", "aria-label": "出発地" }, h("option", { value: "none", text: "最初の聖地から" }), h("option", { value: "here", text: "現在地から（押したときだけ）" }), f.area?.type === "near" ? h("option", { value: "area-spot", text: `${entryOf(f.area.spotId)?.spot.name ?? ""}から` }) : null);
   start.value = f.start.type === "spot" ? "area-spot" : f.start.type;
   start.addEventListener("change", () => {
     if (start.value === "here") useHere("start");
@@ -524,22 +542,24 @@ function conditionsOf(f) {
     confirmedOnly: !f.includeEstimated,
     unvisitedOnly: Boolean(f.unvisitedOnly),
     wishOnly: Boolean(f.wishOnly),
-    recentDays: f.recentDays || 0,
-    publicOnly: true,
+    recentDays: f.recentDays || null,
+    publicOnly: false, // 外から見るだけ・予約制の場所も入れる（札と注意を出す。DESIGN 0）
   };
   return c;
 }
 
+// 行きたい・行った記録（store をそのまま渡す。中身の側が snapshot() で読む）
 function recordState() {
-  return { wish: deps.store.wishedSpotIds(), visited: deps.store.visitedSpotIds() };
+  return deps.store;
 }
 
 function makeRecommendedPlan() {
   const f = pl.form;
   pl.message = "";
-  if (f.templateId === "live") return makeLivePlan();
+  if (isLiveForm(f)) return makeLivePlan();
   const conditions = conditionsOf(f);
-  const candidates = filterPlannerEntries(index(), conditions, { today: today(), state: recordState(), oshiIds: deps.oshiIds(), clusters: areas().clusters });
+  const filtered = filterPlannerEntries(index(), conditions, { today: today(), state: recordState(), oshiIds: deps.oshiIds(), areas: areas() });
+  const candidates = filtered.entries;
   if (candidates.length === 0) {
     pl.message = "条件に合う聖地がありません。エリアを広げるか、くわしい条件を減らしてください。";
     render();
@@ -547,15 +567,13 @@ function makeRecommendedPlan() {
     return;
   }
   const start = startOf(f);
-  const result = planRoute({ candidates, mustIds: [], optionalIds: [], start, end: f.end, mode: f.mode, budgetMinutes: f.minutes, stays: {}, bufferRatio: f.bufferRatio, today: today() });
+  const result = planRoute({ candidates, start, end: f.end, here: pl.here, mode: f.mode, budgetMinutes: f.minutes, stays: {}, bufferRatio: f.bufferRatio, today: today(), index: index(), state: recordState(), oshiIds: deps.oshiIds() });
   setPlanFromResult(result, { candidates, mustIds: [], conditions, name: planName(f) });
 }
 
 function makeLivePlan() {
   const f = pl.form;
-  const options = plannerLiveOptions(index(), { today: today() });
-  const live = options.find((o) => o.liveId === f.live.liveId);
-  if (!live) {
+  if (liveOptions().length === 0) {
     pl.message = "日程と会場が決まっている公演がありません。";
     return render();
   }
@@ -563,18 +581,14 @@ function makeLivePlan() {
     pl.message = "会場に着きたい時刻と、出発する時刻を入れてください。";
     return render();
   }
-  const venue = entryOf(live.venueSpotId);
-  const area = { type: "spot", spotId: venue.id, center: { lat: venue.spot.lat, lng: venue.spot.lng }, radiusKm: f.mode === "walking" ? 2 : 5 };
-  const conditions = { ...conditionsOf(f), area };
-  const candidates = filterPlannerEntries(index(), conditions, { today: today(), state: recordState(), oshiIds: deps.oshiIds() });
-  if (!candidates.some((e) => e.id === venue.id)) candidates.push(venue);
-  const result = planBeforeLive({ venueSpotId: venue.id, arriveBy: f.live.arriveBy, startAt: f.live.startAt, marginMinutes: f.live.marginMinutes, candidates, start: startOf(f), mode: f.mode, stays: {}, bufferRatio: f.bufferRatio, today: today() });
-  const budget = toMinutes(f.live.arriveBy) - toMinutes(f.live.startAt) - f.live.marginMinutes;
-  if (budget <= 0) {
-    pl.message = "出発から会場に着きたい時刻までに、余裕の時間を取れません。時刻を見直してください。";
+  const conditions = { ...conditionsOf(f), area: null };
+  const result = planBeforeLive({ index: index(), liveId: f.live.liveId, date: f.live.date, arriveBy: f.live.arriveBy, startAt: f.live.startAt, marginMinutes: f.live.marginMinutes, mode: f.mode, start: startOf(f), here: pl.here, conditions: { ...conditions, area: undefined }, stays: {}, state: recordState(), oshiIds: deps.oshiIds(), today: today(), areas: areas() });
+  if (result.error) {
+    pl.message = result.error === "time-order" ? "会場に着きたい時刻は、出発する時刻より後にしてください。" : result.error === "bad-time" ? "時刻の形が正しくありません。" : "日程と会場が決まっている公演がありません。";
     return render();
   }
-  setPlanFromResult(result, { candidates, mustIds: [], conditions, name: `ライブ前：${venue.spot.name}`, budgetMinutes: budget, live: { liveId: live.liveId, venueSpotId: venue.id, arriveBy: f.live.arriveBy, marginMinutes: f.live.marginMinutes } });
+  setPlanFromResult(result, { candidates: [], mustIds: [], conditions, name: `ライブ前：${result.live.venueName}`, budgetMinutes: result.budgetMinutes, live: { liveId: result.live.liveId, venueSpotId: result.live.venueSpotId, arriveBy: result.live.arriveBy, startAt: result.live.startAt, marginMinutes: result.live.marginMinutes, date: result.live.date } });
+  if (pl.plan) pl.plan.liveInfo = result.live;
 }
 
 const toMinutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -600,7 +614,7 @@ function setPlanFromResult(result, { candidates, mustIds, conditions, name, budg
     name,
     order,
     mustIds: new Set(mustIds),
-    stays: Object.fromEntries(order.map((id) => [id, DEFAULT_STAY_MINUTES(entryOf(id))])),
+    stays: Object.fromEntries(order.map((id) => [id, result.stops?.find((stop) => stop.spotId === id)?.stayMinutes ?? DEFAULT_STAY_MINUTES(entryOf(id))])),
     mode: f.mode,
     budgetMinutes,
     start: startOf(f),
@@ -611,7 +625,8 @@ function setPlanFromResult(result, { candidates, mustIds, conditions, name, budg
     live,
     dropped: result.dropped ?? [],
     warnings: result.warnings ?? [],
-    candidateCount: candidates.length,
+    candidateCount: result.candidateCount ?? candidates.length,
+    optionalIds: result.optionalIds ?? [],
     dirty: true,
     saveMessage: "",
   };
@@ -712,7 +727,7 @@ function makeCustomPlan() {
   const mustIds = [...pl.pick].filter(([, v]) => v === "must").map(([id]) => id);
   const optionalIds = [...pl.pick].filter(([, v]) => v === "optional").map(([id]) => id);
   const candidates = [...pl.pick.keys()].map(entryOf).filter(Boolean);
-  const result = planRoute({ candidates, mustIds, optionalIds, start: startOf(f), end: f.end, mode: f.mode, budgetMinutes: f.minutes, stays: {}, bufferRatio: f.bufferRatio, today: today() });
+  const result = planRoute({ candidates, mustIds, optionalIds, start: startOf(f), end: f.end, here: pl.here, mode: f.mode, budgetMinutes: f.minutes, stays: {}, bufferRatio: f.bufferRatio, today: today(), index: index(), state: recordState(), oshiIds: deps.oshiIds() });
   // 必ず行く場所が時間内に入らないときも、必ず行く場所は全部並べて見せる（どれを外すと入るかを結果の画面で出す）
   if (mustIds.length > 0 && !mustIds.every((id) => result.order.includes(id))) result.order = [...mustIds, ...result.order.filter((id) => !mustIds.includes(id))];
   setPlanFromResult(result, { candidates, mustIds, conditions: { ...conditionsOf(f), area: null }, name: `自分で選んだ ${candidates.length}か所` });
@@ -742,7 +757,10 @@ export function evaluatePlanOrder(plan, here = pl.here) {
   if (plan.end?.type === "return" && seq.length > 1) seq.push({ ...seq[0], kind: "end" });
   else if (plan.end?.type === "spot" && entryOf(plan.end.spotId) && plan.order.at(-1) !== plan.end.spotId) seq.push({ id: plan.end.spotId, p: pointOf(entryOf(plan.end.spotId)), kind: "end" });
   const legs = [];
-  for (let i = 0; i < seq.length - 1; i += 1) legs.push({ fromId: seq[i].id, toId: seq[i + 1].id, fromKind: seq[i].kind, toKind: seq[i + 1].kind, ...estimateLeg(seq[i].p, seq[i + 1].p, plan.mode) });
+  for (let i = 0; i < seq.length - 1; i += 1) {
+    const leg = estimateLeg(seq[i].p, seq[i + 1].p, plan.mode);
+    if (leg) legs.push({ fromId: seq[i].id, toId: seq[i + 1].id, fromKind: seq[i].kind, toKind: seq[i + 1].kind, ...leg });
+  }
   const travel = legs.reduce((s, l) => ({ low: s.low + l.minutes.low, mid: s.mid + l.minutes.mid, high: s.high + l.minutes.high }), { low: 0, mid: 0, high: 0 });
   const stay = points.reduce((s, p) => s + (plan.stays[p.id] ?? DEFAULT_STAY_MINUTES(p.entry)), 0);
   const total = { low: travel.low + stay, mid: travel.mid + stay, high: travel.high + stay };
@@ -760,16 +778,12 @@ function rangeText({ low, high }) {
 }
 
 // 区間の目安の文（徒歩は1つの数・電車・バスと車は幅。直線距離も添える）
-// 直線距離は「0.8km」の形（DESIGN の例どおり。小数1けた。100m 未満も 0.1km）
-export function straightKmText(meters) {
-  return `${Math.max(0.1, Math.round(meters / 100) / 10).toFixed(1)}km`;
-}
-
+// 区間の目安の文：中身が作る label（「目安 約5分（直線 0.3km）」「目安 20分〜35分」）に、手段の名前を前に付ける。
+// 電車・バスでも近くて歩く区間は、label の中に「徒歩・」が入っているので名前を付けない
 export function legText(leg, mode) {
-  const km = straightKmText(leg.meters);
-  const walkLike = mode === "walking" || (mode === "transit" && leg.meters < 1000);
-  if (walkLike) return `徒歩 目安 約${durationText(leg.minutes.mid)}（直線 ${km}）`;
-  return `${mode === "driving" ? "車" : "電車・バス"} 目安 ${leg.minutes.low}〜${leg.minutes.high}分（直線 ${km}）`;
+  if (leg.walkedInstead) return leg.label;
+  const name = mode === "driving" ? "車" : mode === "transit" ? "電車・バス" : "徒歩";
+  return `${name} ${leg.label}`;
 }
 
 const FITS_TEXT = {
@@ -790,6 +804,17 @@ function renderResult(box) {
     h("span", { class: `planner-fits planner-fits--${fits.kind}`, id: "planner-fits", dataset: { fits: ev.fits }, text: fits.text }),
   );
   const notices = [];
+  // ライブ前：会場に着く目安の時刻（遅い方の目安でも「着いていたい時刻」までに着くか）。時刻は利用者が入れたものから計算するだけ
+  if (plan.live && /^\d{2}:\d{2}$/.test(plan.live.startAt ?? "")) {
+    const clock = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(Math.round(m) % 60).padStart(2, "0")}`;
+    const depart = toMinutes(plan.live.startAt);
+    const latest = toMinutes(plan.live.arriveBy) - plan.live.marginMinutes;
+    const onTime = depart + ev.totals.total.high <= latest;
+    notices.push(
+      h("p", { class: `seichi-notice${onTime ? "" : " seichi-notice--warn"}`, id: "planner-live-arrival", text: `${entryOf(plan.live.venueSpotId)?.spot.name ?? "会場"}に着く目安 ${clock(depart + ev.totals.total.low)}〜${clock(depart + ev.totals.total.high)}（余裕 ${plan.live.marginMinutes}分を見て ${clock(latest)} まで）${onTime ? "" : "。間に合わないかもしれません"}` }),
+    );
+    if (plan.start?.type === "none") notices.push(h("p", { class: "seichi-note", text: "出発地から1か所目までの移動は、時間に入っていません。" }));
+  }
   if (pl.message) notices.push(h("p", { class: "seichi-notice seichi-notice--warn", role: "alert", id: "planner-message", text: pl.message }));
   const mustIds = [...plan.mustIds].filter((id) => plan.order.includes(id));
   if (mustIds.length > 0 && ev.fits === "no") notices.push(mustOverBox(plan, mustIds));
@@ -805,16 +830,17 @@ function renderResult(box) {
   const legsTo = new Map(ev.legs.filter((l) => l.toKind === "stop").map((l) => [l.toId, l]));
   const firstLeg = ev.legs[0]?.fromKind === "here" || ev.legs[0]?.fromKind === "start" ? ev.legs[0] : null;
   const spots = plan.order.map(entryOf).filter(Boolean).map((e) => e.spot);
-  const legUrls = buildGoogleMapsLegUrls(spots, plan.mode);
-  if (firstLeg) put(list, legRow(firstLeg, plan.mode, firstLeg.fromKind === "here" ? buildGoogleMapsDirectionsUrl(entryOf(firstLeg.toId)?.spot, plan.mode) : null, firstLeg.fromKind === "here" ? "現在地から" : `${entryOf(firstLeg.fromId)?.spot.name ?? ""}から`));
+  const mapsLinks = buildPlanMapsLinks(plan.order.map(entryOf).filter(Boolean), plan.mode, plan.start, plan.end);
+  const legUrl = (fromId, toId) => mapsLinks.legs.find((leg) => leg.fromId === fromId && leg.toId === toId)?.url ?? null;
+  if (firstLeg) put(list, legRow(firstLeg, plan.mode, firstLeg.fromKind === "here" ? legUrl(null, firstLeg.toId) : null, firstLeg.fromKind === "here" ? "現在地から" : `${entryOf(firstLeg.fromId)?.spot.name ?? ""}から`));
   plan.order.forEach((id, i) => {
     const entry = entryOf(id);
     if (!entry) return;
-    if (i > 0) put(list, legRow(legsTo.get(id), plan.mode, legUrls[i - 1]?.url ?? null));
+    if (i > 0) put(list, legRow(legsTo.get(id), plan.mode, legUrl(plan.order[i - 1], id)));
     put(list, stopRow(entry, i, plan));
   });
   const lastLeg = ev.legs.at(-1);
-  if (lastLeg && lastLeg.toKind === "end") put(list, legRow(lastLeg, plan.mode, null, lastLeg.toId ? `${entryOf(lastLeg.toId)?.spot.name ?? ""}へ` : "最初の場所へ"));
+  if (lastLeg && lastLeg.toKind === "end") put(list, legRow(lastLeg, plan.mode, legUrl(lastLeg.fromId, lastLeg.toId), lastLeg.toId ? `${entryOf(lastLeg.toId)?.spot.name ?? ""}へ` : "最初の場所へ"));
   if (plan.order.length === 0) put(list, h("li", { class: "seichi-empty", text: "場所がありません。下の［場所を足す］から選んでください。" }));
 
   const add = h("button", { class: "seichi-button seichi-button--small seichi-button--ghost", type: "button", id: "planner-add", onclick: () => { deps.playClickSound?.(); openPick("add"); } }, iconSvg("plus", "seichi-button-icon"), "場所を足す");
@@ -824,7 +850,6 @@ function renderResult(box) {
   const name = h("input", { id: "planner-name", class: "seichi-input", type: "text", maxlength: "40", value: plan.name, "aria-label": "プランの名前（この端末だけ）" });
   name.addEventListener("input", () => { plan.name = name.value; plan.dirty = true; });
   const shareSlot = h("div", { class: "seichi-share-slot" });
-  const mapsLinks = planMapsLinks(plan);
   const actions = h(
     "div",
     { class: "planner-actions" },
@@ -845,9 +870,7 @@ function renderResult(box) {
           excluded: ["プランの名前", "時間・滞在", "巡礼の記録", "現在地"],
         }),
     }),
-    mapsLinks.routeUrl
-      ? h("a", { class: "seichi-button seichi-button--ghost", id: "planner-gmaps", href: mapsLinks.routeUrl, target: "_blank", rel: "noopener noreferrer", text: "Google マップで開く" })
-      : h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "planner-gmaps", disabled: plan.order.length === 0, text: "Google マップで開く", onclick: () => { pl.message = plan.mode === "transit" ? "電車・バスは、区間ごとの［Google マップ］で開いてください。" : "6か所以上は、区間ごとの［Google マップ］で開いてください。"; render(); } }),
+    ...gmapsButtons(mapsLinks, plan),
   );
   put(
     box,
@@ -897,9 +920,11 @@ function smallVisual(entry) {
 }
 
 function noteBadges(notes) {
-  const shown = notes.filter((n) => n.id !== "hours");
+  // 営業時間などの注意は札にせず、場所の下の「営業・予約の注意」に文で出す。終わった期間限定の登場は札にしない（入れる場所なので）
+  const shown = notes.filter((n) => n.id !== "hours" && n.id !== "limited-ended");
   if (shown.length === 0) return null;
-  return h("span", { class: "planner-badges" }, ...shown.map((n) => h("span", { class: `seichi-badge seichi-badge--${NOTE_BADGE_KIND[n.id] ?? "muted"}`, dataset: { note: n.id }, text: n.label })));
+  // 期間限定は日付の文（「1月20日まで」「1月8日から1月20日まで」）を札にする
+  return h("span", { class: "planner-badges" }, ...shown.map((n) => h("span", { class: `seichi-badge seichi-badge--${NOTE_BADGE_KIND[n.id] ?? "muted"}`, dataset: { note: n.id }, text: n.id.startsWith("limited-") && n.text ? n.text : n.label })));
 }
 
 function stayControl(spotId, plan, onChange) {
@@ -922,7 +947,7 @@ function stayControl(spotId, plan, onChange) {
 
 function stopRow(entry, i, plan) {
   const notes = plannerEligibility(entry, { today: today(), includeEstimated: true }).notes;
-  const hours = notes.find((n) => n.id === "hours");
+  const hours = notes.filter((n) => n.id === "hours" && n.text).map((n) => n.text);
   const move = (delta) => {
     deps.playClickSound?.();
     const j = i + delta;
@@ -960,16 +985,27 @@ function stopRow(entry, i, plan) {
         h("button", { class: "planner-icon-button planner-icon-button--danger", type: "button", "aria-label": `${entry.spot.name}をプランから外す`, text: "✕", onclick: () => { deps.playClickSound?.(); plan.order.splice(i, 1); plan.mustIds.delete(entry.id); plan.dirty = true; plan.saveMessage = ""; render(); } }),
       ),
     ),
-    hours ? h("details", { class: "planner-caution" }, h("summary", { text: "営業・予約の注意" }), ...hours.texts.map((t) => h("p", { class: "seichi-note", text: t }))) : null,
+    hours.length ? h("details", { class: "planner-caution" }, h("summary", { text: "営業・予約の注意" }), ...hours.map((t) => h("p", { class: "seichi-note", text: t }))) : null,
   );
 }
 
-function planMapsLinks(plan) {
-  const spots = plan.order.map(entryOf).filter(Boolean).map((e) => e.spot);
-  // 出発地が登録済みの場所なら、その場所を先頭に入れる（現在地・最初の聖地からは出発地を書かない＝Google マップ側の現在地）
-  const withStart = plan.start?.type === "spot" && entryOf(plan.start.spotId) && plan.order[0] !== plan.start.spotId ? [entryOf(plan.start.spotId).spot, ...spots] : spots;
-  if (withStart.length === 1) return { routeUrl: buildGoogleMapsDirectionsUrl(withStart[0], plan.mode) };
-  return { routeUrl: buildGoogleMapsRouteUrl(withStart, plan.mode) };
+// ［Google マップで開く］：まとめた経路（徒歩・車。経由地が多いときは分けたリンク）。電車・バスは区間ごとの［Google マップ］で開く
+function gmapsButtons(mapsLinks, plan) {
+  const urls = mapsLinks.routeUrls ?? [];
+  if (urls.length === 1) return [h("a", { class: "seichi-button seichi-button--ghost planner-gmaps", id: "planner-gmaps", href: urls[0], target: "_blank", rel: "noopener noreferrer", text: "Google マップで開く" })];
+  if (urls.length > 1) {
+    return [
+      h(
+        "div",
+        { class: "planner-gmaps-split", id: "planner-gmaps", role: "group", "aria-label": "Google マップで開く（分けたリンク）" },
+        h("span", { class: "seichi-field-label", text: "Google マップで開く（経由地の数のため分けています）" }),
+        ...urls.map((url, i) => h("a", { class: "seichi-button seichi-button--ghost", href: url, target: "_blank", rel: "noopener noreferrer", text: `${i + 1}本目` })),
+      ),
+    ];
+  }
+  const single = plan.order.length === 1 ? buildGoogleMapsDirectionsUrl(entryOf(plan.order[0])?.spot, plan.mode) : null;
+  if (single) return [h("a", { class: "seichi-button seichi-button--ghost planner-gmaps", id: "planner-gmaps", href: single, target: "_blank", rel: "noopener noreferrer", text: "Google マップで開く" })];
+  return [h("p", { class: "seichi-note planner-gmaps-note", id: "planner-gmaps", text: plan.mode === "transit" ? "電車・バスは、区間ごとの［Google マップ］で開いてください。" : "区間ごとの［Google マップ］で開いてください。" })];
 }
 
 function deleteRow(plan) {
@@ -995,7 +1031,8 @@ export function planRecordOf(plan) {
   const start = plan.start?.type === "here" ? { type: "here" } : plan.start?.type === "spot" ? { type: "spot", spotId: plan.start.spotId } : { type: "none" };
   const conditions = { ...(plan.conditions ?? {}) };
   if (conditions.area?.type === "here") conditions.area = null; // 現在地の座標は保存しない
-  return sanitizePlan({
+  return sanitizePlan(
+    {
     v: 1,
     mode: plan.mode,
     budgetMinutes: plan.budgetMinutes,
@@ -1006,7 +1043,9 @@ export function planRecordOf(plan) {
     conditions,
     ...(plan.template ? { template: plan.template } : {}),
     ...(plan.live ? { live: plan.live } : {}),
-  });
+    },
+    { spotIds: plan.order },
+  );
 }
 
 function savePlan() {
@@ -1022,7 +1061,7 @@ function savePlan() {
 }
 
 function planFromRoute(route) {
-  const saved = sanitizePlan(route.plan) ?? { v: 1, mode: "walking", budgetMinutes: 120, stays: {}, optionalIds: [], start: { type: "none" }, end: { type: "last" }, conditions: {} };
+  const saved = sanitizePlan(route.plan, { spotIds: route.spotIds }) ?? { v: 1, mode: "walking", budgetMinutes: 120, stays: {}, optionalIds: [], start: { type: "none" }, end: { type: "last" }, conditions: {} };
   const order = route.spotIds.filter((id) => entryOf(id));
   return {
     routeId: route.routeId,
@@ -1032,7 +1071,7 @@ function planFromRoute(route) {
     optionalIds: saved.optionalIds ?? [],
     stays: Object.fromEntries(order.map((id) => [id, saved.stays?.[id] ?? DEFAULT_STAY_MINUTES(entryOf(id))])),
     mode: saved.mode,
-    budgetMinutes: saved.budgetMinutes,
+    budgetMinutes: saved.budgetMinutes ?? 120,
     start: saved.start,
     end: saved.end,
     bufferRatio: 0.1,
@@ -1167,7 +1206,7 @@ function renderRun(box) {
     { class: "planner-next", id: "planner-next", dataset: { spotId: next.id }, "aria-label": "次の場所" },
     h("p", { class: "planner-next-label", text: `次の場所（${run.order.indexOf(next.id) + 1}/${run.order.length}）` }),
     h("div", { class: "planner-next-head" }, smallVisual(next), h("button", { class: "planner-stop-name", type: "button", onclick: () => deps.openSpot(next.id) }, h("b", { text: next.spot.name }), h("small", { text: spotPlaceText(next.spot) }), noteBadges(notes))),
-    leg ? h("p", { class: "seichi-note", text: `前の場所から：${legText(leg, plan.mode)}` }) : null,
+    leg ? h("p", { class: "seichi-note", id: "planner-run-leg", text: `前の場所から：${legText(leg, plan.mode)}` }) : null,
     h(
       "div",
       { class: "planner-next-actions" },
@@ -1208,7 +1247,7 @@ function replan() {
   const plan = pl.plan;
   const left = run.order.filter((id) => !run.doneIds.includes(id) && !run.skippedIds.includes(id) && entryOf(id));
   const lastDone = [...run.doneIds].reverse().find((id) => entryOf(id));
-  const result = replanFromHere({ plan: { ...plan, order: left }, doneIds: run.doneIds, skippedIds: run.skippedIds, remainingMinutes: Math.max(0, remainingMinutes()), candidates: left.map(entryOf), mode: plan.mode, stays: plan.stays, start: lastDone ? { type: "spot", spotId: lastDone } : { type: "none" }, end: plan.end, bufferRatio: plan.bufferRatio, today: today() });
+  const result = replanFromHere({ previous: { spotIds: run.order, plan: planRecordOf(plan) }, doneIds: run.doneIds, skippedIds: run.skippedIds, remainingMinutes: Math.max(1, remainingMinutes()), currentSpotId: lastDone ?? null, index: index(), today: today(), state: recordState(), oshiIds: deps.oshiIds(), stays: plan.stays });
   const kept = result.order.filter((id) => left.includes(id));
   const dropped = left.filter((id) => !kept.includes(id));
   run.order = [...run.order.filter((id) => run.doneIds.includes(id) || run.skippedIds.includes(id)), ...kept];
@@ -1271,7 +1310,8 @@ function feedRow(item) {
         h(
           "span",
           { class: "planner-badges" },
-          h("span", { class: "seichi-badge seichi-badge--time", dataset: { dateKind: item.basis }, text: item.basis === "posted" ? `投稿の公開 ${md}` : `アプリに登録 ${md}` }),
+          h("span", { class: "seichi-badge seichi-badge--time", dataset: { dateKind: item.basis, what: item.what }, text: `${item.dateLabel} ${md}` }),
+          item.what === "info" ? h("span", { class: "seichi-badge seichi-badge--muted", text: "情報を追加" }) : null,
           entry.spot.status === "fan-probable" ? h("span", { class: "seichi-badge seichi-badge--probable", text: "推定" }) : null,
           ...facets.map((id) => h("span", { class: "seichi-badge seichi-badge--sns", text: label[id] })),
         ),

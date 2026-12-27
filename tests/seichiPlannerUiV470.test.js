@@ -9,6 +9,7 @@
 // 本物の localStorage・位置情報・地図の画像は使わない（callbacks.store・storage・geolocation・mapsEnabled: false）。
 import { initSeichiScreen, openSeichi, openPlanner, openCandidateForm } from "../js/seichiScreen.js";
 import { getPlannerStateForTest, resetPlannerForTest, legText, planRecordOf, PLANNER_RUN_STORAGE_KEY } from "../js/seichiPlannerScreen.js";
+import { estimateLeg } from "../js/seichiPlanner.js";
 import { findCandidateDuplicates, normalizeCandidateUrl } from "../js/seichiCandidate.js";
 import { createSeichiStore, createMemoryStorage } from "../js/seichiStore.js";
 import { resetSeichiPhotoFeatureForTest } from "../js/seichiPhotoHooks.js";
@@ -82,12 +83,15 @@ const click = (box, selector) => {
 
 function runPureTests() {
   console.log("--- v470 プランナー：区間の文・保存の形・候補の URL ---");
-  assertEqual(legText({ meters: 800, minutes: { low: 12, mid: 14, high: 16 } }, "walking"), "徒歩 目安 約14分（直線 0.8km）", "徒歩：「目安 約N分（直線 …）」");
-  assertEqual(/^電車・バス 目安 \d+〜\d+分（直線 /.test(legText({ meters: 5200, minutes: { low: 20, mid: 27, high: 35 } }, "transit")), true, "電車・バス：幅で出す（目安 20〜35分）");
-  assertEqual(legText({ meters: 600, minutes: { low: 9, mid: 10, high: 12 } }, "transit").startsWith("徒歩 目安"), true, "電車・バスでも 1km 未満は徒歩の目安");
-  assertEqual(/^車 目安 \d+〜\d+分/.test(legText({ meters: 9000, minutes: { low: 20, mid: 28, high: 40 } }, "driving")), true, "車：幅で出す");
+  const walk = estimateLeg({ lat: 35.6595, lng: 139.7005 }, { lat: 35.6655, lng: 139.7005 }, "walking");
+  assertEqual(/^徒歩 目安 約\d+分（直線 0\.7km）$/.test(legText(walk, "walking")), true, "徒歩：「徒歩 目安 約N分（直線 0.7km）」（中身の label に手段の名前）");
+  const train = estimateLeg({ lat: 35.6595, lng: 139.7005 }, { lat: 35.7056, lng: 139.7519 }, "transit");
+  assertEqual(/^電車・バス 目安 \d+分〜\d+分$/.test(legText(train, "transit")), true, "電車・バス：幅で出す（目安 20分〜35分）");
+  const near = estimateLeg({ lat: 35.6595, lng: 139.7005 }, { lat: 35.6625, lng: 139.7005 }, "transit");
+  assertEqual(/^目安 約\d+分（徒歩・直線 /.test(legText(near, "transit")), true, "電車・バスでも 1km 未満は徒歩の目安（名前を重ねない）");
+  assertEqual(/^車 目安 \d+分〜\d+分$/.test(legText(estimateLeg({ lat: 35.6595, lng: 139.7005 }, { lat: 35.7056, lng: 139.7519 }, "driving"), "driving")), true, "車：幅で出す");
   const record = planRecordOf({ order: ["tokyo-dome"], stays: { "tokyo-dome": 10 }, mode: "walking", budgetMinutes: 60, start: { type: "here", lat: 35.1, lng: 139.1 }, end: { type: "last" }, conditions: { area: { type: "here", lat: 35.1, lng: 139.1, radiusKm: 1 } } });
-  assertEqual([/35\.1|139\.1/.test(JSON.stringify(record)), record.start.type, record.conditions.area ?? null], [false, "here", null], "保存の形：現在地の座標は入れない（出発が現在地だったことだけ）");
+  assertEqual([/35\.1|139\.1/.test(JSON.stringify(record)), record.start.type, record.conditions.area?.lat ?? null], [false, "here", null], "保存の形：現在地の座標は入れない（出発が現在地だったことだけ）");
   assertEqual([normalizeCandidateUrl("https://twitter.com/user/status/1?s=20"), normalizeCandidateUrl("https://x.com/user/status/1/"), normalizeCandidateUrl("https://youtu.be/abc?t=3"), normalizeCandidateUrl("https://www.youtube.com/watch?v=abc")], ["x.com/user/status/1", "x.com/user/status/1", "youtube.com/watch/abc", "youtube.com/watch/abc"], "候補の URL：x.com と twitter.com・? 以降・youtu.be を同じとみなす");
   const entries = [{ id: "a-spot", spot: { name: "SHIBUYA109渋谷店", sources: [{ url: "https://x.com/abc/status/123" }] }, appearances: [] }];
   assertEqual(findCandidateDuplicates({ sourceUrl: "https://twitter.com/abc/status/123?s=46", placeName: "どこか" }, entries).map((item) => item.reason), ["url"], "重複：同じ投稿の URL");
@@ -112,8 +116,8 @@ async function runEntryAndPlanTests() {
     assertEqual(t.geolocation.calls, 0, "画面を開いただけでは現在地を取らない");
 
     // テンプレート「1時間」→ ［プランを作る］
-    click(t.plannerBox, '[data-template="short1h"]');
-    assertEqual(t.plannerBox.querySelector('[data-template="short1h"]').getAttribute("aria-pressed"), "true", "テンプレートを選ぶ");
+    click(t.plannerBox, '[data-template="short-1h"]');
+    assertEqual(t.plannerBox.querySelector('[data-template="short-1h"]').getAttribute("aria-pressed"), "true", "テンプレートを選ぶ");
     click(t.plannerBox, "#planner-make");
     const state = getPlannerStateForTest();
     assertEqual([state.view, state.plan?.order.length > 0, state.plan?.budgetMinutes, state.plan?.mode], ["result", true, 60, "walking"], "1時間のテンプレート：徒歩・60分のプランができる");
@@ -172,6 +176,23 @@ async function runEntryAndPlanTests() {
     const over = getPlannerStateForTest();
     assertEqual([over.view, over.plan.order.includes("tokyo-dome") && over.plan.order.includes(far.spotId), t.plannerBox.querySelector("#planner-fits")?.dataset.fits, Boolean(t.plannerBox.querySelector("#planner-must-over"))], ["result", true, "no", true], "必ず行く場所が時間内に入らない：全部並べて「回り切れません」と、どうすれば入るかの知らせ");
     assertEqual(Boolean(t.plannerBox.querySelector("#planner-too-far")), true, "徒歩では遠い区間の知らせ");
+
+    // ライブ前：公演を選び、着きたい時刻・出発する時刻から作る（会場が最後）
+    resetPlannerForTest();
+    openPlanner({ view: "form" });
+    click(t.plannerBox, '[data-template="live-before"]');
+    const liveSelect = t.plannerBox.querySelector("#planner-live-select");
+    assertEqual([Boolean(liveSelect), Boolean(t.plannerBox.querySelector("[data-area]")), [...(liveSelect?.options ?? [])].some((option) => option.textContent.includes("東京ドーム"))], [true, false, true], "ライブ前：公演を選ぶ欄（東京ドームの公演がある）・エリアは選ばない");
+    const setTime = (selector, value) => {
+      const input = t.plannerBox.querySelector(selector);
+      input.value = value;
+      input.dispatchEvent(new Event("change"));
+    };
+    setTime("#planner-live-arrive", "15:00");
+    setTime("#planner-live-start", "11:00");
+    click(t.plannerBox, "#planner-make");
+    const live = getPlannerStateForTest();
+    assertEqual([live.view, live.plan?.live?.venueSpotId === live.plan?.order.at(-1) || live.plan?.end?.spotId === live.plan?.live?.venueSpotId, /に着く目安 \d{2}:\d{2}〜\d{2}:\d{2}/.test(t.plannerBox.querySelector("#planner-live-arrival")?.textContent ?? "")], ["result", true, true], "ライブ前：会場で終わるプランと、会場に着く目安の時刻");
   } finally {
     t.root.remove();
   }
@@ -276,7 +297,7 @@ async function runFeedAndCandidateTests() {
     assertEqual(count() <= added30, true, "7日以内は30日以内より少ないか同じ");
     click(t.plannerBox, "#planner-feed-posted");
     click(t.plannerBox, '[data-feed-days="90"]');
-    assertEqual([...t.plannerBox.querySelectorAll("[data-date-kind]")].every((element) => element.dataset.dateKind === "posted" && element.textContent.startsWith("投稿の公開")), true, "最近の投稿：「投稿の公開 M月D日」の札（訪問日とは言わない）");
+    assertEqual([...t.plannerBox.querySelectorAll("[data-date-kind]")].every((element) => element.dataset.dateKind === "posted" && /^(投稿の公開|動画の公開) /.test(element.textContent)), true, "最近の投稿：「投稿の公開 M月D日」「動画の公開 M月D日」の札（訪問日とは言わない）");
     assertEqual(/訪れたとは限りません/.test(t.plannerBox.querySelector("#planner-feed-basis-note")?.textContent ?? ""), true, "投稿の日付は訪問日ではないと書く");
     click(t.plannerBox, "#planner-feed-added");
     click(t.plannerBox, '[data-feed-source="instagram"]');
