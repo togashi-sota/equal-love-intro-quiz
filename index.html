@@ -105,6 +105,8 @@
   <link rel="stylesheet" href="css/songPick.css">
   <!-- 【2026-12-04 v437 操作の見直し】各モードの設定画面の「詳細設定」・貼り付く［開始する］（js/quizSetupMemory.js） -->
   <link rel="stylesheet" href="css/quizSetup.css">
+  <!-- 【v472 titles】設定画面の［称号 n/m］・挑戦中の帯・［この称号に挑戦する］（js/titleGuide.js） -->
+  <link rel="stylesheet" href="css/titleGuide.css">
   <!-- 【v451 report】「この情報が違うかも」（曲の行・個人ページ・セットリスト・聖地の根拠の欄の小さな入口） -->
   <link rel="stylesheet" href="css/infoReport.css">
   <!-- 【v452 ux】初めての人の目線の小さな見た目の直し（開始できないときの［開始する］など） -->
@@ -4367,6 +4369,8 @@
            組み立てる（タイムアタック結果画面の#time-attack-result-achievement-listと全く同じ
            仕組み。一瞬チャレンジ専用の一瞬ビギナー〜マスター・即聞即答を取得可能）。普段は空。 -->
       <div id="instant-challenge-result-achievement-list" class="achievement-event-list"></div>
+      <!-- 【v472 titles・本人の依頼 §9】［この称号に挑戦する］から遊んで、その称号に届かなかったときだけ、理由を1行で出す（js/titleChallenge.js） -->
+      <p id="instant-challenge-result-challenge-note" class="title-challenge-result-note" hidden></p>
       <button id="instant-challenge-result-achievement-list-link" class="rules-link" type="button" hidden>称号一覧を見る</button>
 
       <div class="time-attack-result-actions">

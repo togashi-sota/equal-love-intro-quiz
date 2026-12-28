@@ -393,10 +393,17 @@ export function runAchievementEvaluationTests() {
     );
     assertEqual(
       evaluateGrowthTierAchievements(
-        buildResult({ modeId, questionCountValue: "all", categoryFilterValue: "title-track" })
+        buildResult({ modeId, questionCountValue: "all", categoryFilterValue: "title-track", correctCount: 23 })
       ),
-      [],
-      `${label}: カテゴリーを絞った状態の全曲では、成長段階系マスター連動を発生させない（5/10/20の厳密一致にも当てはまらないため）`
+      ids,
+      `${label}: 【v472】カテゴリーを絞った状態の全曲（23問）は、本当の全曲ではないが、実際の23問が20問以上なので3段階を取る（以前は完全一致でないため何も取れなかった）`
+    );
+    assertEqual(
+      evaluateGrowthTierAchievements(
+        buildResult({ modeId, questionCountValue: "all", categoryFilterValue: "title-track", correctCount: 7 })
+      ),
+      ids.slice(0, 1),
+      `${label}: 【v472】カテゴリーを絞った全曲が7問なら、5問以上のビギナーだけ（マスター連動の3段階一括にはならない）`
     );
   });
 
@@ -521,96 +528,59 @@ export function runAchievementEvaluationTests() {
   );
 
   // ==================================================================
-  // 10. 一瞬チャレンジ系（2026-08-30追加・本人指示⑦⑪⑬）：evaluateInstantChallengeAchievements。
-  //    再生時間×回答候補数×出題数の固有の組み合わせごとに独立して判定する
-  //    （他系統のようなカスケードは無い。裏チャレンジ「即聞即答」は聞き直し0回が追加条件）。
+  // 10. 一瞬チャレンジ系（2026-08-30追加・本人指示⑦⑪⑬ → v472 titles で「以上」の判定・同時取得へ変更）：
+  //    evaluateInstantChallengeAchievements。くわしい組み合わせは tests/titlesV472.test.js。
+  //    ここでは、以前のテストの組み合わせが新しい判定でどうなるかだけを確かめる。
   // ==================================================================
-  assertEqual(
+  const instantRun = (overrides) =>
     evaluateInstantChallengeAchievements({
-      playDurationValue: "1.5",
-      answerPoolSizeValue: "4",
-      questionCountValue: "3",
       isCleared: true,
-      noReplayUsed: true,
-    }),
+      noReplayUsed: false,
+      categoryFilterValue: "title-track",
+      playableSongCount: 20,
+      catalogSongCount: 84,
+      restartCount: 0,
+      ...overrides,
+    });
+  assertEqual(
+    instantRun({ playDurationValue: "1.5", answerPoolSizeValue: "4", questionCountValue: "3", noReplayUsed: true }),
     ["instant_beginner"],
     "1.5秒・4択・3問クリアで一瞬ビギナーを獲得する"
   );
   assertEqual(
-    evaluateInstantChallengeAchievements({
-      playDurationValue: "1",
-      answerPoolSizeValue: "4",
-      questionCountValue: "5",
-      isCleared: true,
-      noReplayUsed: false,
-    }),
-    ["instant_challenger"],
-    "1秒・4択・5問クリアで一瞬チャレンジャーを獲得する（聞き直しの有無は問わない）"
+    instantRun({ playDurationValue: "1", answerPoolSizeValue: "4", questionCountValue: "5" }),
+    ["instant_beginner", "instant_challenger"],
+    "1秒・4択・5問クリアで一瞬チャレンジャーを獲得し、条件を満たす一瞬ビギナーも同時に返す（聞き直しの有無は問わない）"
   );
   assertEqual(
-    evaluateInstantChallengeAchievements({
-      playDurationValue: "1",
-      answerPoolSizeValue: "10",
-      questionCountValue: "10",
-      isCleared: true,
-      noReplayUsed: false,
-    }),
-    ["instant_ace"],
-    "1秒・10択・10問クリアで一瞬エースを獲得する"
+    instantRun({ playDurationValue: "1", answerPoolSizeValue: "10", questionCountValue: "10" }),
+    ["instant_beginner", "instant_challenger"],
+    "【v472】1秒・10択・10問は、新しい一瞬エース（0.5秒・全曲）を満たさない。ビギナー・チャレンジャーは満たす"
   );
   assertEqual(
-    evaluateInstantChallengeAchievements({
-      playDurationValue: "0.5",
-      answerPoolSizeValue: "10",
-      questionCountValue: "10",
-      isCleared: true,
-      noReplayUsed: false,
-    }),
-    ["instant_master"],
-    "0.5秒・10択・10問クリアで一瞬マスターを獲得する"
+    instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "10", questionCountValue: "10" }),
+    ["instant_beginner", "instant_challenger", "instant_master"],
+    "0.5秒・10択・10問クリア（表題曲のみ）で一瞬マスターと、満たした下位を返す（一瞬エースは全曲でないため返さない）"
   );
   assertEqual(
-    evaluateInstantChallengeAchievements({
-      playDurationValue: "0.5",
-      answerPoolSizeValue: "all",
-      questionCountValue: "10",
-      isCleared: true,
-      noReplayUsed: false,
-    }),
-    [],
-    "0.5秒・全曲検索・10問クリアでも、聞き直しを使っていれば即聞即答は獲得できない（他のどの通常段階にも一致しないため何も返らない）"
+    instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "all", questionCountValue: "10" }),
+    ["instant_beginner", "instant_challenger", "instant_master"],
+    "0.5秒・全曲検索・10問クリアでも、聞き直しを使っていれば即聞即答は獲得できない"
   );
   assertEqual(
-    evaluateInstantChallengeAchievements({
-      playDurationValue: "0.5",
-      answerPoolSizeValue: "all",
-      questionCountValue: "10",
-      isCleared: true,
-      noReplayUsed: true,
-    }),
-    ["instant_flash_answer"],
-    "0.5秒・全曲検索・10問クリア、かつ聞き直し0回のときだけ即聞即答を獲得する"
+    instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "all", questionCountValue: "10", noReplayUsed: true }),
+    ["instant_beginner", "instant_challenger", "instant_master", "instant_flash_answer"],
+    "0.5秒・全曲検索・10問クリア、かつ聞き直し0回なら即聞即答も獲得する"
   );
   assertEqual(
-    evaluateInstantChallengeAchievements({
-      playDurationValue: "1.5",
-      answerPoolSizeValue: "4",
-      questionCountValue: "3",
-      isCleared: false,
-      noReplayUsed: true,
-    }),
+    instantRun({ playDurationValue: "1.5", answerPoolSizeValue: "4", questionCountValue: "3", isCleared: false, noReplayUsed: true }),
     [],
     "未クリア（isCleared:false）なら、条件に一致していても何も獲得しない"
   );
   assertEqual(
-    evaluateInstantChallengeAchievements({
-      playDurationValue: "1.5",
-      answerPoolSizeValue: "4",
-      questionCountValue: "5",
-      isCleared: true,
-      noReplayUsed: true,
-    }),
-    [],
-    "1.5秒・4択・5問（定義されていない組み合わせ）をクリアしても何も獲得しない（カスケードが無いことの確認）"
+    instantRun({ playDurationValue: "1.5", answerPoolSizeValue: "4", questionCountValue: "5", noReplayUsed: true }),
+    ["instant_beginner"],
+    "【v472】1.5秒・4択・5問は、3問以上なので一瞬ビギナーになる（以前は完全一致でないため何も取れなかった）"
   );
 }
+

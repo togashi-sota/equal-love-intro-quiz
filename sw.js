@@ -82,6 +82,7 @@ const APP_SHELL_FILES = [
   "./css/uxV452.css", // 【v452 ux】初めての人の目線の小さな見た目の直し
   "./css/compactInfoV453.css", // 【v453 research2】雑誌の小さな行・楽曲一覧の［…］メニュー
   "./css/quizSetup.css", // 【2026-12-04 v437 操作の見直し】設定画面の詳細設定・貼り付く［開始する］
+  "./css/titleGuide.css", // 【v472 titles】設定画面の［称号 n/m］・挑戦中の帯
   "./css/guides.css", // 【2026-10-31追加】遊び方・機能ガイド／ゲームの遊び方・記録
   "./css/oshiBadgeTiers.css", // 【2026-11-01追加】特別な称号の勲章（4段階）
   "./js/homeScreen.js",
@@ -241,6 +242,8 @@ const APP_SHELL_FILES = [
   "./js/lyricsQuizScreen.js",
   "./js/revealAudioPreference.js",
   "./js/quizSetupMemory.js", // 【2026-12-04 v437 操作の見直し】設定画面の前回の設定
+  "./js/titleChallenge.js", // 【v472 titles】モードごとの称号・挑戦のプリセット（DOM を使わない）
+  "./js/titleGuide.js", // 【v472 titles】設定画面の［称号 n/m］・［この称号に挑戦する］・挑戦中の帯
   "./js/quizModeLabel.js",
   "./js/seededRandom.js",
   "./js/bitCode.js",

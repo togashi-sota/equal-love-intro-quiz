@@ -16,7 +16,9 @@ import {
   normalizeQuizClearResult,
   evaluateDirectAchievements,
   evaluateCompositeAchievements,
+  collectInstantChallengeBackfill,
 } from "./achievementEvaluation.js";
+import { getAllInstantChallengeClears } from "./instantChallengeClearStore.js";
 import { getPlayerKeyPrefix, isDefaultPlayer } from "./playerProfile.js";
 import { scheduleBackupSync } from "./backupSync.js";
 
@@ -165,6 +167,37 @@ export function syncLegacyAchievements() {
   const stored = loadProgress();
   const { progress } = mergeAchievementProgress(stored, legacyIds);
   saveProgress(progress);
+}
+
+// 【v472 titles・本人の依頼 2026-12-28 §4】一瞬チャレンジの条件を「以上・以下」にしたので、過去のクリア記録から、
+// 新しい条件で取れていたはずの称号を静かに補う（js/achievementEvaluation.js の collectInstantChallengeBackfill：
+// 記録に条件が全部ある一瞬ビギナー・一瞬チャレンジャー・一瞬マスターだけ。一瞬エースは補わない）。
+// ・取得済みの称号には触らない（獲得日も変えない）。取り消す処理は無い。
+// ・補った称号の獲得日は、その条件を満たしたクリアの日（記録にある初めてのクリア日時）。
+// ・アプリ起動時に1回。何度呼んでも同じ結果になる（すでにあれば足さない）。この端末の記録だけを読む（本番のデータは読まない）。
+// 複合称号は一瞬チャレンジの称号を含まないので、ここでは判定しない（次のプレイの保存のときに今までどおり判定される）。
+export function mergeBackfilledAchievements(storedProgress, backfill) {
+  const unlockedSet = new Set(storedProgress.unlockedAchievementIds);
+  const unlockedAtById = { ...storedProgress.unlockedAtById };
+  const added = [];
+  backfill.forEach(({ id, unlockedAt }) => {
+    if (unlockedSet.has(id) || !getAchievementById(id)) return;
+    unlockedSet.add(id);
+    unlockedAtById[id] = unlockedAt;
+    added.push(id);
+  });
+  return {
+    progress: { schemaVersion: SCHEMA_VERSION, unlockedAchievementIds: [...unlockedSet], unlockedAtById },
+    added,
+  };
+}
+
+export function syncInstantChallengeBackfill() {
+  const backfill = collectInstantChallengeBackfill(getAllInstantChallengeClears());
+  if (backfill.length === 0) return [];
+  const { progress, added } = mergeBackfilledAchievements(loadProgress(), backfill);
+  if (added.length > 0) saveProgress(progress);
+  return added;
 }
 
 // ===== プレイ結果からの判定・保存 =====

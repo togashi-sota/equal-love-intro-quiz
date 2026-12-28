@@ -1,0 +1,281 @@
+// 称号への導線（v472 titles・本人の依頼 2026-12-28 §6〜§9）のうち、DOM を使わない部分。
+//   ・ゲームモードごとに「そのモードで取れる称号」の一覧（設定画面の右上の［称号 n/m］の数はここから数える）
+//   ・［この称号に挑戦する］で設定画面に入れる値（プリセット）と、今の設定がその称号の条件に合っているかの確かめ
+//   ・いま挑戦している称号（端末のメモリだけ。保存しない）と、結果画面に出す「取れなかった理由」
+// 画面の部品（ボタン・シート・挑戦中の帯）は js/titleGuide.js。
+//
+// 【決まり】
+// ・称号の数は js/achievementDefinitions.js の ACHIEVEMENTS から数える（固定の数を書かない）。下の一覧にある id が
+//   ACHIEVEMENTS に無ければ数えない（将来 id を消しても画面が壊れない）。
+// ・判定そのもの（取れるかどうか）は今までどおり js/achievementEvaluation.js だけが決める。ここは「挑戦の案内」に使う
+//   目安の確かめだけで、ここで称号を付与することは無い。
+// ・複数のプレイの積み重ねが要る称号（＝LOVEマスター・＝LOVE完全制覇）は1回のゲームで挑戦できないので、
+//   プリセットを持たない（一覧の進み具合のチェックリストへ案内する）。
+import { ACHIEVEMENTS } from "./achievementDefinitions.js";
+import {
+  getInstantChallengeTitleCondition,
+  listInstantChallengeShortfalls,
+  INSTANT_SHORTFALL_TEXT,
+} from "./achievementEvaluation.js";
+
+const INTRO_TITLE_IDS = ["intro_beginner", "intro_challenger", "intro_ace", "no_miss_master", "lightning_fast"];
+const OUTRO_TITLE_IDS = ["outro_beginner", "outro_challenger", "outro_ace", "outro_master", "complete_finale"];
+const SHUFFLE_TITLE_IDS = ["shuffle_beginner", "shuffle_challenger", "shuffle_ace", "full_chorus_master", "melody_ace"];
+const LYRIC_TITLE_IDS = ["lyric_beginner", "lyric_challenger", "lyric_ace", "song_master", "lyric_master"];
+const INSTANT_TITLE_IDS = ["instant_beginner", "instant_challenger", "instant_ace", "instant_master", "instant_flash_answer"];
+
+// 設定画面（モード）ごとの称号。どれも js/achievementEvaluation.js の modeId の判定と同じ範囲：
+//   イントロクイズ（modeId intro）とタイムアタックのイントロ（timeAttack）は、成長段階・イントロマスター・電光石火
+//   タイムアタックのランダム再生（timeAttackRandomPlayback）は、シャッフル系の成長段階だけ（マスター・絶対音感は単体のランダム再生だけ）
+//   タイムアタックのアウトロ（timeAttackOutro）は、アウトロ系の成長段階・アウトロマスター・完全終曲
+// オンライン対戦・ローカル対戦・パーティー対戦・苦手曲・オリジナル問題は、称号の判定をしない（どのファイルも判定を呼ばない）。
+export const MODE_TITLE_GROUPS = Object.freeze({
+  intro: Object.freeze({ label: "イントロクイズ", icon: "🎧", ids: INTRO_TITLE_IDS }),
+  outroQuiz: Object.freeze({ label: "アウトロクイズ", icon: "🎬", ids: OUTRO_TITLE_IDS }),
+  randomPlayback: Object.freeze({ label: "ランダム再生クイズ", icon: "🔀", ids: SHUFFLE_TITLE_IDS }),
+  lyricsQuiz: Object.freeze({ label: "歌詞クイズ", icon: "🎤", ids: LYRIC_TITLE_IDS }),
+  instantChallenge: Object.freeze({ label: "一瞬チャレンジ", icon: "⚡", ids: INSTANT_TITLE_IDS }),
+  timeAttackIntro: Object.freeze({ label: "タイムアタック（イントロ）", icon: "⏱", ids: INTRO_TITLE_IDS }),
+  timeAttackRandomPlayback: Object.freeze({ label: "タイムアタック（ランダム再生）", icon: "⏱", ids: SHUFFLE_TITLE_IDS.slice(0, 3) }),
+  timeAttackOutro: Object.freeze({ label: "タイムアタック（アウトロ）", icon: "⏱", ids: OUTRO_TITLE_IDS }),
+});
+
+// タイムアタックは出題タイプ（time-attack-variant）で取れる称号が変わる
+export function resolveTimeAttackGroupKey(variantValue) {
+  if (variantValue === "randomPlayback") return "timeAttackRandomPlayback";
+  if (variantValue === "outro") return "timeAttackOutro";
+  return "timeAttackIntro";
+}
+
+const KNOWN_IDS = new Set(ACHIEVEMENTS.map((achievement) => achievement.id));
+
+// そのモードの称号 id（ACHIEVEMENTS に実在するものだけ）
+export function getModeTitleIds(groupKey) {
+  const group = MODE_TITLE_GROUPS[groupKey];
+  return group ? group.ids.filter((id) => KNOWN_IDS.has(id)) : [];
+}
+
+// ［称号 n/m］の n と m
+export function countModeTitles(groupKey, unlockedIdSet) {
+  const ids = getModeTitleIds(groupKey);
+  return { unlocked: ids.filter((id) => unlockedIdSet.has(id)).length, total: ids.length };
+}
+
+// ===== ［この称号に挑戦する］のプリセット =====
+// screenKey：開く設定画面（main.js が画面を開く）
+// fields：その画面のラジオの name → 値（入れるだけ。［開始する］は利用者が押す）
+// needs：今の設定がその称号の条件に合っているかの確かめに使う「最低限の条件」
+//   minCount（数）／countAll（出題数が全曲）／categoryAll（カテゴリが全曲）／answerPoolAll（歌詞クイズの全曲検索）
+//   instant（一瞬チャレンジ：js/achievementEvaluation.js の条件をそのまま使う）
+// note：設定では選べない条件（ミスなし・平均1.7秒以内・やり直しなし など）の短い説明
+const COUNT_PRESET = (count) => ({ minCount: count });
+const FULL_PRESET = { countAll: true, categoryAll: true };
+
+function introLikePreset(screenKey, countName, tierId) {
+  const tier = {
+    intro_beginner: 5, intro_challenger: 10, intro_ace: 20,
+    outro_beginner: 5, outro_challenger: 10, outro_ace: 20,
+    shuffle_beginner: 5, shuffle_challenger: 10, shuffle_ace: 20,
+    lyric_beginner: 5, lyric_challenger: 10, lyric_ace: 20,
+  }[tierId];
+  if (tier) {
+    return { screenKey, fields: { [countName]: String(tier) }, needs: COUNT_PRESET(tier), note: "1問でも間違える・スキップすると対象外" };
+  }
+  return null;
+}
+
+const INSTANT_FIELD = {
+  duration: "instant-challenge-play-duration",
+  pool: "instant-challenge-answer-pool-size",
+  count: "instant-challenge-question-count",
+  category: "instant-challenge-category-filter",
+};
+
+// 称号 id → { [groupKey]: プリセット }。挑戦はそのモードの設定画面で行う（タイムアタックの画面から押したら、
+// タイムアタックの設定に入れる）。全称号一覧から押したときは、最初に書いたモード（DEFAULT_GROUP_BY_ID）を使う。
+export function buildTitleChallengePreset(achievementId, groupKey) {
+  // そのモードで取れない称号には、プリセットを作らない（別のモードの設定を入れてしまわないため）
+  if (!MODE_TITLE_GROUPS[groupKey]?.ids.includes(achievementId)) return null;
+  switch (groupKey) {
+    case "intro":
+    case "timeAttackIntro": {
+      const isTa = groupKey === "timeAttackIntro";
+      const screenKey = isTa ? "timeAttackSetup" : "gameHub";
+      const countName = isTa ? "time-attack-question-count" : "question-count";
+      const categoryName = isTa ? "time-attack-category-filter" : "category-filter";
+      const extra = isTa ? { "time-attack-variant": "intro" } : {};
+      const tier = introLikePreset(screenKey, countName, achievementId);
+      if (tier) return { ...tier, fields: { ...extra, ...tier.fields } };
+      if (achievementId === "no_miss_master" || achievementId === "lightning_fast") {
+        return {
+          screenKey,
+          fields: { ...extra, [countName]: "all", [categoryName]: "all" },
+          needs: FULL_PRESET,
+          note: achievementId === "lightning_fast" ? "全問ノーミスで、平均回答1.7秒以内" : "全問ノーミス（誤答・スキップなし）",
+        };
+      }
+      return null;
+    }
+    case "timeAttackRandomPlayback": {
+      const tier = introLikePreset("timeAttackSetup", "time-attack-question-count", achievementId);
+      return tier ? { ...tier, fields: { "time-attack-variant": "randomPlayback", ...tier.fields } } : null;
+    }
+    case "outroQuiz":
+    case "timeAttackOutro": {
+      const isTa = groupKey === "timeAttackOutro";
+      const screenKey = isTa ? "timeAttackSetup" : "outroQuizSetup";
+      const countName = isTa ? "time-attack-question-count" : "outro-quiz-question-count";
+      const categoryName = isTa ? "time-attack-category-filter" : "outro-quiz-category-filter";
+      const extra = isTa ? { "time-attack-variant": "outro" } : {};
+      const tier = introLikePreset(screenKey, countName, achievementId);
+      if (tier) return { ...tier, fields: { ...extra, ...tier.fields } };
+      if (achievementId === "outro_master" || achievementId === "complete_finale") {
+        return { screenKey, fields: { ...extra, [countName]: "all", [categoryName]: "all" }, needs: FULL_PRESET, note: "全問ノーミス（誤答・スキップなし）" };
+      }
+      return null;
+    }
+    case "randomPlayback": {
+      const tier = introLikePreset("randomPlaybackSetup", "random-playback-question-count", achievementId);
+      if (tier) return tier;
+      if (achievementId === "full_chorus_master" || achievementId === "melody_ace") {
+        return {
+          screenKey: "randomPlaybackSetup",
+          fields: { "random-playback-question-count": "all", "random-playback-category-filter": "all" },
+          needs: FULL_PRESET,
+          note: achievementId === "melody_ace" ? "全問ノーミスで、平均回答1.7秒以内" : "全問ノーミス（誤答・スキップなし）",
+        };
+      }
+      return null;
+    }
+    case "lyricsQuiz": {
+      const tier = introLikePreset("lyricsQuizSetup", "lyrics-quiz-question-count", achievementId);
+      if (tier) return { ...tier, note: "1問でも間違える・スキップすると対象外（回答方式は自由）" };
+      if (achievementId === "song_master" || achievementId === "lyric_master") {
+        return {
+          screenKey: "lyricsQuizSetup",
+          fields: { "lyrics-quiz-question-count": "all", "lyrics-quiz-category-filter": "all", "lyrics-quiz-answer-pool-size": "all" },
+          needs: { ...FULL_PRESET, answerPoolAll: true },
+          note: achievementId === "lyric_master" ? "全問ノーミスで、全問ヒント1のまま正解" : "全問ノーミス（誤答・スキップなし）",
+        };
+      }
+      return null;
+    }
+    case "instantChallenge": {
+      const condition = getInstantChallengeTitleCondition(achievementId);
+      if (!condition) return null;
+      const presets = {
+        instant_beginner: { [INSTANT_FIELD.duration]: "1.5", [INSTANT_FIELD.pool]: "4", [INSTANT_FIELD.count]: "3" },
+        instant_challenger: { [INSTANT_FIELD.duration]: "1", [INSTANT_FIELD.pool]: "4", [INSTANT_FIELD.count]: "5" },
+        instant_ace: { [INSTANT_FIELD.duration]: "0.5", [INSTANT_FIELD.pool]: "10", [INSTANT_FIELD.count]: "10", [INSTANT_FIELD.category]: "all" },
+        instant_master: { [INSTANT_FIELD.duration]: "0.5", [INSTANT_FIELD.pool]: "10", [INSTANT_FIELD.count]: "10" },
+        instant_flash_answer: { [INSTANT_FIELD.duration]: "0.5", [INSTANT_FIELD.pool]: "all", [INSTANT_FIELD.count]: "10" },
+      };
+      const notes = {
+        instant_beginner: "全問正解（「もう一度聞く」は何回でも可）",
+        instant_challenger: "全問正解（「もう一度聞く」は何回でも可）",
+        instant_ace: "全問正解・途中の［やり直す］なし（「もう一度聞く」は可）",
+        instant_master: "全問正解（「もう一度聞く」は何回でも可）",
+        instant_flash_answer: "全問正解・「もう一度聞く」を一度も使わない",
+      };
+      return { screenKey: "instantChallengeSetup", fields: presets[achievementId], needs: { instant: condition }, note: notes[achievementId] };
+    }
+    default:
+      return null;
+  }
+}
+
+// 全称号一覧から挑戦するときに使うモード（その称号が最初に属するモード）
+export function resolveDefaultTitleGroup(achievementId) {
+  for (const key of ["intro", "outroQuiz", "randomPlayback", "lyricsQuiz", "instantChallenge"]) {
+    if (MODE_TITLE_GROUPS[key].ids.includes(achievementId)) return key;
+  }
+  return null;
+}
+
+// 条件の短い一覧（挑戦中の帯・次の目標に出す）。例：「0.5秒・10択以上・10問以上・全曲」
+export function summarizeTitleChallenge(achievementId, groupKey) {
+  const preset = buildTitleChallengePreset(achievementId, groupKey);
+  if (!preset) return null;
+  const parts = [];
+  const needs = preset.needs;
+  if (needs.instant) {
+    const c = needs.instant;
+    // 0.5秒は一番短い選択肢なので「以下」を付けない
+    parts.push(c.maxPlayDurationSec <= 0.5 ? "0.5秒" : `${c.maxPlayDurationSec}秒以下`);
+    parts.push(c.minAnswerPoolRank === Number.POSITIVE_INFINITY ? "全曲検索" : `${c.minAnswerPoolRank}択以上`);
+    parts.push(`${c.minQuestionCount}問以上`);
+    if (c.requiresFullCatalog) parts.push("出題範囲は全曲");
+  } else {
+    if (needs.minCount) parts.push(`${needs.minCount}問以上`);
+    if (needs.countAll) parts.push("出題数 全曲");
+    if (needs.categoryAll) parts.push("カテゴリ 全曲");
+    if (needs.answerPoolAll) parts.push("回答方式 全曲検索");
+  }
+  return { conditions: parts.join("・"), note: preset.note };
+}
+
+// 今の設定（name → 値を返す関数）が、その称号の「設定で選べる条件」に合っているか。
+// 戻り値：理由の文の配列（空なら合っている）。遊ぶ前なので、全問正解・やり直しなどは確かめない。
+// audio：{ playableSongCount, catalogSongCount }（一瞬チャレンジの全曲の音源。分からなければ null＝確かめない）
+export function checkSettingsForTitle(achievementId, groupKey, readValue, audio = null) {
+  const preset = buildTitleChallengePreset(achievementId, groupKey);
+  if (!preset) return [];
+  const needs = preset.needs;
+  if (needs.instant) {
+    const run = {
+      playDurationValue: readValue(INSTANT_FIELD.duration),
+      answerPoolSizeValue: readValue(INSTANT_FIELD.pool),
+      questionCount: Number(readValue(INSTANT_FIELD.count)),
+      categoryFilterValue: readValue(INSTANT_FIELD.category),
+      playableSongCount: audio ? audio.playableSongCount : Number.POSITIVE_INFINITY,
+      catalogSongCount: audio ? audio.catalogSongCount : 1,
+    };
+    return listInstantChallengeShortfalls(needs.instant, run, { checkPlay: false }).map((key) => INSTANT_SHORTFALL_TEXT[key]);
+  }
+  const reasons = [];
+  const countName = Object.keys(preset.fields).find((name) => name.endsWith("question-count"));
+  const categoryName = Object.keys(preset.fields).find((name) => name.endsWith("category-filter")) ??
+    countName?.replace("question-count", "category-filter");
+  const count = countName ? readValue(countName) : null;
+  if (needs.minCount && !(count === "all" || Number(count) >= needs.minCount)) reasons.push("必要な問題数に達していない");
+  if (needs.countAll && count !== "all") reasons.push("出題数が全曲ではない");
+  if (needs.categoryAll && categoryName && readValue(categoryName) !== "all") reasons.push("カテゴリが全曲ではない");
+  if (needs.answerPoolAll && readValue("lyrics-quiz-answer-pool-size") !== "all") reasons.push("回答方式が全曲検索ではない");
+  const variant = preset.fields["time-attack-variant"];
+  if (variant && readValue("time-attack-variant") !== variant) reasons.push("出題タイプが違う");
+  return reasons;
+}
+
+// 「次の目標」：そのモードの称号のうち、まだ取っていない最初の1つ（すべて取得済みなら null）
+export function findNextTitleGoal(groupKey, unlockedIdSet) {
+  return getModeTitleIds(groupKey).find((id) => !unlockedIdSet.has(id) && buildTitleChallengePreset(id, groupKey)) ?? null;
+}
+
+// ===== いま挑戦している称号（端末のメモリだけ） =====
+let activeChallenge = null; // { achievementId, groupKey }
+
+export function setActiveTitleChallenge(achievementId, groupKey) {
+  activeChallenge = buildTitleChallengePreset(achievementId, groupKey) ? { achievementId, groupKey } : null;
+  return activeChallenge;
+}
+export function getActiveTitleChallenge() {
+  return activeChallenge;
+}
+export function clearActiveTitleChallenge() {
+  activeChallenge = null;
+}
+
+// 一瞬チャレンジの結果画面：挑戦中の称号が一瞬チャレンジのもので、この回で条件に届かなかったときだけ、短い理由の文を返す。
+// 届いた（または挑戦中でない）ときは null（新しい称号の演出は既存の仕組みが出す。通常のプレイでは何も足さない）。
+export function describeInstantChallengeOutcome(run, challenge = activeChallenge) {
+  if (!challenge || challenge.groupKey !== "instantChallenge") return null;
+  const condition = getInstantChallengeTitleCondition(challenge.achievementId);
+  if (!condition) return null;
+  const reasons = listInstantChallengeShortfalls(condition, {
+    ...run,
+    restartCount: run.restartCount ?? Number.POSITIVE_INFINITY,
+  });
+  if (reasons.length === 0) return null;
+  const name = ACHIEVEMENTS.find((achievement) => achievement.id === challenge.achievementId)?.name ?? challenge.achievementId;
+  return `挑戦中の「${name}」は、今回は条件に届きませんでした：${reasons.map((key) => INSTANT_SHORTFALL_TEXT[key]).join("・")}`;
+}
