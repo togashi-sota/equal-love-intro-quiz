@@ -144,7 +144,8 @@ function runRoleTests() {
 function runEstimateTests() {
   console.log("--- v463 seichi11 推定の場所の説明（根拠・不確かな理由・場所の精度） ---");
   const probable = SEICHI_SPOTS.filter((item) => item.status === "fan-probable");
-  assertEqual(probable.length, 178, "推定の場所は 178 か所（v463 で1か所を確認候補に戻した。v466 info13 で三井アウトレットパーク 木更津を確認済みにした：公式のコラボの実施施設。動画の来訪だけ推定のまま）");
+  // 【v471 data 係】芝公園を確認済みにした（公式スケジュールの点灯式の会場。動画の撮影場所だけ推定のまま）ので 178 → 177
+  assertEqual(probable.length, 177, "推定の場所は 177 か所（v471 で芝公園を確認済みにした。v463 で1か所を確認候補に戻した。v466 info13 で三井アウトレットパーク 木更津を確認済みにした：公式のコラボの実施施設。動画の来訪だけ推定のまま）");
   const infos = probable.map((item) => [item.spotId, seichiEstimateInfo(item)]);
   assertEqual(infos.filter(([, info]) => !info || !info.basis.trim() || !info.uncertainty.trim() || !info.precisionLabel || !info.precisionShort).map(([id]) => id), [], "推定の全部の場所に、根拠・不確かな理由・場所の精度がある（今ある項目から作る）");
   assertEqual(SEICHI_SPOTS.filter((item) => item.status !== "fan-probable" && seichiEstimateInfo(item) !== null).length, 0, "確認済み・確認候補の場所には推定の説明を出さない");
@@ -222,7 +223,8 @@ function runHeldTests() {
   const shownCount = SEICHI_SPOTS.filter(isShown).length;
   // 【v465 info12】カラフルタウン岐阜（東京ドーム公演の開催記念コラボ）を足して 585→586 か所・登場 781→782
   // 【v470 係D】公式スケジュールの会場・本人の公式Xの投稿で場所 8 か所・登場 26 件を足して 586→594 か所・登場 782→808（数だけを直した）
-  assertEqual([SEICHI_SPOTS.length, shownCount, SEICHI_SHOWN_SPOT_COUNT, index.entries.length, SEICHI_SEARCH_SPOTS.length, SEICHI_APPEARANCES.length], [594, 594, 594, 594, 594, 808], "場所の数：594（ホームの数・全体検索と同じ）・登場 808");
+  // 【v471 data 係】放送局・施設・本人の公式Xで会場が分かる催しで場所 1 か所・登場 5 件を足して 594→595 か所・登場 808→813（数だけを直した）
+  assertEqual([SEICHI_SPOTS.length, shownCount, SEICHI_SHOWN_SPOT_COUNT, index.entries.length, SEICHI_SEARCH_SPOTS.length, SEICHI_APPEARANCES.length], [595, 595, 595, 595, 595, 813], "場所の数：595（ホームの数・全体検索と同じ）・登場 813");
   assertEqual([SEICHI_SEARCH_SPOTS.some((item) => item[0] === GCT), QA_SEICHI_TRAITS_TEXT.includes(`${GCT}:`)], [false, false], "全体検索・質問AI の表に外した場所が無い");
   assertEqual(SEICHI_RECENT_ADDITIONS.some((group) => group.spotIds.includes(GCT) || group.appearances.some((item) => item.spotId === GCT)), false, "最近追加した場所の控えに外した場所が無い");
   assertEqual(SEICHI_MV_LEDGER.find((item) => item.songId === "koi-hajimemashita")?.locationResearch, "not-found", "MV の台帳：恋、はじめました。は撮影地を載せていない（not-found）");
