@@ -5,8 +5,8 @@
 import { answerQuestion, createQaConversation } from "../js/qaEngine.js";
 import { isValidQaAction, qaActionToTarget, setQaPlannerClusterIds, QA_PLANNER_TEMPLATE_IDS, QA_PLANNER_KIND_IDS, QA_PLANNER_SOURCE_IDS, QA_PLANNER_MODE_IDS, QA_PLANNER_FEED_SOURCES, QA_MAX_ACTIONS } from "../js/qaActions.js";
 import { prepareSeichiPlannerForQa, resetSeichiPlannerDataForTest, needsSeichiPlannerData, readSeichiPlannerAsk, isSeichiPlannerDataReady } from "../js/qaSeichiPlanner.js";
-import { PLANNER_TEMPLATES, PLANNER_MODES, planRoute, listLiveBeforeOptions, LIVE_BEFORE_RADIUS_KM } from "../js/seichiPlanner.js";
-import { PLANNER_KIND_FACETS, PLANNER_SOURCE_FACETS, NEW_SPOTS_SOURCES, DEFAULT_PLANNER_CONDITIONS, filterPlannerEntries, buildPlannerAreas, newSpotsFeed, addDaysText } from "../js/seichiPlannerFacets.js";
+import { PLANNER_TEMPLATES, PLANNER_MODES, planRoute, listLiveBeforeOptions, LIVE_BEFORE_RADIUS_KM, liveArrivalChoices } from "../js/seichiPlanner.js";
+import { PLANNER_KIND_FACETS, PLANNER_SOURCE_FACETS, NEW_SPOTS_SOURCES, DEFAULT_PLANNER_CONDITIONS, filterPlannerEntries, buildPlannerAreas, newSpotsFeed, addDaysText, recommendedPlannerZones } from "../js/seichiPlannerFacets.js";
 import { buildSeichiIndex } from "../js/seichiModel.js";
 import { isFilmingAppearance } from "../js/seichiSchema.js";
 import { SEICHI_SPOTS } from "../js/data/seichiSpots.js";
@@ -89,14 +89,16 @@ async function runAnswerTests() {
   // 1) 原宿で1時間：データのおすすめエリア（名前に「原宿」）・ひな形「1時間」・プランナーと同じ計算
   await prep("原宿で1時間で回れる聖地は？");
   const harajuku = ask("原宿で1時間で回れる聖地は？");
-  const cluster = areas.clusters.find((c) => c.name.includes("原宿"));
+  // 【v471 planner】「原宿」は巡礼のまとまり「渋谷・原宿」（js/seichiPlannerZones.js）で答える（v470 はデータのまとまり〈cluster〉）
+  const zone = recommendedPlannerZones(index, { today: TODAY }).find((z) => z.words.includes("原宿"));
+  const cluster = zone ? { id: zone.id } : null;
   if (cluster) {
-    const candidates = filterPlannerEntries(index, { ...DEFAULT_PLANNER_CONDITIONS, area: { type: "cluster", id: cluster.id } }, { today: TODAY, areas }).entries;
+    const candidates = filterPlannerEntries(index, { ...DEFAULT_PLANNER_CONDITIONS, area: { type: "zone", id: zone.id } }, { today: TODAY, areas }).entries;
     const plan = planRoute({ candidates, start: { type: "none" }, end: { type: "last" }, mode: "walking", budgetMinutes: 60, stays: {}, bufferRatio: 0.1, today: TODAY, index, state: { wish: {}, visits: [] }, oshiIds: [] });
     assertEqual(harajuku.intent, "seichiPlannerTime", "原宿で1時間：時間で回れる聖地の答え");
     assertEqual(harajuku.spotIds, plan.order, "原宿で1時間：プランナーと同じ計算の順番（直線距離の目安）");
     assertEqual([/目安/.test(harajuku.text), (harajuku.notes ?? []).some((n) => /直線距離から出した目安/.test(n)), (harajuku.notes ?? []).some((n) => /営業時間はアプリに登録がありません/.test(n))], [true, true, true], "原宿で1時間：「目安」と書き、営業時間が無いことを書く");
-    assertEqual(plannerActions(harajuku).map((a) => a.params), [{ template: "short-1h", area: { type: "cluster", id: cluster.id } }], "原宿で1時間：ひな形「1時間の短時間巡礼」＋そのエリアでプランナーを開くボタン");
+    assertEqual(plannerActions(harajuku).map((a) => a.params), [{ template: "short-1h", area: { type: "zone", id: zone.id } }], "原宿で1時間：ひな形「1時間の短時間巡礼」＋そのエリアでプランナーを開くボタン");
   }
   assertEqual(allValid(harajuku), true, "原宿で1時間：ボタンは2つまで・どれも確かめた案内");
 
@@ -117,7 +119,8 @@ async function runAnswerTests() {
   // 4) 衣織に関連する聖地は？：今のおすすめの答えのまま、プランナーのボタン（いちばん多い都道府県で開く）
   const iori = ask("衣織に関連する聖地は？");
   assertEqual([iori.intent, iori.actions.map((a) => a.screen), plannerActions(iori)[0]?.params.memberId], ["seichiRecommend", ["seichiSearch", "seichiPlanner"], "noguchi-iori"], "衣織の聖地：おすすめの答え＋その人の条件でプランナーを開くボタン");
-  assertEqual(plannerActions(iori)[0]?.params.area?.type, "prefecture", "衣織の聖地：プランナーは1つのエリアで組むので、都道府県を入れて開く（0か所にならないように）");
+  // 【v471 planner】本人の依頼（2026-12-28 の 2）：いちばん多い都道府県に勝手に絞らない（プランナーで該当する数を見てエリアを選ぶ）
+  assertEqual(plannerActions(iori)[0]?.params.area, undefined, "衣織の聖地：エリアを決めずに開く（いちばん多い都道府県に絞らない）");
 
   // 5) 最近Instagramで追加された聖地は？：アプリに登録した日（7日）。0か所なら0と言う
   await prep("最近Instagramで追加された聖地は？");
@@ -242,7 +245,8 @@ async function runScreenTests() {
     // 4) 知らない値・現在地は入れない
     openPlanner({ view: "form", preset: { area: { type: "here", lat: 35.6, lng: 139.7, radiusKm: 1 }, memberId: "no-such", template: "nope", minutes: 7 }, returnScreen: "qa" });
     state = getPlannerStateForTest();
-    assertEqual([state.form.area?.type, state.form.memberId, state.form.templateId, state.form.minutes, geolocation.calls], ["cluster", "", null, 120, 0], "現在地・無いメンバー・無いひな形・決まりに無い時間は入れない（現在地は取らない）");
+    // 【v471 planner】エリアが無いときの最初のエリアは、巡礼のまとまり（zone）のいちばん上
+    assertEqual([state.form.area?.type, state.form.memberId, state.form.templateId, state.form.minutes, geolocation.calls], ["zone", "", null, 120, 0], "現在地・無いメンバー・無いひな形・決まりに無い時間は入れない（現在地は取らない）");
     openPlanner({ view: "form", preset: { area: { type: "cluster", id: "area-no-such" } }, returnScreen: "qa" });
     assertEqual(getPlannerStateForTest().form.area?.id === "area-no-such", false, "無いおすすめエリアは入れない");
 
@@ -251,7 +255,9 @@ async function runScreenTests() {
     if (option) {
       openPlanner({ view: "form", preset: { template: "live-before", liveId: option.liveId }, returnScreen: "qa" });
       state = getPlannerStateForTest();
-      assertEqual([state.form.templateId, state.form.live.liveId, state.form.live.date, state.form.live.arriveBy], ["live-before", option.liveId, option.dates[0], ""], "ライブ前：公演を選んで開く（到着したい時刻は入れない）");
+      // 【v471 planner】本人の依頼 5：開場の時刻が公式の案内で分かる公演は［開場30分前］を最初に選ぶ（分からない公演は空のまま＝推測しない）
+      const firstChoice = liveArrivalChoices(option.times).find((c) => c.id !== "custom");
+      assertEqual([state.form.templateId, state.form.live.liveId, state.form.live.date, state.form.live.arriveBy], ["live-before", option.liveId, option.dates[0], firstChoice?.arriveBy ?? ""], "ライブ前：公演を選んで開く（着きたい時刻は公式の開場・開演から。分からなければ入れない）");
     }
 
     // 6) 新着聖地：情報源・日数・日付の種類

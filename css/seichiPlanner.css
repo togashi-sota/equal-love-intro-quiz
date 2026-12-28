@@ -652,3 +652,32 @@
   text-align: left;
   line-height: 1.3;
 }
+
+/* 【v471 planner】おすすめエリア（巡礼のまとまり）を「東京」「ほかの地域」に分ける見出しと、条件に合う数の行 */
+.planner-areas-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.planner-area-group-label {
+  margin: 4px 0 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-text-muted, #6b6070);
+}
+.planner-area-total {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+/* 何を優先するか・ライブ前の到着の選び方：押す所は 44px（外で片手で押すため） */
+.planner-priorities .seichi-chip,
+.planner-arrival .seichi-chip,
+.planner-areas .seichi-chip {
+  min-height: 44px;
+}
+.planner-priority-hint,
+.planner-mode-note {
+  margin: 0;
+}
