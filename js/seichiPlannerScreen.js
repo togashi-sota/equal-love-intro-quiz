@@ -626,8 +626,9 @@ function liveBox() {
     chosen.note ? h("p", { class: "seichi-note", id: "planner-live-note", text: `公式の案内：${chosen.note}` }) : h("p", { class: "seichi-note", id: "planner-live-note", text: "開場・開演の時刻はアプリに登録がありません。公式の案内で確かめてください。" }),
     h("span", { class: "seichi-field-label", text: "会場に着きたい時刻" }),
     arrivalRow,
-    h("div", { class: "planner-time-grid" }, h("label", { class: "seichi-field", for: arrive.id }, h("span", { class: "seichi-field-label", text: "着きたい時刻" }), arrive), h("label", { class: "seichi-field", for: start.id }, h("span", { class: "seichi-field-label", text: "出発する時刻" }), start)),
+    // 選んだ到着の根拠（開場・開演の何分前か）は、選び方のすぐ下に出す（狭い画面で「出発する時刻」の下に離れないように）
     arrivalBasis,
+    h("div", { class: "planner-time-grid" }, h("label", { class: "seichi-field", for: arrive.id }, h("span", { class: "seichi-field-label", text: "着きたい時刻" }), arrive), h("label", { class: "seichi-field", for: start.id }, h("span", { class: "seichi-field-label", text: "出発する時刻" }), start)),
     margin,
     h("p", { class: "seichi-note", text: "入場・物販のため、遅い方の目安に余裕を足しても間に合う順番にします（推定なので、間に合うことは保証しません）。" }),
   );
