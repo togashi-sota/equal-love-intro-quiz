@@ -53,7 +53,7 @@ function runSeichiTests() {
     [true, ["ongoing", "ongoing", "ongoing"], ["past", "past", "past"]],
     "infoV466: 直筆POPパネルの展示は 12-28 までで、過ぎたら「これからの予定」に出ない（前は終わりの日が無く、ずっと予定のままだった）"
   );
-  assertEqual(SEICHI_SPOTS.filter((spot) => spot.status === "fan-probable").length, 178, "infoV466: 推定の場所は 178（木更津が確認済みになって1つ減った）");
+  assertEqual(SEICHI_SPOTS.filter((spot) => spot.status === "fan-probable").length, 177, "infoV466: 推定の場所は 177（木更津が確認済みになって1つ減った。v471 で芝公園も確認済みにした）");
 }
 
 // ---- 2. 個人のドラマ（種類「ドラマ」） ----

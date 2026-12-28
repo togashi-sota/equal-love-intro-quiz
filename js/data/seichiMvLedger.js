@@ -22,7 +22,10 @@ export const SEICHI_MV_LEDGER_CHECKED_AT = "2026-12-03";
 // dateSource     : publishedAt の根拠の種類（下の MV_DATE_SOURCE のどれか）
 //   "official-news"           ＝ ＝LOVE 公式サイトの NEWS で、その日に MV の公開を知らせている（同じ動画 ID・同じ日を確かめた。dateSourceUrl がその記事）
 //   "official-site"           ＝ ＝LOVE 公式サイトのほかのページ（DISCOGRAPHY など）に公開日がある（今は0件：公式サイトに MV の公開日の欄が無い）
-//   "label"                   ＝ レーベルの告知（今は0件。レーベルのサイトは AI の道具での読み取りを robots.txt で断っているので、この係では読んでいない）
+//   "label"                   ＝ レーベル（株式会社ソニー・ミュージックレーベルズ）の告知。レーベルのサイト（sonymusic.co.jp）は AI の道具での読み取りを
+//                               robots.txt で断っているので読まない。【v471 data 係（2026-12-28）】同じレーベルが PR TIMES（robots.txt は全部を許可）に出す
+//                               「本日 Music Video が公開された」という発表を1本ずつ人の見る範囲で開き、発表の日・動画 ID が台帳と同じ 8 曲を label にした
+//                               （dateSourceUrl がその発表。記録：C:\EqualLove-ai-lab\v471\data\NOTES.md の §5）
 //   "youtube-page-2026-12-03" ＝ 2026-12-03 に YouTube の動画のページを道具（ytmeta.py）で読んだ日付だけ（YouTube API ではない＝30日の決まりの外。
 //                               ただし YouTube 利用規約の「自動化された手段」でのアクセスに当たるおそれがある。この読み方はもう使わない）
 //   "unknown"                 ＝ 公開日が無い（MV が無い・公式 YouTube に無い）。推測で埋めない
@@ -758,8 +761,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=xmo-UbsUZE4",
     "publishedAt": "2024-03-05",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004100.000013546.html",
     "locationResearch": "found",
     "checkedAt": "2026-12-03",
     "note": "公式の情報で確かめた撮影地です（学校の校内のため訪問はおすすめしません）"
@@ -824,8 +827,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=d20dEAtbL08",
     "publishedAt": "2025-02-27",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004467.000013546.html",
     "locationResearch": "found",
     "checkedAt": "2026-12-03",
     "note": "公式の情報で確かめた撮影地です（大学の構内のため訪問はおすすめしません）"
@@ -835,8 +838,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=_cf4UTe1qrY",
     "publishedAt": "2025-09-06",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004629.000013546.html",
     "locationResearch": "not-found",
     "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
@@ -846,8 +849,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=4xBmuiQNGdc",
     "publishedAt": "2025-09-27",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004652.000013546.html",
     "locationResearch": "not-found",
     "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
@@ -857,8 +860,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=Pyts1pc0u1A",
     "publishedAt": "2025-10-03",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004659.000013546.html",
     "locationResearch": "found",
     "checkedAt": "2026-12-03",
     "note": "公式の情報で確かめた撮影地です"
@@ -890,8 +893,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=2udLA8-QuD8",
     "publishedAt": "2026-03-31",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004821.000013546.html",
     "locationResearch": "not-found",
     "checkedAt": "2026-12-04",
     "note": "撮影地は一般公開されていない施設（学校・式場・貸しスペースなど）とされるため、載せていません"
@@ -901,8 +904,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=ikFaEAlO5N0",
     "publishedAt": "2026-08-14",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004966.000013546.html",
     "locationResearch": "not-found",
     "checkedAt": "2026-12-24",
     "note": "撮影地の候補（みなとみらいのビルの屋上とするファンの調査）はありますが、確かな根拠が無く、屋上は一般の人が入れないため載せていません"
@@ -923,8 +926,8 @@ export const SEICHI_MV_LEDGER = [
     "mv": "official",
     "videoUrl": "https://www.youtube.com/watch?v=RjHjQlEjs_E",
     "publishedAt": "2026-08-25",
-    "dateSource": "youtube-page-2026-12-03",
-    "dateSourceUrl": null,
+    "dateSource": "label",
+    "dateSourceUrl": "https://prtimes.jp/main/html/rd/p/000004979.000013546.html",
     "locationResearch": "found",
     "checkedAt": "2026-12-03",
     "note": "公式の情報で確かめた場所と、ファンの調査による推定の場所があります"

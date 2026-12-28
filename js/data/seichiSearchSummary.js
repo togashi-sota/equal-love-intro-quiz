@@ -584,7 +584,7 @@ export const SEICHI_SEARCH_SPOTS = [
   ["stellar-town-omiya","ステラタウン（大宮）","埼玉県","さいたま市北区","コラボ店舗",[],[]],
   ["lovela-bandai","ラブラ万代・ラブラ2（新潟）","新潟県","新潟市中央区","コラボ店舗",[],[]],
   ["tressa-yokohama","トレッサ横浜","神奈川県","横浜市港北区","コラボ店舗",[],[]],
-  ["tokyo-dome-city-collab","東京ドームシティ（コラボの店舗・セントラルパーク）","東京都","文京区","コラボ店舗",[],[]],
+  ["tokyo-dome-city-collab","東京ドームシティ（コラボの店舗・セントラルパーク）","東京都","文京区","コラボ店舗",[],["otani-emiri","yamamoto-anna"]],
   ["united-cinema-aquacity-odaiba","ユナイテッド・シネマ アクアシティお台場","東京都","港区","イベント会場",[],["noguchi-iori"]],
   ["purikura-land-noa-harajuku","プリクラLAND NOA（原宿・竹下通り）","東京都","渋谷区","YouTubeロケ地",[],["morohashi-sana","noguchi-iori","otoshima-risa","satake-nonno"]],
   ["tokyo-station-granroof","東京駅八重洲口 グランルーフ（歩行者デッキ）","東京都","千代田区","YouTubeロケ地",[],["otoshima-risa","takiwaki-shoko"]],
@@ -597,4 +597,5 @@ export const SEICHI_SEARCH_SPOTS = [
   ["theater-alpha-tokyo","シアター・アルファ東京（EAST GALLERY B1F）","東京都","渋谷区","イベント会場",[],["morohashi-sana"]],
   ["nagoya-fukiage-hall","名古屋市中小企業振興会館 吹上ホール","愛知県","名古屋市千種区","イベント会場",[],["morohashi-sana","saito-kiara","takamatsu-hitomi"]],
   ["yunika-vision","ユニカビジョン（西武新宿駅前・ユニカビル壁面）","東京都","新宿区","展示会場",[],[]],
+  ["nhk-osaka-hall","NHK大阪ホール（NHK大阪放送会館）","大阪府","大阪市中央区","イベント会場",["tokubechu-shite"],[]],
 ];

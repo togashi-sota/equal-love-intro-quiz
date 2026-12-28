@@ -86,15 +86,26 @@ function testSeason() {
   const at = (ymd) => new Date(`${ymd}T03:00:00Z`); // 日本時間の昼
   const titleOf = new Map(SONGS.map((song) => [song.id, song.title]));
   const seasonWord = { spring: /桜|春/, summer: /夏|ナツ|サマー/, christmas: /クリスマス/ };
+  // 【v471 data 係】曲名に季節の言葉が無い曲は、公式の発表（レーベルの PR TIMES・＝LOVE 公式サイト）の URL と、その発表の季節の言葉を officialBasis に持つときだけ
+  const officialWord = { spring: /卒業|春|桜/, summer: /夏|サマー/, christmas: /クリスマス/ };
+  const hasBasis = (feature, songId) => {
+    const basis = feature.officialBasis?.[songId];
+    return Boolean(basis) && /^https:\/\/(prtimes\.jp\/main\/html\/rd\/p\/\d+\.000013546\.html|equal-love\.jp\/)/.test(basis.url) && officialWord[feature.key].test(basis.words ?? "");
+  };
   assertEqual(
-    MV_SEASON_FEATURES.every((feature) => feature.songIds.every((songId) => seasonWord[feature.key].test(titleOf.get(songId) ?? "") && SEICHI_MV_LEDGER.some((row) => row.songId === songId && row.mv === "official"))),
+    MV_SEASON_FEATURES.every((feature) => feature.songIds.every((songId) => (seasonWord[feature.key].test(titleOf.get(songId) ?? "") || hasBasis(feature, songId)) && SEICHI_MV_LEDGER.some((row) => row.songId === songId && row.mv === "official"))),
     true,
-    "v469 季節の MV：どの曲も曲名に季節の言葉があり、公式 MV が台帳にある（推測で選ばない）"
+    "v469 季節の MV：どの曲も曲名に季節の言葉があるか公式の発表に季節の言葉があり、公式 MV が台帳にある（推測で選ばない・歌詞からは選ばない）"
+  );
+  assertEqual(
+    [MV_SEASON_FEATURES[0].songIds.includes("kimi-no-dai-3-button"), MV_SEASON_FEATURES[1].songIds.includes("umi-to-lemon-tea"), MV_SEASON_FEATURES.flatMap((feature) => Object.keys(feature.officialBasis ?? {}).filter((songId) => !feature.songIds.includes(songId)))],
+    [true, true, []],
+    "v471 季節の MV：公式の発表で「卒業ソング」の君の第3ボタンは春、「サマーソング」の海とレモンティーは夏（根拠はその季節の曲だけに書く）"
   );
   assertEqual([pickSeasonMv({ now: at("2026-12-10") })?.songId, pickSeasonMv({ now: at("2026-12-25") })?.key, pickSeasonMv({ now: at("2026-12-26") }), pickSeasonMv({ now: at("2026-12-27") })], ["bokura-no-seifuku-christmas", "christmas", null, null], "v469 季節の MV：クリスマスは 12/1〜12/25 だけ（12/26 から出さない）");
   assertEqual([pickSeasonMv({ now: at("2026-03-15") })?.key, pickSeasonMv({ now: at("2026-04-16") }), pickSeasonMv({ now: at("2026-06-30") }), pickSeasonMv({ now: at("2026-01-15") })], ["spring", null, null, null], "v469 季節の MV：季節の外の日は出さない");
   const summer = new Set(["2026-07-01", "2026-07-02", "2026-07-03", "2026-08-31"].map((ymd) => pickSeasonMv({ now: at(ymd) })?.songId));
-  assertEqual([summer.size >= 2, [...summer].every((songId) => MV_SEASON_FEATURES[1].songIds.includes(songId))], [true, true], "v469 季節の MV：夏は3曲から日付で1曲（毎日かわる）");
+  assertEqual([summer.size >= 2, [...summer].every((songId) => MV_SEASON_FEATURES[1].songIds.includes(songId))], [true, true], "v469 季節の MV：夏は4曲（v471 で海とレモンティーを足した）から日付で1曲（毎日かわる）");
   assertEqual(pickSeasonMv({ now: at("2026-12-10"), exclude: ["bokura-no-seifuku-christmas"] }), null, "v469 季節の MV：もう今日の MV に出ている曲は、もう1行出さない");
   const today = describeTodayMvs({ now: at("2026-12-10") });
   assertEqual([today.season?.songId === today.pick?.songId, today.anniversaries.some((row) => row.songId === today.season?.songId)], [false, false], "v469 季節の MV：今日のおすすめ・記念日と同じ曲にならない");

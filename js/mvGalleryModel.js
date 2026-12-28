@@ -801,11 +801,43 @@ export function describeTodayMvs({ now = new Date(), ledger = SEICHI_MV_LEDGER, 
 
 // ---- 【v469・本人の依頼【5】B】季節の MV 特集 ----
 // 季節に関係することが明確な曲だけ：曲名にその季節の言葉がはっきり入っている曲（推測しない・歌詞からは選ばない）。
+// 【v471 data 係（本人の依頼 §10「ナツマトペなど季節との関係が明確な曲は追加して構いません。根拠のない分類はしない」）】
+//   曲名に季節の言葉が無くても、公式の発表（レーベル・公式サイト）がその季節の曲だとはっきり書いている曲は足してよい。
+//   そのときは officialBasis に、曲ごとの根拠（発表の URL と、その発表の言葉）を書く（tests/mvGalleryV469.test.js が見張る）。
+//   記録：C:\EqualLove-ai-lab\v471\data\NOTES.md の §4
 // その季節の間（日本時間・両端を含む）だけ、今日の MV の下に1行出す。何曲かあるときは日付で1曲（みんな同じ・毎日かわる）。
 // 曲を足すときは、ここに書くだけ（公式 MV が台帳に無い曲は出ない）。
 export const MV_SEASON_FEATURES = Object.freeze([
-  Object.freeze({ key: "spring", label: "春の MV", from: "03-15", to: "04-15", songIds: Object.freeze(["sakura-no-saku-oto-ga-shita"]), reason: "曲名に「桜」" }),
-  Object.freeze({ key: "summer", label: "夏の MV", from: "07-01", to: "08-31", songIds: Object.freeze(["natsumatsuri-koishitau", "natsumatope", "natsunagori-summer-tune"]), reason: "曲名に「夏」「ナツ」「サマー」" }),
+  Object.freeze({
+    key: "spring",
+    label: "春の MV",
+    from: "03-15",
+    to: "04-15",
+    songIds: Object.freeze(["sakura-no-saku-oto-ga-shita", "kimi-no-dai-3-button"]),
+    reason: "曲名に「桜」／公式の発表で「卒業ソング」",
+    officialBasis: Object.freeze({
+      "kimi-no-dai-3-button": Object.freeze({
+        url: "https://prtimes.jp/main/html/rd/p/000004100.000013546.html",
+        words: "爽やかな卒業ソング",
+        note: "株式会社ソニー・ミュージックレーベルズの発表（2024-03-05・MV 公開の日）。卒業の季節（3月）の曲として春に入れる",
+      }),
+    }),
+  }),
+  Object.freeze({
+    key: "summer",
+    label: "夏の MV",
+    from: "07-01",
+    to: "08-31",
+    songIds: Object.freeze(["natsumatsuri-koishitau", "natsumatope", "natsunagori-summer-tune", "umi-to-lemon-tea"]),
+    reason: "曲名に「夏」「ナツ」「サマー」／公式の発表で「サマーソング」",
+    officialBasis: Object.freeze({
+      "umi-to-lemon-tea": Object.freeze({
+        url: "https://prtimes.jp/main/html/rd/p/000004285.000013546.html",
+        words: "切ないサマーソング",
+        note: "株式会社ソニー・ミュージックレーベルズの発表（2024-07-30・MV 公開の告知）",
+      }),
+    }),
+  }),
   Object.freeze({ key: "christmas", label: "クリスマスの MV", from: "12-01", to: "12-25", songIds: Object.freeze(["bokura-no-seifuku-christmas"]), reason: "曲名に「クリスマス」" }),
 ]);
 

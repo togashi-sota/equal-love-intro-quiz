@@ -56,7 +56,13 @@ function runMvDateSourceTests() {
   );
   const counts = {};
   SEICHI_MV_LEDGER.forEach((entry) => { counts[entry.dateSource] = (counts[entry.dateSource] ?? 0) + 1; });
-  assertEqual(counts, { "official-news": 4, unknown: 5, "youtube-page-2026-12-03": 75 }, "infoV467: 根拠の内わけ（公式 NEWS 4・12/03 のページの読み取り 75・日付なし 5）");
+  // 【v471 data 係】レーベルの PR TIMES の発表（「本日 MV が公開された」・発表の日と動画 ID が台帳と同じ）で 8 曲を label にした（75 → 67）
+  assertEqual(counts, { "official-news": 4, unknown: 5, "youtube-page-2026-12-03": 67, label: 8 }, "infoV467: 根拠の内わけ（公式 NEWS 4・レーベルの発表 8・12/03 のページの読み取り 67・日付なし 5）");
+  assertEqual(
+    SEICHI_MV_LEDGER.filter((entry) => entry.dateSource === "label").every((entry) => /^https:\/\/prtimes\.jp\/main\/html\/rd\/p\/\d{9}\.000013546\.html$/.test(entry.dateSourceUrl ?? "") && /^\d{4}-\d{2}-\d{2}$/.test(entry.publishedAt ?? "")),
+    true,
+    "infoV471: レーベルの告知が根拠の公開日は、ソニー・ミュージックレーベルズの PR TIMES の発表（会社 13546）の URL を持つ"
+  );
   // 台帳には YouTube API から取った値（再生回数・題・説明など）を持たない（独自の調べだけ）
   assertEqual(SEICHI_MV_LEDGER.some((entry) => Object.keys(entry).some((key) => /view|statistic|title|description|thumbnail|fetchedAt/i.test(key))), false, "infoV467: 台帳に API の値の項目が無い");
 

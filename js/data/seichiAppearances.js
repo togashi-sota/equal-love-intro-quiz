@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 808 件（tv 146・event 142・youtube 132・live 118・mv 100・collab 61・bonus-video 41・photobook 18・magazine 17・exhibition 13・radio 7・sns 7・ad 3・drama 3）
+// 【件数】登場 813 件（tv 147・event 144・youtube 132・live 118・mv 100・collab 62・bonus-video 41・photobook 18・magazine 17・exhibition 14・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2026-12-28）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v471 data 係：新しい聖地 1 か所（NHK大阪ホール）・登場 5 件（公式スケジュール・施設の発表・本人と施設の公式X）、今ある場所 2 か所の直し、グループの登場 4 件に本人の X 投稿を根拠として足す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-27）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v470 係D：新しい聖地 8 か所・登場 26 件（公式スケジュール・お知らせの会場、本人の公式Xの投稿）と、今ある登場 7 件への本人の投稿 12 件）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-25）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v465 info12：カラフルタウン岐阜（東京ドーム公演の開催記念コラボ。施設のイベントページの詳細が公開された））。既存の spotId・appearanceId は変えていない。
@@ -6087,6 +6088,11 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式TikTok（2025-12-24）：大阪城ホール公演2日目のお礼",
         "url": "https://www.tiktok.com/@equal_love_12/video/7587404329603042567",
         "kind": "official"
+      },
+      {
+        "label": "大谷映美里 公式X（2025-12-24：大阪城ホール公演のアンコールに参加したお礼）",
+        "url": "https://x.com/otani_emiri/status/2003812871353036836",
+        "kind": "member"
       }
     ],
     "evidenceKind": "official-statement",
@@ -13563,6 +13569,11 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "TVLIFE（THE MUSIC DAY 2026 の出演者）",
         "url": "https://www.tvlife.jp/music/792660"
+      },
+      {
+        "label": "野口衣織 公式X（2026-07-04：ポケパーク カントーからの披露のお礼）",
+        "url": "https://x.com/noguchi_iori/status/2073343652513149263",
+        "kind": "member"
       }
     ],
     "evidenceKind": "official-statement",
@@ -23537,6 +23548,11 @@ export const SEICHI_APPEARANCES = [
         "label": "音楽ナタリー（＝LOVE、≠ME、≒JOY 今年も「TIF」でそろい踏み）",
         "url": "https://natalie.mu/music/news/683377",
         "kind": "press"
+      },
+      {
+        "label": "諸橋沙夏 公式X（2026-08-01：TIF2026 のソロステージと＝LOVE のステージのお礼）",
+        "url": "https://x.com/morohashi_sana/status/2083540896067534900",
+        "kind": "member"
       }
     ],
     "sceneTitle": "HOT STAGE のトリ",
@@ -26202,6 +26218,11 @@ export const SEICHI_APPEARANCES = [
         "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11021、2026-03-07：会場 Kアリーナ横浜）",
         "url": "https://equal-love.jp/schedule/detail/11021",
         "kind": "official"
+      },
+      {
+        "label": "諸橋沙夏 公式X（2026-03-07：Kアリーナでの春の大感謝祭のお礼）",
+        "url": "https://x.com/morohashi_sana/status/2030268013484888435",
+        "kind": "member"
       }
     ],
     "sceneTitle": "CDTV 春の大感謝祭",
@@ -26551,5 +26572,215 @@ export const SEICHI_APPEARANCES = [
     },
     "addedOn": "2026-12-27",
     "addedIn": "v470"
+  },
+  {
+    "appearanceId": "nhk-osaka-hall--utacon-2025-08",
+    "spotId": "nhk-osaka-hall",
+    "kind": "tv",
+    "title": "NHK「うたコン」生放送（＝LOVE 初出演）",
+    "date": "2025-08-26",
+    "songIds": [
+      "tokubechu-shite"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10240",
+    "timeSeconds": null,
+    "scene": "NHK大阪ホールからの生放送に＝LOVE が初めて出演し「とくべチュ、して」を披露",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュールに出演、NHK大阪放送局の公式Xに「NHK大阪ホールから生放送」と出演者（=LOVE）。大谷映美里の公式Xにも会場名",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10240、2025-08-26：NHK「うたコン」※＝LOVE）",
+        "url": "https://equal-love.jp/schedule/detail/10240",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式 NEWS（news/detail/10239：うたコンへの出演のお知らせ）",
+        "url": "https://equal-love.jp/news/detail/10239",
+        "kind": "official"
+      },
+      {
+        "label": "NHK大阪放送局 公式X（2025-08-26：NHK大阪ホールから生放送中・出演 =LOVE ほか）",
+        "url": "https://x.com/nhk_osaka_JOBK/status/1960297469369298969",
+        "kind": "tv"
+      },
+      {
+        "label": "大谷映美里 公式X（2025-08-26：「うたコン 生放送 in NHK大阪ホール」のお礼）",
+        "url": "https://x.com/otani_emiri/status/1960320655821607054",
+        "kind": "member"
+      }
+    ],
+    "sceneTitle": "うたコン 初出演",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/nhk_osaka_JOBK/status/1960297469369298969",
+      "author": "NHK大阪放送局 公式X",
+      "postedAt": "2025-08-26",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-28",
+    "addedIn": "v471"
+  },
+  {
+    "appearanceId": "shiba-park--tokyo-christmas-market-2025-opening",
+    "spotId": "shiba-park",
+    "kind": "event",
+    "title": "東京クリスマスマーケット 2025 in 芝公園（御成門駅前広場）オープニングセレモニー（点灯式・トークショー）",
+    "date": "2025-12-05",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri"
+    ],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/10905",
+    "timeSeconds": null,
+    "scene": "会場の中央の大きなクリスマスピラミッドの前での点灯式と、そのあとのミニトークショーに大谷映美里が特別ゲストとして出演（16:30〜17:15ごろ）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール・お知らせで会場と日付を確認",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10905、2025-12-05：会場 東京クリスマスマーケット 2025 in 芝公園〈御成門駅前広場〉・出演 大谷映美里）",
+        "url": "https://equal-love.jp/schedule/detail/10905",
+        "kind": "official"
+      },
+      {
+        "label": "東京クリスマスマーケット 公式（news_848：12月5日 芝公園会場の初日の点灯式に大谷映美里さんが登場）",
+        "url": "https://tokyochristmas.net/news_848/",
+        "kind": "organizer"
+      },
+      {
+        "label": "大谷映美里 公式X（2025-12-05：点灯式とトークショーのお礼）",
+        "url": "https://x.com/otani_emiri/status/1996897627015991387",
+        "kind": "member"
+      },
+      {
+        "label": "大谷映美里 公式X（2025-11-12：出演の告知。会場は芝公園の方）",
+        "url": "https://x.com/otani_emiri/status/1988552263607243060",
+        "kind": "member"
+      }
+    ],
+    "sceneTitle": "クリスマスマーケットの点灯式",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/otani_emiri/status/1996897627015991387",
+      "author": "大谷映美里 公式X",
+      "postedAt": "2025-12-05",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-28",
+    "addedIn": "v471"
+  },
+  {
+    "appearanceId": "tokyo-dome-city-collab--snow-dome-city-lighting-2026",
+    "spotId": "tokyo-dome-city-collab",
+    "kind": "event",
+    "title": "東京ドームシティ ウィンターイルミネーション『TOKYO SNOW DOME CITY』点灯式",
+    "date": "2026-11-19",
+    "songIds": [],
+    "memberIds": [
+      "otani-emiri",
+      "yamamoto-anna"
+    ],
+    "liveId": null,
+    "url": "https://prtimes.jp/main/html/rd/p/000000526.000077656.html",
+    "timeSeconds": null,
+    "scene": "セントラルパーク芝生広場で、シナモロールと3人でカウントダウンをして高さ約15mのツリーを点灯（イルミネーションは 2027年2月28日まで）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "東京ドームシティの運営会社（株式会社東京ドーム）の発表と報道で、点灯式の日・場所・登壇者を確認（＝LOVE 公式スケジュールには載っていない）",
+    "sources": [
+      {
+        "label": "株式会社東京ドームのイベントレポート（PR TIMES、2026-11-20：11月19日の点灯式に大谷映美里・山本杏奈が登壇）",
+        "url": "https://prtimes.jp/main/html/rd/p/000000526.000077656.html",
+        "kind": "company"
+      },
+      {
+        "label": "ORICON NEWS（2026-11-19：東京ドームシティのイルミネーション点灯式に登場）",
+        "url": "https://www.oricon.co.jp/news/2493512/full/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "イルミネーションの点灯式",
+    "evidenceKind": "official-statement",
+    "addedOn": "2026-12-28",
+    "addedIn": "v471"
+  },
+  {
+    "appearanceId": "boat-race-hamanako--takamatsu-voice-2025",
+    "spotId": "boat-race-hamanako",
+    "kind": "collab",
+    "title": "髙松瞳ボイス機の設置（舟券の購入時・的中券の払い戻し時の音声）",
+    "date": "2025-08-06",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://x.com/takamatsuhitomi/status/1951636251377082767",
+    "timeSeconds": null,
+    "scene": "舟券を買うときと、的中券を払い戻すときの機械の音声を髙松瞳が担当（8月6日から3か月の期間限定。終わった企画）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "本人の公式Xの投稿（公式の埋め込み用ページ publish.x.com で開けた）で、設置の場所・始まりの日・期間を確認。終わりの日は書かれていない（3か月間）",
+    "sources": [
+      {
+        "label": "髙松瞳 公式X（2025-08-02：ボートレース浜名湖に髙松瞳ボイス機が設置される・8/6 から3か月間）",
+        "url": "https://x.com/takamatsuhitomi/status/1951636251377082767",
+        "kind": "member"
+      }
+    ],
+    "sceneTitle": "髙松瞳ボイス機",
+    "evidenceKind": "member-post",
+    "post": {
+      "url": "https://x.com/takamatsuhitomi/status/1951636251377082767",
+      "author": "髙松瞳 公式X",
+      "postedAt": "2025-08-02",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-28",
+    "addedIn": "v471"
+  },
+  {
+    "appearanceId": "boat-race-hamanako--takamatsu-panel-2025-01",
+    "spotId": "boat-race-hamanako",
+    "kind": "exhibition",
+    "title": "レディース戦盛り上げ大使 髙松瞳の等身大パネル（6号艇の版）",
+    "date": "2025-01-19",
+    "endDate": "2025-02-14",
+    "songIds": [],
+    "memberIds": [
+      "takamatsu-hitomi"
+    ],
+    "liveId": null,
+    "url": "https://x.com/hamanakoswacky/status/1880782228914839861",
+    "timeSeconds": null,
+    "scene": "施設に置かれた髙松瞳の等身大パネルを6号艇の版に変えた（2月14日まで設置。終わった展示）",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "ボートレース浜名湖の公式キャラクターの X（公式の埋め込み用ページで投稿者を確認）に、設置の日と終わりの日",
+    "sources": [
+      {
+        "label": "スワッキー【ボートレース浜名湖公式】X（2025-01-19：等身大パネルを6号艇の版に変更・2/14 まで設置予定）",
+        "url": "https://x.com/hamanakoswacky/status/1880782228914839861",
+        "kind": "facility"
+      }
+    ],
+    "sceneTitle": "等身大パネル",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/hamanakoswacky/status/1880782228914839861",
+      "author": "スワッキー【ボートレース浜名湖公式】X",
+      "postedAt": "2025-01-19",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2026-12-28",
+    "addedIn": "v471"
   }
 ];

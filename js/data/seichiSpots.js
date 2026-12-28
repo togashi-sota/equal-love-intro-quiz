@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 594 件（確認済み 416・ファン調査による推定 178。うち海外 24）／
+// 【件数】スポット 595 件（確認済み 418・ファン調査による推定 177。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2026-12-28）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v471 data 係：新しい聖地 1 か所（NHK大阪ホール）・登場 5 件（公式スケジュール・施設の発表・本人と施設の公式X）、今ある場所 2 か所の直し、グループの登場 4 件に本人の X 投稿を根拠として足す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-27）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v470 係D：新しい聖地 8 か所・登場 26 件（公式スケジュール・お知らせの会場、本人の公式Xの投稿）と、今ある登場 7 件への本人の投稿 12 件）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-25）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v465 info12：カラフルタウン岐阜（東京ドーム公演の開催記念コラボ。施設のイベントページの詳細が公開された））。既存の spotId・appearanceId は変えていない。
@@ -15153,27 +15154,40 @@ export const SEICHI_SPOTS = [
     "groups": [
       "equal-love"
     ],
-    "status": "fan-probable",
-    "evidence": "題名にクリスマスマーケット。会場を芝公園とするのはファンのブログ1件（東京クリスマスマーケットの公式ページへのリンクつき）",
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュール（schedule/detail/10905）に、会場「東京クリスマスマーケット 2025 in 芝公園（御成門駅前広場）」と出演（大谷映美里、2025-12-05）。座標は国土地理院の住所検索（東京都港区芝公園三丁目2番）。大谷映美里の YouTube の動画（クリスマスマーケットの過ごし方）の撮影場所を芝公園とするのは、今もファンのブログ1件（推定）",
     "visit": "ok",
     "cautions": [
       "都立公園。マーケットは冬の期間だけ（年により会場が変わる）",
-      "ファンの調査による推定です（公式の確認はありません）",
+      "2025年のオープニングセレモニーの会場は公式に確認済み。YouTube の動画（クリスマスマーケットの過ごし方）の撮影場所は、ファンの調査による推定です",
       "営業日・時間・撮影のルールは施設・お店に確かめてください",
       "ほかの人が写り込まないように撮影してください"
     ],
     "closed": null,
     "sources": [
       {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10905：東京クリスマスマーケット 2025 in 芝公園〈御成門駅前広場〉）",
+        "url": "https://equal-love.jp/schedule/detail/10905",
+        "kind": "official"
+      },
+      {
         "label": "てゆーか、ロケ地ってどこ？「みりにゃ流かわいいクリスマスマーケットの過ごし方」",
         "url": "https://miruwz7.blog.jp/archives/29130076.html",
         "kind": "fan-blog"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都港区芝公園三丁目2）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%AF%E5%8C%BA%E8%8A%9D%E5%85%AC%E5%9C%92%E4%B8%89%E4%B8%81%E7%9B%AE2",
+        "kind": "other"
       }
     ],
-    "lastChecked": "2026-12-07",
-    "confirmScope": "fan-estimate",
+    "lastChecked": "2026-12-28",
+    "confirmScope": "held-at",
     "addedOn": "2026-12-07",
-    "addedIn": "v440"
+    "addedIn": "v440",
+    "secondaryScopes": [
+      "fan-estimate"
+    ]
   },
   {
     "spotId": "setapan-setagaya",
@@ -24267,10 +24281,10 @@ export const SEICHI_SPOTS = [
       "equal-love"
     ],
     "status": "confirmed",
-    "evidence": "公式のコラボ（2027-01-06〜01-21）。東京ドームシティの対象店舗のコラボメニューと、セントラルパークのイルミネーションツリーとのコラボ（01-18〜01-21）。メンバーの来場は書かれていない。座標は OpenStreetMap の東京ドームシティの範囲（店は複数あるので広い範囲）",
+    "evidence": "公式のコラボ（2027-01-06〜01-21）。東京ドームシティの対象店舗のコラボメニューと、セントラルパークのイルミネーションツリーとのコラボ（01-18〜01-21）。メンバーの来場は書かれていない。座標は OpenStreetMap の東京ドームシティの範囲（店は複数あるので広い範囲）。2026-11-19 のイルミネーション点灯式（セントラルパーク芝生広場）には大谷映美里・山本杏奈が登壇（株式会社東京ドームの発表）",
     "visit": "ok",
     "cautions": [
-      "コラボは2027年1月6日〜1月21日の期間限定（ツリーは1月18日〜21日）。メンバーの来場はありません（公式に書かれていない）。対象店舗とメニューは東京ドームシティの公式ページで確かめてください",
+      "コラボは2027年1月6日〜1月21日の期間限定（ツリーは1月18日〜21日）。コラボの期間中のメンバーの来場は公式に書かれていません（2026年11月19日のイルミネーション点灯式には大谷映美里・山本杏奈が登壇）。対象店舗とメニューは東京ドームシティの公式ページで確かめてください",
       "公演の日（1月19日・20日）はとても混みます。通路で立ち止まらず、ほかの人が写り込まないように撮影してください"
     ],
     "closed": null,
@@ -24286,10 +24300,13 @@ export const SEICHI_SPOTS = [
         "kind": "facility"
       }
     ],
-    "lastChecked": "2026-12-23",
+    "lastChecked": "2026-12-28",
     "confirmScope": "featured",
     "addedOn": "2026-12-23",
-    "addedIn": "v461"
+    "addedIn": "v461",
+    "secondaryScopes": [
+      "held-at"
+    ]
   },
   {
     "spotId": "united-cinema-aquacity-odaiba",
@@ -24800,5 +24817,54 @@ export const SEICHI_SPOTS = [
     "confirmScope": "featured",
     "addedOn": "2026-12-27",
     "addedIn": "v470"
+  },
+  {
+    "spotId": "nhk-osaka-hall",
+    "name": "NHK大阪ホール（NHK大阪放送会館）",
+    "prefecture": "大阪府",
+    "city": "大阪市中央区",
+    "address": "大阪府大阪市中央区大手前4-1-20（NHK大阪放送会館）",
+    "lat": 34.6831,
+    "lng": 135.5199,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "NHK大阪放送局の公式Xに「NHK大阪ホールから生放送」と出演者（=LOVE、2025-08-26 NHK「うたコン」生放送（＝LOVE 初出演））。＝LOVE 公式サイトのスケジュールに出演。座標は国土地理院の住所検索（大阪府大阪市中央区大手前四丁目1-20）",
+    "visit": "outside-only",
+    "cautions": [
+      "催しの日以外は中に入れない。外から見るだけ",
+      "公演・イベントの日は周辺が混雑する",
+      "放送局の建物。入れるのは公開番組・催しの観覧のときだけ（NHK の案内に従う）"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/10240、2025-08-26：NHK「うたコン」※＝LOVE）",
+        "url": "https://equal-love.jp/schedule/detail/10240",
+        "kind": "official"
+      },
+      {
+        "label": "NHK大阪放送局 公式X（2025-08-26：「うたコン」を NHK大阪ホールから生放送中）",
+        "url": "https://x.com/nhk_osaka_JOBK/status/1960297469369298969",
+        "kind": "tv"
+      },
+      {
+        "label": "国土地理院 住所検索（大阪府大阪市中央区大手前四丁目1-20）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E5%A4%A7%E9%98%AA%E5%BA%9C%E5%A4%A7%E9%98%AA%E5%B8%82%E4%B8%AD%E5%A4%AE%E5%8C%BA%E5%A4%A7%E6%89%8B%E5%89%8D%E5%9B%9B%E4%B8%81%E7%9B%AE1-20",
+        "kind": "other"
+      },
+      {
+        "label": "Wikipedia「NHK大阪放送局」（建物・所在地）",
+        "url": "https://ja.wikipedia.org/wiki/NHK大阪放送局",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2026-12-28",
+    "confirmScope": "held-at",
+    "addedOn": "2026-12-28",
+    "addedIn": "v471"
   }
 ];
