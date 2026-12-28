@@ -208,10 +208,13 @@ export function runAchievementProgressTests() {
   const strictifiedPlay = evaluateAndSaveAchievements(
     buildCleanIntroResult({ questionCountValue: "all", categoryFilterValue: "title-track" })
   );
+  // 【v472 titles・§5】カテゴリーを絞った全曲（ここでは5問）のノーミスは、実際の問題数が5問以上なので
+  // イントロビギナーだけは新しく取れるようになった（以前は完全一致でないため何も取れなかった）。
+  // 全曲の称号（イントロマスター）の条件を満たさないこと・既存の取得が消えないことは今までどおり。
   assertEqual(
     strictifiedPlay.newlyUnlockedIds,
-    [],
-    "条件を満たさない新しいプレイでは、既存の称号に加えて何も新規解放されない"
+    ["intro_beginner"],
+    "全曲の条件を満たさない新しいプレイでは、全曲の称号は新規解放されない（実際の問題数で満たしたビギナーだけ）"
   );
   const afterStrictifiedSnapshot = getAchievementListSnapshot();
   assertEqual(

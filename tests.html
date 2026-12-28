@@ -133,6 +133,8 @@
     import { runAchievementListTests } from "./tests/achievementList.test.js";
     import { runAchievementIconsTests } from "./tests/achievementIcons.test.js";
     import { runAchievementDisplayTests } from "./tests/achievementDisplay.test.js";
+    import { runTitlesV472Tests } from "./tests/titlesV472.test.js"; // 【v472 titles】称号の条件「以上」・同時取得・挑戦の導線
+    import { runTitlesV472DomTests } from "./tests/titlesV472Dom.test.js"; // 【v472 titles】そのゲームの称号の一覧・挑戦ボタン・同時獲得
     import { runRevealAudioPreferenceTests } from "./tests/revealAudioPreference.test.js";
     import { runQuizModeLabelTests } from "./tests/quizModeLabel.test.js";
     import { runLobbyRenderDiagnosticLogTests } from "./tests/lobbyRenderDiagnosticLog.test.js";
@@ -717,6 +719,8 @@
     runAchievementListTests();
     runAchievementIconsTests();
     runAchievementDisplayTests();
+    runTitlesV472Tests();
+    runTitlesV472DomTests();
     runRevealAudioPreferenceTests();
     runQuizModeLabelTests();
     runLobbyRenderDiagnosticLogTests();
