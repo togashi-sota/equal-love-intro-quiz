@@ -575,6 +575,30 @@ export function openCdSalesScreen(options = {}) {
   return null;
 }
 
+// 【v471 back・本人の依頼 §8 B】「戻る」で元の表示へ戻すための写し（main.js の控え役 "cdSales"。js/backVisitStack.js）。
+// タブ・グラフで選んだ作品・開いていた作品の欄だけ（小さな値。端末のメモリだけ）。
+// 作品のページ・楽曲一覧の「CD売上・チャート記録で見る」から開き直すと、タブと開いた欄が新しい作品に書き換わるため
+export function captureCdSalesViewState() {
+  if (!container || !built) return null;
+  const openIds = [...container.querySelectorAll(".cds-item.is-open")].map((item) => item.dataset.workId);
+  return { tab, selectedWorkId, openIds };
+}
+
+// 写しへ戻す（見えていないときだけ main.js から呼ぶ。画面の位置は画面ごとの位置の仕組みで戻る）
+export function restoreCdSalesViewState(snapshot) {
+  if (!snapshot || !container || !built) return false;
+  if (snapshot.tab && snapshot.tab !== tab) setTab(snapshot.tab);
+  if (snapshot.selectedWorkId && snapshot.selectedWorkId !== selectedWorkId) selectWork(snapshot.selectedWorkId);
+  const wanted = new Set(snapshot.openIds ?? []);
+  container.querySelectorAll(".cds-item").forEach((item) => {
+    const open = item.classList.contains("is-open");
+    if (open !== wanted.has(item.dataset.workId)) toggleListItem(item, wanted.has(item.dataset.workId));
+  });
+  // 開いた欄の中身でグラフの選択が変わることがあるので、最後にもう一度合わせる
+  if (snapshot.selectedWorkId && snapshot.selectedWorkId !== selectedWorkId) selectWork(snapshot.selectedWorkId);
+  return true;
+}
+
 // elements：{ container }。options.onOpenWork(workId)・onOpenSong(songId)
 export function initCdSalesScreen(elements, options = {}) {
   container = elements.container;

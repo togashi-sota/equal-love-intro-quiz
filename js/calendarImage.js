@@ -353,6 +353,27 @@ function drawPage(blocks, { pageIndex, pageCount, title, period, filterLabel, fe
   return canvas;
 }
 
+// 字の部品（unicode-range）は、画面に出た字の分しか読まれない。
+// 過去の日をたたんでいると、そこにしか無い字だけ別の字体で描かれるため、画像に使う字を先に読んでおく。
+// 読めなくても・時間がかかっても描く（最大 3 秒待つ）。
+export async function loadGlyphsForImage(days, family) {
+  if (!document.fonts?.load) return false;
+  let text = "";
+  try {
+    text = JSON.stringify(days ?? []);
+  } catch {
+    return false;
+  }
+  const loads = Promise.all(["700", "800", "900"].map((weight) => document.fonts.load(`${weight} 30px ${family}`, text).catch(() => null)));
+  const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+  try {
+    await Promise.race([loads, timeout]);
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 export async function renderCalendarImages({ days, from, to, view, today, filterLabel = "", fetchedAt = null, stale = false, mode = "auto" }) {
   try {
     await document.fonts?.ready;
@@ -360,6 +381,7 @@ export async function renderCalendarImages({ days, from, to, view, today, filter
     // フォントを待てなくても描く（ふつうの字で描かれる）
   }
   const family = fontFamily();
+  await loadGlyphsForImage(days, family);
   const probe = document.createElement("canvas").getContext("2d");
   const blocks = layoutItems(probe, days, family);
   const total = headerHeight(0) + blocks.reduce((sum, block) => sum + block.height, 0) + FOOTER_HEIGHT;

@@ -375,8 +375,31 @@ export function openTvVarietyScreen(options = {}) {
   if (activeChip) controls.members.scrollLeft = Math.max(0, activeChip.offsetLeft - controls.members.clientWidth / 2 + activeChip.offsetWidth / 2);
 }
 
+// 【v471 back・本人の依頼 §8 B】「戻る」で元の表示へ戻すための写し（main.js の控え役 "tvVariety"。js/backVisitStack.js）。
+// 条件（言葉・形・メンバー・年・局・切り替え）・開いていた年・年ごとの「続き」の件数。
+// 音楽番組の「テレビ出演へ」・メンバーのページなどから開き直すと条件が初めに戻るため（openTvVarietyScreen）
+export function captureTvVarietyViewState() {
+  if (!resultsElement) return null;
+  return { filter: { ...state }, openYears: openYears ? [...openYears] : null, shownByYear: [...shownByYear] };
+}
+
+// 写しへ戻す（見えていないときだけ main.js から呼ぶ。今と同じなら描き直さない）
+export function restoreTvVarietyViewState(snapshot) {
+  if (!snapshot || !resultsElement) return false;
+  const now = captureTvVarietyViewState();
+  if (JSON.stringify(now) === JSON.stringify(snapshot)) return false;
+  Object.keys(state).forEach((key) => delete state[key]);
+  Object.assign(state, snapshot.filter);
+  openYears = snapshot.openYears ? new Set(snapshot.openYears) : null;
+  shownByYear = new Map(snapshot.shownByYear);
+  syncControls();
+  renderResults();
+  return true;
+}
+
 // elements: { container }。options.onOpenMusicShows()：音楽番組のページを開く
 export function initTvVarietyScreen(elements, options = {}) {
   container = elements.container;
+  resultsElement = null; // 【v471 back】新しい入れ物には、開いたときに作り直す（テストで別の入れ物に init したとき、前の入れ物の部品を使わない）
   callbacks = { onOpenMusicShows: options.onOpenMusicShows ?? null };
 }

@@ -1009,6 +1009,52 @@ export function initCalendarScreen(screenElements, screenOptions = {}) {
   });
 }
 
+// 【v471 back・本人の依頼 §8 A・§9】「戻る」で元の見え方へ戻すための写し（main.js の控え役 "calendar"。js/backVisitStack.js）。
+// 見え方・見ていた週や月・選んだ日・種類とメンバーの絞り込み・過去の予定の開閉・開いていた予定。どれも小さな値で、端末のメモリだけ（保存しない）。
+// スクロールの位置は、ほかの画面と同じ仕組み（main.js の画面ごとの位置）で戻す
+export function captureCalendarViewState() {
+  return {
+    view: state.view,
+    anchor: state.anchor,
+    selectedDate: state.selectedDate,
+    kind: state.kind,
+    member: state.member,
+    pastOpen: state.pastOpen,
+    expanded: [...state.expanded],
+  };
+}
+
+function sameCalendarViewState(a, b) {
+  return (
+    a.view === b.view &&
+    a.anchor === b.anchor &&
+    a.selectedDate === b.selectedDate &&
+    a.kind === b.kind &&
+    a.member === b.member &&
+    a.pastOpen === b.pastOpen &&
+    a.expanded.length === b.expanded.length &&
+    a.expanded.every((key, index) => key === b.expanded[index])
+  );
+}
+
+// 写しへ戻す。今と同じなら何もしない（描き直さない＝ちらつかない・位置が動かない）。
+// 違うときだけ描き直す。カレンダーが見えているときは、今の位置のまま描き直す（visible）
+export function restoreCalendarViewState(snapshot, { visible = false } = {}) {
+  if (!snapshot || !VIEW_KEYS.has(snapshot.view)) return false;
+  if (sameCalendarViewState(captureCalendarViewState(), snapshot)) return false;
+  Object.assign(state, {
+    view: snapshot.view,
+    anchor: snapshot.anchor,
+    selectedDate: snapshot.selectedDate,
+    kind: snapshot.kind,
+    member: snapshot.member,
+    pastOpen: snapshot.pastOpen,
+  });
+  state.expanded = new Set(snapshot.expanded);
+  if (elements?.container?.isConnected !== false) render({ keepScroll: visible });
+  return true;
+}
+
 export function getCalendarScreenStateForTest() {
   return { view: state.view, anchor: state.anchor, selectedDate: state.selectedDate, kind: state.kind, member: state.member, pastOpen: state.pastOpen };
 }

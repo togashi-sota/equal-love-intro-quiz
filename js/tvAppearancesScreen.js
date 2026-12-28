@@ -247,8 +247,36 @@ export function openTvAppearancesScreen(options = {}) {
   }
 }
 
+// 【v471 back・本人の依頼 §8 B】「戻る」で元の表示へ戻すための写し（main.js の控え役 "tvAppearances"。js/backVisitStack.js）。
+// 条件（シリーズ・言葉・年・要確認の表示）・出している件数・開いていた「くわしく」の回。
+// 全体検索・曲のページなどから開き直すと、件数が初めに戻り、言葉・年も書き換わるため
+export function captureTvAppearancesViewState() {
+  if (!listElement) return null;
+  const openDates = [...listElement.querySelectorAll(".tv-item")].filter((item) => item.querySelector("details.tv-item-details")?.open).map((item) => item.dataset.date);
+  return { filter: { ...state }, openDates };
+}
+
+// 写しへ戻す（見えていないときだけ main.js から呼ぶ。今と同じなら描き直さない）
+export function restoreTvAppearancesViewState(snapshot) {
+  if (!snapshot || !listElement) return false;
+  if (JSON.stringify(captureTvAppearancesViewState()) === JSON.stringify(snapshot)) return false;
+  Object.assign(state, snapshot.filter);
+  searchInput.value = state.query;
+  yearSelect.value = state.year;
+  unverifiedToggle.checked = state.showUnverified;
+  container.querySelectorAll(".tv-chip").forEach((chip) => chip.classList.toggle("is-active", chip.dataset.series === state.series));
+  renderList();
+  const open = new Set(snapshot.openDates);
+  listElement.querySelectorAll(".tv-item").forEach((item) => {
+    const details = item.querySelector("details.tv-item-details");
+    if (details) details.open = open.has(item.dataset.date);
+  });
+  return true;
+}
+
 // elements: { container }。options.onOpenSong(songId)・options.onOpenTvVariety()（2026-11-01：テレビ出演のページへ）
 export function initTvAppearancesScreen(elements, options = {}) {
   container = elements.container;
+  listElement = null; // 【v471 back】新しい入れ物には、開いたときに作り直す（テストで別の入れ物に init したとき、前の入れ物の部品を使わない）
   callbacks = { onOpenSong: options.onOpenSong ?? null, onOpenTvVariety: options.onOpenTvVariety ?? null };
 }

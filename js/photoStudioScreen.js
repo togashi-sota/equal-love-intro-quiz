@@ -227,8 +227,33 @@ export function normalizeOpen(mode, args = {}) {
   return { mode: "create", args: { source, template, fields, photo } };
 }
 
+// 【v471 back・本人の依頼 §8 D】次の段へ進む前に、今の段の位置を控える（［戻る］でこの段へ帰ったら同じ所へ）。
+// 思い出アルバムの一覧は、写真のタイルを下へ見ていくほど足していく形なので、数値の位置だけでは足りない（戻ったときは最初の数だけ）。
+// 画面のいちばん上に見えていたタイル（の作品）と、その画面の上からの位置も控え、戻ったらそのタイルまで足して同じ高さに置く。
+// 写真を大きく見ている間は後ろの画面を止めている（body の position: fixed。js/scrollLock.js）ので、そのときは止めた位置を読む
+function captureReturnScroll() {
+  const body = globalThis.document?.body;
+  if (!body) return null;
+  const fixed = body.style.position === "fixed";
+  const y = fixed ? Math.max(0, -parseFloat(body.style.top || "0") || 0) : globalThis.scrollY || 0;
+  const tiles = ui.ctx?.elements?.content?.querySelectorAll?.(".ps-work-tile[data-work-id]") ?? [];
+  const tile = [...tiles].find((node) => node.getBoundingClientRect().bottom > FLOATING_HEADER_PX);
+  return { y: Math.round(y), anchorId: tile?.dataset.workId ?? null, anchorTop: tile ? Math.round(tile.getBoundingClientRect().top) : null };
+}
+const FLOATING_HEADER_PX = 72; // 上に浮かぶ［戻る］の帯の高さの目安（その下に見えている最初のタイルを目印にする）
+
+// 控えた位置へ戻す（アルバム以外の段。描いた直後と、次の描画の後の2回。画像の後読みで高さが少し変わっても合うように）
+function restoreReturnScroll(saved) {
+  if (!saved) return;
+  const apply = () => window.scrollTo?.(0, saved.y);
+  apply();
+  globalThis.requestAnimationFrame?.(apply);
+}
+
 function push(mode, args = {}) {
   ui.ctx.playClickSound?.();
+  const current = ui.stack.at(-1);
+  if (current) current.returnScroll = captureReturnScroll();
   ui.stack.push({ mode, args });
   window.scrollTo?.(0, 0);
   render();
@@ -266,8 +291,14 @@ export function goBackInPhotoStudio({ force = false } = {}) {
     ui.ctx.navigate(ui.from || "start");
     return;
   }
+  // 【v471 back】帰った段の、進む前の位置へ戻す（アルバムは描き終えたときに、目印のタイルの所へ。photoStudioAlbum.js の returnScroll）
+  const back = ui.stack.at(-1);
+  const saved = back.returnScroll ?? null;
+  back.returnScroll = null;
   window.scrollTo?.(0, 0);
+  if (saved && back.mode === "album") back.args.returnScroll = saved;
   render();
+  if (saved && back.mode !== "album") restoreReturnScroll(saved);
 }
 
 function hasUnsavedWork() {
