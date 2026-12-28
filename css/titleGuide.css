@@ -199,3 +199,31 @@
   font-size: 0.8rem;
   line-height: 1.5;
 }
+
+/* ---------- ホーム：イントロクイズの板の下の入口に［称号 n/m］（［スタート］より下なので、［スタート］の位置は変わらない） ---------- */
+/* プレイ履歴・遊び方・機能ガイドの2つの横に、短い3つ目として並べる（今日は何の日の行は今までどおり横いっぱい） */
+.home-intro-links:has(.title-guide-home-link) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.home-intro-link.title-guide-home-link {
+  min-width: 44px;
+  padding: 4px 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.home-intro-link.title-guide-home-link[hidden] {
+  display: none;
+}
+/* ホームの板の中の帯（お知らせの下・出題数の上） */
+#home-intro-panel .title-challenge-banner {
+  margin: 6px 0 8px;
+}
+/* SE（幅 320px）など狭い画面：3つ並べると「プレイ履歴」が途中で折り返すので、3つのときだけアイコンを省いて文字を収める */
+@media (max-width: 359px) {
+  .home-intro-links:has(.title-guide-home-link) .home-intro-link .hi {
+    display: none;
+  }
+  .home-intro-links:has(.title-guide-home-link) .home-intro-link {
+    padding: 4px 6px;
+  }
+}

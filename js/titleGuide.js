@@ -6,7 +6,10 @@
 //
 // 【ゲームを邪魔しない決まり】ボタンと帯は設定画面だけに置く。問題画面（プレイ中）には何も出さないので、
 // 称号の画面を開いてゲームが止まったり、難しさが変わったりすることは無い。
-// 【ホームの［スタート］の位置は変えない】ホームのイントロクイズの板には何も足さない（ゲーム画面のイントロクイズの欄にだけ置く）。
+// 【ホームの［スタート］の位置は変えない】イントロクイズはホームの板で遊ぶのがふだんの入口なので、
+// ボタンはホームの［スタート］より下の小さな入口の並び（プレイ履歴・遊び方・機能ガイドの横）に置き、
+// 挑戦中の帯も［スタート］より下（板の中のお知らせの下）に出す。［スタート］より上には何も足さない。
+// ゲーム画面（ゲーム一覧）のイントロクイズの欄にも同じボタンを置く。
 import { getAchievementListSnapshot } from "./achievementProgress.js";
 import {
   MODE_TITLE_GROUPS,
@@ -24,7 +27,22 @@ import { filterSongsWithImportedAudio } from "./audioStorage.js";
 import { SONGS } from "./data/songs.js";
 
 // 設定画面（画面の名前）→ そのゲームの称号のまとまり。タイムアタックは出題タイプで変わる。
+// placeButton：ボタンを置く場所（無ければ設定画面の見出しの右）。bannerAnchor：帯を入れる場所（この要素のすぐ後）
 const SETUP_SCREENS = [
+  {
+    screenKey: "start",
+    rootSelector: "#home-intro-panel",
+    resolveGroup: () => "intro",
+    placeButton: (button) => {
+      const links = document.querySelector(".home-intro-links");
+      if (!links) return false;
+      button.className = "home-intro-link title-guide-home-link"; // ホームの入口と同じ見た目（設定画面の右上のボタンとは別）
+      const otdLine = links.querySelector("#home-otd-line");
+      links.insertBefore(button, otdLine);
+      return true;
+    },
+    bannerAnchor: "#home-intro-notices",
+  },
   { screenKey: "gameHub", rootSelector: "#game-hub-screen .game-hub-intro", resolveGroup: () => "intro" },
   { screenKey: "outroQuizSetup", rootSelector: "#outro-quiz-setup-screen", resolveGroup: () => "outroQuiz" },
   { screenKey: "randomPlaybackSetup", rootSelector: "#random-playback-setup-screen", resolveGroup: () => "randomPlayback" },
@@ -39,6 +57,8 @@ const SETUP_SCREENS = [
 const SETUP_SCREEN_KEYS = new Set(SETUP_SCREENS.map((entry) => entry.screenKey));
 
 let callbacks = null; // { openModeTitleList(groupKey), openSetupScreen(screenKey), getCurrentScreen() }
+// 挑戦中の帯を出す画面。ふつうは称号の設定画面。イントロクイズは、ゲーム画面以外から挑戦したらホーム（"start"）
+let activeTargetScreen = null;
 let bannerRenderToken = 0;
 
 function readRadioValue(name) {
@@ -63,8 +83,12 @@ function buildTitleButton(setup) {
 // ボタンを置く場所：設定画面は見出しの行の右（.list-header の3列目＝.list-header-actions）。
 // ゲーム画面のイントロクイズは、欄の見出し（h3）の右。
 function placeTitleButton(setup, root) {
-  if (root.querySelector("[data-title-guide-button]")) return;
+  if (document.querySelector(`[data-title-guide-button="${setup.screenKey}"]`)) return;
   const button = buildTitleButton(setup);
+  if (setup.placeButton) {
+    setup.placeButton(button);
+    return;
+  }
   const header = root.querySelector(":scope > .list-header");
   if (header) {
     let actions = header.querySelector(".list-header-actions");
@@ -121,16 +145,25 @@ export async function startTitleChallenge(achievementId, groupKey) {
   const preset = buildTitleChallengePreset(achievementId, groupKey);
   if (!preset) return false;
   setActiveTitleChallenge(achievementId, groupKey);
+  activeTargetScreen = resolveTargetScreen(preset);
   applyTitleChallengePreset(preset);
-  if (callbacks?.getCurrentScreen() !== preset.screenKey) callbacks?.openSetupScreen(preset.screenKey);
+  if (callbacks?.getCurrentScreen() !== activeTargetScreen) callbacks?.openSetupScreen(activeTargetScreen);
   await renderChallengeBanner();
-  // 帯が見える所へ（設定画面の上の方。ゲーム画面はイントロクイズの欄）
+  // 帯が見える所へ（設定画面の上の方。ゲーム画面はイントロクイズの欄。
+  // ホームは帯が［スタート］の下にあるので、イントロクイズの板の上から見せる＝［スタート］と帯が両方見える）
   const banner = document.querySelector("[data-title-challenge-banner]:not([hidden])");
-  if (banner) {
-    const top = banner.getBoundingClientRect().top + window.scrollY - 72;
+  const scrollTarget = activeTargetScreen === "start" ? document.querySelector("#home-intro-panel") : banner;
+  if (banner && scrollTarget) {
+    const top = scrollTarget.getBoundingClientRect().top + window.scrollY - 72;
     window.scrollTo(0, Math.max(0, top));
   }
   return true;
+}
+
+// イントロクイズ（設定はゲーム画面とホームで同じラジオ）は、ゲーム画面にいるときだけゲーム画面、ほかはホームの板で挑戦する
+function resolveTargetScreen(preset) {
+  if (preset.screenKey === "gameHub" && callbacks?.getCurrentScreen() !== "gameHub") return "start";
+  return preset.screenKey;
 }
 
 // ===== 挑戦中の帯 =====
@@ -149,7 +182,11 @@ function ensureBanner(setup) {
   banner.dataset.titleChallengeBanner = setup.screenKey;
   banner.hidden = true;
   banner.setAttribute("role", "status");
-  const anchor = root.querySelector(":scope > .list-header") ?? root.querySelector(".title-guide-heading-row") ?? root.firstElementChild;
+  const anchor =
+    (setup.bannerAnchor && root.querySelector(setup.bannerAnchor)) ??
+    root.querySelector(":scope > .list-header") ??
+    root.querySelector(".title-guide-heading-row") ??
+    root.firstElementChild;
   anchor.after(banner);
   // 設定を変えたら、条件に合っているかを書き直す
   root.addEventListener("change", (event) => {
@@ -182,7 +219,7 @@ export async function renderChallengeBanner() {
   const token = ++bannerRenderToken;
   const challenge = getActiveTitleChallenge();
   const preset = challenge ? buildTitleChallengePreset(challenge.achievementId, challenge.groupKey) : null;
-  const setup = preset ? findSetupByScreenKey(preset.screenKey) : null;
+  const setup = preset ? findSetupByScreenKey(activeTargetScreen ?? preset.screenKey) : null;
   const banner = setup ? ensureBanner(setup) : null;
   hideAllBanners(banner);
   if (!banner) return;
@@ -215,6 +252,7 @@ export async function renderChallengeBanner() {
   closeButton.textContent = "×";
   closeButton.addEventListener("click", () => {
     clearActiveTitleChallenge();
+    activeTargetScreen = null;
     hideAllBanners();
   });
   head.appendChild(closeButton);
@@ -226,13 +264,20 @@ export async function renderChallengeBanner() {
     conditions.textContent = `${summary.conditions}／${summary.note}`;
     banner.appendChild(conditions);
   }
+  // ホームの板：音源が無い・足りないなどで［スタート］が押せないとき（理由は板の上のお知らせに出ている）
+  const homeStartState = activeTargetScreen === "start" ? document.querySelector("#home-intro-start-button")?.dataset.state : "ok";
   const status = document.createElement("p");
   if (entry?.isUnlocked) {
     status.className = "title-challenge-banner-status is-done";
     status.textContent = "🎉 この称号は獲得済みです";
+  } else if (reasons.length === 0 && homeStartState && homeStartState !== "ok") {
+    status.className = "title-challenge-banner-status is-off";
+    status.textContent = "⚠ 今はまだ始められません：上のお知らせ（音源）を確かめてください";
   } else if (reasons.length === 0 && !audioLine) {
     status.className = "title-challenge-banner-status is-ok";
-    status.textContent = "✓ この設定で挑戦できます。準備ができたら［開始する］を押してください";
+    // 押すボタンの名前は画面ごと（ホームの板は［この設定でスタート］、ゲーム画面は［スタート］、設定画面は［開始する］）
+    const startLabel = { start: "［この設定でスタート］", gameHub: "［スタート］" }[activeTargetScreen] ?? "［開始する］";
+    status.textContent = `✓ この設定で挑戦できます。準備ができたら${startLabel}を押してください`;
   } else if (reasons.length > 0) {
     status.className = "title-challenge-banner-status is-off";
     status.textContent = `⚠ 今の設定では取れません：${reasons.join("・")}`;
@@ -273,13 +318,15 @@ export function initTitleGuide(callbacksArg) {
     if (SETUP_SCREEN_KEYS.has(screenName)) refreshTitleGuideButtons();
     const challenge = getActiveTitleChallenge();
     if (!challenge) return;
-    const preset = buildTitleChallengePreset(challenge.achievementId, challenge.groupKey);
-    // ホームへ戻った・別のゲームの設定画面を開いた：挑戦は終わり（新しく開いた画面は、今までどおりの最初の表示）
-    if (screenName === "start" || (SETUP_SCREEN_KEYS.has(screenName) && screenName !== preset?.screenKey)) {
+    const target = activeTargetScreen;
+    // 別のゲームの設定画面・ホームを開いた（ホームの板で挑戦中のときはホーム以外の設定画面）：挑戦は終わり
+    // （新しく開いた画面は、今までどおりの最初の表示）
+    if (SETUP_SCREEN_KEYS.has(screenName) && screenName !== target) {
       clearActiveTitleChallenge();
+      activeTargetScreen = null;
       hideAllBanners();
       return;
     }
-    if (screenName === preset?.screenKey) renderChallengeBanner();
+    if (screenName === target) renderChallengeBanner();
   });
 }

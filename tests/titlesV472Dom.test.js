@@ -4,7 +4,8 @@
 //   ・［この称号に挑戦する］の設定の入れ方（js/titleGuide.js の applyTitleChallengePreset）
 //   ・結果画面の同時獲得（js/achievementDisplay.js）
 import { buildModeTitleList, buildGrowthBadgeCard, appendTitleChallengeButton, buildAchievementCard } from "../js/achievementList.js";
-import { applyTitleChallengePreset } from "../js/titleGuide.js";
+import { applyTitleChallengePreset, initTitleGuide, startTitleChallenge } from "../js/titleGuide.js";
+import { getActiveTitleChallenge, clearActiveTitleChallenge } from "../js/titleChallenge.js";
 import { renderAchievementUnlockEvents, clearAchievementUnlockEvents } from "../js/achievementDisplay.js";
 import { ACHIEVEMENTS } from "../js/achievementDefinitions.js";
 import { assertEqual } from "./test-utils.js";
@@ -81,6 +82,62 @@ export function runTitlesV472DomTests() {
     assertEqual(changes, ["t472-count=10", "t472-pool=10"], "§7 入れたラジオには change を送る（前回の設定の記憶・見出しも同じ仕組みで更新）");
     assertEqual(host.querySelector("details").open, true, "§7 ［詳細設定］の中を変えたら、［詳細設定］を開いて見えるようにする");
     assertEqual(applyTitleChallengePreset({ fields: { "t472-count": "10" } }), 0, "§7 もう選ばれている値なら何も送らない");
+    host.remove();
+  }
+  // ===== ホームのイントロクイズの板（［スタート］より下に［称号 n/m］と挑戦中の帯） =====
+  {
+    const host = document.createElement("div");
+    host.innerHTML = `
+      <div id="home-intro-panel">
+        <div class="home-intro-head"><h3>イントロクイズ</h3></div>
+        <button id="home-intro-start-button" type="button">この設定でスタート</button>
+        <div id="home-intro-notices"></div>
+        <div class="home-intro-block">
+          ${["5", "10", "20", "50", "all"].map((v) => `<input type="radio" name="question-count" value="${v}"${v === "5" ? " checked" : ""}>`).join("")}
+        </div>
+      </div>
+      <nav class="home-intro-links"><button type="button">プレイ履歴</button><button type="button">遊び方・機能ガイド</button><button id="home-otd-line" type="button" hidden></button></nav>`;
+    document.body.appendChild(host);
+    let currentScreen = "start";
+    const opened = [];
+    const openedLists = [];
+    let screenListener = null;
+    initTitleGuide({
+      openModeTitleList: (groupKey) => openedLists.push(groupKey),
+      openSetupScreen: (screenKey) => opened.push(screenKey),
+      getCurrentScreen: () => currentScreen,
+      onScreenChange: (listener) => { screenListener = listener; },
+    });
+    const homeButton = host.querySelector('[data-title-guide-button="start"]');
+    const links = host.querySelector(".home-intro-links");
+    assertEqual(homeButton?.parentElement === links, true, "§6 ホームのイントロクイズ：［称号］は［スタート］より下の入口の並びに置く（［スタート］の位置は変えない）");
+    assertEqual(homeButton?.nextElementSibling?.id, "home-otd-line", "§6 ホームの［称号］は、プレイ履歴・遊び方の横（今日は何の日の行より前）");
+    assertEqual(/^称号 \d+\/\d+$/.test(homeButton?.textContent ?? ""), true, "§6 ホームの［称号 n/m］の数は称号のデータから数える");
+    assertEqual(host.querySelector(".home-intro-head [data-title-guide-button]"), null, "§6 ［スタート］より上（板の見出し）には何も足さない");
+    homeButton.click();
+    assertEqual(openedLists, ["intro"], "§6 ホームの［称号］はイントロクイズの称号だけの一覧を開く");
+
+    startTitleChallenge("intro_ace", "intro");
+    assertEqual(host.querySelector('input[name="question-count"]:checked')?.value, "20", "§7 ホームから挑戦：イントロエースは20問を選ぶ");
+    assertEqual(opened, [], "§7 ホームにいるときは、画面を移らずにホームの板で挑戦する（ゲームは始めない）");
+    const banner = host.querySelector("#home-intro-panel [data-title-challenge-banner]");
+    assertEqual(banner?.hidden, false, "§7 挑戦中の帯をホームの板に出す");
+    assertEqual(banner?.previousElementSibling?.id, "home-intro-notices", "§7 帯は［スタート］とお知らせの下（［スタート］を下へ押し下げない）");
+    assertEqual(banner?.textContent.includes("［この設定でスタート］"), true, "§7 ホームの帯は、ホームのボタンの名前で案内する");
+    host.querySelector('input[name="question-count"][value="10"]').checked = true;
+    host.querySelector('input[name="question-count"][value="10"]').dispatchEvent(new Event("change", { bubbles: true }));
+    assertEqual(banner.textContent.includes("⚠"), true, "§8 ホームで出題数を変えて条件から外れたら、帯に出す");
+    screenListener("quiz");
+    screenListener("start");
+    assertEqual(getActiveTitleChallenge()?.achievementId, "intro_ace", "§7 遊んでホームへ戻っても、挑戦は続く（もう一度挑戦できる）");
+    screenListener("outroQuizSetup");
+    assertEqual(getActiveTitleChallenge(), null, "§7 別のゲームの設定画面を開いたら、挑戦は終わる");
+    assertEqual(banner.hidden, true, "§7 挑戦が終わったら帯を消す");
+
+    currentScreen = "result";
+    startTitleChallenge("intro_beginner", "intro");
+    assertEqual(opened, ["start"], "§7 結果の画面などから挑戦したら、ホームのイントロクイズの板を開く");
+    clearActiveTitleChallenge();
     host.remove();
   }
   // ===== 結果画面の同時獲得 =====

@@ -8510,6 +8510,10 @@ initTitleGuide({
     } else if (screenKey === "gameHub") {
       playClickSound();
       navigateWithScrollMemory("gameHub");
+    } else if (screenKey === "start") {
+      // イントロクイズはホームの板で挑戦する（結果の画面などから称号の一覧を開いたとき）
+      playClickSound();
+      goToTitle();
     }
   },
   getCurrentScreen: () => document.body.dataset.screen,
