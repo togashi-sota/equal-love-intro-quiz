@@ -14,6 +14,7 @@ import { initTvVarietyScreen, openTvVarietyScreen, captureTvVarietyViewState, re
 import { initTvAppearancesScreen, openTvAppearancesScreen, captureTvAppearancesViewState, restoreTvAppearancesViewState } from "../js/tvAppearancesScreen.js";
 import { initHomeOnThisDay, openOnThisDaySheet, reopenOnThisDaySheet, getOnThisDaySheetDateForTest } from "../js/onThisDayHome.js";
 import { initAppUpdatesPanel } from "../js/appUpdatesPanel.js";
+import { loadGlyphsForImage } from "../js/calendarImage.js";
 import { assertEqual } from "./test-utils.js";
 
 async function source(path) {
@@ -238,10 +239,36 @@ async function testWiring() {
   assertEqual(html.includes("./tests/backNavigationV471.test.js"), true, "つなぎ込み v471：tests.html に登録");
 }
 
+// §9：週間の画像は、たたんだ日の字も先に読んでから描く
+async function testWeekImageGlyphs() {
+  const original = document.fonts.load;
+  const calls = [];
+  document.fonts.load = (font, text) => {
+    calls.push([font, text]);
+    return Promise.resolve([]);
+  };
+  try {
+    const days = [{ date: "2026-12-22", items: [{ event: { title: "ダミー雑誌" } }] }];
+    const result = await loadGlyphsForImage(days, "sans-serif");
+    assertEqual(result, true, "§9 週間の画像：字を先に読む");
+    assertEqual(calls.map(([font]) => font), ["700 30px sans-serif", "800 30px sans-serif", "900 30px sans-serif"], "§9 週間の画像：画像で使う太さ（700・800・900）をすべて読む");
+    assertEqual(calls.every(([, text]) => text.includes("ダミー雑誌")), true, "§9 週間の画像：画面に出ていない日の字も読む対象に入る");
+    document.fonts.load = () => new Promise(() => {});
+    const started = Date.now();
+    await loadGlyphsForImage(days, "sans-serif");
+    assertEqual(Date.now() - started < 4500, true, "§9 週間の画像：字の読み込みが終わらなくても 3 秒で描き始める");
+  } finally {
+    document.fonts.load = original;
+  }
+  const image = await source("./js/calendarImage.js");
+  assertEqual(image.includes("await loadGlyphsForImage(days, family);"), true, "つなぎ込み v471：週間の画像は描く前に字を読む");
+}
+
 export async function runBackNavigationV471Tests() {
   testSheetFrames();
   testCalendarSnapshot();
   testInfoSnapshots();
   await testSheets();
   await testWiring();
+  await testWeekImageGlyphs();
 }
