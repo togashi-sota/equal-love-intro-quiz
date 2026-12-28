@@ -634,6 +634,7 @@ const APP_SHELL_FILES = [
   // 【v470 プランナー】中身の部品（画面を持たない計算・絞り込み・保存の形の確かめ）
   "./js/seichiPlanSanitize.js",
   "./js/seichiPlannerFacets.js",
+  "./js/seichiNews.js",
   "./js/seichiPlanner.js",
   "./js/seichiShare.js",
   "./js/seichiMap.js",

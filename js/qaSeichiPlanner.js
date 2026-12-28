@@ -4,6 +4,7 @@
 //   「原宿で1時間で回れる聖地は？」 … エリア（データのおすすめエリア・市区町村）と時間から、プランナーと同じ計算で目安のプランを1つ示す
 //   「東京ドームのライブ前に行ける聖地は？」 … 日程と会場が決まっている公演だけ。会場の周辺の場所の数と、公式の案内（開場・開演の文）をそのまま
 //   「最近Instagramで追加された聖地は？」 … アプリに登録した日（addedOn）で数える。投稿の日・訪問の日とは言わない
+//     【v471 news】期間を言わなければ7日（新着聖地の画面と同じ）。新しい聖地と、前からある聖地に足した登場を分けて数える
 //   「とくべチュの撮影地を巡りたい」「衣織の聖地を巡りたい」 … プランに入れられる場所の数と、条件を入れたプランナーを開くボタン
 //   「渋谷のイコラブの聖地を教えて」 … 市区町村の名前（渋谷→渋谷区）の場所の数（今までの答えが名前の切れ端の1か所だけだったとき）
 //   「まだ行ったことがない聖地を探したい」 … 今の答え（js/qaSeichiGuide.js）に「行ったことがない場所だけ」でプランナーを開くボタンを足す
@@ -21,6 +22,8 @@ import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import { QA_SEICHI_TRAITS_TEXT } from "./data/qaSeichiTraits.js";
 import { isValidQaAction, setQaPlannerClusterIds, readSeichiPlace, readSeichiSpot, QA_MAX_ACTIONS } from "./qaActions.js";
 import { normalizeSeichiWords } from "./qaSeichiGuide.js";
+// 【v471 news】新着の決まり（公開日からある場所を新着に数えない）。小さな部品なので最初から読む
+import { SEICHI_NEWS_BASELINE, seichiNewsDays } from "./seichiNews.js";
 import { SEICHI_RECENT_ASK } from "./qaV460.js";
 import { QA_PREFECTURE_REGIONS } from "./qaActions.js";
 
@@ -31,6 +34,7 @@ const memberName = (id) => MEMBER_BY_ID.get(id)?.name ?? "";
 const songTitle = (id) => SONG_BY_ID.get(id)?.title ?? "";
 const quote = (title) => (/^「.*」$/.test(String(title)) ? String(title) : `「${title}」`);
 const shortName = (name) => String(name ?? "").replace(/（.*?）/g, "").trim();
+const BASELINE_DAY = SEICHI_NEWS_BASELINE.through;
 const md = (date) => `${Number(String(date).slice(5, 7))}月${Number(String(date).slice(8, 10))}日`;
 const todayInJapan = () => new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -347,19 +351,14 @@ function answerLive(ask, { today }) {
 }
 
 // ---- 7. 新着聖地 ----
+// 【v471 news】期間を言わない質問も、新着聖地の画面と同じ「最近7日」で答える（本人の依頼 2026-12-28：質問AIも7日に統一）。
+//   数えるのは「聖地を登録」（新しい場所）と「登場を追加」（前からある場所に足した登場）。聖地巡礼の公開日からある場所は入れない（js/seichiNews.js）。
+//   版ごとの追加の答え（js/qaV460.js）は、データを読み込めないときの答えとして残し、読み込めたときは1行の補足にする。
 const FEED_LABEL = { instagram: "Instagram", x: "X", youtube: "YouTube", mv: "MV" };
 function answerFeed(ask, base, { today }) {
   const { F, index } = data;
   const source = ask.feedSource;
-  // 情報源の無い「最近追加された聖地は？」は、今の答え（アプリの版ごとの追加：js/qaV460.js）のまま。ボタンだけ足す
-  if (!source && base?.status === "answer" && base.intent === "seichiRecentAdditions") {
-    if (base.actions?.length) return null;
-    return { ...base, actions: validActions([plannerAction({ view: "feed", feedBasis: "added", feedDays: 7 }, "新着聖地を開く")]) };
-  }
-  // 情報源も期間も言わない「新しく追加された聖地は？」も、js/qaV460.js の答え（いちばん新しい版の追加）にそろえる
-  //（言い方で「版の追加 8か所」と「7日の登録 55か所」が入れかわらないように。あちらの答えにも新着聖地のボタンが付く）
-  if (!source && !ask.feedDays && ask.feedBasis !== "posted" && SEICHI_RECENT_ASK.test(ask.text)) return null;
-  const days = ask.feedDays ?? 7;
+  const days = seichiNewsDays(ask.feedDays);
   const basis = ask.feedBasis;
   const items = F.newSpotsFeed(index, { today, basis, source: source ?? "all", days });
   const since = F.addDaysText(today, -(days - 1));
@@ -367,15 +366,30 @@ function answerFeed(ask, base, { today }) {
   const what = basis === "posted" ? `${source && source !== "mv" ? `${FEED_LABEL[source]}で` : ""}公開された投稿・動画につながる聖地` : `アプリに登録した${sourceLabel}聖地`;
   // 0件のときは、長い期間の数も出す（推測ではなくデータの数）
   const longer = items.length ? null : [30, 90].filter((d) => d > days).map((d) => ({ d, n: F.newSpotsFeed(index, { today, basis, source: source ?? "all", days: d }).length })).find((item) => item.n > 0) ?? null;
+  const spots = items.filter((item) => item.what === "spot").length;
+  const split = basis === "posted" || !items.length ? "" : `：新しい聖地 ${spots}か所・前からある聖地に登場を追加 ${items.length - spots}か所`;
   const text = items.length
-    ? `最近${days}日（${md(since)}〜${md(today)}）に${what}は、${items.length}か所です（${nameList(items)}）。`
+    ? `最近${days}日（${md(since)}〜${md(today)}）に${what}は、${items.length}か所です（${nameList(items)}）${split ? `。内訳${split}` : ""}。`
     : `最近${days}日（${md(since)}〜${md(today)}）に${what}は、0か所です。${longer ? `${longer.d}日以内なら${longer.n}か所あります。` : ""}`;
-  const dateNote = basis === "posted" ? "日付は投稿・動画が公開された日です（メンバーがその日に訪れたとは限りません）。" : "日付はアプリのデータに登録した日です（投稿の日・訪問の日ではありません。前の投稿から見つけた場所も入ります）。";
+  const dateNote = basis === "posted"
+    ? "日付は投稿・動画が公開された日です（メンバーがその日に訪れたとは限りません）。"
+    : `日付はアプリのデータに登録した日です（投稿の日・訪問の日ではありません。前の投稿から見つけた場所も入ります）。聖地巡礼の公開日（${md(BASELINE_DAY)}）からある場所は入れていません。`;
   const feedDays = longer && !items.length ? longer.d : days;
+  // コラボ・展示だけの場所・これからの予定の会場を「メンバーが訪れた聖地」と言わない（js/qaV460.js の答えと同じ配慮）
+  const roleIds = (item) => (Array.isArray(item.entry.roles) ? item.entry.roles.map((role) => role.id) : []);
+  const collabOnly = items.filter((item) => roleIds(item).length > 0 && roleIds(item).every((id) => id === "collab")).length;
+  const upcoming = items.filter((item) => roleIds(item).includes("upcoming")).length;
+  const roleLine = collabOnly || upcoming ? `うち${[collabOnly ? `期間限定のコラボ・展示だけの場所 ${collabOnly}か所` : "", upcoming ? `これから開催の予定がある場所 ${upcoming}か所` : ""].filter(Boolean).join("・")}（メンバーが訪れた場所とは限りません）。` : null;
+  // 版ごとの追加の答え（js/qaV460.js）が先にあったときは、その1行目を補足に残す（どちらの数かを取り違えないように「版」と書く）
+  const versionLine = base?.status === "answer" && base.intent === "seichiRecentAdditions" && typeof base.text === "string" ? `版ごとの記録：${base.text}` : null;
   return make({
     intent: "seichiPlannerFeed",
     text,
-    details: items.slice(0, 8).map((item) => `${shortName(item.entry.spot.name)}（${item.entry.spot.prefecture}${item.entry.spot.city ?? ""}）：${item.dateLabel} ${md(item.date)}${item.what === "info" ? "・前からある場所に情報を追加" : ""}`),
+    details: [
+      ...items.slice(0, 8).map((item) => `${shortName(item.entry.spot.name)}（${item.entry.spot.prefecture}${item.entry.spot.city ?? ""}）：${item.dateLabel} ${md(item.date)}${item.what === "appearance" && item.appearance?.title ? `（${item.appearance.title.length > 30 ? `${item.appearance.title.slice(0, 30)}…` : item.appearance.title}）` : ""}`),
+      roleLine,
+      versionLine,
+    ].filter(Boolean),
     compactDetails: true,
     notes: [dateNote, "X・Instagram は、元の投稿へのリンクがある場所だけを数えています（自動で投稿を集めてはいません）。"],
     actions: validActions([
@@ -585,7 +599,10 @@ export function answerSeichiPlannerRequest(rawText, base, guided, { memberIds = 
   // ライブ前：会場の名前が予定の名前に当たった答え（「これまでの東京ドームの予定で一番新しいのは…」）は、聞かれたこと（聖地）に答えていない
   //    断った・控えた答え（訪問をおすすめしない場所・私生活など）は置きかえない。見つからない答えは「うまく見つけられません」だけ置きかえる
   if (current && /NoVisit|privacy|speculation|fanClub/i.test(current.intent ?? "")) return withPlannerButton(guided, device);
-  const replaceable = !current || (current.status !== "answer" && (current.intent === "unknown" || current.reason === "partialCondition")) || WEAK.has(current.intent) || /^(seichiRecommend|seichiNear|seichiGuideNone|seichiRecentAdditions|seichiOshiUnset)$/.test(current.intent ?? "") || (ask.kind === "live" && /^(eventByName|seichiSpot.*)$/.test(current.intent ?? ""));
+  // 【v471 news】「最近追加された聖地は？」は使い方の案内（appGuide）に当たることがあり、これまでは js/qaV460.js が版ごとの追加に置きかえていた。
+  //   同じ言い方（SEICHI_RECENT_ASK）のときだけ、ここで新着聖地（7日）の答えにする（「聖地を登録するには？」などの使い方の質問はそのまま）
+  const recentAsk = ask.kind === "feed" && SEICHI_RECENT_ASK.test(String(rawText ?? "").normalize("NFKC")) && /^appGuide/.test(current?.intent ?? "");
+  const replaceable = !current || recentAsk || (current.status !== "answer" && (current.intent === "unknown" || current.reason === "partialCondition")) || WEAK.has(current.intent) || /^(seichiRecommend|seichiNear|seichiGuideNone|seichiRecentAdditions|seichiOshiUnset)$/.test(current.intent ?? "") || (ask.kind === "live" && /^(eventByName|seichiSpot.*)$/.test(current.intent ?? ""));
   if (!replaceable) return withPlannerButton(guided, device);
   // 推しメンが決まっていない「推しメンの聖地を巡りたい」は、今の答え（推しメンを登録する案内）
   if (current?.intent === "seichiOshiUnset") return null;

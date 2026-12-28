@@ -306,6 +306,7 @@
     import { runSeichiPlannerUiV470Tests } from "./tests/seichiPlannerUiV470.test.js"; // 【v470 係A】聖地巡礼プランナー・新着聖地の画面（入口・プラン・保存・巡礼中・共有・現在地・オフライン・新着・候補の重複）
     import { runSeichiBackV470Tests } from "./tests/seichiBackV470.test.js"; // 【v470 係G1】聖地の詳細から［戻る］で、地図（中心・ズーム・選んだピン）と状態を元に戻す（現在地へ戻さない）
     import { runQaSeichiPlannerV470Tests } from "./tests/qaSeichiPlannerV470.test.js"; // 【v470 係F】質問AI と巡礼プランナー・新着聖地（案内の確かめ・例の質問の答え・条件を先に入れて開く・［戻る］で質問AI へ）
+    import { runSeichiNewsV471Tests } from "./tests/seichiNewsV471.test.js"; // 【v471 news】新着聖地（最初は7日・7/30/90日・公開日からある聖地を新着にしない・4種類の日付・同じ施設は登場として足す・質問AI も7日）
     import { runSeichiFeaturesV442Tests } from "./tests/seichiFeaturesV442.test.js"; // 【v442 seichi-features】おまかせ（質問AI と共通の選び方）・詳細の作品・メンバー・写真の3行・推しメンを先頭に・ふり返りの年・月ごと・思い出アルバムへの入口
     import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runFiltersV444Tests } from "./tests/filtersV444.test.js"; // 【v444 filters】聖地の種類の複数選択・SNS は投稿へのリンクで絞る・MV・写真集の撮影地・動画の無い作品の帯
@@ -1147,6 +1148,7 @@
     await runSeichiPlannerUiV470Tests();
     await runSeichiBackV470Tests();
     await runQaSeichiPlannerV470Tests();
+    await runSeichiNewsV471Tests();
     await runQaV460Tests();
     await runQaV461Tests();
     await runQaV463Tests();

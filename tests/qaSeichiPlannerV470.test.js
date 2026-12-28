@@ -128,9 +128,11 @@ async function runAnswerTests() {
   assertEqual([insta.text.includes(`${addDaysText(TODAY, -6).slice(5, 7).replace(/^0/, "")}月`), (insta.notes ?? []).some((n) => /投稿の日・訪問の日ではありません/.test(n))], [true, true], "最近Instagramで追加：期間を書き、登録の日を訪問の日と言わない");
   assertEqual([plannerActions(insta)[0]?.params.view, plannerActions(insta)[0]?.params.feedSource], ["feed", "instagram"], "最近Instagramで追加：新着聖地（Instagram）を開くボタン");
   const recent = ask("最近追加された聖地は？");
-  assertEqual([recent.intent, recent.actions.map((a) => a.params.view)], ["seichiRecentAdditions", ["feed"]], "最近追加された聖地（情報源なし）：今の答え（版ごとの追加）＋新着聖地のボタン");
+  // 【v471 news】本人の依頼（2026-12-28「質問AIも7日に統一」）：情報源・期間を言わなくても、新着聖地の画面と同じ7日の答え
+  const all7 = newSpotsFeed(index, { today: TODAY, basis: "added", days: 7 });
+  assertEqual([recent.intent, recent.text.includes(`最近7日`), recent.text.includes(`${all7.length}か所`), recent.actions.map((a) => [a.params.view, a.params.feedDays])], ["seichiPlannerFeed", true, true, [["feed", 7]]], "最近追加された聖地（情報源なし）：7日の新着（画面と同じ数）＋新着聖地（7日）のボタン");
   await prep("新しく追加された聖地教えて");
-  assertEqual(["新しく追加された聖地教えて", "新しく増えた聖地ある？"].map((q) => ask(q).intent), ["seichiRecentAdditions", "seichiRecentAdditions"], "情報源も期間も言わない新着の質問は、言い方を変えても同じ答え（版ごとの追加）");
+  assertEqual(["新しく追加された聖地教えて", "新しく増えた聖地ある？"].map((q) => ask(q).intent), ["seichiPlannerFeed", "seichiPlannerFeed"], "情報源も期間も言わない新着の質問は、言い方を変えても同じ答え（【v471 news】7日の新着）");
 
   // 6) 東京ドームのライブ前：日程と会場が決まっている公演だけ。公式の案内の文はそのまま
   await prep("東京ドームのライブ前に行ける聖地は？");

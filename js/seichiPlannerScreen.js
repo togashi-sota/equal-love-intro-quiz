@@ -19,6 +19,8 @@
 import { buildSeichiShareUrl, buildRouteShareText } from "./seichiShare.js";
 import { buildGoogleMapsDirectionsUrl } from "./seichiModel.js";
 import { spotPlaceText } from "./seichiOverseas.js";
+import { formatSeichiDate, SEICHI_KIND_LABELS } from "./seichiSchema.js";
+import { SEICHI_NEWS_DAYS, SEICHI_NEWS_DEFAULT_DAYS, SEICHI_NEWS_BASELINE, SEICHI_NEWS_DATE_KINDS, seichiNewsDays } from "./seichiNews.js";
 import { spotPhotoOf, spotPhotoElement } from "./seichiPlacePhoto.js";
 import { artElement, artOfCategory, iconSvg } from "./seichiArt.js";
 import { loadLeaflet, createSeichiMap } from "./seichiMap.js";
@@ -48,7 +50,8 @@ export const PLANNER_RUN_STORAGE_KEY = "equalLoveSeichi.plannerRun.v1";
 const STAY_STEP = STAY_STEP_MINUTES;
 const STAY_MAX = 240;
 const RADIUS_CHOICES_KM = [1, 2, 5];
-const FEED_DAYS = [7, 30, 90];
+// 【v471 news】新着聖地の期間（7・30・90日。最初は 7日）は js/seichiNews.js の決まり
+const FEED_DAYS = SEICHI_NEWS_DAYS;
 const FEED_SOURCES = [
   { id: "all", label: "すべて" },
   { id: "x", label: "X" },
@@ -82,7 +85,7 @@ const pl = {
   pickQuery: "",
   message: "",
   run: null,
-  feed: { basis: "added", source: "all", days: 30 },
+  feed: { basis: "added", source: "all", days: SEICHI_NEWS_DEFAULT_DAYS },
   map: null,
   areasCache: null,
 };
@@ -207,7 +210,7 @@ function feedFromPreset(preset) {
   return {
     basis: p.feedBasis === "posted" ? "posted" : "added",
     source: FEED_SOURCES.some((item) => item.id === p.feedSource) ? p.feedSource : "all",
-    days: FEED_DAYS.includes(p.feedDays) ? p.feedDays : 30,
+    days: seichiNewsDays(p.feedDays),
   };
 }
 // 条件の画面：ひな形 → エリア・時間・手段・くわしい条件の順に入れる。データに無い値（消えたエリア・曲・公演）は入れない
@@ -1348,14 +1351,16 @@ function renderFeed(box) {
   const items = newSpotsFeed(index(), { today: today(), basis: feed.basis, source: feed.source, days: feed.days });
   const list = h("ul", { class: "planner-feed-list", id: "planner-feed-list" });
   items.forEach((item) => put(list, feedRow(item)));
-  if (items.length === 0) put(list, h("li", { class: "seichi-empty", text: feed.basis === "posted" ? "この期間に公開された投稿につながる聖地はありません。" : "この期間にアプリに登録した聖地はありません。" }));
+  // 【v471 news】0件のときは、長い期間なら何か所あるかも書く（データの数。最初の 7日で空のまま終わらないように）
+  const longer = items.length ? null : FEED_DAYS.filter((d) => d > feed.days).map((d) => ({ d, n: newSpotsFeed(index(), { today: today(), basis: feed.basis, source: feed.source, days: d }).length })).find((item) => item.n > 0) ?? null;
+  if (items.length === 0) put(list, h("li", { class: "seichi-empty", text: `${feed.basis === "posted" ? "この期間に公開された投稿につながる聖地はありません。" : "この期間にアプリに登録した聖地はありません。"}${longer ? `${longer.d}日以内なら${longer.n}か所あります。` : ""}` }));
   put(
     box,
     basis,
-    h("p", { class: "seichi-note", id: "planner-feed-basis-note", text: feed.basis === "added" ? "アプリに登録した日の順です（訪問日ではありません。前の投稿から見つけた場所も入ります）。" : "投稿が公開された日の順です（メンバーがその日に訪れたとは限りません）。" }),
+    h("p", { class: "seichi-note", id: "planner-feed-basis-note", text: feedBasisNote(feed.basis) }),
     sources,
     days,
-    h("p", { class: "planner-feed-count", id: "planner-feed-count", text: `${items.length}か所` }),
+    h("p", { class: "planner-feed-count", id: "planner-feed-count", text: feedCountText(items, feed.basis) }),
     list,
     h(
       "section",
@@ -1364,6 +1369,28 @@ function renderFeed(box) {
       h("button", { class: "seichi-button seichi-button--ghost", type: "button", id: "planner-feed-candidate", text: "投稿の URL で候補を送る", onclick: () => { deps.playClickSound?.(); deps.openCandidateForm(); } }),
     ),
   );
+}
+
+// 【v471 news】どの日付の順かを1行で（4種類の日付を取り違えないように）
+function feedBasisNote(basis) {
+  const md = (text) => `${Number(text.slice(5, 7))}月${Number(text.slice(8, 10))}日`;
+  if (basis === "posted") return `「${SEICHI_NEWS_DATE_KINDS.post.label}」「${SEICHI_NEWS_DATE_KINDS.video.label}」は、投稿・動画が公開された日の順です（メンバーがその日に訪れたとは限りません）。「${SEICHI_NEWS_DATE_KINDS.happened.label}」は開催・放送・公開の日です。`;
+  return `「${SEICHI_NEWS_DATE_KINDS.spot.label}」は新しく載せた場所、「${SEICHI_NEWS_DATE_KINDS.appearance.label}」は前からある場所に作品・出来事を足した日です（アプリに載せた日。訪れた日ではありません）。聖地巡礼の公開日（${md(SEICHI_NEWS_BASELINE.through)}）からある場所は入れていません。`;
+}
+// 【v471 news】数（最近登録のときは、新しい聖地と登場の追加を分けて）
+function feedCountText(items, basis) {
+  if (basis === "posted" || items.length === 0) return `${items.length}か所`;
+  const spots = items.filter((item) => item.what === "spot").length;
+  return `${items.length}か所（新しい聖地 ${spots}・登場を追加 ${items.length - spots}）`;
+}
+// 【v471 news】その日付の登場（題と出来事の日）。出来事の日は登録の日・投稿の日と分けて書く
+function feedAppearanceLine(item) {
+  const appearance = item.appearance;
+  if (!appearance || typeof appearance.title !== "string") return null;
+  const title = appearance.title.length > 34 ? `${appearance.title.slice(0, 34)}…` : appearance.title;
+  const when = formatSeichiDate(appearance);
+  const kind = SEICHI_KIND_LABELS[appearance.kind] ?? "";
+  return h("small", { class: "planner-feed-appearance", dataset: { newsDate: "happened" }, text: `${title}${when ? `（${kind ? `${kind}・` : ""}${SEICHI_NEWS_DATE_KINDS.happened.label} ${when}）` : ""}` });
 }
 
 function feedRow(item) {
@@ -1384,11 +1411,13 @@ function feedRow(item) {
         { class: "planner-pick-text" },
         h("b", { text: entry.spot.name }),
         h("small", { text: spotPlaceText(entry.spot) }),
+        feedAppearanceLine(item),
         h(
           "span",
           { class: "planner-badges" },
           h("span", { class: "seichi-badge seichi-badge--time", dataset: { dateKind: item.basis, what: item.what }, text: `${item.dateLabel} ${md}` }),
-          item.what === "info" ? h("span", { class: "seichi-badge seichi-badge--muted", text: "情報を追加" }) : null,
+          // 【v471 news】登場の追加の場所が、期間の中に新しく登録した場所でもあるとき（2つの日付を両方）
+          item.alsoSpotOn ? h("span", { class: "seichi-badge seichi-badge--muted", dataset: { what: "spot" }, text: `${SEICHI_NEWS_DATE_KINDS.spot.label} ${Number(item.alsoSpotOn.slice(5, 7))}月${Number(item.alsoSpotOn.slice(8, 10))}日` }) : null,
           entry.spot.status === "fan-probable" ? h("span", { class: "seichi-badge seichi-badge--probable", text: "推定" }) : null,
           ...facets.map((id) => h("span", { class: "seichi-badge seichi-badge--sns", text: label[id] })),
         ),
@@ -1411,7 +1440,7 @@ export function resetPlannerForTest() {
   pl.message = "";
   pl.detailsOpen = false;
   pl.areaMore = null;
-  pl.feed = { basis: "added", source: "all", days: 30 };
+  pl.feed = { basis: "added", source: "all", days: SEICHI_NEWS_DEFAULT_DAYS };
   pl.areasCache = null;
   clearRun();
   forgetHere();
