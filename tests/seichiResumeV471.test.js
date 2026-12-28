@@ -149,7 +149,7 @@ function runRunShapeTests() {
   const getRoute = (id) => routes[id] ?? null;
   assertEqual(resumeCardInfo({ storage, getRoute }), null, "カード：進み具合が無ければ出さない");
   storage.setItem(PLANNER_RUN_STORAGE_KEY, JSON.stringify(raw));
-  assertEqual(resumeCardInfo({ storage, getRoute }), { routeId: "r-abc123", name: "渋谷の午後", total: 3, done: 1, skipped: 1, left: 1, unfinished: true }, "カード：プラン名・行った／全体");
+  assertEqual(resumeCardInfo({ storage, getRoute }), { routeId: "r-abc123", name: "渋谷の午後", startedAt: 1000, total: 3, done: 1, skipped: 1, left: 1, unfinished: true }, "カード：プラン名・行った／全体");
   assertEqual(resumeCardInfo({ storage, getRoute: () => null }), null, "カード：プランを消したあとは出さない");
   storage.setItem(PLANNER_RUN_STORAGE_KEY, JSON.stringify({ ...raw, doneIds: ["a-spot", "c-spot"] }));
   assertEqual(resumeCardInfo({ storage, getRoute }), null, "カード：全部回ったら出さない");
@@ -264,7 +264,7 @@ async function runResumeCardTests() {
       resetPlannerForTest(); // 進み具合も消える
       offline.setItem(PLANNER_RUN_STORAGE_KEY, JSON.stringify({ routeId: saved.routeId, order: ids, doneIds: ["tokyo-dome"], skippedIds: ["makuhari-messe-mall"], startedAt: Date.parse("2026-12-28T00:00:00Z"), budgetMinutes: 180 }));
       openSeichi({ returnScreen: "start" });
-      assertEqual([t3.main.querySelector("#seichi-hub-resume-name")?.textContent, t3.main.querySelector("#seichi-hub-resume-count")?.textContent], ["保存したプラン", "行った 1／3か所（飛ばした 1か所）"], "オフライン：端末に保存したプランと進み具合だけでカードが出る（飛ばした数も）");
+      assertEqual([t3.main.querySelector("#seichi-hub-resume-name")?.textContent, t3.main.querySelector("#seichi-hub-resume-count")?.textContent], ["保存したプラン", "行った 1／3か所（飛ばした 1か所）"], "オフライン：端末に保存したプランと進み具合だけでカードが出る（飛ばした数も。今日始めたものは開始日を付けない）");
       click(t3.main, "#seichi-hub-resume-open");
       assertEqual([getPlannerStateForTest().view, t3.plannerBox.querySelector("#planner-next")?.dataset.spotId], ["run", "yourelm-yachiyodai"], "オフライン：起動し直しても（メモリーに無くても）巡礼中の画面で次の場所から続けられる");
       click(t3.plannerBox, "#planner-run-visited");
@@ -275,6 +275,10 @@ async function runResumeCardTests() {
       openPlanner({ routeId: saved.routeId });
       click(t3.plannerBox, "#planner-run-finish");
       assertEqual(offline.getItem(PLANNER_RUN_STORAGE_KEY), null, "［巡礼を終える］で進み具合を消す");
+      // 前の日に始めた巡礼：開始日を付ける
+      offline.setItem(PLANNER_RUN_STORAGE_KEY, JSON.stringify({ routeId: saved.routeId, order: ids, doneIds: [], skippedIds: [], startedAt: Date.parse("2026-12-26T03:00:00Z"), budgetMinutes: 180 }));
+      openSeichi({ returnScreen: "start" });
+      assertEqual(t3.main.querySelector("#seichi-hub-resume-count")?.textContent, "行った 0／3か所・12月26日に開始", "前の日以前に始めた巡礼は「12月26日に開始」を付ける（何日も前の巡礼だと分かる）");
       // プランを消したらカードは出ない
       offline.setItem(PLANNER_RUN_STORAGE_KEY, JSON.stringify({ routeId: saved.routeId, order: ids, doneIds: [], skippedIds: [], startedAt: 0, budgetMinutes: 180 }));
       offlineStore.deleteRoute(saved.routeId);

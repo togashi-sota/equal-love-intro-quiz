@@ -87,7 +87,7 @@ export function resumeCardInfo({ storage, getRoute, isKnownSpot = () => true }) 
   if (!route) return null;
   const progress = plannerRunProgress(run, { isKnownSpot });
   if (!progress.unfinished) return null;
-  return { routeId: run.routeId, name: typeof route.name === "string" && route.name.trim() ? route.name : "巡礼プラン", ...progress };
+  return { routeId: run.routeId, name: typeof route.name === "string" && route.name.trim() ? route.name : "巡礼プラン", startedAt: run.startedAt, ...progress };
 }
 
 // ---- バックアップ（js/seichiPhotoBackup.js の先頭〈header〉の "plannerRun"） ----

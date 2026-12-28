@@ -1467,6 +1467,15 @@ function plannerEntries() {
   return h("div", { class: "seichi-planner-entries" }, resumeCard(), planner, feed);
 }
 
+// 前の日以前に始めたプランだけ「・12月27日に開始」を付ける（何日も前の巡礼が残っていると分かるように。今日始めたものは付けない）
+function resumeStartedText(startedAt) {
+  if (!Number.isFinite(startedAt) || startedAt <= 0) return "";
+  const started = todayInJapan(new Date(startedAt));
+  const today = ui.callbacks.today?.() ?? todayInJapan();
+  if (started >= today) return "";
+  return `・${Number(started.slice(5, 7))}月${Number(started.slice(8, 10))}日に開始`;
+}
+
 // 【v471 resume 本人の依頼 §6】未完了の巡礼プラン（巡礼中で、まだ行っていない・飛ばしていない場所が残っている）があるときだけ、
 //   巡礼プランナーの入口のすぐ上に小さなカード：プラン名・行った件数／全体の件数・［巡礼の続きを見る］（巡礼中の画面をすぐ開く）。
 //   未完了が無い（始めていない・全部回った・［巡礼を終える］を押した・プランを消した）ときは何も出さない（場所を取らない）。
@@ -1479,7 +1488,7 @@ function resumeCard() {
     { class: "seichi-resume-card", id: "seichi-hub-resume", dataset: { routeId: info.routeId }, "aria-label": "巡礼の続き" },
     h("p", { class: "seichi-resume-label", text: "巡礼の途中のプラン" }),
     h("p", { class: "seichi-resume-name", id: "seichi-hub-resume-name", text: info.name }),
-    h("p", { class: "seichi-resume-count", id: "seichi-hub-resume-count", text: `行った ${info.done}／${info.total}か所${info.skipped > 0 ? `（飛ばした ${info.skipped}か所）` : ""}` }),
+    h("p", { class: "seichi-resume-count", id: "seichi-hub-resume-count", text: `行った ${info.done}／${info.total}か所${info.skipped > 0 ? `（飛ばした ${info.skipped}か所）` : ""}${resumeStartedText(info.startedAt)}` }),
     h("button", {
       class: "seichi-button seichi-resume-button",
       type: "button",
