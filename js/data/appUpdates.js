@@ -18,6 +18,16 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v472】公開した日（2026-12-29）で書く
+    id: "v472-titles-challenge",
+    version: "v472",
+    date: "2026-12-29",
+    title: "称号：同時獲得・ゲームごとの称号・称号に挑戦",
+    change: "changed",
+    description: "一瞬チャレンジの称号は、秒数・選択肢・問題数が条件ぴったりでなくても、より難しい設定でクリアすれば取れるようにしました。一瞬エースは「0.5秒・10択以上・10問以上・出題範囲が全曲（全曲の音源がそろっている）・全問正解・やり直し0回」です。条件を満たした称号は、まだ持っていない下の称号もいっしょに獲得します。各ゲームの設定画面の右上の［称号］から、そのゲームの称号だけを見られ、［この称号に挑戦する］でその設定を選んだ画面を開けます（スタートはご自分で押してください）。今までに取った称号はそのままです。",
+    links: [{ label: "称号を見る", target: { kind: "feature", action: { type: "click", selector: "#title-list-link" } } }],
+  },
+  {
     // 【v471】公開した日（2026-12-29）で書く
     id: "v471-seichi-planner-more",
     version: "v471",
