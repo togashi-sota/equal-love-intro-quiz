@@ -635,6 +635,7 @@ const APP_SHELL_FILES = [
   "./js/seichiPlanSanitize.js",
   "./js/seichiPlannerFacets.js",
   "./js/seichiNews.js",
+  "./js/seichiPlannerZones.js",
   "./js/seichiPlanner.js",
   "./js/seichiShare.js",
   "./js/seichiMap.js",

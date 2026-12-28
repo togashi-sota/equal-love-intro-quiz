@@ -14,7 +14,11 @@ export const PLAN_VERSION = 1;
 export const PLAN_MODES = ["walking", "transit", "driving"];
 export const PLAN_START_TYPES = ["none", "spot", "here"];
 export const PLAN_END_TYPES = ["last", "return", "spot"];
-export const PLAN_AREA_TYPES = ["cluster", "prefecture", "city", "near", "here", "bounds", "country"];
+export const PLAN_AREA_TYPES = ["zone", "cluster", "prefecture", "city", "near", "here", "bounds", "country"];
+// 【v471】プランの「何を優先するか」（js/seichiPlanner.js PLANNER_PRIORITIES の id）。standard は保存しない（今までのプランと同じ）
+export const PLAN_PRIORITIES = ["efficient", "relaxed", "oshi", "new", "unvisited"];
+// 【v471】ライブ前の「いつ着きたいか」の選び方（doors-30＝開場30分前・start-60＝開演1時間前・custom＝時刻を自分で指定）
+export const PLAN_ARRIVAL_PRESETS = ["doors-30", "start-60", "custom"];
 export const PLAN_BUDGET_MIN = 10;
 export const PLAN_BUDGET_MAX = 24 * 60;
 export const PLAN_STAY_MIN = 0; // 会場（ライブ前の最後）は 0 分（着いたら終わり）
@@ -51,6 +55,9 @@ export function isClockText(value) {
 export function sanitizePlanArea(raw) {
   if (!raw || typeof raw !== "object" || !PLAN_AREA_TYPES.includes(raw.type)) return null;
   switch (raw.type) {
+    case "zone":
+      // 【v471】巡礼のまとまり（js/seichiPlannerZones.js の id）。表に無い id は絞り込みで 0 か所になる（ここでは形だけ確かめる）
+      return typeof raw.id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(raw.id) && raw.id.length <= 40 ? { type: "zone", id: raw.id } : null;
     case "cluster":
       return typeof raw.id === "string" && /^area-[a-z0-9-]{1,80}$/.test(raw.id) ? { type: "cluster", id: raw.id } : null;
     case "prefecture":
@@ -115,6 +122,7 @@ function sanitizeLive(raw) {
   };
   if (isClockText(raw.startAt)) live.startAt = raw.startAt;
   if (typeof raw.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)) live.date = raw.date;
+  if (PLAN_ARRIVAL_PRESETS.includes(raw.arrivalPreset)) live.arrivalPreset = raw.arrivalPreset;
   return live;
 }
 
@@ -147,5 +155,6 @@ export function sanitizePlan(raw, { spotIds = null } = {}) {
   if (typeof raw.template === "string" && TEMPLATE_ID.test(raw.template) && raw.template.length <= 40) plan.template = raw.template;
   const live = sanitizeLive(raw.live);
   if (live) plan.live = live;
+  if (PLAN_PRIORITIES.includes(raw.priority)) plan.priority = raw.priority;
   return plan;
 }

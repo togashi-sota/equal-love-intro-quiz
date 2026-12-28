@@ -60,7 +60,9 @@ export const QA_PLANNER_DAYS = [7, 30, 90];
 export const QA_PLANNER_RADIUS_KM = [1, 2, 5];
 // 受け取れる params（画面 js/seichiPlannerScreen.js の openSeichiPlanner の preset が受け取るものだけ）。
 // 現在地（area の here）は質問AI からは使わない（現在地は画面で［現在地から］を押したときだけ）
-export const QA_PLANNER_PARAM_KEYS = ["view", "template", "area", "minutes", "mode", "memberId", "songId", "kinds", "sources", "recentDays", "unvisited", "liveId", "feedSource", "feedDays", "feedBasis"];
+export const QA_PLANNER_PARAM_KEYS = ["view", "template", "area", "minutes", "mode", "memberId", "songId", "kinds", "sources", "recentDays", "unvisited", "liveId", "feedSource", "feedDays", "feedBasis", "priority"];
+// 【v471 planner】「何を優先するか」（js/seichiPlanner.js PLANNER_PRIORITIES の id。standard は書かない）
+export const QA_PLANNER_PRIORITY_IDS = ["efficient", "relaxed", "oshi", "new", "unvisited"];
 const QA_PLANNER_FEED_KEYS = new Set(["view", "feedSource", "feedDays", "feedBasis"]);
 // おすすめエリア（データのまとまり）の id は聖地のデータから作るので、ここでは持たない。
 // 質問AI がデータを読み込んだとき（js/qaSeichiPlanner.js）に、その時点のまとまりの id を教えてもらう（知らない id の案内は作らない）
@@ -68,10 +70,18 @@ let plannerClusterIds = new Set();
 export function setQaPlannerClusterIds(ids) {
   plannerClusterIds = new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []);
 }
+// 【v471 planner】おすすめエリア（巡礼のまとまり js/seichiPlannerZones.js）のうち、データから数えて画面に出すものの id。
+// まとまりの数は聖地のデータで決まるので、質問AI がデータを読み込んだときに教えてもらう（それまでは使わない）
+let plannerZoneIds = new Set();
+export function setQaPlannerZoneIds(ids) {
+  plannerZoneIds = new Set(Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : []);
+}
 const sameKeys = (object, keys) => object && typeof object === "object" && !Array.isArray(object) && Object.keys(object).every((key) => keys.includes(key));
 function isValidPlannerArea(area) {
   if (!area || typeof area !== "object") return false;
   switch (area.type) {
+    case "zone":
+      return sameKeys(area, ["type", "id"]) && plannerZoneIds.has(area.id);
     case "cluster":
       return sameKeys(area, ["type", "id"]) && plannerClusterIds.has(area.id);
     case "prefecture":
@@ -107,6 +117,7 @@ function isValidPlannerParams(p) {
   if (p.sources != null && !isIdList(p.sources, QA_PLANNER_SOURCE_IDS)) return false;
   if (p.recentDays != null && !QA_PLANNER_DAYS.includes(p.recentDays)) return false;
   if (p.unvisited != null && p.unvisited !== true) return false;
+  if (p.priority != null && !QA_PLANNER_PRIORITY_IDS.includes(p.priority)) return false;
   // メンバー・曲は、聖地のデータにその人・曲の場所があるときだけ
   if (p.memberId != null && countSpots({ memberId: p.memberId }) === 0) return false;
   if (p.songId != null && ![...SPOT_BY_ID.values()].some((spot) => spot.songIds.includes(p.songId))) return false;

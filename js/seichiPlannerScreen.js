@@ -28,7 +28,9 @@ import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
 // 中身（係B＋C）：絞り込みの見方・おすすめエリア・新着聖地（js/seichiPlannerFacets.js）と、移動の目安・巡回順・ライブ前・組み直し・
 // Google マップのリンク・保存の形（js/seichiPlanner.js）。画面はこれを呼ぶだけ（同じ計算を二重に書かない）
-import { PLANNER_KIND_FACETS, PLANNER_SOURCE_FACETS, sourceFacetsOf, kindFacetsOf, plannerEligibility, filterPlannerEntries, buildPlannerAreas, newSpotsFeed, PLANNER_HOURS_NOTICE } from "./seichiPlannerFacets.js";
+import { PLANNER_KIND_FACETS, PLANNER_SOURCE_FACETS, sourceFacetsOf, kindFacetsOf, plannerEligibility, filterPlannerEntries, buildPlannerAreas, newSpotsFeed, PLANNER_HOURS_NOTICE, countPlannerAreasFor, recommendedPlannerZones } from "./seichiPlannerFacets.js";
+// 【v471 planner】おすすめエリア（巡礼のまとまり）の表
+import { PLANNER_ZONE_BY_ID, PLANNER_ZONE_GROUP_LABELS } from "./seichiPlannerZones.js";
 import {
   PLANNER_TIME_PRESETS,
   PLANNER_CUSTOM_MINUTES,
@@ -43,6 +45,15 @@ import {
   buildPlanMapsLinks,
   sanitizePlan,
   listLiveBeforeOptions,
+  // 【v471 planner】何を優先するか・手段ごとの目安の書き方・ライブ前の到着の選び方
+  PLANNER_PRIORITIES,
+  plannerPriorityOptions,
+  PLANNER_MODE_NOTES,
+  plannerFitsLabel,
+  liveArrivalChoices,
+  LIVE_BEFORE_NOTICE,
+  LIVE_TIMES_UNKNOWN_NOTICE,
+  PLANNER_NEW_PRIORITY_DAYS,
 } from "./seichiPlanner.js";
 
 // 巡礼中の進み具合（場所の id・時刻だけ。位置は入れない）
@@ -88,6 +99,7 @@ const pl = {
   feed: { basis: "added", source: "all", days: SEICHI_NEWS_DEFAULT_DAYS },
   map: null,
   areasCache: null,
+  areaCountCache: null, // 【v471】エリアごとの該当する聖地の数（条件が同じ間は数え直さない）
 };
 
 // 初めの条件（何も選ばなくても［プランを作る］を押せる：いちばん聖地の多いおすすめエリア・2時間・徒歩）
@@ -110,8 +122,15 @@ function defaultForm() {
     start: { type: "none" },
     end: { type: "last" },
     bufferRatio: 0.1,
-    live: { liveId: "", date: "", arriveBy: "", startAt: "", marginMinutes: 60 },
+    priority: "standard", // 【v471】何を優先するか（PLANNER_PRIORITIES の id）
+    live: { liveId: "", date: "", arriveBy: "", startAt: "", marginMinutes: 60, arrivalPreset: null },
   };
+}
+
+// 【v471】エリアのほかに、場所を絞る条件があるか（メンバー・曲・種類など）。
+// あるときは、エリアを勝手に決めず「全国」から始め、エリアごとの該当する聖地の数を見せて利用者が選ぶ（本人の依頼 2）
+function isNarrowed(f) {
+  return Boolean(f.memberId || f.songId || f.oshi || f.kinds.length || f.sources.length || f.recentDays || f.unvisitedOnly || f.wishOnly);
 }
 
 // elements：{ container, backButton, title }
@@ -238,6 +257,7 @@ function applyPreset(preset) {
   if (typeof p.songId === "string" && index().entries.some((e) => e.songIds.has(p.songId))) f.songId = p.songId;
   if (FEED_DAYS.includes(p.recentDays)) f.recentDays = p.recentDays;
   if (p.unvisited === true) f.unvisitedOnly = true;
+  if (PLANNER_PRIORITIES.some((item) => item.id === p.priority)) f.priority = p.priority;
   // ライブ前：発表済みで会場が聖地につながる公演だけ（日は最初の日。利用者が選び直せる）
   if (isLiveForm(f) && typeof p.liveId === "string") {
     const option = liveOptions().find((o) => o.liveId === p.liveId);
@@ -248,6 +268,8 @@ function applyPreset(preset) {
 }
 function presetArea(area) {
   if (!area || typeof area !== "object") return null;
+  // 【v471】おすすめエリア（巡礼のまとまり）：データから数えて画面に出しているものだけ
+  if (area.type === "zone") return zones().some((zone) => zone.id === area.id) ? { type: "zone", id: area.id } : null;
   if (area.type === "cluster") return areas().clusters.some((c) => c.id === area.id) ? { type: "cluster", id: area.id } : null;
   if (area.type === "prefecture") return areas().prefectures.some((p) => p.name === area.name) ? { type: "prefecture", name: area.name } : null;
   if (area.type === "city") return areas().prefectures.some((p) => p.name === area.prefecture && (p.cities ?? []).some((c) => c.name === area.city)) ? { type: "city", prefecture: area.prefecture, city: area.city } : null;
@@ -290,6 +312,19 @@ function areas() {
   if (!pl.areasCache) pl.areasCache = buildPlannerAreas(index(), { today: today() });
   return pl.areasCache;
 }
+// 【v471】おすすめエリア（巡礼のまとまり）のうち、データから数えて出すもの（表の順）
+function zones() {
+  return recommendedPlannerZones(index(), { today: today() });
+}
+// 【v471】今の条件（エリアを除く）で、エリアごとに該当する聖地の数
+function areaCounts() {
+  const f = pl.form;
+  const conditions = { ...conditionsOf(f), area: null };
+  const key = JSON.stringify([today(), conditions, deps.oshiIds(), deps.store.wishedSpotIds?.().length ?? 0]);
+  if (pl.areaCountCache?.key !== key) pl.areaCountCache = { key, value: countPlannerAreasFor(index(), conditions, { today: today(), state: recordState(), oshiIds: deps.oshiIds(), areas: areas() }) };
+  return pl.areaCountCache.value;
+}
+const countOf = (row, f) => (f.includeEstimated ? row.countWithEstimated : row.count);
 
 function chip(text, pressed, onclick, extra = {}) {
   return h("button", { class: "seichi-chip planner-chip", type: "button", "aria-pressed": String(Boolean(pressed)), text, onclick: () => { deps.playClickSound?.(); onclick(); }, ...extra });
@@ -301,7 +336,9 @@ function section(title, ...children) {
 
 function renderForm(box) {
   const f = pl.form;
-  if (!f.area && areas().clusters.length > 0) f.area = { type: "cluster", id: areas().clusters[0].id };
+  // 何も絞っていないときだけ、いちばん聖地の多いおすすめエリアを最初に選んでおく（何も選ばなくても［プランを作る］を押せる）。
+  // メンバー・曲などで絞ったときは「全国」のまま（エリアごとの数を見て、利用者が選ぶ）
+  if (!f.area && !isNarrowed(f) && zones().length > 0) f.area = { type: "zone", id: zones()[0].id };
 
   // 1. テンプレート
   const templates = h("div", { class: "seichi-chips planner-templates", role: "group", "aria-label": "おすすめのテンプレート" });
@@ -321,6 +358,20 @@ function renderForm(box) {
   const mode = h("div", { class: "seichi-chips", role: "group", "aria-label": "移動の手段" });
   PLANNER_MODES.forEach((m) => put(mode, chip(MODE_LABELS[m.id], f.mode === m.id, () => { f.mode = m.id; render(); }, { dataset: { mode: m.id } })));
 
+  // 【v471】何を優先するか（1つだけ選ぶ。既定は「おすすめ」＝今までと同じ）。
+  // ［プランを作る］が片手・スクロールなしで押せる位置に残るよう、見出しの横の1行の選択にする（短い言葉だけ選択肢の中に。幅 320px でも切れない長さ。くわしい説明は title と結果の「優先：…」）
+  const priority = h("select", { class: "seichi-select planner-priority-select", id: "planner-priority", "aria-label": "優先すること" });
+  PLANNER_PRIORITIES.forEach((item) => put(priority, h("option", { value: item.id, text: item.short ? `${item.label}（${item.short}）` : item.label, title: item.hint })));
+  priority.value = f.priority;
+  priority.addEventListener("change", () => {
+    const id = priority.value;
+    if (!PLANNER_PRIORITIES.some((item) => item.id === id)) return;
+    f.priority = id;
+    pl.message = id === "oshi" && deps.oshiIds().length === 0 ? "推しメンが登録されていないので、推しメンを優先できません（ほかの選び方と同じになります）。" : "";
+    render();
+  });
+  const priorityRow = h("label", { class: "planner-step planner-priority-row", for: priority.id }, h("span", { class: "planner-step-title planner-priority-title", text: "優先" }), priority);
+
   // 5. 作る
   const make = h(
     "div",
@@ -335,7 +386,9 @@ function renderForm(box) {
     live,
     isLiveForm(f) ? null : where,
     section(isLiveForm(f) ? "ライブまでの時間" : "どのくらい", isLiveForm(f) ? h("p", { class: "seichi-note", text: "会場に着きたい時刻と出発する時刻から決めます。" }) : time, custom),
-    section("移動", mode),
+    // 徒歩の目安の説明は結果の画面だけに出す（条件の画面は、言い切れない電車・車の注意だけ）
+    section("移動", mode, f.mode === "walking" ? null : modeNote(f.mode)),
+    priorityRow,
     pl.message ? h("p", { class: "seichi-notice seichi-notice--warn", role: "alert", id: "planner-message", text: pl.message }) : null,
     make,
     detailsBox(),
@@ -407,11 +460,38 @@ function nowTimeText() {
   return `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+// 【v471】おすすめエリア：巡礼に便利なまとまり（js/seichiPlannerZones.js）を、東京とほかの地域に分けて、該当する聖地の数つきで出す。
+//   メンバー・曲などで絞っているときは、その条件で該当する数（0 のエリアは出さない）と「全国」を出す
 function areaChips() {
   const f = pl.form;
+  const counts = areaCounts();
+  const narrowed = isNarrowed(f);
+  const byId = new Map(counts.zones.map((row) => [row.id, row]));
+  const visible = zones().filter((zone) => !narrowed || countOf(byId.get(zone.id) ?? { count: 0, countWithEstimated: 0 }, f) > 0);
+  const zoneChip = (zone) => chip(`${zone.label} ${countOf(byId.get(zone.id), f)}`, f.area?.type === "zone" && f.area.id === zone.id, () => { f.area = { type: "zone", id: zone.id }; pl.areaMore = null; render(); }, { dataset: { area: zone.id }, class: "seichi-chip planner-chip planner-area-chip", title: zone.hint });
+  const box = h("div", { class: "planner-areas-box", id: "planner-areas" });
+  // 質問AI・保存したプランから v470 のおすすめエリア（データのまとまり）で開いたときは、そのエリアを選んだ印として先に出す
+  const cluster = f.area?.type === "cluster" ? areas().clusters.find((c) => c.id === f.area.id) : null;
+  // 東京 → ほかの地域の順に、横にスクロールする1行にまとめる（［プランを作る］を片手で押せる位置に残すため。見出しは付けない）
   const row = h("div", { class: "seichi-chips planner-areas", role: "group", "aria-label": "おすすめエリア" });
-  areas().clusters.slice(0, 10).forEach((c) => put(row, chip(`${c.name}・${c.count}`, f.area?.type === "cluster" && f.area.id === c.id, () => { f.area = { type: "cluster", id: c.id }; pl.areaMore = null; render(); }, { dataset: { area: c.id }, class: "seichi-chip planner-chip planner-area-chip" })));
-  return row;
+  // 絞ったとき：先頭の「全国 N」が条件に合う聖地の数（説明の行を足すと［プランを作る］が押し出されるので、数はチップに出す）
+  const total = countOf({ count: counts.total, countWithEstimated: counts.totalWithEstimated }, f);
+  if (narrowed) put(row, chip(`全国 ${total}`, !f.area, () => { f.area = null; pl.areaMore = null; render(); }, { id: "planner-area-total", dataset: { area: "all" }, class: "seichi-chip planner-chip planner-area-chip", "aria-label": `全国（条件に合う聖地 ${total}か所）` }));
+  if (cluster) put(row, chip(`${cluster.name}・${cluster.count}`, true, () => {}, { dataset: { area: cluster.id }, class: "seichi-chip planner-chip planner-area-chip" }));
+  ["tokyo", "region"].forEach((group) => visible.filter((zone) => zone.group === group).forEach((zone) => {
+    const c = zoneChip(zone);
+    c.dataset.group = group;
+    c.setAttribute("aria-label", `${PLANNER_ZONE_GROUP_LABELS[group]}：${c.textContent}`);
+    put(row, c);
+  }));
+  if (row.children.length > 0) put(box, row);
+  if (narrowed && visible.length === 0) put(box, h("p", { class: "seichi-note", text: "おすすめエリアには、条件に合う聖地がありません。「地域を選ぶ」から都道府県・市区町村を選べます。" }));
+  return box;
+}
+
+// 【v471】手段ごとの目安の書き方（徒歩・電車・車を分ける。本人の依頼 4）
+function modeNote(mode) {
+  return h("p", { class: "seichi-note planner-mode-note", id: "planner-mode-note", dataset: { mode }, text: PLANNER_MODE_NOTES[mode] ?? "" });
 }
 
 function areaMoreRow() {
@@ -438,6 +518,7 @@ function areaMoreRow() {
 
 function areaText(area) {
   if (!area) return "";
+  if (area.type === "zone") return PLANNER_ZONE_BY_ID.get(area.id)?.label ?? "";
   if (area.type === "cluster") return areas().clusters.find((c) => c.id === area.id)?.name ?? "";
   if (area.type === "prefecture") return area.name;
   if (area.type === "city") return `${area.prefecture}${area.city}`;
@@ -449,9 +530,10 @@ function areaText(area) {
 function regionSelect() {
   const f = pl.form;
   const select = h("select", { class: "seichi-select planner-region-select", id: "planner-region-select", "aria-label": "都道府県・市区町村" }, h("option", { value: "", text: "都道府県・市区町村を選ぶ" }));
-  areas().prefectures.forEach((p) => {
-    const group = h("optgroup", { label: `${p.name}（${p.count}）` }, h("option", { value: `p\u0000${p.name}`, text: `${p.name}の全体（${p.count}）` }));
-    (p.cities ?? []).filter((c) => c.count > 0).forEach((c) => put(group, h("option", { value: `c\u0000${p.name}\u0000${c.name}`, text: `${c.name}（${c.count}）` })));
+  // 【v471】数は今の条件（メンバー・曲など）で該当する聖地の数。0 の都道府県・市区町村は出さない
+  areaCounts().prefectures.filter((p) => countOf(p, f) > 0).forEach((p) => {
+    const group = h("optgroup", { label: `${p.name}（${countOf(p, f)}）` }, h("option", { value: `p\u0000${p.name}`, text: `${p.name}の全体（${countOf(p, f)}）` }));
+    (p.cities ?? []).filter((c) => countOf(c, f) > 0).forEach((c) => put(group, h("option", { value: `c\u0000${p.name}\u0000${c.name}`, text: `${c.name}（${countOf(c, f)}）` })));
     put(select, group);
   });
   if (f.area?.type === "prefecture") select.value = `p\u0000${f.area.name}`;
@@ -522,8 +604,29 @@ function liveBox() {
     render();
   });
   const chosen = options.find((o) => o.liveId === f.live.liveId) ?? options[0];
+  // 【v471】会場に着きたい時刻：［開場30分前］［開演1時間前］［時刻を指定］（本人の依頼 5）。
+  //   開場・開演は公式の案内の文から読めた公演だけ（読めない公演は［時刻を指定］だけ＝推測しない）。
+  //   選ぶと下の時刻の欄に入る。欄を自分で変えたら［時刻を指定］になる（利用者がいつでも変えられる）
+  const choices = liveArrivalChoices(chosen.times);
+  if (!choices.some((c) => c.id === f.live.arrivalPreset)) {
+    const first = choices.find((c) => c.id !== "custom");
+    f.live.arrivalPreset = first ? first.id : "custom";
+    if (first) f.live.arriveBy = first.arriveBy;
+  }
+  const preset = choices.find((c) => c.id === f.live.arrivalPreset);
+  if (preset?.arriveBy) f.live.arriveBy = preset.arriveBy;
+  const arrivalRow = h("div", { class: "seichi-chips planner-arrival", role: "group", "aria-label": "会場に着きたい時刻の決め方" });
+  choices.forEach((c) => put(arrivalRow, chip(c.label, f.live.arrivalPreset === c.id, () => { f.live.arrivalPreset = c.id; if (c.arriveBy) f.live.arriveBy = c.arriveBy; render(); }, { dataset: { arrival: c.id } })));
   const arrive = h("input", { class: "seichi-input", id: "planner-live-arrive", type: "time", value: f.live.arriveBy, "aria-label": "会場に着きたい時刻" });
-  arrive.addEventListener("change", () => { f.live.arriveBy = arrive.value; });
+  arrive.addEventListener("change", () => {
+    f.live.arriveBy = arrive.value;
+    // 自分で時刻を変えたら［時刻を指定］（公式の時刻から決めた値ではなくなるため）
+    if (preset?.arriveBy !== arrive.value && f.live.arrivalPreset !== "custom") {
+      f.live.arrivalPreset = "custom";
+      render();
+    }
+  });
+  const arrivalBasis = preset?.basisText ? h("p", { class: "seichi-note", id: "planner-live-basis", text: `${preset.basisText} の${preset.id === "doors-30" ? "30分" : "1時間"}前（公式の案内の時刻から）` }) : !chosen.times ? h("p", { class: "seichi-note", id: "planner-live-basis", text: LIVE_TIMES_UNKNOWN_NOTICE }) : null;
   const start = h("input", { class: "seichi-input", id: "planner-live-start", type: "time", value: f.live.startAt, "aria-label": "出発する時刻" });
   start.addEventListener("change", () => { f.live.startAt = start.value; });
   const margin = h("div", { class: "seichi-chips", role: "group", "aria-label": "会場での余裕" });
@@ -532,9 +635,13 @@ function liveBox() {
     "ライブ",
     select,
     chosen.note ? h("p", { class: "seichi-note", id: "planner-live-note", text: `公式の案内：${chosen.note}` }) : h("p", { class: "seichi-note", id: "planner-live-note", text: "開場・開演の時刻はアプリに登録がありません。公式の案内で確かめてください。" }),
-    h("div", { class: "planner-time-grid" }, h("label", { class: "seichi-field", for: arrive.id }, h("span", { class: "seichi-field-label", text: "会場に着きたい時刻" }), arrive), h("label", { class: "seichi-field", for: start.id }, h("span", { class: "seichi-field-label", text: "出発する時刻" }), start)),
+    h("span", { class: "seichi-field-label", text: "会場に着きたい時刻" }),
+    arrivalRow,
+    // 選んだ到着の根拠（開場・開演の何分前か）は、選び方のすぐ下に出す（狭い画面で「出発する時刻」の下に離れないように）
+    arrivalBasis,
+    h("div", { class: "planner-time-grid" }, h("label", { class: "seichi-field", for: arrive.id }, h("span", { class: "seichi-field-label", text: "着きたい時刻" }), arrive), h("label", { class: "seichi-field", for: start.id }, h("span", { class: "seichi-field-label", text: "出発する時刻" }), start)),
     margin,
-    h("p", { class: "seichi-note", text: "入場・物販のため、遅い方の目安でも余裕をもって着く順番にします。" }),
+    h("p", { class: "seichi-note", text: "入場・物販のため、遅い方の目安に余裕を足しても間に合う順番にします（推定なので、間に合うことは保証しません）。" }),
   );
 }
 
@@ -647,8 +754,30 @@ function makeRecommendedPlan() {
     return;
   }
   const start = startOf(f);
-  const result = planRoute({ candidates, start, end: f.end, here: pl.here, mode: f.mode, budgetMinutes: f.minutes, stays: {}, bufferRatio: f.bufferRatio, today: today(), index: index(), state: recordState(), oshiIds: deps.oshiIds() });
-  setPlanFromResult(result, { candidates, mustIds: [], conditions, name: planName(f) });
+  // 【v471】何を優先するか：点数・滞在・余裕・選び方だけを変えて、今と同じ planRoute で作る（独立したモードにしない）
+  const prio = priorityOptions(f, candidates);
+  const result = planRoute({ candidates, start, end: f.end, here: pl.here, mode: f.mode, budgetMinutes: f.minutes, stays: prio.stays, bufferRatio: prio.bufferRatio, today: today(), index: index(), state: recordState(), oshiIds: deps.oshiIds(), scoreOf: prio.scoreOf, algorithm: prio.algorithm });
+  setPlanFromResult(result, { candidates, mustIds: [], conditions, name: planName(f), prio });
+}
+
+function priorityOptions(f, candidates) {
+  return plannerPriorityOptions(f.priority, { candidates, index: index(), today: today(), state: recordState(), oshiIds: deps.oshiIds(), stays: {}, bufferRatio: f.bufferRatio });
+}
+// 優先したものがプランにいくつ入ったか（入らなかったときも、そう書く。できていないことをできたように見せない）
+function setPriorityNote(plan, prio) {
+  plan.priority = prio.priority;
+  plan.bufferRatio = prio.bufferRatio;
+  const label = PLANNER_PRIORITIES.find((item) => item.id === prio.priority)?.label ?? "";
+  let note = "";
+  if (prio.missing === "oshi") note = "推しメンが登録されていないので、推しメンは優先できませんでした。";
+  else if (prio.missing === "new") note = `このエリアには最近${PLANNER_NEW_PRIORITY_DAYS}日にアプリに登録した聖地がありません。ふつうのおすすめと同じ選び方です。`;
+  else if (prio.isPreferred) {
+    const hits = plan.order.filter((id) => entryOf(id) && prio.isPreferred(entryOf(id))).length;
+    const what = { oshi: "推しメンにゆかりのある聖地", new: `最近${PLANNER_NEW_PRIORITY_DAYS}日に登録した聖地`, unvisited: "まだ行っていない聖地" }[prio.priority];
+    note = `${what}を ${hits}か所 入れました。`;
+  } else if (prio.priority === "relaxed") note = "滞在を長め（約1.5倍）にし、時間の余裕を2割とりました。";
+  else if (prio.priority === "efficient") note = "移動と滞在の合計がいちばん増えない場所から足しました。";
+  plan.priorityNote = prio.priority === "standard" ? "" : `優先：${label}。${note}`;
 }
 
 function makeLivePlan() {
@@ -662,13 +791,14 @@ function makeLivePlan() {
     return render();
   }
   const conditions = { ...conditionsOf(f), area: null };
-  const result = planBeforeLive({ index: index(), liveId: f.live.liveId, date: f.live.date, arriveBy: f.live.arriveBy, startAt: f.live.startAt, marginMinutes: f.live.marginMinutes, mode: f.mode, start: startOf(f), here: pl.here, conditions: { ...conditions, area: undefined }, stays: {}, state: recordState(), oshiIds: deps.oshiIds(), today: today(), areas: areas() });
+  // 【v471】何を優先するか（ライブ前も同じ）。候補は会場の周辺（planBeforeLive が決める）なので、滞在（ゆったり）は区切らずに全部の場所へ
+  const prio = priorityOptions(f, index().entries);
+  const result = planBeforeLive({ index: index(), liveId: f.live.liveId, date: f.live.date, arriveBy: f.live.arriveBy, startAt: f.live.startAt, marginMinutes: f.live.marginMinutes, mode: f.mode, start: startOf(f), here: pl.here, conditions: { ...conditions, area: undefined }, stays: prio.stays, state: recordState(), oshiIds: deps.oshiIds(), today: today(), areas: areas(), scoreOf: prio.scoreOf, algorithm: prio.algorithm, arrivalPreset: f.live.arrivalPreset === "custom" ? null : f.live.arrivalPreset });
   if (result.error) {
-    pl.message = result.error === "time-order" ? "会場に着きたい時刻は、出発する時刻より後にしてください。" : result.error === "bad-time" ? "時刻の形が正しくありません。" : "日程と会場が決まっている公演がありません。";
+    pl.message = result.error === "time-order" ? "会場に着きたい時刻は、出発する時刻より後にしてください。" : result.error === "bad-time" ? "時刻の形が正しくありません。" : result.error === "no-times" ? LIVE_TIMES_UNKNOWN_NOTICE : "日程と会場が決まっている公演がありません。";
     return render();
   }
-  setPlanFromResult(result, { candidates: [], mustIds: [], conditions, name: `ライブ前：${result.live.venueName}`, budgetMinutes: result.budgetMinutes, live: { liveId: result.live.liveId, venueSpotId: result.live.venueSpotId, arriveBy: result.live.arriveBy, startAt: result.live.startAt, marginMinutes: result.live.marginMinutes, date: result.live.date } });
-  if (pl.plan) pl.plan.liveInfo = result.live;
+  setPlanFromResult(result, { candidates: [], mustIds: [], conditions, name: `ライブ前：${result.live.venueName}`, budgetMinutes: result.budgetMinutes, live: { liveId: result.live.liveId, venueSpotId: result.live.venueSpotId, arriveBy: result.live.arriveBy, startAt: result.live.startAt, marginMinutes: result.live.marginMinutes, date: result.live.date, arrivalPreset: result.live.arrivalPreset }, prio, liveInfo: result.live });
 }
 
 const toMinutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
@@ -682,11 +812,11 @@ function startOf(f) {
 
 function planName(f) {
   const t = PLANNER_TEMPLATES.find((item) => item.id === f.templateId);
-  const area = areaText(f.area).replace(/（.*）$/, "");
+  const area = f.area ? areaText(f.area).replace(/（.*）$/, "") : isNarrowed(f) ? "全国" : "";
   return `${area || "聖地"}・${t ? t.label : minutesLabel(f.minutes, { preset: true })}`.slice(0, 40);
 }
 
-function setPlanFromResult(result, { candidates, mustIds, conditions, name, budgetMinutes = pl.form.minutes, live = null }) {
+function setPlanFromResult(result, { candidates, mustIds, conditions, name, budgetMinutes = pl.form.minutes, live = null, prio = null, liveInfo = null }) {
   const f = pl.form;
   const order = result.order.filter((id) => entryOf(id));
   pl.plan = {
@@ -709,7 +839,11 @@ function setPlanFromResult(result, { candidates, mustIds, conditions, name, budg
     optionalIds: result.optionalIds ?? [],
     dirty: true,
     saveMessage: "",
+    priority: "standard",
+    priorityNote: "",
+    liveInfo,
   };
+  if (prio) setPriorityNote(pl.plan, prio);
   if (order.length === 0) {
     pl.message = mustIds.length > 0 ? mustOverText(mustIds) : "時間内に回れる聖地が見つかりませんでした。時間を長くするか、エリアを変えてください。";
     pl.plan = mustIds.length > 0 ? pl.plan : null;
@@ -875,7 +1009,8 @@ const FITS_TEXT = {
 function renderResult(box) {
   const plan = pl.plan;
   const ev = evaluatePlanOrder(plan);
-  const fits = FITS_TEXT[ev.fits];
+  // 【v471】回れるかの札は手段で言い方を変える（電車・バス・車は「回れそう」と言い切らない）
+  const fits = plannerFitsLabel(ev.fits, plan.mode) ?? FITS_TEXT[ev.fits];
   const summary = h(
     "section",
     { class: "planner-summary", "aria-label": "プランの合計", id: "planner-summary" },
@@ -892,10 +1027,13 @@ function renderResult(box) {
     const onTime = depart + ev.totals.total.high <= latest;
     notices.push(
       h("p", { class: `seichi-notice${onTime ? "" : " seichi-notice--warn"}`, id: "planner-live-arrival", text: `${entryOf(plan.live.venueSpotId)?.spot.name ?? "会場"}に着く目安 ${clock(depart + ev.totals.total.low)}〜${clock(depart + ev.totals.total.high)}（余裕 ${plan.live.marginMinutes}分を見て ${clock(latest)} まで）${onTime ? "" : "。間に合わないかもしれません"}` }),
+      // 【v471】推定の移動時間だけなので、間に合うことは保証しない。実際の経路を確かめる案内（本人の依頼 5）
+      h("p", { class: "seichi-note", id: "planner-live-guarantee", text: LIVE_BEFORE_NOTICE }),
     );
     if (plan.start?.type === "none") notices.push(h("p", { class: "seichi-note", text: "出発地から1か所目までの移動は、時間に入っていません。" }));
   }
   if (pl.message) notices.push(h("p", { class: "seichi-notice seichi-notice--warn", role: "alert", id: "planner-message", text: pl.message }));
+  if (plan.priorityNote) notices.push(h("p", { class: "seichi-note", id: "planner-priority-note", text: plan.priorityNote }));
   const mustIds = [...plan.mustIds].filter((id) => plan.order.includes(id));
   if (mustIds.length > 0 && ev.fits === "no") notices.push(mustOverBox(plan, mustIds));
   if (ev.hereMissing) notices.push(h("p", { class: "seichi-notice", text: "現在地からの区間は、［現在地から］を押すと目安を出します（保存しません）。" }));
@@ -962,6 +1100,7 @@ function renderResult(box) {
     add,
     needsHours ? h("p", { class: "seichi-note", id: "planner-hours-note", text: HOURS_NOTE }) : null,
     h("p", { class: "seichi-note", text: "移動時間は直線距離からの目安です。正確な道順・時間は Google マップで確かめてください。" }),
+    h("p", { class: "seichi-note planner-mode-note", id: "planner-result-mode-note", dataset: { mode: plan.mode }, text: PLANNER_MODE_NOTES[plan.mode] ?? "" }),
     h("label", { class: "seichi-field", for: name.id }, h("span", { class: "seichi-field-label", text: "プランの名前（この端末だけ）" }), name),
     actions,
     plan.saveMessage ? h("p", { class: "seichi-inline-message is-ok", role: "status", id: "planner-save-message", text: plan.saveMessage }) : plan.dirty && plan.routeId ? h("p", { class: "seichi-inline-message", role: "status", text: "まだ保存していない変更があります。" }) : null,
@@ -1123,6 +1262,7 @@ export function planRecordOf(plan) {
     conditions,
     ...(plan.template ? { template: plan.template } : {}),
     ...(plan.live ? { live: plan.live } : {}),
+    ...(plan.priority && plan.priority !== "standard" ? { priority: plan.priority } : {}),
     },
     { spotIds: plan.order },
   );
@@ -1158,6 +1298,8 @@ function planFromRoute(route) {
     conditions: saved.conditions ?? {},
     template: saved.template ?? null,
     live: saved.live ?? null,
+    priority: saved.priority ?? "standard",
+    priorityNote: "",
     dropped: [],
     warnings: [],
     dirty: false,

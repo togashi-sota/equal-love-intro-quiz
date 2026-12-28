@@ -13,6 +13,7 @@
 import { distanceMeters, postsOfAppearance, isFilmingAppearance, PREFECTURES } from "./seichiSchema.js";
 import { isOverseasSpot } from "./seichiOverseas.js";
 import { seichiNewsOfEntry, SEICHI_NEWS_DEFAULT_DAYS, SEICHI_NEWS_DATE_KINDS } from "./seichiNews.js";
+import { PLANNER_ZONES, PLANNER_ZONE_BY_ID, PLANNER_ZONE_MIN_SPOTS } from "./seichiPlannerZones.js";
 
 // ---- 種類（その場所で何があったか） ----
 export const PLANNER_KIND_FACETS = [
@@ -204,7 +205,8 @@ export function plannerEligibility(entry, { today, includeEstimated = false, are
 // ---- エリア ----
 // area の形：
 //   null                                  … どこでも（国内）
-//   { type: "cluster", id }               … おすすめエリア（buildPlannerAreas の id。中心と半径はそこから求める）
+//   { type: "zone", id }                  … 【v471】おすすめエリア（巡礼のまとまり。js/seichiPlannerZones.js の id。登録済みの聖地を中心にした円の重なり）
+//   { type: "cluster", id }               … v470 のおすすめエリア（buildPlannerAreas の id。中心と半径はそこから求める。保存したプラン・質問AI のために残す）
 //   { type: "prefecture", name }          … 都道府県
 //   { type: "city", prefecture, city }    … 市区町村
 //   { type: "near", spotId, radiusKm }    … 登録済みの場所の周辺（1／2／5km）
@@ -238,6 +240,9 @@ function matchesArea(entry, area, circle) {
   if (!area) return !entry.overseas;
   const spot = entry.spot;
   switch (area.type) {
+    case "zone":
+      // circle にはまとまりの円の一覧（zoneCirclesOf）が入っている
+      return !entry.overseas && Number.isFinite(spot.lat) && Number.isFinite(spot.lng) && Array.isArray(circle) && circle.some((c) => distanceMeters(c.center, spot) <= c.radiusMeters);
     case "prefecture":
       return spot.prefecture === area.name;
     case "city":
@@ -287,9 +292,9 @@ export function filterPlannerEntries(index, conditions = DEFAULT_PLANNER_CONDITI
   const c = { ...DEFAULT_PLANNER_CONDITIONS, ...(conditions ?? {}) };
   const result = { entries: [], excluded: {}, matched: 0 };
   if (!index || !Array.isArray(index.entries)) return result;
-  const circle = c.area && ["cluster", "near", "here"].includes(c.area.type) ? areaCircleOf(c.area, index, areas) : null;
-  // 中心が分からないエリア（消えた場所の周辺など）は、どこでもない＝0か所（勝手に全国にしない）
-  if (c.area && ["cluster", "near", "here"].includes(c.area.type) && !circle) return result;
+  const circle = c.area && ["cluster", "near", "here"].includes(c.area.type) ? areaCircleOf(c.area, index, areas) : c.area?.type === "zone" ? zoneCirclesOf(c.area.id, index) : null;
+  // 中心が分からないエリア（消えた場所の周辺・表に無いまとまりなど）は、どこでもない＝0か所（勝手に全国にしない）
+  if (c.area && ["cluster", "near", "here", "zone"].includes(c.area.type) && (!circle || (Array.isArray(circle) && circle.length === 0))) return result;
   const { wish, visited } = plannerStateSets(state);
   const memberIds = new Set([...(c.memberIds ?? []), ...(c.oshi ? oshiIds ?? [] : [])]);
   // 推しメンを選んだのに推しメンが決まっていないときは、0か所（全員の場所にしない）
@@ -441,6 +446,80 @@ export function buildPlannerAreas(index, { today } = {}) {
     };
   });
   return { clusters, prefectures };
+}
+
+// ---- 【v471】おすすめエリア（巡礼のまとまり。js/seichiPlannerZones.js） ----
+
+// まとまりの円の一覧（[{ center, radiusMeters, spotId }]）。中心の聖地がデータに無い・座標が無い円は使わない。表に無い id は null
+export function zoneCirclesOf(zoneId, index) {
+  const zone = PLANNER_ZONE_BY_ID.get(zoneId);
+  if (!zone) return null;
+  return zone.anchors
+    .map((anchor) => ({ anchor, spot: index?.byId?.get(anchor.spotId)?.spot }))
+    .filter(({ spot }) => spot && spot.precision !== "unknown" && Number.isFinite(spot.lat) && Number.isFinite(spot.lng))
+    .map(({ anchor, spot }) => ({ center: { lat: spot.lat, lng: spot.lng }, radiusMeters: anchor.radiusMeters, spotId: anchor.spotId }));
+}
+
+// 条件を絞ったときの「エリアごとの該当する聖地の数」（エリアの条件だけを外して数える）。
+//   本人の依頼（2026-12-28 の 2）：メンバー・曲から開いたときも、最初は該当する聖地を探せるようにし、利用者が地域を選ぶ。各エリアに数を出す
+//   options：filterPlannerEntries と同じ（today・state・oshiIds・areas）
+//   戻り値：{ total, totalWithEstimated（国内すべて）,
+//            zones: [{ id, label, hint, group, walkable, count, countWithEstimated, baseCount, recommended }]（表の順）,
+//            prefectures: [{ name, count, countWithEstimated, cities: [{ name, count, countWithEstimated }] }]（北から。0 は出さない） }
+//   count＝確認済みでプランに入れられる数・countWithEstimated＝推定も入れた数。baseCount＝条件を何も付けないときの確認済みの数
+//   recommended：おすすめエリアとして出してよいか（条件を付けないときに確認済みが PLANNER_ZONE_MIN_SPOTS 以上。聖地がほとんど無い所をおすすめしない）
+export function countPlannerAreasFor(index, conditions = DEFAULT_PLANNER_CONDITIONS, { today, state = null, oshiIds = [], areas = null } = {}) {
+  const empty = { total: 0, totalWithEstimated: 0, zones: [], prefectures: [] };
+  if (!index || !Array.isArray(index.entries)) return empty;
+  const c = { ...DEFAULT_PLANNER_CONDITIONS, ...(conditions ?? {}), area: null, confirmedOnly: false };
+  const loose = filterPlannerEntries(index, c, { today, state, oshiIds, areas }).entries.map((item) => item.entry);
+  const base = baseZoneCounts(index, today);
+  const circles = new Map(PLANNER_ZONES.map((zone) => [zone.id, zoneCirclesOf(zone.id, index) ?? []]));
+  const zones = PLANNER_ZONES.map((zone) => {
+    const list = circles.get(zone.id);
+    const inside = list.length ? loose.filter((entry) => matchesArea(entry, { type: "zone", id: zone.id }, list)) : [];
+    const count = inside.filter((entry) => entry.spot.status === "confirmed").length;
+    return { id: zone.id, label: zone.label, hint: zone.hint, group: zone.group, walkable: zone.walkable, count, countWithEstimated: inside.length, baseCount: base.get(zone.id) ?? 0, recommended: (base.get(zone.id) ?? 0) >= PLANNER_ZONE_MIN_SPOTS };
+  });
+  const prefMap = new Map();
+  loose.forEach((entry) => {
+    const isConfirmed = entry.spot.status === "confirmed";
+    const pref = prefMap.get(entry.spot.prefecture) ?? { name: entry.spot.prefecture, count: 0, countWithEstimated: 0, cities: new Map() };
+    pref.countWithEstimated += 1;
+    if (isConfirmed) pref.count += 1;
+    if (entry.spot.city) {
+      const city = pref.cities.get(entry.spot.city) ?? { name: entry.spot.city, count: 0, countWithEstimated: 0 };
+      city.countWithEstimated += 1;
+      if (isConfirmed) city.count += 1;
+      pref.cities.set(entry.spot.city, city);
+    }
+    prefMap.set(entry.spot.prefecture, pref);
+  });
+  const prefectures = PREFECTURES.filter((name) => prefMap.has(name)).map((name) => {
+    const pref = prefMap.get(name);
+    return { name, count: pref.count, countWithEstimated: pref.countWithEstimated, cities: [...pref.cities.values()].sort((a, b) => b.countWithEstimated - a.countWithEstimated || a.name.localeCompare(b.name, "ja")) };
+  });
+  return { total: loose.filter((entry) => entry.spot.status === "confirmed").length, totalWithEstimated: loose.length, zones, prefectures };
+}
+
+// 条件を何も付けないときの、まとまりごとの確認済みの数（索引と日ごとに1回だけ数える。画面を描くたびに数え直さないため）
+const baseZoneCache = new WeakMap();
+function baseZoneCounts(index, today) {
+  const key = String(today ?? "");
+  const cached = baseZoneCache.get(index);
+  if (cached && cached.key === key) return cached.counts;
+  const counts = new Map();
+  PLANNER_ZONES.forEach((zone) => {
+    counts.set(zone.id, filterPlannerEntries(index, { ...DEFAULT_PLANNER_CONDITIONS, area: { type: "zone", id: zone.id } }, { today }).entries.length);
+  });
+  baseZoneCache.set(index, { key, counts });
+  return counts;
+}
+
+// おすすめエリアとして出すまとまり（表の順）。データから数えて、確認済みでプランに入れられる場所が少ない所は出さない
+export function recommendedPlannerZones(index, { today } = {}) {
+  const base = baseZoneCounts(index, today);
+  return PLANNER_ZONES.filter((zone) => (base.get(zone.id) ?? 0) >= PLANNER_ZONE_MIN_SPOTS).map((zone) => ({ ...zone, count: base.get(zone.id) }));
 }
 
 // ---- 新着聖地 ----

@@ -18,8 +18,8 @@
 import { distanceMeters } from "./seichiSchema.js";
 import { googleMapsPlaceOf, buildGoogleMapsDirectionsUrl, ROUTE_MAX_SPOTS_FOR_ONE_LINK, TRAVEL_MODES } from "./seichiModel.js";
 import { scoreSeichiSpot, seichiPickTraitsOf } from "./seichiPick.js";
-import { sanitizePlan, isClockText, PLAN_MODES } from "./seichiPlanSanitize.js";
-import { filterPlannerEntries, plannerEligibility, plannerStateSets, PLANNER_HOURS_NOTICE } from "./seichiPlannerFacets.js";
+import { sanitizePlan, isClockText, PLAN_MODES, PLAN_PRIORITIES } from "./seichiPlanSanitize.js";
+import { filterPlannerEntries, plannerEligibility, plannerStateSets, newSpotsFeed, PLANNER_HOURS_NOTICE } from "./seichiPlannerFacets.js";
 
 export { sanitizePlan, isClockText };
 
@@ -49,6 +49,84 @@ export const PLANNER_TEMPLATES = [
   { id: "recent", label: "最近追加された聖地", minutes: 240, mode: "transit", conditions: { recentDays: 7 } },
   { id: "live-before", label: "ライブ前の聖地巡礼", minutes: null, mode: "transit", conditions: {}, live: true, marginMinutes: 60 },
 ];
+
+// ---- 【v471】何を優先するか（本人の依頼 2026-12-28 の 3：A 効率重視／B ゆったり／C 推し活重視／D 新着優先／E 未訪問優先） ----
+// 独立したモード（画面）は増やさず、今のプランの作り方（planRoute）に渡す「点数・滞在・余裕・選び方」を変えるだけ。
+// 画面では「優先すること」を1つだけ選ぶ（既定は「おすすめ」＝今までと同じ）。絞り込み（くわしい条件の「推しメンの聖地」「行ったことがない場所」
+// 「最近追加」）とは違い、合わない場所も時間が余れば入る（「優先」なので、0か所にならない）
+export const PLANNER_PRIORITIES = [
+  { id: "standard", label: "おすすめ", short: "標準", hint: "行きたい・推しメン・まだ行っていない場所を少しずつ重く見ます" },
+  { id: "efficient", label: "効率重視", short: "移動を短く", hint: "移動を短くして、できるだけ多くの聖地を回ります" },
+  { id: "relaxed", label: "ゆったり", short: "滞在長め", hint: "写真やカフェの滞在を長め（約1.5倍）にし、時間の余裕を2割とります" },
+  { id: "oshi", label: "推しメン優先", hint: "推しメンにゆかりのある聖地を先に選びます" },
+  { id: "new", label: "新着優先", short: "最近7日", hint: "最近アプリに登録した聖地を先に選びます" },
+  { id: "unvisited", label: "未訪問優先", hint: "まだ行った記録の無い聖地を先に選びます" },
+];
+export const PLANNER_PRIORITY_IDS = ["standard", ...PLAN_PRIORITIES];
+export const PLANNER_PRIORITY_BOOST = 6; // 推しメン・新着の場所に足す点（今の点数の「行きたい +3」より重く。確認済み 3 と合わせて、ほかの場所の約3倍）
+export const PLANNER_RELAXED_STAY_RATIO = 1.5;
+export const PLANNER_RELAXED_BUFFER = 0.2;
+// 新着優先の「新着」：アプリに登録した日が今日から何日以内か（本人の依頼 1：新着の初期表示は 7日）。
+// 日付の判定（最初からあった聖地・整理日の扱い）は新着聖地の画面と同じ関数（js/seichiPlannerFacets.js newSpotsFeed）に任せる（ここで別の決まりを作らない）
+export const PLANNER_NEW_PRIORITY_DAYS = 7;
+export function plannerNewSpotIds(index, { today, days = PLANNER_NEW_PRIORITY_DAYS } = {}) {
+  if (!index || typeof today !== "string") return new Set();
+  return new Set(newSpotsFeed(index, { today, basis: "added", source: "all", days }).map((item) => item.entry.id));
+}
+
+// 優先することから、planRoute に渡すもの（scoreOf・stays・bufferRatio・algorithm）を作る。
+//   candidates：候補（entry か { entry }）。stays：利用者が変えた滞在（ゆったりでも、利用者が決めた値はそのまま）
+//   戻り値：{ priority, scoreOf, stays, bufferRatio, algorithm, isPreferred(entry)（数える用。standard・efficient・relaxed は null）, missing（"oshi"＝推しメンが決まっていない／"new"＝新着が無い／null） }
+export function plannerPriorityOptions(priority = "standard", { candidates = [], index = null, today = null, state = null, oshiIds = [], stays = {}, bufferRatio = 0.1, newSpotIds = null } = {}) {
+  const id = PLANNER_PRIORITY_IDS.includes(priority) ? priority : "standard";
+  const { wish, visited } = plannerStateSets(state);
+  const base = (entry) => defaultPlannerScore(entry, { wish, visited, oshiIds });
+  const out = { priority: id, scoreOf: null, stays: { ...(stays ?? {}) }, bufferRatio, algorithm: "insertion", isPreferred: null, missing: null };
+  const entries = (Array.isArray(candidates) ? candidates : []).map(entryOf).filter((entry) => entry?.spot);
+  if (id === "efficient") {
+    // 点数を見ずに「時間がいちばん増えない場所・位置」から差し込む（v470 の比べで、回れる数がいちばん多かった選び方）
+    out.algorithm = "cheapest";
+  } else if (id === "relaxed") {
+    entries.forEach((entry) => {
+      if (Number.isInteger(out.stays[entry.id])) return;
+      const stay = DEFAULT_STAY_MINUTES(entry);
+      out.stays[entry.id] = Math.min(240, Math.max(stay + STAY_STEP_MINUTES, Math.ceil((stay * PLANNER_RELAXED_STAY_RATIO) / STAY_STEP_MINUTES) * STAY_STEP_MINUTES));
+    });
+    out.bufferRatio = Math.max(Number(bufferRatio) || 0, PLANNER_RELAXED_BUFFER);
+  } else if (id === "oshi") {
+    const oshi = new Set(oshiIds ?? []);
+    if (oshi.size === 0) out.missing = "oshi";
+    out.isPreferred = (entry) => [...(entry.memberIds ?? [])].some((memberId) => oshi.has(memberId));
+    out.scoreOf = (entry) => base(entry) + (out.isPreferred(entry) ? PLANNER_PRIORITY_BOOST : 0);
+  } else if (id === "new") {
+    const ids = newSpotIds instanceof Set ? newSpotIds : plannerNewSpotIds(index, { today });
+    if (!entries.some((entry) => ids.has(entry.id))) out.missing = "new";
+    out.isPreferred = (entry) => ids.has(entry.id);
+    out.scoreOf = (entry) => base(entry) + (out.isPreferred(entry) ? PLANNER_PRIORITY_BOOST : 0);
+  } else if (id === "unvisited") {
+    // 行った場所は点数をいちばん低く（0.2＝差し込みの下限）。時間が余れば入る（行った場所だけのエリアでも0か所にしない）
+    out.isPreferred = (entry) => !visited.has(entry.id);
+    out.scoreOf = (entry) => (out.isPreferred(entry) ? base(entry) + 2 : 0.2);
+  }
+  return out;
+}
+
+// ---- 【v471】手段ごとの目安の書き方（本人の依頼 4：徒歩・電車・車を分けて考える。時刻表・道路情報を使っていないので断定しない） ----
+// 徒歩は「直線距離から出した目安」と分かる書き方を残す（街中ならおおよそ合う。坂・信号で変わる）。
+// 電車・バスと車は「時間内に回れそう」と書かない。時刻表・乗り換え・渋滞・駐車場を使っていないことを書き、Google マップへ案内する
+export const PLANNER_MODE_NOTES = {
+  walking: "徒歩の時間は、直線距離を1.3倍して分速75mで出した目安です。坂・信号・人の多さで変わります。",
+  transit: "電車・バスの時間は、時刻表・乗り換え・駅までの歩きを使っていない推定です（待ち時間10〜20分を含めた幅）。実際の時刻と乗り換えは Google マップで確かめてください。",
+  driving: "車の時間は、道路の混み具合・駐車場の場所を使っていない推定です（駐車5〜15分を含めた幅）。実際の道と時間は Google マップで確かめてください。",
+};
+// 回れるかの札（fits：yes／maybe／no）。手段で言い方を変える
+export function plannerFitsLabel(fits, mode = "walking") {
+  const exact = mode === "walking";
+  if (fits === "yes") return { kind: "yes", text: exact ? "徒歩の目安では時間内" : "目安の幅では時間内（時刻表・渋滞は見ていません）" };
+  if (fits === "maybe") return { kind: "maybe", text: "遅い方の目安では時間を超えます。Google マップで確かめてください" };
+  if (fits === "no") return { kind: "no", text: "目安では時間内に回り切れません" };
+  return null;
+}
 
 // ---- 滞在の目安 ----
 // 写真を撮るだけの場所 10・カフェ／飲食 30・お店 20・観光地 30・コラボ／展示 30・会場 10（DESIGN 1-2）。
@@ -871,6 +949,8 @@ export function listLiveBeforeOptions(index, { today } = {}) {
       venueName: venues[0].spot.name,
       venueSpotIds: venues.map((entry) => entry.id),
       note: typeof live.episodeNote === "string" && live.episodeNote ? live.episodeNote : null,
+      // 【v471】開場・開演の時刻（公式の案内の文に、はっきり1つずつ書かれているときだけ。読み取れなければ null＝推測しない）
+      times: liveTimesFromNote(live.episodeNote, { days: liveDatesOf(live).length }),
       sourceUrls: Array.isArray(live.sourceUrls) ? live.sourceUrls.slice() : [],
     });
   });
@@ -896,6 +976,51 @@ function liveDatesOf(live) {
   return [...dates].sort();
 }
 
+// ---- 【v471】ライブ前の「いつ着きたいか」（本人の依頼 2026-12-28 の 5） ----
+// 開場・開演の時刻は、公演の公式の案内の文（LIVE_EVENTS の episodeNote。公式サイトで確かめて書いた文）に
+// 「開場16:00／開演18:00」のように、はっきり1つずつ書かれているときだけ読む。
+//   ・2つ以上の時刻がある（日ごとに違う・昼夜2回）・「予定」「変更」の言葉がある → 読まない（どちらか分からないので推測しない）
+//   ・何日もある公演は「2日間とも」「両日」「各日」「全日」のように全部の日で同じと書いてあるときだけ使う
+//   戻り値：{ doorsOpen: "HH:MM"｜null, start: "HH:MM"｜null }（どちらも読めなければ null）
+const DOORS_PATTERN = /開場\s*(\d{1,2})[:：](\d{2})/g;
+const START_PATTERN = /開演\s*(\d{1,2})[:：](\d{2})/g;
+export function liveTimesFromNote(note, { days = 1 } = {}) {
+  if (typeof note !== "string" || !note) return null;
+  const text = note.normalize("NFKC");
+  if (/予定|変更|未定|調整中|昼公演|夜公演|1部|2部|第1部|第2部/.test(text)) return null;
+  if (days > 1 && !/(\d|二|三)日間とも|両日|各日|全日|全公演/.test(text)) return null;
+  const read = (pattern) => {
+    const found = [...text.matchAll(pattern)];
+    if (found.length !== 1) return null;
+    const h = Number(found[0][1]);
+    const m = Number(found[0][2]);
+    return h <= 23 && m <= 59 ? `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}` : null;
+  };
+  const doorsOpen = read(DOORS_PATTERN);
+  const start = read(START_PATTERN);
+  if (!doorsOpen && !start) return null;
+  // 開場が開演より後になっている文は読み違いなので使わない
+  if (doorsOpen && start && clockToMinutes(doorsOpen) >= clockToMinutes(start)) return null;
+  return { doorsOpen, start };
+}
+// 到着の選び方：［開場30分前］［開演1時間前］［時刻を指定］。開場・開演が分からない公演では、その選び方を出さない（推測しない）
+export const LIVE_ARRIVAL_PRESETS = [
+  { id: "doors-30", label: "開場30分前", basis: "doorsOpen", minutesBefore: 30 },
+  { id: "start-60", label: "開演1時間前", basis: "start", minutesBefore: 60 },
+  { id: "custom", label: "時刻を指定", basis: null, minutesBefore: 0 },
+];
+// 戻り値：[{ id, label, arriveBy（「HH:MM」。custom は null）, basisText（「開場 16:00」など） }]（使えるものだけ。custom は必ず入る）
+export function liveArrivalChoices(times) {
+  return LIVE_ARRIVAL_PRESETS.filter((preset) => preset.basis === null || Boolean(times?.[preset.basis])).map((preset) => {
+    if (preset.basis === null) return { id: preset.id, label: preset.label, arriveBy: null, basisText: null };
+    const base = clockToMinutes(times[preset.basis]);
+    return { id: preset.id, label: preset.label, arriveBy: minutesToClock(base - preset.minutesBefore), basisText: `${preset.basis === "doorsOpen" ? "開場" : "開演"} ${times[preset.basis]}` };
+  });
+}
+// ライブ前の決まりの文（推定の移動時間だけなので、間に合うことは保証しない。実際の経路を確かめる案内を残す）
+export const LIVE_BEFORE_NOTICE = "会場に着く時刻は、直線距離から出した推定です。間に合うことを保証するものではありません。出発の前に、Google マップで会場までの実際の経路と時刻を確かめてください。";
+export const LIVE_TIMES_UNKNOWN_NOTICE = "この公演の開場・開演の時刻はアプリに登録がありません（推測しません）。公式の案内で確かめて、着きたい時刻を入れてください。";
+
 // ライブ前のプラン：最後を会場に固定し、使える時間＝到着希望 − 出発 − 余裕。
 // 会場への到着は、遅い方の目安（high）でも「到着希望 − 余裕」までに着くように選ぶ（ぎりぎりにしない。本人の依頼 5）
 //   引数：{ index, liveId, venueSpotId?, date?（公演の日。無ければ今日以後の最初の日）, arriveBy「HH:MM」, startAt「HH:MM」, marginMinutes=60,
@@ -903,9 +1028,15 @@ function liveDatesOf(live) {
 //   戻り値：planRoute の結果＋ live: { liveId, title, date, venueSpotId, venueName, arriveBy, startAt, marginMinutes, note, sourceUrls }＋
 //           arrival: { mid, high, latest }（会場に着く時刻の目安「HH:MM」と、着いていたい一番遅い時刻）。使えないときは { error }
 export const LIVE_BEFORE_RADIUS_KM = { walking: 2, transit: 5, driving: 5 };
-export function planBeforeLive({ index, liveId, venueSpotId = null, date = null, arriveBy, startAt, marginMinutes = 60, mode = "transit", start = { type: "none" }, here = null, conditions = {}, candidates = null, mustIds = [], optionalIds = null, stays = {}, state = null, oshiIds = [], scoreOf = null, today, areas = null } = {}) {
+export function planBeforeLive({ index, liveId, venueSpotId = null, date = null, arriveBy, startAt, marginMinutes = 60, mode = "transit", start = { type: "none" }, here = null, conditions = {}, candidates = null, mustIds = [], optionalIds = null, stays = {}, state = null, oshiIds = [], scoreOf = null, today, areas = null, arrivalPreset = null, algorithm = "insertion" } = {}) {
   const option = listLiveBeforeOptions(index, { today }).find((item) => item.liveId === liveId);
   if (!option) return { error: "no-live" };
+  // 【v471】［開場30分前］［開演1時間前］：公式の案内から読めた時刻だけで決める（読めない公演では使えない＝推測しない）
+  if (arrivalPreset && arrivalPreset !== "custom") {
+    const choice = liveArrivalChoices(option.times).find((item) => item.id === arrivalPreset);
+    if (!choice) return { error: "no-times" };
+    arriveBy = choice.arriveBy;
+  }
   const venueId = venueSpotId && option.venueSpotIds.includes(venueSpotId) ? venueSpotId : option.venueSpotId;
   const liveDate = date && option.dates.includes(date) ? date : option.dates[0];
   const arrive = clockToMinutes(arriveBy);
@@ -937,16 +1068,18 @@ export function planBeforeLive({ index, liveId, venueSpotId = null, date = null,
     oshiIds,
     scoreOf,
     fitBy: "high",
+    algorithm,
   });
   const venueStop = result.stops.find((stop) => stop.spotId === venueId);
   const latest = arrive - margin;
-  result.live = { liveId: option.liveId, title: option.title, date: liveDate, venueSpotId: venueId, venueName: index.byId.get(venueId)?.spot.name ?? option.venueName, arriveBy, startAt, marginMinutes: margin, note: option.note, sourceUrls: option.sourceUrls };
+  result.live = { liveId: option.liveId, title: option.title, date: liveDate, venueSpotId: venueId, venueName: index.byId.get(venueId)?.spot.name ?? option.venueName, arriveBy, startAt, marginMinutes: margin, note: option.note, times: option.times, arrivalPreset: arrivalPreset ?? "custom", sourceUrls: option.sourceUrls };
   result.arrival = venueStop ? { mid: minutesToClock(depart + venueStop.arriveAfter.mid), high: minutesToClock(depart + venueStop.arriveAfter.high), latest: minutesToClock(latest), onTime: depart + venueStop.arriveAfter.high <= latest } : null;
   if (budget <= 0 || (result.arrival && !result.arrival.onTime)) {
     result.fits = "no";
     if (!result.warnings.some((item) => item.id === "no-time")) result.warnings.push({ id: "no-time", text: "到着したい時刻までに、余裕を持って会場へ着けない目安です。出発を早めるか、余裕の時間を見直してください" });
   }
   if (start?.type === "none") result.warnings.push({ id: "start-not-counted", text: "出発地から1か所目までの移動は時間に入っていません" });
+  result.warnings.push({ id: "live-not-guaranteed", text: LIVE_BEFORE_NOTICE });
   return result;
 }
 
@@ -1008,7 +1141,7 @@ export function buildPlanMapsLinks(order, mode = "walking", start = { type: "non
 
 // ---- 保存するプランの形 ----
 // planRoute の結果と、画面で選んだ条件から、巡礼ルートの plan 欄（sanitizePlan の形）を作る。現在地の座標は入れない
-export function planToSaved(result, { budgetMinutes = null, conditions = {}, template = null, live = null } = {}) {
+export function planToSaved(result, { budgetMinutes = null, conditions = {}, template = null, live = null, priority = null } = {}) {
   return sanitizePlan(
     {
       v: 1,
@@ -1020,7 +1153,8 @@ export function planToSaved(result, { budgetMinutes = null, conditions = {}, tem
       end: result?.end,
       conditions,
       template,
-      live: live ?? (result?.live ? { liveId: result.live.liveId, venueSpotId: result.live.venueSpotId, arriveBy: result.live.arriveBy, startAt: result.live.startAt, marginMinutes: result.live.marginMinutes, date: result.live.date } : null),
+      live: live ?? (result?.live ? { liveId: result.live.liveId, venueSpotId: result.live.venueSpotId, arriveBy: result.live.arriveBy, startAt: result.live.startAt, marginMinutes: result.live.marginMinutes, date: result.live.date, arrivalPreset: result.live.arrivalPreset } : null),
+      priority,
     },
     { spotIds: result?.order ?? null },
   );

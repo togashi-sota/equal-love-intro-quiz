@@ -20,7 +20,7 @@ import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
 import { SEICHI_SEARCH_SPOTS } from "./data/seichiSearchSummary.js";
 import { QA_SEICHI_TRAITS_TEXT } from "./data/qaSeichiTraits.js";
-import { isValidQaAction, setQaPlannerClusterIds, readSeichiPlace, readSeichiSpot, QA_MAX_ACTIONS } from "./qaActions.js";
+import { isValidQaAction, setQaPlannerClusterIds, setQaPlannerZoneIds, readSeichiPlace, readSeichiSpot, QA_MAX_ACTIONS } from "./qaActions.js";
 import { normalizeSeichiWords } from "./qaSeichiGuide.js";
 // 【v471 news】新着の決まり（公開日からある場所を新着に数えない）。小さな部品なので最初から読む
 import { SEICHI_NEWS_BASELINE, seichiNewsDays } from "./seichiNews.js";
@@ -60,7 +60,8 @@ async function loadPlannerData(today) {
     import("./seichiSchema.js"),
   ]);
   const index = model.buildSeichiIndex({ spots: spots.SEICHI_SPOTS, appearances: appearances.SEICHI_APPEARANCES, songs: SONGS, members: MEMBERS, profiles: profiles.MEMBER_PROFILES, lives: lives.LIVE_EVENTS, today });
-  return { today, index, areas: F.buildPlannerAreas(index, { today }), F, P, S };
+  // 【v471】おすすめエリア（巡礼のまとまり）：データから数えて画面に出すものだけ（画面と同じ関数）
+  return { today, index, areas: F.buildPlannerAreas(index, { today }), zones: F.recommendedPlannerZones(index, { today }), F, P, S };
 }
 
 // 答えの前に呼ぶ（js/qaScreen.js）。プランナーの質問でなければ何もしない。読み込めなければ false（答えは今までどおり）
@@ -73,6 +74,7 @@ export async function prepareSeichiPlannerForQa(rawText, { today = null, force =
       .then((loaded) => {
         data = loaded;
         setQaPlannerClusterIds(loaded.areas.clusters.map((cluster) => cluster.id));
+        setQaPlannerZoneIds(loaded.zones.map((zone) => zone.id));
         return true;
       })
       .catch((error) => {
@@ -93,6 +95,7 @@ export function resetSeichiPlannerDataForTest() {
   data = null;
   loading = null;
   setQaPlannerClusterIds([]);
+  setQaPlannerZoneIds([]);
 }
 
 // ---- 2. 質問の読み取り（データを読まない）----
@@ -172,7 +175,16 @@ function clusterTokens(cluster) {
   return [...new Set([...words, ...cityWords(cluster.city)])];
 }
 function resolveArea(text) {
-  const { index, areas } = data;
+  const { index, areas, zones } = data;
+  // 【v471】都道府県の名前を「県・府・都・道」まで書いたとき（「広島県で半日」）は、行政の名前のまま（巡礼のまとまりにしない）
+  const prefectureWord = areas.prefectures.find((pref) => text.includes(pref.name));
+  if (prefectureWord && !zones.some((zone) => zone.words.some((word) => word.length > prefectureWord.name.length && text.includes(word)))) {
+    return { area: { type: "prefecture", name: prefectureWord.name }, label: prefectureWord.name, word: prefectureWord.name };
+  }
+  // 【v471】おすすめエリア（巡礼のまとまり）：呼び名・言い方（原宿・お台場・梅田…）が質問に入っているもの。いくつも当たれば長い言葉の方
+  const zoneHits = zones.map((zone) => ({ zone, word: [zone.label, ...zone.words].filter((word) => word.length >= 2 && text.includes(word)).sort((a, b) => b.length - a.length)[0] ?? null })).filter((item) => item.word);
+  zoneHits.sort((a, b) => b.word.length - a.word.length || b.zone.count - a.zone.count);
+  if (zoneHits.length) return { area: { type: "zone", id: zoneHits[0].zone.id }, label: zoneHits[0].zone.label, word: zoneHits[0].word, zone: zoneHits[0].zone };
   // おすすめエリア：名前の言葉（市区町村・代表の場所・括弧の中の呼び名「原宿」）が質問に入っているもの。いくつも当たれば長い言葉の方
   const hits = areas.clusters.map((cluster) => ({ cluster, word: clusterTokens(cluster).filter((word) => text.includes(word)).sort((a, b) => b.length - a.length)[0] ?? null })).filter((item) => item.word);
   hits.sort((a, b) => b.word.length - a.word.length || b.cluster.count - a.cluster.count);
@@ -268,8 +280,8 @@ function answerTime(ask, { device, today }) {
   const filtered = F.filterPlannerEntries(index, conditions, { today, state, oshiIds, areas });
   const candidates = filtered.entries;
   const estimated = filtered.excluded.estimated ?? 0;
-  const where = resolved.area.type === "cluster" && resolved.word && !resolved.label.startsWith(resolved.word) ? `${resolved.word}（おすすめエリア「${resolved.label}」）` : resolved.label;
-  const areaLine = resolved.area.type === "cluster" ? `エリア：おすすめエリア「${resolved.label}」（半径1.5km。聖地のデータから作ったまとまり）` : `エリア：${resolved.label}`;
+  const where = (resolved.area.type === "cluster" || resolved.area.type === "zone") && resolved.word && !resolved.label.startsWith(resolved.word) ? `${resolved.word}（おすすめエリア「${resolved.label}」）` : resolved.label;
+  const areaLine = resolved.area.type === "zone" ? `エリア：おすすめエリア「${resolved.label}」（${resolved.zone.hint}。聖地のデータから数えたまとまり）` : resolved.area.type === "cluster" ? `エリア：おすすめエリア「${resolved.label}」（半径1.5km。聖地のデータから作ったまとまり）` : `エリア：${resolved.label}`;
   if (!candidates.length) {
     return make({
       status: "answer",
@@ -282,9 +294,10 @@ function answerTime(ask, { device, today }) {
   }
   const result = P.planRoute({ candidates, start: { type: "none" }, end: { type: "last" }, mode, budgetMinutes: ask.minutes, stays: {}, bufferRatio: 0.1, today, index, state, oshiIds });
   const stops = result.order.map((id) => index.byId.get(id)).filter(Boolean);
-  const fitsText = { yes: "", maybe: "遅い方の目安では時間を超えることがあるので、Google マップで確かめてください。", no: `目安では${timeLabel}に収まりません。` }[result.fits] ?? "";
+  // 【v471】本人の依頼 4：所要時間は推定と分かるように書く。電車・バス・車は時刻表・道路情報を使っていないので「回れる」と言い切らない
+  const fitsText = { yes: mode === "walking" ? "" : "電車・バスの時刻表や道路の混み具合は使っていないので、時間内に回れるとは言い切れません。", maybe: "遅い方の目安では時間を超えることがあるので、Google マップで確かめてください。", no: `目安では${timeLabel}に収まりません。` }[result.fits] ?? "";
   const lead = stops.length
-    ? `${where}で${timeLabel}・${MODE_LABEL[mode]}なら、目安で${stops.length}か所を回れます（${stops.map((entry) => shortName(entry.spot.name)).join("→")}、合計 ${rangeText(result.totals.total, mode)}）。${fitsText}`
+    ? `${where}で${timeLabel}・${MODE_LABEL[mode]}なら、目安で${stops.length}か所を回るプランになります（${stops.map((entry) => shortName(entry.spot.name)).join("→")}、合計 ${rangeText(result.totals.total, mode)}・直線距離からの推定）。${fitsText}`
     : `${where}で${timeLabel}・${MODE_LABEL[mode]}では、目安で回れる聖地がありません（時間を長くするか、エリアを広げてください）。`;
   const legTo = new Map(result.legs.filter((leg) => leg.toId).map((leg) => [leg.toId, leg]));
   const details = [
@@ -301,7 +314,7 @@ function answerTime(ask, { device, today }) {
     details,
     compactDetails: true,
     deviceNote: used ? `この端末の${usedLabels.join("・")}を使って選びました（外へ送っていません）。` : null,
-    notes: [ESTIMATE_NOTE, `${F.PLANNER_HOURS_NOTICE}。`, "出発地から1か所目までの移動は時間に入れていません。巡礼プランナーで順番・滞在時間を変えたり、出発地を決めたりできます。"],
+    notes: [mode === "walking" ? ESTIMATE_NOTE : P.PLANNER_MODE_NOTES[mode], `${F.PLANNER_HOURS_NOTICE}。`, "出発地から1か所目までの移動は時間に入れていません。巡礼プランナーで順番・滞在時間を変えたり、出発地を決めたりできます。"],
     actions: validActions([plannerAction(params, `${where.replace(/（.*$/, "")}・${timeLabel}のプランを作る`)]),
     spotIds: stops.map((entry) => entry.id),
     seichiPlanner: { area: resolved.area, minutes: ask.minutes, mode, fits: result.fits },
@@ -344,7 +357,14 @@ function answerLive(ask, { today }) {
     intent: "seichiPlannerLive",
     text,
     details: named.length ? [option.note ? `公式の案内：${option.note}` : "開場・開演の時刻はアプリに登録がありません。公式の案内で確かめてください。", `日にち：${option.dates.map(md).join("・")}（期間限定の場所は${md(liveDate)}に開催中かで数えています）`] : options.map((item) => `${item.venueName}：${item.title}（${item.dates.map(md).join("・")}）`),
-    notes: [ESTIMATE_NOTE, "入場・物販のため、遅い方の目安でも余裕をもって会場に着く順番にします（余裕は 30・60・90分から選べます）。", "発表されていない公演の日程・会場は推測しません。"],
+    notes: [
+      ESTIMATE_NOTE,
+      "入場・物販のため、遅い方の目安でも余裕をもって会場に着く順番にします（余裕は 30・60・90分から選べます）。",
+      // 【v471】到着の選び方（開場・開演が公式の案内で分かる公演だけ［開場30分前］［開演1時間前］。分からない公演は時刻を自分で入れる）
+      named.length && option.times ? `会場に着きたい時刻は［${P.liveArrivalChoices(option.times).map((choice) => choice.label).join("］［")}］から選べます。` : "会場に着きたい時刻は、公式の案内で開場・開演を確かめて入れてください（アプリは推測しません）。",
+      "到着の時刻は推定で、間に合うことは保証しません。出発の前に Google マップで実際の経路を確かめてください。",
+      "発表されていない公演の日程・会場は推測しません。",
+    ],
     actions: validActions([plannerAction({ template: "live-before", liveId: named.length ? option.liveId : null, mode: ask.mode && ask.mode !== "transit" ? ask.mode : null }, named.length ? `${venue}のライブ前のプランを作る` : "ライブ前の巡礼プランを作る")]),
     spotIds: around.map((item) => item.entry.id),
   });
@@ -462,10 +482,12 @@ function answerTour(ask, base, { device, today }) {
     ? F.filterPlannerEntries(index, { ...conditions, confirmedOnly: false }, { today, state, oshiIds, areas }).entries.filter((item) => isSongFilmingEntry(item.entry, ask.songId)).length - all.entries.length
     : all.excluded.estimated ?? 0;
   const who = [ask.songId ? `${quote(songTitle(ask.songId))}の` : "", memberIds.length ? `${memberName(memberIds[0])}ゆかりの` : oshi ? `推しメン（${oshiIds.map(memberName).join("・")}）ゆかりの` : "", kinds.includes("mv") ? "MV 撮影地の" : kinds.includes("youtube") ? "YouTube ロケ地の" : kinds.includes("live") ? "ライブ会場の" : "", sources.length ? `${sources.map((id) => FEED_LABEL[id]).join("・")}につながる` : ""].filter(Boolean).join("");
-  // エリア：質問にあればそれ。無ければ場所のいちばん多い都道府県（プランナーは1つのエリアで組むため。全国では回れない）
+  // エリア：質問にあればそれ。無ければエリアを決めない（【v471】本人の依頼 2：いちばん多い都道府県に勝手に絞らない。
+  //   プランナーは「全国」の該当する聖地の数をエリアごとに出し、利用者がエリアを選ぶ）。文には、いちばん多い都道府県の数を参考に出す
   const resolved = resolveArea(ask.text);
   const prefs = byPrefecture(all.entries);
   const area = resolved?.area ?? (prefs.length ? { type: "prefecture", name: prefs[0][0] } : null);
+  const openArea = resolved?.area ?? null;
   const inAreaIds = new Set(all.entries.map((item) => item.entry.id));
   const inArea = area ? F.filterPlannerEntries(index, { ...conditions, area }, { today, state, oshiIds, areas }).entries.filter((item) => inAreaIds.has(item.entry.id)) : [];
   const areaLabel = resolved?.label ?? (area ? area.name : "");
@@ -474,7 +496,7 @@ function answerTour(ask, base, { device, today }) {
     ? `${otherLabel}、巡礼プランに入れられる確認済みの場所は${all.entries.length}か所です（${prefs.slice(0, 4).map(([pref, n]) => `${pref} ${n}`).join("・")}${prefs.length > 4 ? " など" : ""}）。${area ? `${resolved ? `${areaLabel}では` : `いちばん多い${areaLabel}では`}${inArea.length}か所${inArea.length ? `（${nameList(inArea)}）` : ""}です。` : ""}`
     : `${otherLabel}、巡礼プランに入れられる確認済みの場所は0か所です。${estimated ? `推定の場所が${estimated}か所あります（くわしい条件の［推定の場所も入れる］で入れられます）。` : ""}`;
   const lead = songNote ? `${songNote}${lead0}` : lead0;
-  const params = { template: oshi ? "oshi" : null, area: inArea.length ? area : null, memberId: ask.memberId, songId: ask.songId, kinds, sources, mode: ask.mode };
+  const params = { template: oshi ? "oshi" : null, area: openArea && inArea.length ? openArea : null, memberId: ask.memberId, songId: ask.songId, kinds, sources, mode: ask.mode };
   const second = ask.songId && base?.actions?.find((action) => action.screen === "mvBook") ? base.actions.find((action) => action.screen === "mvBook") : null;
   return make({
     intent: "seichiPlannerTour",
@@ -483,8 +505,8 @@ function answerTour(ask, base, { device, today }) {
     leadSentences: songNote ? 3 : 2,
     compactDetails: true,
     deviceNote: used && oshi ? "この端末の推しメンを使って選びました（外へ送っていません）。" : null,
-    notes: [...(estimated && all.entries.length ? [`推定の場所（${estimated}か所）は入れていません（くわしい条件の［推定の場所も入れる］で入れられます）。`] : []), "巡礼プランナーは1つのエリアの中で回る順番を作ります。エリアは画面で変えられます。", ESTIMATE_NOTE],
-    actions: all.entries.length ? validActions([plannerAction(params, `${inArea.length && area ? `${areaLabel.replace(/（.*$/, "")}で` : ""}${songNote ? `${quote(songTitle(ask.songId))}の` : who}聖地のプランを作る`), second]) : base?.actions?.length ? base.actions.slice(0, QA_MAX_ACTIONS) : [],
+    notes: [...(estimated && all.entries.length ? [`推定の場所（${estimated}か所）は入れていません（くわしい条件の［推定の場所も入れる］で入れられます）。`] : []), openArea ? "巡礼プランナーは1つのエリアの中で回る順番を作ります。エリアは画面で変えられます。" : "巡礼プランナーでは、該当する聖地の数をエリアごとに見て、回るエリアを選べます。", ESTIMATE_NOTE],
+    actions: all.entries.length ? validActions([plannerAction(params, `${openArea && inArea.length ? `${areaLabel.replace(/（.*$/, "")}で` : ""}${songNote ? `${quote(songTitle(ask.songId))}の` : who}聖地のプランを作る`), second]) : base?.actions?.length ? base.actions.slice(0, QA_MAX_ACTIONS) : [],
     spotIds: all.entries.map((item) => item.entry.id),
   });
 }
@@ -572,9 +594,11 @@ function withPlannerButton(answer, device = null) {
     const prefecture = ask.area && QA_PREFECTURES.has(ask.area) ? ask.area : busiestPrefecture({ memberIds: ask.memberId ? [ask.memberId] : oshiIds, songId: ask.songId ?? null });
     // 確認済みで訪問できる場所が無い（推定だけ・訪問をおすすめしない場所だけ）ときは、プランナーのボタンを足さない（開いても0か所になるため）
     if (!prefecture) return null;
-    const params = { template: ask.oshi && !ask.memberId ? "oshi" : null, memberId: ask.memberId ?? null, songId: ask.songId ?? null, kinds: ask.mvOnly && !ask.songId ? ["mv"] : [], area: prefecture ? { type: "prefecture", name: prefecture } : null };
+    // 【v471】質問に都道府県があればそれ。無ければエリアを決めずに開く（いちばん多い都道府県に勝手に絞らない。本人の依頼 2）
+    const askedArea = ask.area && QA_PREFECTURES.has(ask.area) ? ask.area : null;
+    const params = { template: ask.oshi && !ask.memberId ? "oshi" : null, memberId: ask.memberId ?? null, songId: ask.songId ?? null, kinds: ask.mvOnly && !ask.songId ? ["mv"] : [], area: askedArea ? { type: "prefecture", name: askedArea } : null };
     const who = ask.memberId ? memberName(ask.memberId) : ask.songId ? quote(songTitle(ask.songId)) : "推しメン";
-    const planner = plannerAction(params, `${who}の聖地でプランを作る${prefecture ? `（${prefecture}）` : ""}`);
+    const planner = plannerAction(params, `${who}の聖地でプランを作る${askedArea ? `（${askedArea}）` : ""}`);
     if (!isValidQaAction(planner)) return null;
     const search = (answer.actions ?? []).find((action) => action.screen === "seichiSearch") ?? (answer.actions ?? [])[0] ?? null;
     return { ...answer, actions: validActions([search, planner]) };
