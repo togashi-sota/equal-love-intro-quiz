@@ -105,8 +105,15 @@
 }
 .planner-area-more {
   display: flex;
-  flex-wrap: wrap;
+  /* 【v471 planner】狭い画面（320px）でも1行のまま横にスクロールする（2行に折り返すと［プランを作る］が下に押し出されるため） */
+  flex-wrap: nowrap;
+  overflow-x: auto;
   gap: 6px;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.planner-area-more > * {
+  flex: 0 0 auto;
 }
 .planner-area-more .seichi-button,
 .planner-area-more .seichi-chip {
@@ -660,24 +667,31 @@
   gap: 4px;
   min-width: 0;
 }
-.planner-area-group-label {
-  margin: 4px 0 0;
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--color-text-muted, #6b6070);
+/* 何を優先するか：見出しの横に1行の選択（高さを抑えて［プランを作る］を片手で押せる位置に残す） */
+.planner-priority-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
-.planner-area-total {
+.planner-priority-row .planner-priority-title {
   margin: 0;
-  font-size: 0.82rem;
-  font-weight: 700;
+  flex: 0 0 auto;
+}
+.planner-priority-row .seichi-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  font-size: 0.88rem;
+  padding-left: 10px;
+  padding-right: 6px;
 }
 /* 何を優先するか・ライブ前の到着の選び方：押す所は 44px（外で片手で押すため） */
-.planner-priorities .seichi-chip,
 .planner-arrival .seichi-chip,
 .planner-areas .seichi-chip {
   min-height: 44px;
 }
-.planner-priority-hint,
 .planner-mode-note {
   margin: 0;
 }

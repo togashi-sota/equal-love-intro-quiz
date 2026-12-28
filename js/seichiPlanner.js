@@ -55,11 +55,11 @@ export const PLANNER_TEMPLATES = [
 // 画面では「優先すること」を1つだけ選ぶ（既定は「おすすめ」＝今までと同じ）。絞り込み（くわしい条件の「推しメンの聖地」「行ったことがない場所」
 // 「最近追加」）とは違い、合わない場所も時間が余れば入る（「優先」なので、0か所にならない）
 export const PLANNER_PRIORITIES = [
-  { id: "standard", label: "おすすめ", hint: "行きたい・推しメン・まだ行っていない場所を少しずつ重く見ます" },
-  { id: "efficient", label: "効率重視", hint: "移動を短くして、できるだけ多くの聖地を回ります" },
-  { id: "relaxed", label: "ゆったり", hint: "写真やカフェの滞在を長め（約1.5倍）にし、時間の余裕を2割とります" },
+  { id: "standard", label: "おすすめ", short: "標準", hint: "行きたい・推しメン・まだ行っていない場所を少しずつ重く見ます" },
+  { id: "efficient", label: "効率重視", short: "移動を短く", hint: "移動を短くして、できるだけ多くの聖地を回ります" },
+  { id: "relaxed", label: "ゆったり", short: "滞在長め", hint: "写真やカフェの滞在を長め（約1.5倍）にし、時間の余裕を2割とります" },
   { id: "oshi", label: "推しメン優先", hint: "推しメンにゆかりのある聖地を先に選びます" },
-  { id: "new", label: "新着優先", hint: "最近アプリに登録した聖地を先に選びます" },
+  { id: "new", label: "新着優先", short: "最近7日", hint: "最近アプリに登録した聖地を先に選びます" },
   { id: "unvisited", label: "未訪問優先", hint: "まだ行った記録の無い聖地を先に選びます" },
 ];
 export const PLANNER_PRIORITY_IDS = ["standard", ...PLAN_PRIORITIES];

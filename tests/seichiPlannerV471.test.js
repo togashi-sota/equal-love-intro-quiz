@@ -294,7 +294,8 @@ async function runScreenTests() {
     const chips = [...plannerBox.querySelectorAll(".planner-areas [data-area]")];
     assertEqual(chips.map((c) => c.dataset.area), recommended.map((z) => z.id), "おすすめエリア：データから数えて出すまとまりが、表の順に並ぶ");
     assertEqual(chips.map((c) => c.textContent), recommended.map((z) => `${z.label} ${z.count}`), "おすすめエリア：名前と該当する聖地の数");
-    assertEqual([...plannerBox.querySelectorAll(".planner-area-group-label")].map((p) => p.textContent), ["東京", "ほかの地域"], "東京とほかの地域に分ける");
+    const groupsInRow = chips.map((c) => c.dataset.group);
+    assertEqual([plannerBox.querySelectorAll(".planner-areas").length, groupsInRow.indexOf("region") > 0, groupsInRow.slice(groupsInRow.indexOf("region")).every((g) => g === "region")], [1, true, true], "おすすめエリアは1行（東京のまとまり → ほかの地域の順）");
     assertEqual([getPlannerStateForTest().form.area, chips[0].getAttribute("aria-pressed"), Boolean(plannerBox.querySelector('[data-area="all"]'))], [zoneArea(recommended[0].id), "true", false], "何も絞っていないときは、いちばん上のまとまりを選んでおく（全国は出さない）");
     assertEqual(Boolean(plannerBox.querySelector("#planner-region-open")), true, "行政の名前（都道府県・市区町村）は「地域を選ぶ」から（まとまりとは別）");
 
@@ -303,7 +304,7 @@ async function runScreenTests() {
     openPlanner({ view: "form", preset: { memberId: member.id }, returnScreen: "qa" });
     const counts = countPlannerAreasFor(index, { ...DEFAULT_PLANNER_CONDITIONS, memberIds: [member.id] }, { today: TODAY, areas });
     assertEqual([getPlannerStateForTest().form.area, plannerBox.querySelector('[data-area="all"]')?.getAttribute("aria-pressed")], [null, "true"], "メンバーから開く：いちばん多い都道府県に絞らず「全国」");
-    assertEqual(plannerBox.querySelector("#planner-area-total")?.textContent.includes(`全国で ${counts.total}か所`), true, "メンバーから開く：全国で該当する聖地の数");
+    assertEqual([plannerBox.querySelector("#planner-area-total")?.textContent, plannerBox.querySelector("#planner-area-total")?.dataset.area], [`全国 ${counts.total}`, "all"], "メンバーから開く：先頭の「全国 N」が全国で該当する聖地の数");
     const shown = [...plannerBox.querySelectorAll(".planner-areas [data-area]")].filter((c) => c.dataset.area !== "all");
     assertEqual(shown.map((c) => c.dataset.area), recommended.filter((z) => counts.zones.find((row) => row.id === z.id).count > 0).map((z) => z.id), "メンバーから開く：該当する聖地があるまとまりだけ（0 のまとまりは出さない）");
     assertEqual(shown.every((c) => c.textContent.endsWith(` ${counts.zones.find((row) => row.id === c.dataset.area).count}`)), true, "メンバーから開く：まとまりごとの数はその人の数");
@@ -317,23 +318,28 @@ async function runScreenTests() {
     // 3) 何を優先するか：6つ・既定はおすすめ。ゆったりで作ると札と保存に残る
     resetPlannerForTest();
     openPlanner({ view: "form" });
-    assertEqual([...plannerBox.querySelectorAll("[data-priority]")].map((c) => [c.dataset.priority, c.getAttribute("aria-pressed")]), PLANNER_PRIORITY_IDS.map((id) => [id, String(id === "standard")]), "優先すること：6つから1つ（既定はおすすめ）");
-    click('[data-priority="relaxed"]');
-    assertEqual(/1\.5倍/.test(plannerBox.querySelector("#planner-priority-hint")?.textContent ?? ""), true, "選んだ優先の説明が1行出る");
+    const prioritySelect = () => plannerBox.querySelector("#planner-priority");
+    const choosePriority = (id) => { const sel = prioritySelect(); sel.value = id; sel.dispatchEvent(new Event("change")); };
+    assertEqual([[...prioritySelect().options].map((o) => o.value), prioritySelect().value, plannerBox.querySelectorAll("[data-priority]").length], [PLANNER_PRIORITY_IDS, "standard", 0], "優先すること：1行の選択で6つから1つ（既定はおすすめ）");
+    const relaxedOption = [...prioritySelect().options].find((o) => o.value === "relaxed");
+    assertEqual([/滞在長め/.test(relaxedOption?.textContent ?? ""), /1\.5倍/.test(relaxedOption?.title ?? "")], [true, true], "優先の短い説明は選択肢の中に出る（くわしい説明は title）");
+    choosePriority("relaxed");
+    assertEqual(prioritySelect().value, "relaxed", "選んだ優先が残る");
     click("#planner-make");
     let state = getPlannerStateForTest();
     assertEqual([state.plan?.priority, /優先：ゆったり/.test(plannerBox.querySelector("#planner-priority-note")?.textContent ?? "")], ["relaxed", true], "ゆったりで作った：結果に「優先：ゆったり」");
     assertEqual(planRecordOf(state.plan).priority, "relaxed", "保存の形に優先が入る");
+    assertEqual(plannerBox.querySelector("#planner-result-mode-note")?.textContent, PLANNER_MODE_NOTES[state.plan.mode], "結果の画面には手段の説明を出す（徒歩の説明はここだけ）");
     // 推しメン優先：推しメンがいなければ、そう書く（できたように見せない）
     plannerBack.click();
-    click('[data-priority="oshi"]');
+    choosePriority("oshi");
     assertEqual(/推しメンが登録されていない/.test(plannerBox.querySelector("#planner-message")?.textContent ?? ""), true, "推しメンがいないときの推しメン優先：できないと知らせる");
 
     // 4) 手段ごとの説明・回れるかの札（電車・車は言い切らない）
-    click('[data-priority="standard"]');
+    choosePriority("standard");
     for (const mode of ["walking", "transit", "driving"]) {
       click(`[data-mode="${mode}"]`);
-      assertEqual(plannerBox.querySelector("#planner-mode-note")?.textContent, PLANNER_MODE_NOTES[mode], `手段の説明（${mode}）`);
+      assertEqual(plannerBox.querySelector("#planner-mode-note")?.textContent ?? null, mode === "walking" ? null : PLANNER_MODE_NOTES[mode], `手段の説明（${mode}。徒歩は結果の画面だけ）`);
     }
     click("#planner-make");
     const fitsText = plannerBox.querySelector("#planner-fits")?.textContent ?? "";

@@ -355,10 +355,19 @@ function renderForm(box) {
   const mode = h("div", { class: "seichi-chips", role: "group", "aria-label": "移動の手段" });
   PLANNER_MODES.forEach((m) => put(mode, chip(MODE_LABELS[m.id], f.mode === m.id, () => { f.mode = m.id; render(); }, { dataset: { mode: m.id } })));
 
-  // 【v471】何を優先するか（1つだけ選ぶ。既定は「おすすめ」＝今までと同じ）
-  const priority = h("div", { class: "seichi-chips planner-priorities", role: "group", "aria-label": "優先すること" });
-  PLANNER_PRIORITIES.forEach((item) => put(priority, chip(item.label, f.priority === item.id, () => { f.priority = item.id; pl.message = item.id === "oshi" && deps.oshiIds().length === 0 ? "推しメンが登録されていないので、推しメンを優先できません（ほかの選び方と同じになります）。" : ""; render(); }, { dataset: { priority: item.id } })));
-  const priorityHint = h("p", { class: "seichi-note planner-priority-hint", id: "planner-priority-hint", text: PLANNER_PRIORITIES.find((item) => item.id === f.priority)?.hint ?? "" });
+  // 【v471】何を優先するか（1つだけ選ぶ。既定は「おすすめ」＝今までと同じ）。
+  // ［プランを作る］が片手・スクロールなしで押せる位置に残るよう、見出しの横の1行の選択にする（短い言葉だけ選択肢の中に。幅 320px でも切れない長さ。くわしい説明は title と結果の「優先：…」）
+  const priority = h("select", { class: "seichi-select planner-priority-select", id: "planner-priority", "aria-label": "優先すること" });
+  PLANNER_PRIORITIES.forEach((item) => put(priority, h("option", { value: item.id, text: item.short ? `${item.label}（${item.short}）` : item.label, title: item.hint })));
+  priority.value = f.priority;
+  priority.addEventListener("change", () => {
+    const id = priority.value;
+    if (!PLANNER_PRIORITIES.some((item) => item.id === id)) return;
+    f.priority = id;
+    pl.message = id === "oshi" && deps.oshiIds().length === 0 ? "推しメンが登録されていないので、推しメンを優先できません（ほかの選び方と同じになります）。" : "";
+    render();
+  });
+  const priorityRow = h("label", { class: "planner-step planner-priority-row", for: priority.id }, h("span", { class: "planner-step-title planner-priority-title", text: "優先" }), priority);
 
   // 5. 作る
   const make = h(
@@ -374,8 +383,9 @@ function renderForm(box) {
     live,
     isLiveForm(f) ? null : where,
     section(isLiveForm(f) ? "ライブまでの時間" : "どのくらい", isLiveForm(f) ? h("p", { class: "seichi-note", text: "会場に着きたい時刻と出発する時刻から決めます。" }) : time, custom),
-    section("移動", mode, modeNote(f.mode)),
-    section("優先すること", priority, priorityHint),
+    // 徒歩の目安の説明は結果の画面だけに出す（条件の画面は、言い切れない電車・車の注意だけ）
+    section("移動", mode, f.mode === "walking" ? null : modeNote(f.mode)),
+    priorityRow,
     pl.message ? h("p", { class: "seichi-notice seichi-notice--warn", role: "alert", id: "planner-message", text: pl.message }) : null,
     make,
     detailsBox(),
@@ -457,23 +467,21 @@ function areaChips() {
   const visible = zones().filter((zone) => !narrowed || countOf(byId.get(zone.id) ?? { count: 0, countWithEstimated: 0 }, f) > 0);
   const zoneChip = (zone) => chip(`${zone.label} ${countOf(byId.get(zone.id), f)}`, f.area?.type === "zone" && f.area.id === zone.id, () => { f.area = { type: "zone", id: zone.id }; pl.areaMore = null; render(); }, { dataset: { area: zone.id }, class: "seichi-chip planner-chip planner-area-chip", title: zone.hint });
   const box = h("div", { class: "planner-areas-box", id: "planner-areas" });
-  if (narrowed) {
-    put(
-      box,
-      h("p", { class: "planner-area-total", id: "planner-area-total", text: `条件に合う聖地：全国で ${countOf({ count: counts.total, countWithEstimated: counts.totalWithEstimated }, f)}か所。回るエリアを選んでください。` }),
-      h("div", { class: "seichi-chips planner-areas", role: "group", "aria-label": "全国" }, chip(`全国 ${countOf({ count: counts.total, countWithEstimated: counts.totalWithEstimated }, f)}`, !f.area, () => { f.area = null; pl.areaMore = null; render(); }, { dataset: { area: "all" }, class: "seichi-chip planner-chip planner-area-chip" })),
-    );
-  }
   // 質問AI・保存したプランから v470 のおすすめエリア（データのまとまり）で開いたときは、そのエリアを選んだ印として先に出す
   const cluster = f.area?.type === "cluster" ? areas().clusters.find((c) => c.id === f.area.id) : null;
-  ["tokyo", "region"].forEach((group) => {
-    const list = visible.filter((zone) => zone.group === group);
-    if (list.length === 0 && !(group === "tokyo" && cluster)) return;
-    const row = h("div", { class: "seichi-chips planner-areas", role: "group", "aria-label": `おすすめエリア（${PLANNER_ZONE_GROUP_LABELS[group]}）` });
-    if (group === "tokyo" && cluster) put(row, chip(`${cluster.name}・${cluster.count}`, true, () => {}, { dataset: { area: cluster.id }, class: "seichi-chip planner-chip planner-area-chip" }));
-    list.forEach((zone) => put(row, zoneChip(zone)));
-    put(box, h("p", { class: "planner-area-group-label", text: PLANNER_ZONE_GROUP_LABELS[group] }), row);
-  });
+  // 東京 → ほかの地域の順に、横にスクロールする1行にまとめる（［プランを作る］を片手で押せる位置に残すため。見出しは付けない）
+  const row = h("div", { class: "seichi-chips planner-areas", role: "group", "aria-label": "おすすめエリア" });
+  // 絞ったとき：先頭の「全国 N」が条件に合う聖地の数（説明の行を足すと［プランを作る］が押し出されるので、数はチップに出す）
+  const total = countOf({ count: counts.total, countWithEstimated: counts.totalWithEstimated }, f);
+  if (narrowed) put(row, chip(`全国 ${total}`, !f.area, () => { f.area = null; pl.areaMore = null; render(); }, { id: "planner-area-total", dataset: { area: "all" }, class: "seichi-chip planner-chip planner-area-chip", "aria-label": `全国（条件に合う聖地 ${total}か所）` }));
+  if (cluster) put(row, chip(`${cluster.name}・${cluster.count}`, true, () => {}, { dataset: { area: cluster.id }, class: "seichi-chip planner-chip planner-area-chip" }));
+  ["tokyo", "region"].forEach((group) => visible.filter((zone) => zone.group === group).forEach((zone) => {
+    const c = zoneChip(zone);
+    c.dataset.group = group;
+    c.setAttribute("aria-label", `${PLANNER_ZONE_GROUP_LABELS[group]}：${c.textContent}`);
+    put(row, c);
+  }));
+  if (row.children.length > 0) put(box, row);
   if (narrowed && visible.length === 0) put(box, h("p", { class: "seichi-note", text: "おすすめエリアには、条件に合う聖地がありません。「地域を選ぶ」から都道府県・市区町村を選べます。" }));
   return box;
 }
