@@ -1387,7 +1387,8 @@ function feedCountText(items, basis) {
 function feedAppearanceLine(item) {
   const appearance = item.appearance;
   if (!appearance || typeof appearance.title !== "string") return null;
-  const title = appearance.title.length > 34 ? `${appearance.title.slice(0, 34)}…` : appearance.title;
+  // 題は短く（SE で行が高くなりすぎないように）
+  const title = appearance.title.length > 24 ? `${appearance.title.slice(0, 24)}…` : appearance.title;
   const when = formatSeichiDate(appearance);
   const kind = SEICHI_KIND_LABELS[appearance.kind] ?? "";
   return h("small", { class: "planner-feed-appearance", dataset: { newsDate: "happened" }, text: `${title}${when ? `（${kind ? `${kind}・` : ""}${SEICHI_NEWS_DATE_KINDS.happened.label} ${when}）` : ""}` });
