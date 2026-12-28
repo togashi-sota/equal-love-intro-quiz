@@ -639,6 +639,7 @@ const APP_SHELL_FILES = [
   "./js/seichiMap.js",
   "./js/seichiScreen.js",
   "./js/seichiPlannerScreen.js", // 【v470】巡礼プランナー・新着聖地の画面
+  "./js/seichiPlannerRun.js", // 【v471 resume】巡礼中の進み具合（再開のカード・バックアップ）
   "./css/seichiPlanner.css",
   "./js/seichiPhotoHooks.js",
   "./js/seichiCandidate.js",
