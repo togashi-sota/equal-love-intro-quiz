@@ -21,6 +21,7 @@ import { getSharedSeichiPhotoStore, estimateStorage, photoStoreErrorText, PHOTO_
 import { processPhotoFile, reencodeForShare, photoErrorText, formatBytes, COMPARE_MAX_EDGE, decodeImage } from "./seichiPhotoImage.js";
 import { buildBackupBlob, backupFileName, previewBackupFile, restoreBackupFile, backupErrorText } from "./seichiPhotoBackup.js";
 import { loadCandidates, saveCandidates } from "./seichiCandidate.js"; // 【v452 backup】新しい聖地の候補もバックアップへ
+import { loadPlannerRun } from "./seichiPlannerRun.js"; // 【v471 resume】巡礼中の進み具合もバックアップへ（場所の id と時刻だけ）
 import { buildPhotoShareText, preparePhotoShareFile, sharePhotoFile, canShareFile, downloadBlob, SHARE_PHOTO_FILE_NAME } from "./seichiPhotoShare.js";
 import { buildSeichiShareUrl } from "./seichiShare.js";
 import { iconSvg } from "./seichiArt.js";
@@ -761,6 +762,11 @@ function storageRef() {
   } catch {
     return null;
   }
+}
+// 【v471 resume】バックアップに入る巡礼中の進み具合（そのプランがこの記録のルートにあるときだけ。js/seichiPhotoBackup.js と同じ決まり）
+function backupRunOfRecords(records) {
+  const run = loadPlannerRun(storageRef());
+  return run && (records?.routes ?? []).some((route) => route.routeId === run.routeId) ? run : null;
 }
 function rememberedBoard() {
   try {
@@ -2253,7 +2259,7 @@ async function renderBackup() {
   const updateSummary = () => {
     const photoPart = includePhotos.checked ? `・写真 ${(photos ?? []).length}枚` : "（写真は入れない）";
     const size = 2000 + JSON.stringify(records).length + (includePhotos.checked ? Math.round(photoBytes * 1.34) : 0);
-    summary.textContent = `入るもの：訪問の記録 ${records.visits.length}件・行きたい場所 ${Object.keys(records.wish).length}か所・巡礼ルート ${records.routes.length}件・自分だけの記録 ${ui.personalStore.count()}件${loadCandidates().length > 0 ? `・新しい聖地の候補 ${loadCandidates().length}件` : ""}${photoPart}（${formatBytes(size)}）`;
+    summary.textContent = `入るもの：訪問の記録 ${records.visits.length}件・行きたい場所 ${Object.keys(records.wish).length}か所・巡礼ルート ${records.routes.length}件・自分だけの記録 ${ui.personalStore.count()}件${loadCandidates().length > 0 ? `・新しい聖地の候補 ${loadCandidates().length}件` : ""}${backupRunOfRecords(records) ? "・巡礼中の進み具合" : ""}${photoPart}（${formatBytes(size)}）`;
   };
   includePhotos.addEventListener("change", updateSummary);
   updateSummary();
@@ -2288,6 +2294,7 @@ async function renderBackup() {
           records: ui.seichiStore.snapshot(),
           personal: ui.personalStore.snapshot(), // 【v438】自分だけの記録
           candidates: loadCandidates(), // 【v452 backup】新しい聖地の候補（前はどのバックアップにも入らなかった）
+          plannerRun: loadPlannerRun(storageRef()), // 【v471 resume】巡礼中の進み具合（そのプランがルートにあるときだけ入る）
           photos: list,
           onProgress: (done, total) => {
             exportStatus.textContent = `ファイルを作っています…（写真 ${done}／${total}）`;
@@ -2406,6 +2413,7 @@ async function showRestorePreview(slot, file) {
           seichiStore: ui.seichiStore,
           personalStore: ui.personalStore, // 【v438】自分だけの記録も足す（上書きしない）
           candidateStore: { load: () => loadCandidates(), save: (list) => saveCandidates(list) }, // 【v452 backup】新しい聖地の候補も足す
+          plannerRunStorage: storageRef(), // 【v471 resume】巡礼中の進み具合（この端末に無いときだけ）
           photoStore: store,
           makeImages: (blob) => processPhotoFile(blob),
           onProgress: (done, total) => {
@@ -2416,6 +2424,7 @@ async function showRestorePreview(slot, file) {
         const lines = [
           `訪問の記録を ${added.visits}件・行きたい場所を ${added.wish}か所・ルートを ${added.routes}件・自分だけの記録を ${result.personal?.added ?? 0}件・写真を ${result.photos.added}枚 足しました。`,
           result.candidates?.added > 0 ? `新しい聖地の候補を ${result.candidates.added}件 足しました。` : "",
+          result.plannerRun?.restored ? "巡礼中の進み具合を戻しました（聖地巡礼のトップの「巡礼の途中のプラン」から続けられます）。" : result.plannerRun?.skipped === "exists" ? "巡礼中の進み具合は、この端末の今の方を残しました。" : "",
           result.records.skipped.visits + result.records.skipped.routes + result.photos.skipped > 0 ? `同じものがすでにあったため、今の端末の方を残しました（訪問の記録 ${result.records.skipped.visits}件・ルート ${result.records.skipped.routes}件・写真 ${result.photos.skipped}枚）。` : "",
           result.photos.failed > 0 ? `読めなかった写真が ${result.photos.failed}枚ありました（飛ばしました）。` : "",
           result.photos.stopped ? "途中で保存できる容量（または枚数）が足りなくなったため、そこで止めました。今ある写真は消えていません。" : "",
@@ -2444,6 +2453,7 @@ async function showRestorePreview(slot, file) {
         h("li", { text: `行きたい場所 ${preview.wish}か所・巡礼ルート ${preview.routes}件（同じルート ${preview.duplicateRoutes}件）` }),
         preview.memories > 0 ? h("li", { text: `自分だけの記録 ${preview.memories}件（この端末に同じ記録 ${preview.duplicateMemories}件）` }) : null,
         preview.candidates > 0 ? h("li", { id: "seichi-backup-preview-candidates", text: `新しい聖地の候補 ${preview.candidates}件（この端末に同じ候補 ${preview.duplicateCandidates}件）` }) : null,
+        preview.plannerRun ? h("li", { id: "seichi-backup-preview-run", text: "巡礼中の進み具合（この端末に巡礼の途中のプランが無いときだけ戻します）" }) : null,
         h("li", { text: `写真 ${preview.photos}枚（この端末に同じ写真 ${preview.duplicatePhotos}枚）` }),
         preview.invalidPhotos > 0 ? h("li", { text: `形が正しくない写真 ${preview.invalidPhotos}枚（足しません）` }) : null,
       ),

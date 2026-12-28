@@ -22,6 +22,14 @@ import { sanitizeSeichiState } from "./seichiStore.js";
 import { sanitizePhotoMeta } from "./seichiPhotoStore.js";
 import { sanitizePersonalState } from "./seichiPersonalStore.js";
 import { sanitizeCandidate, CANDIDATES_MAX } from "./seichiCandidate.js";
+import { plannerRunForBackup, sanitizePlannerRun, restorePlannerRunFromBackup } from "./seichiPlannerRun.js";
+
+// 【v471 resume】巡礼中の進み具合（巡礼プランナーのどこまで行ったか。js/seichiPlannerRun.js）もバックアップに入れる。
+//   先頭（header）に "plannerRun" を足すだけなので version は 1 のまま：
+//   ・古い版のアプリ（v470 まで）はこの項目を読まない（今までどおり、記録・ルート・写真を戻せる。checkHeader は version だけを見る）
+//   ・古いファイル（plannerRun が無い）も今までどおり読める（進み具合は戻さないだけ）
+//   ・入るのは プランの id・場所の id・行った／飛ばした・始めた時刻・予定の長さ だけ（緯度経度・現在地・自宅・移動の履歴は入れない）
+//   ・戻すときは足すだけ：この端末に進み具合があれば今の方を残す。そのプランがこの端末に無ければ戻さない
 
 // 【v452 backup】「新しい聖地の候補」（自分で作った候補。js/seichiCandidate.js・この端末の localStorage）もバックアップに入れる。
 //   前はどのバックアップにも入らず、機種変更で消えた。先頭（header）に "candidates" を足すだけなので version は 1 のまま：
@@ -93,8 +101,11 @@ function photoLine(meta, base64) {
 // バックアップのファイル（Blob）を作る。records：store.snapshot()、photos：写真の記録（blob 付き）の配列。
 // 【v438】personal：自分だけの記録（js/seichiPersonalStore.js の snapshot()）。省略したら入れない（古い呼び方と同じファイル）
 // 写真の文字は1枚ずつ作り、すぐ Blob にまとめる（全部の写真の文字を同時にメモリーに持たない）。onProgress(済んだ枚数, 全部)
-export async function buildBackupBlob({ records, photos = [], personal = null, candidates = [], now = new Date(), onProgress = () => {} }) {
+export async function buildBackupBlob({ records, photos = [], personal = null, candidates = [], plannerRun = null, now = new Date(), onProgress = () => {} }) {
   const cleanRecords = sanitizeSeichiState(records);
+  // 【v471 resume】進み具合は、そのプランがバックアップの記録の中にあるときだけ入れる（戻す先の無い進み具合を入れない）
+  const cleanRun = plannerRunForBackup(plannerRun);
+  const runOfSavedRoute = cleanRun && cleanRecords.routes.some((route) => route.routeId === cleanRun.routeId) ? cleanRun : null;
   const cleanPersonal = personal ? sanitizePersonalState(personal) : null;
   const cleanCandidateList = cleanCandidates(candidates);
   const header = JSON.stringify({
@@ -105,6 +116,7 @@ export async function buildBackupBlob({ records, photos = [], personal = null, c
     records: cleanRecords,
     ...(cleanPersonal ? { personal: cleanPersonal } : {}),
     ...(cleanCandidateList.length > 0 ? { candidates: cleanCandidateList } : {}),
+    ...(runOfSavedRoute ? { plannerRun: runOfSavedRoute } : {}),
     photoCount: photos.length,
   });
   // 先頭は header の最後の } の前に "photos":[ を続ける
@@ -119,7 +131,7 @@ export async function buildBackupBlob({ records, photos = [], personal = null, c
     onProgress(written, photos.length);
   }
   blob = new Blob([blob, "\n]}\n"], { type: "application/json" });
-  return { blob, photoCount: written, records: cleanRecords, personal: cleanPersonal, candidates: cleanCandidateList };
+  return { blob, photoCount: written, records: cleanRecords, personal: cleanPersonal, candidates: cleanCandidateList, plannerRun: runOfSavedRoute };
 }
 
 // ---- 読む ----
@@ -273,7 +285,7 @@ export async function readBackupFile(file, { onPhoto = () => true, chunkBytes = 
     if (error instanceof SeichiBackupError) throw error;
     throw new SeichiBackupError("broken", String(error?.message ?? error));
   }
-  return { exportedAt: typeof result.header?.exportedAt === "string" ? result.header.exportedAt : null, records: result.records, personal: result.personal ?? sanitizePersonalState(null), candidates: cleanCandidates(result.header?.candidates), photoCount: result.photoCount, invalidPhotos: result.invalidPhotos };
+  return { exportedAt: typeof result.header?.exportedAt === "string" ? result.header.exportedAt : null, records: result.records, personal: result.personal ?? sanitizePersonalState(null), candidates: cleanCandidates(result.header?.candidates), plannerRun: sanitizePlannerRun(result.header?.plannerRun ?? null), photoCount: result.photoCount, invalidPhotos: result.invalidPhotos };
 }
 
 // 復元の前の確認：ファイルの中身と、この端末の記録・写真との重なりを数える（まだ何も書かない）
@@ -305,6 +317,8 @@ export async function previewBackupFile(file, { seichiStore, personalStore = nul
     // 【v452 backup】新しい聖地の候補（この端末に同じ候補 id があれば足さない）
     candidates: read.candidates.length,
     duplicateCandidates: read.candidates.filter((candidate) => existingCandidateIds.has(candidate.candidateId)).length,
+    // 【v471 resume】巡礼中の進み具合（あれば true。数は出さない＝1つだけ）
+    plannerRun: Boolean(read.plannerRun),
     photos: read.photoCount,
     duplicatePhotos,
     invalidPhotos: read.invalidPhotos,
@@ -317,7 +331,8 @@ export async function previewBackupFile(file, { seichiStore, personalStore = nul
 // 【v438】personalStore（js/seichiPersonalStore.js）を渡すと、自分だけの記録も足す（上書きしない）。戻り値の personal：{ added, skipped, saved }
 // 戻り値：{ records: { added, skipped, saved }, personal, photos: { added, skipped, failed, stopped（容量など）}, error }
 // 【v452 backup】candidateStore：{ load(), save(list) }（js/seichiCandidate.js の loadCandidates・saveCandidates）。渡すと候補も足す。戻り値の candidates：{ added, skipped, saved }
-export async function restoreBackupFile(file, { seichiStore, personalStore = null, candidateStore = null, photoStore, makeImages, chunkBytes, onProgress = () => {} }) {
+// 【v471 resume】plannerRunStorage：進み具合を置く localStorage（渡すと進み具合も戻す。ルートを戻したあとに確かめる）。戻り値の plannerRun：{ restored, skipped }
+export async function restoreBackupFile(file, { seichiStore, personalStore = null, candidateStore = null, plannerRunStorage = null, photoStore, makeImages, chunkBytes, onProgress = () => {} }) {
   const photos = { added: 0, skipped: 0, failed: 0, stopped: null };
   let records = null;
   // 1. 先に全部を読んで形を確かめる（壊れたファイルなら、何も書かない）
@@ -327,6 +342,7 @@ export async function restoreBackupFile(file, { seichiStore, personalStore = nul
   // 【v438】自分だけの記録（写真より先に。写真がつながる先の記録を先に作る）
   const personal = personalStore ? personalStore.mergeFrom(preview.personal) : { added: 0, skipped: 0, saved: true };
   const candidates = candidateStore ? mergeCandidates(preview.candidates, candidateStore) : { added: 0, skipped: 0, saved: true };
+  const plannerRun = plannerRunStorage ? restorePlannerRunFromBackup(preview.plannerRun, { storage: plannerRunStorage, getRoute: (routeId) => seichiStore.getRoute?.(routeId) ?? null }) : { restored: false, skipped: "none" };
   // 3. 写真を1枚ずつ
   let done = 0;
   await readBackupFile(file, {
@@ -355,7 +371,7 @@ export async function restoreBackupFile(file, { seichiStore, personalStore = nul
       }
     },
   });
-  return { records, personal, candidates, photos, invalidPhotos: preview.invalidPhotos };
+  return { records, personal, candidates, plannerRun, photos, invalidPhotos: preview.invalidPhotos };
 }
 
 // 【v452 backup】候補を足す（この端末にある候補はそのまま・同じ id は足さない・100件まで）。保存できなければ今の候補のまま

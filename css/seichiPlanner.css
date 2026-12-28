@@ -14,6 +14,53 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* 【v471 resume】巡礼の途中のプランがあるときだけ出す小さなカード（js/seichiScreen.js resumeCard）。
+   文字は左、ボタンは右（狭い画面〈320px〉ではボタンを下の段へ）。押す所は 44px */
+.seichi-resume-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "label button" "name button" "count button";
+  align-items: center;
+  column-gap: 10px;
+  padding: 10px 12px 10px 14px;
+  border: 1.5px solid var(--seichi-visited);
+  border-radius: 16px;
+  background: var(--seichi-visited-soft);
+}
+.seichi-resume-label {
+  grid-area: label;
+  margin: 0;
+  color: var(--seichi-visited);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.seichi-resume-name {
+  grid-area: name;
+  margin: 2px 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.seichi-resume-count {
+  grid-area: count;
+  margin: 2px 0 0;
+  color: var(--seichi-sub);
+  font-size: 0.8rem;
+}
+.seichi-resume-button {
+  grid-area: button;
+  white-space: nowrap;
+}
+@media (max-width: 359px) {
+  .seichi-resume-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "label" "name" "count" "button";
+  }
+  .seichi-resume-button {
+    margin-top: 8px;
+    width: 100%;
+  }
+}
 .seichi-planner-hero {
   display: flex;
   align-items: center;

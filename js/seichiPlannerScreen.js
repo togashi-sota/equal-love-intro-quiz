@@ -44,7 +44,9 @@ import {
 } from "./seichiPlanner.js";
 
 // 巡礼中の進み具合（場所の id・時刻だけ。位置は入れない）
-export const PLANNER_RUN_STORAGE_KEY = "equalLoveSeichi.plannerRun.v1";
+// 【v471 resume】読み書きの決まりは js/seichiPlannerRun.js へ移した（聖地巡礼の入口の「巡礼の続き」カード・バックアップでも同じ決まりを使う）
+import { PLANNER_RUN_STORAGE_KEY, loadPlannerRun, savePlannerRun, clearPlannerRun } from "./seichiPlannerRun.js";
+export { PLANNER_RUN_STORAGE_KEY };
 const STAY_STEP = STAY_STEP_MINUTES;
 const STAY_MAX = 240;
 const RADIUS_CHOICES_KM = [1, 2, 5];
@@ -156,7 +158,8 @@ const entryOf = (id) => index().byId.get(id);
 // 【v470 係F】preset：条件を先に入れて開く（質問AI の案内から。js/qaActions.js の seichiPlanner の params）。
 //   プランは作り始めない（利用者が［プランを作る］を押す）。値は聖地のデータでもう一度確かめ、知らない値は使わない
 // returnScreen：ほかの画面（質問AI など）から開いたとき、［戻る］の行き先（条件の画面・新着聖地の画面から1回で戻る）
-export function openSeichiPlanner({ view = "form", routeId = null, preset = null, returnScreen = null } = {}) {
+// 【v471 resume】from: "resume"：聖地巡礼の入口の「巡礼の続き」カードから（［戻る］で聖地巡礼のトップへ。マイ巡礼を挟まない）
+export function openSeichiPlanner({ view = "form", routeId = null, preset = null, returnScreen = null, from = null } = {}) {
   if (!deps) return false;
   pl.message = "";
   pl.returnScreen = null;
@@ -170,8 +173,10 @@ export function openSeichiPlanner({ view = "form", routeId = null, preset = null
   } else if (routeId) {
     const route = deps.store.getRoute(routeId);
     if (!route) return false;
-    pl.origin = "my";
+    pl.origin = from === "resume" ? "resume" : "my";
     pl.plan = planFromRoute(route);
+    // 【v471 resume】バックアップから戻した進み具合など、起動のあとに保存された分も読む（メモリーに進み具合が無いときだけ）
+    if (!pl.run) pl.run = loadRun();
     pl.view = pl.run?.routeId === routeId ? "run" : "result";
   } else {
     pl.origin = "hub";
@@ -1209,30 +1214,16 @@ function destroyMap() {
 // 巡礼中（次の場所・行った・飛ばす・残りの時間・組み直す）
 // ======================================================================
 
+// 【v471 resume】中身は js/seichiPlannerRun.js（形の確かめ方は v470 と同じ。保存の形も変えていない）
 function loadRun() {
-  try {
-    const raw = JSON.parse(deps.storage()?.getItem(PLANNER_RUN_STORAGE_KEY) ?? "null");
-    if (!raw || typeof raw.routeId !== "string" || !Array.isArray(raw.order)) return null;
-    const ids = (list) => (Array.isArray(list) ? list.filter((id) => typeof id === "string" && /^[a-z0-9-]+$/.test(id)) : []);
-    return { routeId: raw.routeId, order: ids(raw.order), doneIds: ids(raw.doneIds), skippedIds: ids(raw.skippedIds), startedAt: Number.isFinite(raw.startedAt) ? raw.startedAt : nowMs(), budgetMinutes: Number.isFinite(raw.budgetMinutes) ? raw.budgetMinutes : 120 };
-  } catch {
-    return null;
-  }
+  return loadPlannerRun(deps.storage(), { now: nowMs() });
 }
 function saveRun() {
-  try {
-    if (pl.run) deps.storage()?.setItem(PLANNER_RUN_STORAGE_KEY, JSON.stringify(pl.run));
-  } catch {
-    // 保存できなくても、この起動の間は続けられる
-  }
+  if (pl.run) savePlannerRun(deps.storage(), pl.run);
 }
 function clearRun() {
   pl.run = null;
-  try {
-    deps.storage()?.removeItem(PLANNER_RUN_STORAGE_KEY);
-  } catch {
-    // 消せなくても次に開いたときに上書きされる
-  }
+  clearPlannerRun(deps.storage());
 }
 
 function startRun() {

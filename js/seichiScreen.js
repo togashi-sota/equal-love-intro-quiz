@@ -141,6 +141,8 @@ import { OMAKASE_THEMES, OMAKASE_THEME_IDS, omakaseSpotOf, omakaseSongOptions, o
 import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
 // 【v470】巡礼プランナー・新着聖地（別の画面 seichiPlanner。索引・記録・詳細を開く・共有の確認はこのファイルから渡す）
 import { initSeichiPlannerScreen, openSeichiPlanner, renderSeichiPlanner } from "./seichiPlannerScreen.js";
+// 【v471 resume】巡礼中の進み具合（未完了のプランがあるときだけ、入口に「巡礼の続き」カード）
+import { resumeCardInfo } from "./seichiPlannerRun.js";
 import { findCandidateDuplicates } from "./seichiCandidate.js";
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
@@ -510,7 +512,9 @@ const ui = {
   //   pendingMapRestore：［戻る］で聖地の地図へ戻るとき、次の描き直しで戻す地図の位置（描き直したら消す）
   //   spotStack：詳細 → 写真の画面など → 別の詳細 と進んだときの、前の詳細（{ spotId, returnScreen, mapView, scrollY }）。［戻る］で通った順に戻る
   //   spotListAnchor：一覧（さがす・近くの聖地・まとまりの一覧など）から開いたカードの位置（戻ったらそのカードを同じ高さへ）
-  //   mapOriginCentered：地図をその現在地（ui.origin）の位置へ動かし済みか（同じ現在地で、描き直すたびに現在地へ動かさない）
+  //   mapOriginCentered：（v470）地図をその現在地（ui.origin）の位置へ動かし済みか。【v471 resume】では使わない（下の pendingOriginCenter に変えた）
+  //   pendingOriginCenter：【v471 resume】利用者が「現在地のまわりを地図で見る」操作をした（マイ巡礼の近くの聖地の［地図で見る］）。
+  //     次の地図の描き直しで1回だけ、その現在地へ動かす（v470 の「現在地を取ったあと最初の1回は動かす」はやめた。本人の依頼 §7：ボタンのときだけ）
   spotMapView: null,
   spotListAnchor: null,
   pendingMapRestore: null,
@@ -519,6 +523,7 @@ const ui = {
   photoFromDetail: false,
   lastScreen: null,
   mapOriginCentered: null,
+  pendingOriginCenter: null,
   checkInMessage: null,
   route: null, // { mode: "edit"|"shared", routeId, name, spotIds, sharedType, unknownCount }
   routeMap: null,
@@ -823,6 +828,7 @@ function forgetPosition() {
   // 【v438】近くの聖地の一覧の基準（現在地・選んだ場所）も忘れる（距離の範囲など、位置ではない設定は残す）
   ui.near = { ...ui.near, base: null, status: "idle", message: "", chooserOpen: false, pickQuery: "" };
   ui.pendingNearFit = null;
+  ui.pendingOriginCenter = null;
   if (ui.filters.sort === "near") ui.filters.sort = "north";
   ui.map?.clearUserPosition();
 }
@@ -1458,7 +1464,33 @@ function plannerEntries() {
     h("span", { class: "seichi-hub-link-text" }, h("b", { text: "新着聖地" }), h("small", { text: "最近登録した場所・最近の投稿" })),
     iconSvg("chevron", "seichi-chevron-icon"),
   );
-  return h("div", { class: "seichi-planner-entries" }, planner, feed);
+  return h("div", { class: "seichi-planner-entries" }, resumeCard(), planner, feed);
+}
+
+// 【v471 resume 本人の依頼 §6】未完了の巡礼プラン（巡礼中で、まだ行っていない・飛ばしていない場所が残っている）があるときだけ、
+//   巡礼プランナーの入口のすぐ上に小さなカード：プラン名・行った件数／全体の件数・［巡礼の続きを見る］（巡礼中の画面をすぐ開く）。
+//   未完了が無い（始めていない・全部回った・［巡礼を終える］を押した・プランを消した）ときは何も出さない（場所を取らない）。
+//   読むのは端末の進み具合（場所の id と時刻だけ。js/seichiPlannerRun.js）と保存したプランの名前だけ。現在地は使わない
+function resumeCard() {
+  const info = resumeCardInfo({ storage: safeStorage(), getRoute: (routeId) => ui.store.getRoute(routeId), isKnownSpot: (id) => ui.index.byId.has(id) });
+  if (!info) return null;
+  return h(
+    "section",
+    { class: "seichi-resume-card", id: "seichi-hub-resume", dataset: { routeId: info.routeId }, "aria-label": "巡礼の続き" },
+    h("p", { class: "seichi-resume-label", text: "巡礼の途中のプラン" }),
+    h("p", { class: "seichi-resume-name", id: "seichi-hub-resume-name", text: info.name }),
+    h("p", { class: "seichi-resume-count", id: "seichi-hub-resume-count", text: `行った ${info.done}／${info.total}か所${info.skipped > 0 ? `（飛ばした ${info.skipped}か所）` : ""}` }),
+    h("button", {
+      class: "seichi-button seichi-resume-button",
+      type: "button",
+      id: "seichi-hub-resume-open",
+      text: "巡礼の続きを見る",
+      onclick: () => {
+        ui.callbacks.playClickSound?.();
+        openPlanner({ routeId: info.routeId, from: "resume" });
+      },
+    }),
+  );
 }
 
 // ======================================================================
@@ -3222,9 +3254,15 @@ async function renderMapPanel() {
     //   のどれでも描き直すので、仙台を見ていても千葉の現在地へ戻った（2026-12-28 本人の iPhone）。
     //   今は、その現在地を取ったあとの最初の1回だけ（タブを地図へ移したときなど。今までの動き）現在地へ動かし、あとは印だけ。
     //   この描き直しで位置を決めた（詳細から戻った・［アプリの地図で見る］）ときは、最初の1回でも動かさない
+    // 【v471 resume 本人の依頼 §7】v470 では「その現在地を取ったあと最初の1回」は動かしていた（近い順・近くの聖地で現在地を取ったあと、
+    //   地図のタブへ移ったときなど）。本人は「現在地を表示する操作をしたときだけ」を望んでいるので、今は印だけを出し、
+    //   動かすのは ①［現在地を表示］（onMapLocate）②マイ巡礼の近くの聖地の［地図で見る］（pendingOriginCenter）③開いたときの現在地（v437・新しく開いたとき）だけ。
+    //   この描き直しで位置を決めた（詳細から戻った・［アプリの地図で見る］）ときは、②でも動かさない
     if (ui.origin) {
-      ui.map.showUserPosition(ui.origin, { center: !placed && ui.mapOriginCentered !== ui.origin });
-      ui.mapOriginCentered = ui.origin;
+      const center = !placed && ui.pendingOriginCenter === ui.origin;
+      ui.pendingOriginCenter = null;
+      ui.map.showUserPosition(ui.origin, { center });
+      ui.mapOriginCentered = center ? ui.origin : ui.mapOriginCentered;
     } else if (ui.mapStartPosition) ui.map.showUserPosition(ui.mapStartPosition, { center: false });
   }
 }
@@ -3315,6 +3353,24 @@ export async function requestMapStartPosition({ deadlineMs = MAP_START_DEADLINE_
   return result;
 }
 
+// 【v471 resume】地図の中心・ズーム（にせものの地図で getCenter が無いときは null＝比べない）
+function currentMapViewSafe() {
+  try {
+    const center = ui.map?.getCenter?.();
+    const zoom = ui.map?.getZoom?.();
+    return center && Number.isFinite(center.lat) && Number.isFinite(zoom) ? { lat: center.lat, lng: center.lng, zoom } : null;
+  } catch {
+    return null;
+  }
+}
+// 同じ位置か。地図の大きさを測り直したとき（invalidateSize）の半ピクセルほどのずれは同じとみなす（そのズームで約3ピクセル以内）。
+// どちらかが分からなければ同じとみなす（今までの動き）
+function sameMapView(a, b) {
+  if (!a || !b) return true;
+  const tolerance = (360 / (256 * 2 ** a.zoom)) * 3;
+  return a.zoom === b.zoom && Math.abs(a.lat - b.lat) < tolerance && Math.abs(a.lng - b.lng) < tolerance;
+}
+
 async function startMapFromCurrentLocation() {
   if (!ui.map) return null;
   const token = (ui.mapStartToken = (ui.mapStartToken ?? 0) + 1);
@@ -3322,10 +3378,14 @@ async function startMapFromCurrentLocation() {
   const stop = ui.map.onUserInteract?.(() => {
     moved = true;
   });
+  // 【v471 resume】取りに行く前の地図の位置（中心・ズーム）。遅れて届いたときに、利用者が検索・タブ・ボタンなど
+  //   地図の外の操作で位置を変えていたら（指の操作は onUserInteract で分かるが、それ以外は分からなかった）動かさない
+  const viewBefore = currentMapViewSafe();
   const known = ui.origin ?? ui.mapStartPosition;
   const result = known ? { position: known, reason: "ok" } : await requestMapStartPosition();
   stop?.();
   if (token !== ui.mapStartToken || !ui.map) return { ...result, applied: false };
+  if (!known && !sameMapView(viewBefore, currentMapViewSafe())) moved = true;
   ui.mapStartReason = result.reason;
   if (!result.position) return { ...result, applied: false };
   ui.mapStartPosition = { lat: result.position.lat, lng: result.position.lng, accuracy: result.position.accuracy };
@@ -3571,14 +3631,33 @@ async function onMapLocate() {
     message.textContent = text;
   };
   show("現在地を確かめています…（1回だけ使い、保存しません）");
+  // 【v471 resume】押してから届くまでの間に、利用者が地図を動かした・ピンを選んだ・詳細などへ移った・もう一度押したときは、
+  //   届いても地図を動かさない（印だけ）。例：押したあと、待たずに仙台へ動かした → 届いても千葉へ戻らない
+  const token = (ui.mapLocateToken = (ui.mapLocateToken ?? 0) + 1);
+  ui.mapStartToken = (ui.mapStartToken ?? 0) + 1; // 開いたときの現在地（取りに行っている途中）は使わない
+  const startToken = ui.mapStartToken;
+  const viewBefore = currentMapViewSafe();
+  const selectedBefore = ui.mapSelectedId;
+  let moved = false;
+  const stop = ui.map?.onUserInteract?.(() => {
+    moved = true;
+  });
   const position = await requestPositionOnce({ highAccuracy: false, timeout: 15000 });
+  stop?.();
+  if (token !== ui.mapLocateToken) return; // もう一度押した：あとの方だけ使う
   if (position.error) {
     show(position.error);
     return;
   }
   ui.origin = position;
+  const stillHere = document.body.dataset.screen === "seichi" && ui.tab === "map" && !moved && startToken === ui.mapStartToken && ui.mapSelectedId === selectedBefore && sameMapView(viewBefore, currentMapViewSafe());
+  if (!stillHere) {
+    ui.map?.showUserPosition(position, { center: false });
+    show(`現在地の印を出しました（誤差 ${formatDistance(position.accuracy)}）。待っている間に地図を動かしたため、地図はそのままです。もう一度押すと現在地へ動きます。位置は保存していません。`);
+    return;
+  }
   show(`現在地を表示しました（誤差 ${formatDistance(position.accuracy)}）。位置は保存していません。`);
-  // 【v470 係G1】利用者が押したとき（依頼の D）だけ、いつでも現在地へ動かす
+  // 【v470 係G1】利用者が押したとき（依頼の D）だけ、現在地へ動かす
   ui.mapStartToken = (ui.mapStartToken ?? 0) + 1;
   ui.map?.showUserPosition(position);
   ui.mapOriginCentered = position;
@@ -3852,7 +3931,7 @@ function nearSection() {
         ui.nearList ? "もう一度、現在地から探す" : "現在地の近くを見る",
       ),
       ui.nearList?.length
-        ? h("button", { class: "seichi-text-button", type: "button", id: "seichi-my-near-map", text: "地図で見る", onclick: () => { ui.myReturnScroll = null; switchTab("map"); } })
+        ? h("button", { class: "seichi-text-button", type: "button", id: "seichi-my-near-map", text: "地図で見る", onclick: () => { ui.myReturnScroll = null; ui.pendingOriginCenter = ui.origin; switchTab("map"); } })
         : null,
     ),
     message,
