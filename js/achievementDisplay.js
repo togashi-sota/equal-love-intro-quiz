@@ -37,6 +37,7 @@ let currentContainer = null;
 let onQueueDrained = null;
 let activeChip = null;
 let fallbackTimeoutId = null;
+let shownCount = 0; // このプレイで表示したチップの数（2つ目以降は「同時獲得」）
 
 function handleChipAnimationEnd(event) {
   if (event.target !== activeChip) return;
@@ -48,6 +49,7 @@ function resetAnimationState() {
   queue = [];
   currentContainer = null;
   onQueueDrained = null;
+  shownCount = 0;
 
   if (fallbackTimeoutId !== null) {
     clearTimeout(fallbackTimeoutId);
@@ -59,7 +61,8 @@ function resetAnimationState() {
   }
 }
 
-function buildAchievementChip(achievement) {
+// isSimultaneous：同じプレイで一緒に取れた2つ目以降（v472 titles・本人の依頼 §9「同時獲得：…」）
+function buildAchievementChip(achievement, { isSimultaneous = false } = {}) {
   // 【2026-08-14改訂→2026-11-XX拡張・本人指示27】以前は「複合称号かどうか」の2段階だけ
   // だったが、推しアイコンに特別バッジが付く3称号（イントロマスター・＝LOVEマスター・
   // ＝LOVE完全制覇）の獲得演出を、豪華さの順に3段階へ拡張した（resolveEventTier参照）。
@@ -82,7 +85,8 @@ function buildAchievementChip(achievement) {
 
   const caption = document.createElement("span");
   caption.classList.add("achievement-event-caption");
-  caption.textContent = "新しい称号を獲得！";
+  caption.textContent = isSimultaneous ? "同時獲得" : "新しい称号を獲得！";
+  if (isSimultaneous) chip.classList.add("is-simultaneous");
   chip.appendChild(caption);
 
   const condition = document.createElement("span");
@@ -118,7 +122,8 @@ function advanceQueue() {
     return;
   }
 
-  const chip = buildAchievementChip(nextAchievement);
+  const chip = buildAchievementChip(nextAchievement, { isSimultaneous: shownCount > 0 });
+  shownCount += 1;
   currentContainer.appendChild(chip);
 
   activeChip = chip;
@@ -158,6 +163,15 @@ export function renderAchievementUnlockEvents(newlyUnlockedIds, elements) {
   achievementListLinkElement.hidden = true;
   // 複数同時解放でも、鳴らすのは1回だけ（本人指示：鳴らしすぎない）。
   playSfx(SFX_EVENTS.ACHIEVEMENT_UNLOCK);
+
+  // 【v472 titles・§9】上位の称号と一緒に下位も取れたときは、何個同時に取れたかを最初に1行で出す
+  // （1件ずつの演出・効果音は今までどおり。並びは呼び出し側が渡した順＝一瞬チャレンジは上位から）
+  if (achievements.length > 1) {
+    const summary = document.createElement("p");
+    summary.className = "achievement-event-summary";
+    summary.textContent = `新しい称号を${achievements.length}つ同時に獲得！`;
+    chipContainer.appendChild(summary);
+  }
 
   queue = [...achievements];
   currentContainer = chipContainer;

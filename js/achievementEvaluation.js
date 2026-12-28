@@ -144,6 +144,14 @@ const GROWTH_TIER_IDS_BY_GROUP = {
 //   ②新規：その系統で「本当の全曲」（isUnrestrictedFullPool、カテゴリー絞り込みなしの
 //     真の全曲）をノーミスクリアした場合も、3段階すべてを自動的に取得する。
 //     「全曲マスターなのにビギナー未取得」という不自然な状態を無くすため。
+// 【v472 titles・本人の依頼 2026-12-28 §5】「20問ノーミスなら5問・10問も取れる」と同じ考え方を、
+// 完全一致のために取りこぼしていた場合にも広げた（今までの取り方は1つも減らさない＝足すだけ）：
+//   ・50問をノーミス → 以前は 5/10/20 のどれでもないため何も取れなかった → 3段階すべて
+//   ・カテゴリーを絞った「全曲」（例：表題曲のみの全23問）をノーミス → 以前は何も取れなかった
+//     → 実際に出題された問題数（totalQuestions）が 5/10/20 以上の段階
+// 実際の問題数を数えるのは、設定の数ではなく「本当に解いた数」で最低数を満たしたかを見るため。
+// 以前からの取り方（設定の数 5/10/20 による段階・本当の全曲での3段階）は、そのまま残している
+// （音源不足で設定より少なく出題された回の扱いを、この回で勝手に厳しくしないため。NOTES の「本人の判断が要る」）。
 export function evaluateGrowthTierAchievements(result) {
   const group = GROWTH_MODE_GROUP_BY_MODE_ID[result.modeId];
   if (!group) return [];
@@ -153,7 +161,12 @@ export function evaluateGrowthTierAchievements(result) {
     return GROWTH_TIER_ORDER.map((value) => GROWTH_TIER_IDS_BY_GROUP[group][value]);
   }
 
-  const tierIndex = GROWTH_TIER_ORDER.indexOf(result.questionCountValue);
+  const tierIndexBySetting = GROWTH_TIER_ORDER.indexOf(result.questionCountValue);
+  const tierIndexByActualCount = GROWTH_TIER_ORDER.reduce(
+    (highest, value, index) => (result.totalQuestions >= Number(value) ? index : highest),
+    -1
+  );
+  const tierIndex = Math.max(tierIndexBySetting, tierIndexByActualCount);
   if (tierIndex === -1) return [];
   return GROWTH_TIER_ORDER.slice(0, tierIndex + 1).map((value) => GROWTH_TIER_IDS_BY_GROUP[group][value]);
 }
@@ -196,57 +209,167 @@ export function evaluateHintAchievements(result) {
 }
 
 // 一瞬チャレンジの5称号（一瞬ビギナー〜マスター＋裏チャレンジ「即聞即答」、2026-08-30追加・
-// 本人指示⑦⑪⑬）。他4系統のような「出題数だけのカスケード」ではなく、再生時間・回答候補数・
-// 出題数の3つがセットになった固有の組み合わせで、それぞれ独立して判定する（下位を経由しなくても
-// その組み合わせを直接クリアすればその称号だけが解放される。本人確定仕様）。
-// 一瞬チャレンジはgameStateを経由しない独立進行（js/instantChallengeScreen.js参照）のため、
+// 本人指示⑦⑪⑬）。一瞬チャレンジはgameStateを経由しない独立進行（js/instantChallengeScreen.js参照）のため、
 // normalizeQuizClearResult・evaluateDirectAchievementsの共通経路には乗らず、この専用関数を
-// 直接呼び出す想定（js/instantChallengeScreen.jsのrenderInstantChallengeResult()参照）。
-const INSTANT_CHALLENGE_TIER_CONDITIONS = [
-  { id: "instant_beginner", playDurationValue: "1.5", answerPoolSizeValue: "4", questionCountValue: "3" },
-  { id: "instant_challenger", playDurationValue: "1", answerPoolSizeValue: "4", questionCountValue: "5" },
-  { id: "instant_ace", playDurationValue: "1", answerPoolSizeValue: "10", questionCountValue: "10" },
-  { id: "instant_master", playDurationValue: "0.5", answerPoolSizeValue: "10", questionCountValue: "10" },
-];
-// 即聞即答：0.5秒・全曲検索・10問を、聞き直しなしで全問正解した場合だけ成立する。
-const INSTANT_FLASH_ANSWER_CONDITION = {
-  id: "instant_flash_answer",
-  playDurationValue: "0.5",
-  answerPoolSizeValue: "all",
-  questionCountValue: "10",
-};
+// 直接呼び出す（js/instantChallengeScreen.jsのrenderInstantChallengeResult()参照）。
+//
+// 【v472 titles・本人の依頼 2026-12-28 §1〜§3】以前は「再生時間・回答候補数・出題数の3つが完全に一致したときだけ」
+// 取れる判定だった（例：一瞬エースは 1秒・10択・10問 だけ。0.5秒でクリアしても 1秒 と一致しないので取れない。
+// 27通りの組み合わせのうち称号が出るのは4通りだけだった：v472\titles\before_matrix.txt）。
+// 今は称号ごとに「この条件以上の難しさか」を1つずつ確かめ、満たしたものを全部返す（＝上位の条件で
+// クリアすれば、まだ持っていない下位も同時に取れる）。
+//   maxPlayDurationSec : 再生時間はこれ以下（短いほど難しい）
+//   minAnswerPoolRank  : 回答候補はこれ以上（4択 < 10択 < 全曲検索）
+//   minQuestionCount   : 実際に出題された問題数はこれ以上（3/5/10 に完全一致しなくてよい）
+//   requiresFullCatalog: 出題範囲が「全曲」で、その端末で全曲の音源がそろっている（isInstantChallengeFullCatalogRun）
+//   maxRestartCount    : 途中の［やり直す］の回数はこれ以下（null は問わない＝従来どおり）
+//   requiresNoReplay   : 「もう一度聞く」を一度も使わない（即聞即答だけ）
+// 即聞即答は裏チャレンジ（特殊条件）なので、条件の中身は以前と同じ（0.5秒・全曲検索・10問・聞き直し0回）のまま。
+// 出題数の選択肢が 3/5/10 だけのため、10問「以上」にしても以前と同じ組み合わせだけが当たる。
+export const INSTANT_ANSWER_POOL_RANK = Object.freeze({ 4: 4, 10: 10, all: Number.POSITIVE_INFINITY });
 
-function matchesInstantChallengeCombo(condition, playDurationValue, answerPoolSizeValue, questionCountValue) {
+export const INSTANT_CHALLENGE_TITLE_CONDITIONS = Object.freeze([
+  Object.freeze({ id: "instant_beginner", maxPlayDurationSec: 1.5, minAnswerPoolRank: 4, minQuestionCount: 3, requiresFullCatalog: false, maxRestartCount: null, requiresNoReplay: false }),
+  Object.freeze({ id: "instant_challenger", maxPlayDurationSec: 1, minAnswerPoolRank: 4, minQuestionCount: 5, requiresFullCatalog: false, maxRestartCount: null, requiresNoReplay: false }),
+  Object.freeze({ id: "instant_ace", maxPlayDurationSec: 0.5, minAnswerPoolRank: 10, minQuestionCount: 10, requiresFullCatalog: true, maxRestartCount: 0, requiresNoReplay: false }),
+  Object.freeze({ id: "instant_master", maxPlayDurationSec: 0.5, minAnswerPoolRank: 10, minQuestionCount: 10, requiresFullCatalog: false, maxRestartCount: null, requiresNoReplay: false }),
+  Object.freeze({ id: "instant_flash_answer", maxPlayDurationSec: 0.5, minAnswerPoolRank: Number.POSITIVE_INFINITY, minQuestionCount: 10, requiresFullCatalog: false, maxRestartCount: null, requiresNoReplay: true }),
+]);
+
+export function getInstantChallengeTitleCondition(achievementId) {
+  return INSTANT_CHALLENGE_TITLE_CONDITIONS.find((condition) => condition.id === achievementId) ?? null;
+}
+
+// 「全曲」で、しかも端末にその全曲の音源がそろっている回か（一瞬エース用）。
+//   playableSongCount : この回の出題範囲（端末に音源がある曲だけ）の曲数
+//   catalogSongCount  : 同じカテゴリー「全曲」で、アプリとして出題できる曲数（音源の準備がある曲。端末の取り込みは問わない）
+// 「全曲」を選んでも、端末に音源が10曲しか無ければ実際の範囲は10曲になる（js/instantChallengeScreen.js の
+// resolvePlayableSongPool）。それを「全曲」とみなすと抜け道になるので、1曲でも足りなければ「全曲」に数えない。
+// 曲数は固定で書かない（新曲が増えたら catalogSongCount が自動で増える）。
+export function isInstantChallengeFullCatalogRun({ categoryFilterValue, playableSongCount, catalogSongCount }) {
   return (
-    condition.playDurationValue === playDurationValue &&
-    condition.answerPoolSizeValue === answerPoolSizeValue &&
-    condition.questionCountValue === questionCountValue
+    categoryFilterValue === "all" &&
+    Number.isFinite(playableSongCount) &&
+    Number.isFinite(catalogSongCount) &&
+    catalogSongCount > 0 &&
+    playableSongCount >= catalogSongCount
   );
 }
+
+// 1つの称号の条件を、1回のプレイ（または今の設定）と照らし合わせ、足りない点を「理由の鍵」で返す。
+// run: { playDurationValue, answerPoolSizeValue, questionCount, isCleared, noReplayUsed,
+//        categoryFilterValue, playableSongCount, catalogSongCount, restartCount, completed }
+// 設定画面の「挑戦中」の案内（まだ遊んでいない）でも使うため、isCleared・completed を省略したときは、
+// その項目は確かめない（checkPlay:false）。
+//   "playDuration" 再生時間が長い／"answerPool" 回答候補が少ない／"questionCount" 問題数が足りない／
+//   "category" 出題範囲が全曲ではない／"catalogAudio" 全曲を選んだが音源がそろっていない／
+//   "restart" やり直しを使った／"replay" 聞き直しを使った／"notCompleted" 途中で終わった／"notAllCorrect" 全問正解ではない
+export function listInstantChallengeShortfalls(condition, run, { checkPlay = true } = {}) {
+  const reasons = [];
+  if (!condition || !run) return ["unknown"];
+  if (checkPlay) {
+    if (run.completed === false) reasons.push("notCompleted");
+    else if (!run.isCleared) reasons.push("notAllCorrect");
+  }
+  const durationSec = Number(run.playDurationValue);
+  if (!Number.isFinite(durationSec) || durationSec > condition.maxPlayDurationSec) reasons.push("playDuration");
+  const poolRank = INSTANT_ANSWER_POOL_RANK[run.answerPoolSizeValue];
+  if (poolRank === undefined || poolRank < condition.minAnswerPoolRank) reasons.push("answerPool");
+  if (!(Number(run.questionCount) >= condition.minQuestionCount)) reasons.push("questionCount");
+  if (condition.requiresFullCatalog) {
+    if (run.categoryFilterValue !== "all") reasons.push("category");
+    else if (!isInstantChallengeFullCatalogRun(run)) reasons.push("catalogAudio");
+  }
+  if (checkPlay && condition.maxRestartCount !== null && !((run.restartCount ?? 0) <= condition.maxRestartCount)) {
+    reasons.push("restart");
+  }
+  if (checkPlay && condition.requiresNoReplay && !run.noReplayUsed) reasons.push("replay");
+  return reasons;
+}
+
+// 理由の鍵 → 結果画面・設定画面に出す短い文（本人の例：「やり直しを1回使用した」「出題範囲が全曲ではない」…）
+export const INSTANT_SHORTFALL_TEXT = Object.freeze({
+  notCompleted: "最後まで遊んでいない",
+  notAllCorrect: "全問正解ではなかった",
+  playDuration: "再生時間が長い",
+  answerPool: "回答候補が少ない",
+  questionCount: "必要な問題数に達していない",
+  category: "出題範囲が全曲ではない",
+  catalogAudio: "全曲の音源がそろっていない",
+  restart: "途中で［やり直す］を使った",
+  replay: "「もう一度聞く」を使った",
+  unknown: "条件を確かめられなかった",
+});
 
 // isCleared: 出題された全問に正解したか（js/instantChallengeScreen.jsが判定した結果をそのまま渡す）。
 // questionCountValueには「設定で選んだ問題数」ではなく「実際に出題された問題数」（answers.length）を
 // 渡すこと（出題可能な曲が少ない端末で、設定より少ない問題数で完走した場合を正しく除外するため）。
+// categoryFilterValue・playableSongCount・catalogSongCount・restartCount は v472 で足した（一瞬エースの「全曲」
+// 「やり直し0回」の判定に使う）。渡されなければ一瞬エースは取れない（分からないものを満たしたことにしない）。
 export function evaluateInstantChallengeAchievements({
   playDurationValue,
   answerPoolSizeValue,
   questionCountValue,
   isCleared,
   noReplayUsed,
+  categoryFilterValue = null,
+  playableSongCount = null,
+  catalogSongCount = null,
+  restartCount = null,
 }) {
   if (!isCleared) return [];
-  const earned = INSTANT_CHALLENGE_TIER_CONDITIONS.filter((condition) =>
-    matchesInstantChallengeCombo(condition, playDurationValue, answerPoolSizeValue, questionCountValue)
-  ).map((condition) => condition.id);
+  const run = {
+    playDurationValue,
+    answerPoolSizeValue,
+    questionCount: Number(questionCountValue),
+    isCleared,
+    noReplayUsed,
+    categoryFilterValue,
+    playableSongCount,
+    catalogSongCount,
+    // やり直しの回数が分からない（古い呼び出し）ときは、満たしたことにしない
+    restartCount: restartCount === null ? Number.POSITIVE_INFINITY : restartCount,
+    completed: true,
+  };
+  return INSTANT_CHALLENGE_TITLE_CONDITIONS.filter((condition) => listInstantChallengeShortfalls(condition, run).length === 0).map(
+    (condition) => condition.id
+  );
+}
 
-  if (
-    noReplayUsed &&
-    matchesInstantChallengeCombo(INSTANT_FLASH_ANSWER_CONDITION, playDurationValue, answerPoolSizeValue, questionCountValue)
-  ) {
-    earned.push(INSTANT_FLASH_ANSWER_CONDITION.id);
-  }
-
-  return earned;
+// 【v472 titles・本人の依頼 2026-12-28 §4】過去の一瞬チャレンジのクリア記録（js/instantChallengeClearStore.js）から、
+// 新しい条件で取れていたはずの称号を、記録に必要な条件が全部ある場合だけ選ぶ（推測で付与しない）。
+// クリア記録にあるのは「再生時間・回答候補数・実際の問題数・初めてクリアした日時」（全問正解で完走した回だけ。
+// 苦手曲・オリジナル問題の練習は記録されない）。出題範囲（カテゴリ）・全曲の音源・やり直しの回数は記録に無いので、
+// それが条件に入る一瞬エースは補わない。即聞即答は条件が以前と同じで、その場で付与済みのため対象にしない。
+// 古い形（schemaVersion 1：問題数が無い "0.5_4" のような記録）は、問題数が分からないので使わない。
+// 戻り値：[{ id, unlockedAt }]（unlockedAt は、その条件を満たした記録のうち一番早いクリア日時）
+const INSTANT_BACKFILL_IDS = ["instant_beginner", "instant_challenger", "instant_master"];
+export function collectInstantChallengeBackfill(clearRecords) {
+  if (!Array.isArray(clearRecords)) return [];
+  const earliestById = new Map();
+  clearRecords.forEach((record) => {
+    if (!record || typeof record !== "object") return;
+    const { playDurationValue, answerPoolSizeValue, questionCountValue, clearedAt } = record;
+    if (typeof playDurationValue !== "string" || typeof answerPoolSizeValue !== "string" || typeof questionCountValue !== "string") return;
+    if (typeof clearedAt !== "string" || Number.isNaN(new Date(clearedAt).getTime())) return;
+    const run = {
+      playDurationValue,
+      answerPoolSizeValue,
+      questionCount: Number(questionCountValue),
+      isCleared: true,
+      completed: true,
+      noReplayUsed: false,
+      categoryFilterValue: null,
+      restartCount: Number.POSITIVE_INFINITY,
+    };
+    INSTANT_BACKFILL_IDS.forEach((id) => {
+      const condition = getInstantChallengeTitleCondition(id);
+      if (listInstantChallengeShortfalls(condition, run).length > 0) return;
+      const previous = earliestById.get(id);
+      if (!previous || new Date(clearedAt) < new Date(previous)) earliestById.set(id, clearedAt);
+    });
+  });
+  return INSTANT_BACKFILL_IDS.filter((id) => earliestById.has(id)).map((id) => ({ id, unlockedAt: earliestById.get(id) }));
 }
 
 // 複合称号（＝LOVEマスター・＝LOVE完全制覇）。単発のプレイ結果だけでは判定できず、

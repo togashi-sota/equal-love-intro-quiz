@@ -9,6 +9,15 @@ import { getAchievementListSnapshot } from "./achievementProgress.js";
 import { buildAchievementIconMedal, buildLockedAchievementIconMedal } from "./achievementIcons.js";
 import { computeBestSpeedProgress, buildSpeedProgressBestBlock } from "./speedAchievementProgress.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
+// 【v472 titles・本人の依頼 2026-12-28 §6〜§8】モードごとの称号・［この称号に挑戦する］（DOM を使わない部分）
+import {
+  MODE_TITLE_GROUPS,
+  getModeTitleIds,
+  buildTitleChallengePreset,
+  resolveDefaultTitleGroup,
+  summarizeTitleChallenge,
+  findNextTitleGoal,
+} from "./titleChallenge.js";
 
 // 速度称号（電光石火・メロディアス）だけ、カードにベスト平均タイム・残り秒数を追加表示する。
 const SPEED_ACHIEVEMENT_IDS = new Set(["lightning_fast", "melody_ace"]);
@@ -64,7 +73,8 @@ export const GROWTH_SERIES = [
   {
     label: "⚡ 一瞬チャレンジ系",
     tierIds: ["instant_beginner", "instant_challenger", "instant_ace"],
-    tierLabels: ["1.5秒・4択・3問", "1秒・4択・5問", "1秒・10択・10問"],
+    // 【v472 titles】条件を「以上・以下」にしたので、カードの見出しも最低の条件にする（一瞬エースは 0.5秒・全曲へ）
+    tierLabels: ["1.5秒・4択・3問〜", "1秒・4択・5問〜", "0.5秒・10択・全曲"],
   },
 ];
 // 上記5系統、計16個のidの集合。masterPath カテゴリーの通常グリッド（renderAchievementList）
@@ -98,9 +108,15 @@ function isModalOpen() {
   return elements !== null && !elements.overlay.hidden;
 }
 
-function open() {
+// groupKey（js/titleChallenge.js の MODE_TITLE_GROUPS のキー）を渡すと、そのゲームの称号だけを開く。
+// 渡さない（または入口のボタンのクリックのイベントが来る）ときは、今までどおり全称号の一覧。
+function open(groupKey) {
   playSfx(SFX_EVENTS.UI_CLICK);
-  renderAchievementList();
+  if (typeof groupKey === "string" && MODE_TITLE_GROUPS[groupKey]) {
+    renderModeTitleList(groupKey);
+  } else {
+    renderAchievementList();
+  }
   elements.modalCard.scrollTop = 0;
   elements.overlay.hidden = false;
 }
@@ -277,6 +293,22 @@ export function buildAchievementCard(entry) {
 // 条件文は補助情報にする（バッジ→問題数→称号名→条件、の順で視線が流れる構成）。
 // masterPath・backChallengeのbuildAchievementCard()とは完全に別関数にすることで、
 // 既存の複合称号・裏称号カードには一切影響を与えない。
+// 【v472 titles・§7】未取得で、1回のゲームで挑戦できる称号のカードに［この称号に挑戦する］を付ける。
+// 押すと一覧を閉じ、対応する設定を選んだ設定画面を開く（js/titleGuide.js。ゲームは始めない）。
+// compact：ステップアップの小さいカード用の短い文字（「挑戦する」）
+export function appendTitleChallengeButton(card, entry, groupKey, { compact = false } = {}) {
+  if (entry.isUnlocked || !groupKey || !buildTitleChallengePreset(entry.id, groupKey)) return null;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = compact ? "title-challenge-button title-challenge-button--compact" : "title-challenge-button";
+  button.dataset.challengeAchievement = entry.id;
+  button.dataset.challengeGroup = groupKey;
+  button.textContent = compact ? "挑戦する" : "この称号に挑戦する";
+  button.setAttribute("aria-label", `${entry.name}に挑戦する（設定画面を開きます）`);
+  card.appendChild(button);
+  return button;
+}
+
 export function buildGrowthBadgeCard(entry, tierLabel) {
   const card = document.createElement("div");
   card.classList.add("growth-badge-card", entry.isUnlocked ? "is-unlocked" : "is-locked");
@@ -335,6 +367,8 @@ export function buildGrowthBadgeCard(entry, tierLabel) {
     status.textContent = "未取得";
   }
   card.appendChild(status);
+
+  appendTitleChallengeButton(card, entry, resolveDefaultTitleGroup(entry.id), { compact: true });
 
   return card;
 }
@@ -403,7 +437,9 @@ export function buildMasterPathSection(items) {
   MASTER_TIER_SERIES.forEach((series) => {
     const entry = items.find((item) => item.id === series.id);
     if (!entry) return; // 未知のid（将来の仕様差分等）でも画面を壊さず静かに読み飛ばす
-    grid.appendChild(buildAchievementCard(entry));
+    const card = buildAchievementCard(entry);
+    appendTitleChallengeButton(card, entry, resolveDefaultTitleGroup(entry.id));
+    grid.appendChild(card);
   });
 
   const compositeEntry = items.find((item) => item.id === "equal_love_master");
@@ -475,11 +511,106 @@ function renderAchievementList() {
 
     const grid = document.createElement("div");
     grid.classList.add("achievement-card-grid");
-    items.forEach((entry) => grid.appendChild(buildAchievementCard(entry)));
+    items.forEach((entry) => {
+      const card = buildAchievementCard(entry);
+      appendTitleChallengeButton(card, entry, resolveDefaultTitleGroup(entry.id));
+      grid.appendChild(card);
+    });
     section.appendChild(grid);
 
     elements.listContainer.appendChild(section);
   });
+  setModalHeading(null);
+}
+
+// 一覧の見出し（「称号一覧」／「一瞬チャレンジの称号」）
+function setModalHeading(groupKey) {
+  const heading = elements.overlay.querySelector("h2");
+  if (!heading) return;
+  if (!heading.dataset.defaultText) heading.dataset.defaultText = heading.textContent;
+  heading.textContent = groupKey ? `${MODE_TITLE_GROUPS[groupKey].label}の称号` : heading.dataset.defaultText;
+}
+
+// 【v472 titles・本人の依頼 2026-12-28 §6〜§8】そのゲームの称号だけの一覧（設定画面の右上の［称号 n/m］から開く）。
+// 上から：取得数 → 次の目標（すべて取得済みなら出さない）→ 称号のカード（条件・獲得日・［この称号に挑戦する］）→
+// ［すべての称号を見る］（全称号一覧への入口は残す）。
+export function buildModeTitleList(groupKey, snapshot) {
+  const fragment = document.createDocumentFragment();
+  const group = MODE_TITLE_GROUPS[groupKey];
+  const ids = getModeTitleIds(groupKey);
+  const entries = ids.map((id) => snapshot.find((entry) => entry.id === id)).filter(Boolean);
+  const unlockedIdSet = new Set(snapshot.filter((entry) => entry.isUnlocked).map((entry) => entry.id));
+
+  const summary = document.createElement("p");
+  summary.className = "mode-title-summary";
+  summary.dataset.modeTitleGroup = groupKey;
+  summary.textContent = `${group.icon} ${entries.filter((entry) => entry.isUnlocked).length} / ${entries.length} 取得`;
+  fragment.appendChild(summary);
+
+  const nextGoalId = findNextTitleGoal(groupKey, unlockedIdSet);
+  const nextGoal = nextGoalId ? entries.find((entry) => entry.id === nextGoalId) : null;
+  if (nextGoal) {
+    const box = document.createElement("div");
+    box.className = "mode-title-next-goal";
+    const label = document.createElement("p");
+    label.className = "mode-title-next-goal-label";
+    label.textContent = `次の目標：${nextGoal.name}`;
+    box.appendChild(label);
+    const text = summarizeTitleChallenge(nextGoal.id, groupKey);
+    if (text) {
+      const conditions = document.createElement("p");
+      conditions.className = "mode-title-next-goal-conditions";
+      conditions.textContent = `${text.conditions}　${text.note}`;
+      box.appendChild(conditions);
+    }
+    appendTitleChallengeButton(box, nextGoal, groupKey);
+    fragment.appendChild(box);
+  } else if (entries.length > 0 && entries.every((entry) => entry.isUnlocked)) {
+    const done = document.createElement("p");
+    done.className = "mode-title-all-done";
+    done.textContent = "このゲームの称号はすべて獲得しました！";
+    fragment.appendChild(done);
+  }
+
+  const grid = document.createElement("div");
+  grid.classList.add("achievement-card-grid", "master-path-single-column-grid", "mode-title-grid");
+  entries.forEach((entry) => {
+    const card = buildAchievementCard(entry);
+    appendTitleChallengeButton(card, entry, groupKey);
+    grid.appendChild(card);
+  });
+  fragment.appendChild(grid);
+
+  const showAll = document.createElement("button");
+  showAll.type = "button";
+  showAll.className = "rules-link mode-title-show-all";
+  showAll.dataset.titleListShowAll = "true";
+  showAll.textContent = "すべての称号を見る（＝LOVEマスターの進み具合も）";
+  fragment.appendChild(showAll);
+  return fragment;
+}
+
+function renderModeTitleList(groupKey) {
+  const snapshot = getAchievementListSnapshot();
+  elements.listContainer.innerHTML = "";
+  elements.listContainer.appendChild(buildModeTitleList(groupKey, snapshot));
+  setModalHeading(groupKey);
+}
+
+// 一覧の中のボタン（［この称号に挑戦する］・［すべての称号を見る］）。カードは描き直すたびに作り直すので、入れ物で受ける
+function handleListClick(event) {
+  const challengeButton = event.target.closest("[data-challenge-achievement]");
+  if (challengeButton) {
+    const { challengeAchievement, challengeGroup } = challengeButton.dataset;
+    close();
+    elements.onChallenge?.(challengeAchievement, challengeGroup);
+    return;
+  }
+  if (event.target.closest("[data-title-list-show-all]")) {
+    playSfx(SFX_EVENTS.UI_CLICK);
+    renderAchievementList();
+    elements.modalCard.scrollTop = 0;
+  }
 }
 
 // 称号一覧モーダルを使えるようにする。main.jsの初期化処理から1回だけ呼ぶ想定。
@@ -490,6 +621,7 @@ function renderAchievementList() {
 //   closeButton: ×ボタン,
 //   listContainer: 称号カードを並べる入れ物,
 //   openTriggers: クリックすると開く要素の配列,
+//   onChallenge(achievementId, groupKey): ［この称号に挑戦する］を押したとき（一覧を閉じたあとに呼ぶ。v472）,
 // }
 export function initAchievementListModal(newElements) {
   elements = newElements;
@@ -497,6 +629,7 @@ export function initAchievementListModal(newElements) {
   elements.openTriggers.forEach((trigger) => {
     trigger.addEventListener("click", open);
   });
+  elements.listContainer.addEventListener("click", handleListClick);
   elements.closeButton.addEventListener("click", close);
   elements.overlay.addEventListener("click", handleOverlayClick);
   document.addEventListener("keydown", handleKeydown);
@@ -506,6 +639,7 @@ export function initAchievementListModal(newElements) {
       trigger.removeEventListener("click", open);
     });
     elements.closeButton.removeEventListener("click", close);
+    elements.listContainer.removeEventListener("click", handleListClick);
     elements.overlay.removeEventListener("click", handleOverlayClick);
     document.removeEventListener("keydown", handleKeydown);
     elements = null;

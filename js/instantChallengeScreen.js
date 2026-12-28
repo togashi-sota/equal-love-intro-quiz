@@ -48,6 +48,8 @@ import { recordInstantChallengeWeakSongAttempt } from "./instantChallengeWeakSon
 import { recordInstantChallengeClear } from "./instantChallengeClearStore.js";
 import { savePlayHistoryEntry } from "./playHistory.js";
 import { evaluateInstantChallengeAchievements } from "./achievementEvaluation.js";
+// 【v472 titles】称号に挑戦中の回だけ、取れなかった理由を結果に短く出す（js/titleChallenge.js）
+import { describeInstantChallengeOutcome } from "./titleChallenge.js";
 import { saveEarnedAchievements } from "./achievementProgress.js";
 import { renderAchievementUnlockEvents } from "./achievementDisplay.js";
 import { renderPlayerSummary } from "./playerScreen.js";
@@ -127,6 +129,14 @@ let reserveWasEverAvailable = false;
 // プレイ履歴（js/playHistory.js）には他モードと同じく通常どおり記録する
 // （modeId・modeLabelをこの値に応じて出し分ける）。
 let practiceModeId = null;
+// 【v472 titles・本人の依頼 2026-12-28 §2】一瞬エースの「やり直し0回」の数。
+// このモードの「やり直し」は、問題画面の［戻る］で開く確認の［やり直す］（restartRun：今の回を捨てて、新しい問題で
+// 最初から始め直す）のこと。設定画面の［開始する］・結果画面の［もう一度挑戦する］は新しい挑戦なので 0 に戻し、
+// ［やり直す］のたびに 1 増やす。「もう一度聞く」（聞き直し・replayCounts）とは別に数える。
+let restartCountInAttempt = 0;
+// 【v472 titles】この回の出題範囲の曲数（端末に音源がある曲）と、同じカテゴリーでアプリとして出題できる曲数。
+// 一瞬エースの「出題範囲は全曲」を、音源不足で範囲が狭い回まで認めないために使う（isInstantChallengeFullCatalogRun）。
+let currentPoolCoverage = { playableSongCount: 0, catalogSongCount: 0 };
 
 // ===== 1. 設定画面 =====
 
@@ -170,10 +180,19 @@ async function handleStartButtonClick() {
   const settings = getSelectedSettings();
   practiceModeId = null;
   currentExplicitSongIds = null;
+  restartCountInAttempt = 0;
   await buildAndStartRun(settings);
 }
 
+// 結果画面の［もう一度挑戦する］：新しい挑戦なので、やり直しの数を 0 に戻す。
 export async function retryInstantChallengeRun() {
+  if (!currentSettings) return;
+  restartCountInAttempt = 0;
+  await rebuildCurrentRun();
+}
+
+// 同じ設定・同じ出題対象で、新しい問題を組み立てて始める（［もう一度挑戦する］と［やり直す］の共通部分）。
+async function rebuildCurrentRun() {
   if (!currentSettings) return;
   // practiceModeId・currentExplicitSongIdsは前回開始時の値のまま維持する
   // （「もう一度挑戦する」で練習/通常の種別・出題対象曲が変わることはないため）。
@@ -196,6 +215,7 @@ export async function retryInstantChallengeRun() {
 // 「4択を選んでも回答候補が苦手曲数までしか出ない」実機バグの直接原因になっていた。
 export async function startInstantChallengeWeakSongsPractice(songIds, settings) {
   practiceModeId = "weakSongsInstant";
+  restartCountInAttempt = 0;
   return buildAndStartRun({ ...settings, categoryFilterValue: "weakSongs", distractorMode: "all" }, songIds);
 }
 
@@ -208,6 +228,7 @@ export async function startInstantChallengeWeakSongsPractice(songIds, settings) 
 // 母集団として使う（他のオリジナル問題作成タイプ・オンライン一瞬バトルと同じ設計）。
 export async function startInstantChallengeFromCustomPreset(songIds, settings) {
   practiceModeId = "customQuizInstant";
+  restartCountInAttempt = 0;
   return buildAndStartRun({ ...settings, questionCountValue: "all", categoryFilterValue: "customQuiz" }, songIds);
 }
 
@@ -228,12 +249,17 @@ export function isInstantChallengeFromCustomPreset() {
 // explicitSongIdsが渡された場合は、カテゴリー絞り込みの代わりにその曲IDだけを対象にする
 // （苦手曲モード「一瞬」タブ用）。
 async function resolvePlayableSongPool(categoryFilterValue, explicitSongIds) {
-  const categoryPool = explicitSongIds
+  const categoryPool = resolveCategorySongs(categoryFilterValue, explicitSongIds);
+  return filterSongsWithImportedAudio(categoryPool);
+}
+
+// 端末の音源の有無を見る前の、出題範囲の曲（アプリとして出題できる曲）
+function resolveCategorySongs(categoryFilterValue, explicitSongIds) {
+  return explicitSongIds
     ? explicitSongIds.map((songId) => SONGS.find((song) => song.id === songId)).filter((song) => song !== undefined && isQuizReadySong(song))
     : resolveSongPool({ type: QUESTION_SOURCE_TYPE.CATEGORY, categoryFilterValue })
         .map((songId) => SONGS.find((song) => song.id === songId))
         .filter((song) => song !== undefined);
-  return filterSongsWithImportedAudio(categoryPool);
 }
 
 async function buildAndStartRun(settings, explicitSongIds = null) {
@@ -275,6 +301,10 @@ async function buildAndStartRun(settings, explicitSongIds = null) {
   seed = Math.floor(Math.random() * 0x100000000) >>> 0;
   currentSettings = settings;
   currentExplicitSongIds = explicitSongIds;
+  currentPoolCoverage = {
+    playableSongCount: pool.length,
+    catalogSongCount: resolveCategorySongs(settings.categoryFilterValue, explicitSongIds).length,
+  };
 
   const shuffled = [...pool];
   for (let i = shuffled.length - 1; i > 0; i -= 1) {
@@ -408,7 +438,9 @@ async function restartRun() {
   // 【2026-11-XX追加・実機バグ調査：仕様総監査で発見】quitRun()と同じ理由。
   clearTimeout(revealAudioNextEnableTimeoutId);
   questionElements.answerSearchInput.value = "";
-  await retryInstantChallengeRun();
+  // 【v472 titles】［やり直す］は今の挑戦の続き（一瞬エースの「やり直し0回」に数える）
+  restartCountInAttempt += 1;
+  await rebuildCurrentRun();
 }
 
 // 問題画面を開くたびに呼ぶ（main.js側でshowScreen()の直後に呼ぶ想定）。
@@ -771,20 +803,32 @@ export function renderInstantChallengeResult() {
   // 【2026-08-30追加・本人指示⑦⑪】一瞬チャレンジ専用の称号判定（一瞬ビギナー〜マスター・
   // 即聞即答）。js/achievementEvaluation.jsのevaluateInstantChallengeAchievements()は
   // 「実際に出題された問題数」を条件キーとして受け取る（クリア記録と同じ理由）。
-  const earnedAchievementIds = practiceModeId !== null
-    ? []
-    : evaluateInstantChallengeAchievements({
-        playDurationValue: currentSettings.playDurationValue,
-        answerPoolSizeValue: currentSettings.answerPoolSizeValue,
-        questionCountValue: String(answers.length),
-        isCleared,
-        noReplayUsed,
-      });
+  // 【v472 titles】満たした称号を全部返す（上位の条件なら下位も同時に）。一瞬エースの「全曲」「やり直し0回」の材料も渡す。
+  const runForTitles = {
+    playDurationValue: currentSettings.playDurationValue,
+    answerPoolSizeValue: currentSettings.answerPoolSizeValue,
+    questionCountValue: String(answers.length),
+    isCleared,
+    noReplayUsed,
+    categoryFilterValue: currentSettings.categoryFilterValue,
+    playableSongCount: currentPoolCoverage.playableSongCount,
+    catalogSongCount: currentPoolCoverage.catalogSongCount,
+    restartCount: restartCountInAttempt,
+  };
+  const earnedAchievementIds = practiceModeId !== null ? [] : evaluateInstantChallengeAchievements(runForTitles);
   const achievementResult = saveEarnedAchievements(earnedAchievementIds);
-  renderAchievementUnlockEvents(achievementResult.newlyUnlockedIds, {
+  // 【v472 titles・§9】上位の称号から見せる（例：一瞬エース → 同時獲得：一瞬チャレンジャー・一瞬ビギナー）。
+  // 判定の結果は下位から並んでいるので、表示だけ逆にする（保存の中身・順番には関係しない）
+  renderAchievementUnlockEvents([...achievementResult.newlyUnlockedIds].reverse(), {
     chipContainer: resultElements.achievementList,
     achievementListLinkElement: resultElements.achievementListLink,
   });
+  // 称号に挑戦中（［この称号に挑戦する］から来た）の回だけ、その称号の結果を短く出す
+  if (resultElements.challengeNote) {
+    const outcome = practiceModeId !== null ? null : describeInstantChallengeOutcome({ ...runForTitles, questionCount: answers.length, completed: true });
+    resultElements.challengeNote.hidden = !outcome;
+    resultElements.challengeNote.textContent = outcome ?? "";
+  }
   if (achievementResult.newlyUnlockedIds.length > 0) {
     renderPlayerSummary(); // ＝LOVE完全制覇を新規獲得した場合、推しアイコンの装飾を即座に反映する
   }
@@ -813,6 +857,10 @@ export function renderInstantChallengeResult() {
       isCleared,
       noReplayUsed,
       totalReplayCount,
+      // 【v472 titles】あとから称号の条件を確かめられるように残す（足しただけ。古い履歴には無い）
+      restartCount: restartCountInAttempt,
+      playableSongCount: currentPoolCoverage.playableSongCount,
+      catalogSongCount: currentPoolCoverage.catalogSongCount,
     },
   });
 

@@ -151,9 +151,11 @@ import {
   captureSongListViewState,
   restoreSongListViewState,
 } from "./songlist.js";
-import { evaluateAndSaveAchievements, syncLegacyAchievements } from "./achievementProgress.js";
+import { evaluateAndSaveAchievements, syncLegacyAchievements, syncInstantChallengeBackfill } from "./achievementProgress.js";
 import { renderAchievementUnlockEvents, clearAchievementUnlockEvents } from "./achievementDisplay.js";
 import { initAchievementListModal } from "./achievementList.js";
+// 【v472 titles】各ゲームの設定画面の［称号 n/m］・［この称号に挑戦する］・挑戦中の帯
+import { initTitleGuide, startTitleChallenge } from "./titleGuide.js";
 import { getAchievementById } from "./achievementDefinitions.js";
 import { saveHistoryEntry } from "./history.js";
 import { savePlayHistoryEntry, HISTORY_MODE_DISPLAY } from "./playHistory.js";
@@ -2132,7 +2134,9 @@ initScrollLock();
 // 称号一覧モーダルの開閉ロジックはjs/achievementList.jsに閉じ込めてあるので、
 // ここでは必要なDOM要素を渡して初期化するだけでよい（要素id自体は旧称号システム時代の
 // ままだが、中身は新しい称号システム＝js/achievementDefinitions.js準拠に置き換わっている）。
-initAchievementListModal({
+const achievementListModal = initAchievementListModal({
+  // 【v472 titles・§7】［この称号に挑戦する］：対応する設定を選んだ設定画面を開く（ゲームは始めない）
+  onChallenge: (achievementId, groupKey) => startTitleChallenge(achievementId, groupKey),
   overlay: titleListModalElement,
   modalCard: titleListModalCardElement,
   closeButton: titleListModalCloseButtonElement,
@@ -2152,6 +2156,8 @@ initAchievementListModal({
 // 旧称号（js/titleDefinitions.js時代）のデータが残っていれば、対応するノーミス段階称号へ
 // 読み取り専用で安全に引き継ぐ（本人指示。旧データ自体は削除しない）。アプリ起動時に1回だけ。
 syncLegacyAchievements();
+// 【v472 titles】一瞬チャレンジの条件を「以上・以下」にしたので、この端末のクリア記録から、記録に条件が全部ある称号だけを補う（js/achievementProgress.js）
+syncInstantChallengeBackfill();
 
 // プレイ履歴画面のサマリー・一覧の描画、削除確認モーダルの開閉ロジックはhistoryScreen.jsに
 // 閉じ込めてあるので、ここでは必要なDOM要素を渡して初期化するだけでよい。
@@ -5750,6 +5756,8 @@ initInstantChallengeResultScreen({
   breakdownList: instantChallengeResultBreakdownListElement,
   achievementList: instantChallengeResultAchievementListElement,
   achievementListLink: instantChallengeResultAchievementListLinkElement,
+  // 【v472 titles・§9】称号に挑戦中で、取れなかったときだけの短い理由
+  challengeNote: document.getElementById("instant-challenge-result-challenge-note"),
 });
 
 // 【2026-08-30改訂・本人指示②】上のアウトロと同じ理由でホームへ直接戻す。
@@ -8481,6 +8489,31 @@ initQuizSetupMemory({
     else if (modeId === "randomPlayback") updateRandomPlaybackBestChip();
     else if (modeId === "lyricsQuiz") updateLyricsQuizBestChip();
   },
+});
+
+// 【v472 titles・本人の依頼 2026-12-28 §6〜§8】各ゲームの設定画面の右上に［称号 n/m］（そのゲームの称号だけを開く）。
+// ［この称号に挑戦する］は、その称号の設定を選んだ設定画面を開く（画面の切り替えは既存のモードの開き方を使う＝戻るの仕組みもそのまま）。
+// 前回の設定の記憶（上の initQuizSetupMemory）のあとに置く（挑戦中の帯は、記憶から戻した設定を読むため）。
+const TITLE_SETUP_SCREEN_TO_MODE_ID = {
+  outroQuizSetup: "outroQuiz",
+  randomPlaybackSetup: "randomPlayback",
+  lyricsQuizSetup: "lyricsQuiz",
+  instantChallengeSetup: "instantChallenge",
+  timeAttackSetup: "timeAttack",
+};
+initTitleGuide({
+  openModeTitleList: (groupKey) => achievementListModal.open(groupKey),
+  openSetupScreen: (screenKey) => {
+    const modeId = TITLE_SETUP_SCREEN_TO_MODE_ID[screenKey];
+    if (modeId) {
+      openSpecialModeById(modeId);
+    } else if (screenKey === "gameHub") {
+      playClickSound();
+      navigateWithScrollMemory("gameHub");
+    }
+  },
+  getCurrentScreen: () => document.body.dataset.screen,
+  onScreenChange,
 });
 
 initLyricsQuizQuestionScreen({

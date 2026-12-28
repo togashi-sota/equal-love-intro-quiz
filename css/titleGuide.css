@@ -1,0 +1,201 @@
+/* 【v472 titles・本人の依頼 2026-12-28 §6〜§9】称号への導線（js/titleGuide.js・js/achievementList.js・js/achievementDisplay.js）。
+   ・設定画面の右上の［称号 n/m］：見出しの行の3列目（.list-header-actions）に小さく置く。設定の欄・［開始する］の位置は変えない
+   ・挑戦中の帯：［この称号に挑戦する］から開いたときだけ出る（ふだんの設定画面には何も増えない）
+   ・iPhone SE（320px）でも見出しの文字とぶつからないよう、ボタンは2行に折り返せる小さな形にする */
+
+.title-guide-button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px; /* 押せる大きさ（v456 の決まり：44px） */
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 111, 168, 0.35);
+  border-radius: 14px;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.title-guide-button:active {
+  transform: scale(0.96);
+}
+
+/* 狭い画面（SE など）は「称号」と「2/5」を2行に分けて、見出し（中央の列）を押しつぶさない */
+@media (max-width: 360px) {
+  .title-guide-button {
+    white-space: normal;
+    max-width: 58px;
+    padding: 4px 6px;
+    font-size: 0.7rem;
+  }
+}
+
+/* ゲーム画面のイントロクイズの欄：見出し（h3）の右にボタン */
+.title-guide-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title-guide-heading-row > h3 {
+  margin-right: auto;
+}
+
+/* ===== 挑戦中の帯（設定画面の見出しのすぐ下） ===== */
+.title-challenge-banner {
+  margin: 6px 0 10px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(255, 111, 168, 0.6);
+  border-radius: 14px;
+  background: rgba(255, 225, 238, 0.55);
+  color: var(--color-text, #4a3a44);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.title-challenge-banner p {
+  margin: 0;
+}
+
+.title-challenge-banner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+
+.title-challenge-banner-close {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -10px -8px -10px 0;
+  border: none;
+  background: none;
+  color: var(--color-primary-dark);
+  font-size: 1.1rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.title-challenge-banner-conditions {
+  font-size: 0.76rem;
+}
+
+.title-challenge-banner-status {
+  margin-top: 4px !important;
+  font-weight: 700;
+}
+
+.title-challenge-banner-status.is-ok {
+  color: #1f8a5b;
+}
+
+.title-challenge-banner-status.is-off {
+  color: #c2410c;
+}
+
+.title-challenge-banner-status.is-done {
+  color: var(--color-primary-dark);
+}
+
+.title-challenge-banner-audio {
+  margin-top: 4px !important;
+  font-size: 0.74rem;
+  color: #c2410c;
+}
+
+/* ===== ［この称号に挑戦する］（称号一覧のカード） ===== */
+.title-challenge-button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff7eb3, #ff4f96);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.title-challenge-button:active {
+  transform: scale(0.97);
+}
+
+/* ステップアップの小さなカード（3列）用 */
+.title-challenge-button--compact {
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 4px 6px;
+  font-size: 0.68rem;
+}
+
+/* ===== そのゲームの称号だけの一覧（モーダルの中） ===== */
+.mode-title-summary {
+  margin: 4px 0 10px;
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+
+.mode-title-next-goal {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 111, 168, 0.6);
+  background: rgba(255, 225, 238, 0.5);
+}
+
+.mode-title-next-goal p {
+  margin: 0;
+}
+
+.mode-title-next-goal-label {
+  font-weight: 800;
+  color: var(--color-primary-dark);
+}
+
+.mode-title-next-goal-conditions {
+  margin-top: 2px !important;
+  font-size: 0.78rem;
+}
+
+.mode-title-all-done {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.mode-title-show-all {
+  display: block;
+  margin: 14px auto 4px;
+}
+
+/* ===== 結果画面 ===== */
+.achievement-event-summary {
+  margin: 0 0 6px;
+  font-weight: 800;
+  text-align: center;
+  color: var(--color-primary-dark);
+}
+
+.title-challenge-result-note {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(255, 237, 213, 0.8);
+  color: #9a3412;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
