@@ -18,6 +18,25 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v471】公開した日（2026-12-29）で書く
+    id: "v471-seichi-planner-more",
+    version: "v471",
+    date: "2026-12-29",
+    title: "聖地巡礼：おすすめエリア・優先・巡礼の続き",
+    change: "changed",
+    description: "巡礼プランナーで、聖地が多いエリア（渋谷・原宿、新宿、お台場など）を聖地の数つきで選べるようにしました。「何を優先するか」で、効率重視・ゆったり・推しメン優先・新着優先・未訪問優先を選べます。ライブ前は「開場30分前」「開演1時間前」「時刻を指定」から到着の目安を選べます（開場の時刻が分からないときは推測しません）。移動時間は今までどおり目安で、電車・車は時刻表や道路の情報を使っていないので、実際の経路は Google マップで確かめてください。巡礼の途中のプランがあるときは、聖地巡礼の画面から続きを開けます。「新着聖地」は最初に7日以内を出すようにし、登録した日・登場を足した日・投稿の日・出来事の日を分けて表示します。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
+    id: "v471-back-restore",
+    version: "v471",
+    date: "2026-12-29",
+    title: "「戻る」で元の画面に戻る範囲を広げました",
+    change: "changed",
+    description: "お知らせや「今日は何の日？」から詳しいページへ進んで［戻る］を押すと、元のシートが開いた状態に戻ります。タイムアタックの記録、フォトスタジオのアルバム、CD売上などでも、元の位置に戻ります。聖地の地図は、現在地を表示する操作をしたときだけ現在地へ動き、ほかの場所を見ている途中で勝手に戻らないようにしました。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     // 【v470】公開した日（2026-12-28）で書く
     id: "v470-seichi-planner",
     version: "v470",
