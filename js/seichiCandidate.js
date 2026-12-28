@@ -19,13 +19,22 @@ const MEMO_MAX = 500;
 const WORK_MAX = 120;
 const MEMBER_ID_PATTERN = /^[a-z0-9-]{2,40}$/;
 const CANDIDATE_ID_PATTERN = /^c-[a-z0-9-]{4,60}$/;
+// 【v471 news】もう載っているかもしれない場所の id（聖地の spotId の形。3つまで）
+const SPOT_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,79}$/;
+const SAME_SPOTS_MAX = 3;
+const cleanSpotIds = (value) => [...new Set((Array.isArray(value) ? value : []).filter((id) => typeof id === "string" && SPOT_ID_PATTERN.test(id)))].slice(0, SAME_SPOTS_MAX);
+
+// 【v471 news】同じ施設の新しい投稿の決まり（本人の依頼 2026-12-28：施設を重複登録せず、登場として足す）。
+// 画面の知らせ・報告用の文・開発者向けの手順（v471 news NOTES）で同じ言い方を使う
+export const SEICHI_SAME_FACILITY_RULE = "同じ施設に新しい X・Instagram などの投稿があったときは、新しい場所にはせず、今の場所に新しい登場として足します。";
 
 function cleanText(value, max) {
   return typeof value === "string" ? value.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max) : "";
 }
 
 // 画面の入力から候補を作る。戻り値：{ candidate } ／ { errors: [文] }
-// input：{ sourceUrl, placeName, prefecture, address, kind, memberIds, memo }
+// input：{ sourceUrl, placeName, prefecture, address, kind, memberIds, memo, workTitle, sameSpotIds }
+//   sameSpotIds：【v471 news】もう載っているかもしれない場所（findCandidateDuplicates で見つけた spotId。管理者が「登場として足す」か決めるため）
 export function buildSeichiCandidate(input, { now = Date.now(), random = Math.random, memberIds: knownMemberIds = null } = {}) {
   const errors = [];
   const sourceUrl = typeof input?.sourceUrl === "string" ? input.sourceUrl.trim() : "";
@@ -50,6 +59,8 @@ export function buildSeichiCandidate(input, { now = Date.now(), random = Math.ra
       memo: cleanText(input?.memo, MEMO_MAX),
       // 【v441】関連する作品・企画の名前（任意。空なら欄を作らない＝前の形のまま）
       ...(cleanText(input?.workTitle, WORK_MAX) ? { workTitle: cleanText(input?.workTitle, WORK_MAX) } : {}),
+      // 【v471 news】もう載っているかもしれない場所（無ければ欄を作らない＝前の形のまま）
+      ...(cleanSpotIds(input?.sameSpotIds).length ? { sameSpotIds: cleanSpotIds(input?.sameSpotIds) } : {}),
       // 候補はいつも「未確認」。確かめるのは管理者（アプリに自動で載ることはない）
       status: "unverified",
     },
@@ -57,8 +68,8 @@ export function buildSeichiCandidate(input, { now = Date.now(), random = Math.ra
 }
 
 // 【v441 ファン参加】報告用の文（コピーして、LINE・メールなどで管理者へ自分で送る）。どこへも自動では送らない・自動では公開しない。
-// memberNames：{ id: 名前 }。kindLabels：{ kind: ラベル }
-export function buildCandidateReportText(candidate, { memberNames = {}, kindLabels = {} } = {}) {
+// memberNames：{ id: 名前 }。kindLabels：{ kind: ラベル }。spotNames：{ spotId: 名前 }（【v471 news】もう載っているかもしれない場所の名前）
+export function buildCandidateReportText(candidate, { memberNames = {}, kindLabels = {}, spotNames = {} } = {}) {
   if (!candidate) return "";
   const members = (candidate.memberIds ?? []).map((id) => memberNames[id] ?? id);
   const lines = [
@@ -70,6 +81,8 @@ export function buildCandidateReportText(candidate, { memberNames = {}, kindLabe
     candidate.kind ? `種類：${kindLabels[candidate.kind] ?? candidate.kind}` : null,
     `記事・投稿の URL：${candidate.sourceUrl}`,
     candidate.memo ? `補足：${candidate.memo}` : null,
+    // 【v471 news】もう載っているかもしれない場所（同じ施設なら、新しい場所にせず登場として足す）
+    candidate.sameSpotIds?.length ? `もう載っているかもしれない場所：${candidate.sameSpotIds.map((id) => spotNames[id] ?? id).join("・")}（同じ施設なら、新しい場所にせず登場として足す）` : null,
     "（＝LOVE 聖地巡礼アプリで作った報告用の文です。管理者が確かめてから載せます。自宅・宿泊先・私的な外出先の情報は書かないでください）",
   ];
   return lines.filter(Boolean).join(String.fromCharCode(10)); // 1行ずつ改行（LF）でつなぐ
@@ -92,6 +105,8 @@ export function sanitizeCandidate(raw) {
     memberIds: (Array.isArray(raw.memberIds) ? raw.memberIds : []).filter((id) => typeof id === "string" && MEMBER_ID_PATTERN.test(id)),
     memo: cleanText(raw.memo, MEMO_MAX),
     ...(cleanText(raw.workTitle, WORK_MAX) ? { workTitle: cleanText(raw.workTitle, WORK_MAX) } : {}),
+    // 【v471 news】前の形（この欄が無い候補）もそのまま読める
+    ...(cleanSpotIds(raw.sameSpotIds).length ? { sameSpotIds: cleanSpotIds(raw.sameSpotIds) } : {}),
     status: "unverified",
   };
 }
@@ -219,4 +234,15 @@ export function findCandidateDuplicates({ sourceUrl = "", placeName = "" } = {},
     });
   }
   return found.slice(0, limit);
+}
+
+// 【v471 news】見つけた重なりから、どうするかの案内（画面の知らせに使う。保存は止めない）
+//   戻り値：null（重なりなし）／{ action: "already"｜"appearance", text }
+//   already：同じ投稿・動画の URL がもう載っている（その場所の、その投稿はもうある）
+//   appearance：似た名前の場所がある（同じ施設なら、新しい場所ではなく登場として足す）
+export function candidateDuplicateAdvice(found) {
+  const list = Array.isArray(found) ? found : [];
+  if (list.length === 0) return null;
+  if (list.some((item) => item.reason === "url")) return { action: "already", text: "この投稿・動画は、もう上の場所に載っています。別の場所のことなら、補足に書いて送ってください。" };
+  return { action: "appearance", text: `${SEICHI_SAME_FACILITY_RULE}同じ施設なら、補足に「○○に追加」と書いて送ってください（違う施設ならそのまま送ってください）。` };
 }

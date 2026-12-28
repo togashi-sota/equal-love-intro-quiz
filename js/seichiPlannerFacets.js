@@ -12,6 +12,7 @@
 //   ・エリアの候補は聖地のデータから作る（手で入れた駅の座標は使わない。聖地がほとんど無い地域をおすすめしない）
 import { distanceMeters, postsOfAppearance, isFilmingAppearance, PREFECTURES } from "./seichiSchema.js";
 import { isOverseasSpot } from "./seichiOverseas.js";
+import { seichiNewsOfEntry, SEICHI_NEWS_DEFAULT_DAYS, SEICHI_NEWS_DATE_KINDS } from "./seichiNews.js";
 
 // ---- 種類（その場所で何があったか） ----
 export const PLANNER_KIND_FACETS = [
@@ -302,7 +303,8 @@ export function filterPlannerEntries(index, conditions = DEFAULT_PLANNER_CONDITI
     if (c.songIds.length && !c.songIds.some((id) => entry.songIds.has(id))) return;
     if (c.unvisitedOnly && visited.has(entry.id)) return;
     if (c.wishOnly && !wish.has(entry.id)) return;
-    if (since && !(entry.latestAddedOn && entry.latestAddedOn > since)) return;
+    // 【v471 news】「最近追加」は新着と同じ決まり（聖地巡礼の公開日からある場所・整理の版は数えない。js/seichiNews.js）
+    if (since && !((seichiNewsOfEntry(entry).date ?? "") > since)) return;
     if (c.publicOnly && (entry.spot.visit !== "ok" || entry.spot.visitCondition === "reservation")) return;
     result.matched += 1;
     const judged = plannerEligibility(entry, { today, includeEstimated: !c.confirmedOnly, area: c.area });
@@ -442,12 +444,20 @@ export function buildPlannerAreas(index, { today } = {}) {
 }
 
 // ---- 新着聖地 ----
-// basis："added"（アプリのデータに入った日 addedOn。場所か登場の新しい方）／"posted"（投稿の公開日 post(s).postedAt、
-//   YouTube の動画は登場の日付＝動画の公開日）。どちらも「メンバーが訪れた日」ではない（訪問日の項目はデータに無い）
+// basis："added"（アプリのデータに入った日 addedOn。【v471 news】場所の登録〈聖地を登録〉と、前からある場所に足した登場〈登場を追加〉を分ける。
+//   聖地巡礼の公開日からある場所・整理の版は数えない：js/seichiNews.js）／"posted"（投稿の公開日 post(s).postedAt、
+//   YouTube の動画は登場の日付＝動画の公開日）。どれも「メンバーが訪れた日」ではない（訪問日の項目はデータに無い）
 // source："all"・"x"・"instagram"・"youtube"・"mv"・"other"（other＝X・Instagram・YouTube・MV のどれでもない）
-// days：7・30・90 など（today から何日以内か。today を含む）
-// 戻り値：[{ entry, date, basis, dateLabel, what: "spot"｜"info"｜"post"｜"video", plannable }]（新しい順。同じ日は名前の順）
-export const NEW_SPOTS_DATE_LABELS = { added: "アプリに登録", post: "投稿の公開", video: "動画の公開" };
+// days：7・30・90 など（today から何日以内か。today を含む。【v471 news】省略・正しくない値は最初の 7日）
+// 戻り値：[{ entry, date, basis, dateLabel, what: "spot"｜"appearance"｜"post"｜"video", appearance（その日付の登場。無ければ null）,
+//   alsoSpotOn（登場の追加の場所が、期間の中に新しく登録した場所でもあるときの登録日。無ければ null）, plannable }]（新しい順。同じ日は名前の順）
+export const NEW_SPOTS_DATE_LABELS = {
+  added: SEICHI_NEWS_DATE_KINDS.spot.label,
+  spot: SEICHI_NEWS_DATE_KINDS.spot.label,
+  appearance: SEICHI_NEWS_DATE_KINDS.appearance.label,
+  post: SEICHI_NEWS_DATE_KINDS.post.label,
+  video: SEICHI_NEWS_DATE_KINDS.video.label,
+};
 export const NEW_SPOTS_SOURCES = ["all", "x", "instagram", "youtube", "mv", "other"];
 
 function feedSourceMatch(entry, source) {
@@ -459,14 +469,17 @@ function feedSourceMatch(entry, source) {
   return sources.includes(source);
 }
 
-export function newSpotsFeed(index, { today, basis = "added", source = "all", days = 30 } = {}) {
+export function newSpotsFeed(index, { today, basis = "added", source = "all", days } = {}) {
   if (!index || !Array.isArray(index.entries) || typeof today !== "string" || !DAY.test(today)) return [];
-  const since = addDaysText(today, -(Number(days) > 0 ? Number(days) : 30));
+  // 画面・質問AI は 7・30・90 だけを渡す（js/seichiNews.js）。計算はほかの日数も受ける（テスト・開発者向け）。省略・変な値は最初の 7日
+  const since = addDaysText(today, -(Number.isInteger(Number(days)) && Number(days) > 0 ? Number(days) : SEICHI_NEWS_DEFAULT_DAYS));
   const items = [];
   index.entries.forEach((entry) => {
     if (!feedSourceMatch(entry, source)) return;
     let date = null;
     let what = null;
+    let appearance = null;
+    let alsoSpotOn = null;
     if (basis === "posted") {
       // 投稿の公開日（情報源で絞ったときは、その場所の投稿だけを見る）
       entry.appearances.forEach((item) => {
@@ -476,6 +489,7 @@ export function newSpotsFeed(index, { today, basis = "added", source = "all", da
           if (!date || post.postedAt > date) {
             date = post.postedAt;
             what = "post";
+            appearance = item;
           }
         });
         const videoKind = item.kind === "youtube" || item.kind === "mv" || item.kind === "bonus-video";
@@ -483,19 +497,26 @@ export function newSpotsFeed(index, { today, basis = "added", source = "all", da
         if (isVideo && (source === "all" || source === "youtube" || source === "mv") && (!date || item.date > date)) {
           date = item.date;
           what = "video";
+          appearance = item;
         }
       });
     } else {
-      date = entry.latestAddedOn;
-      what = date && entry.spot.addedOn === date ? "spot" : "info";
+      // 【v471 news】新着の日付（聖地を登録／登場を追加。公開日からある場所・整理の版は入らない）
+      const news = seichiNewsOfEntry(entry);
+      date = news.date;
+      what = news.what;
+      appearance = news.appearance;
+      alsoSpotOn = what === "appearance" && news.spotOn && news.spotOn > since ? news.spotOn : null;
     }
     if (!date || date <= since || date > today) return;
     items.push({
       entry,
       date,
       basis: basis === "posted" ? "posted" : "added",
-      dateLabel: basis === "posted" ? NEW_SPOTS_DATE_LABELS[what] : NEW_SPOTS_DATE_LABELS.added,
+      dateLabel: NEW_SPOTS_DATE_LABELS[what] ?? NEW_SPOTS_DATE_LABELS.added,
       what,
+      appearance: appearance ?? null,
+      alsoSpotOn,
       plannable: plannerEligibility(entry, { today, includeEstimated: true }).ok,
     });
   });

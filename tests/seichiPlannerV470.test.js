@@ -327,7 +327,7 @@ function runPlanTests() {
   assertEqual([shibuya2?.spotIds.includes(added.spotId), filterPlannerEntries(index2, { area: { type: "cluster", id: SHIBUYA.id } }, { today: TODAY, areas: areas2 }).entries.some((row) => row.entry.id === added.spotId)], [true, true], "新しい聖地：索引を作り直すと、おすすめエリアと絞り込みに入る");
   const feed = newSpotsFeed(index2, { today: TODAY, basis: "added", days: 7 });
   const addedItem = feed.find((item) => item.entry.id === added.spotId);
-  assertEqual([addedItem?.date, addedItem?.what, addedItem?.dateLabel, feed.findIndex((item) => item.date < TODAY) === -1 || feed.indexOf(addedItem) < feed.findIndex((item) => item.date < TODAY)], [TODAY, "spot", "アプリに登録", true], "新しい聖地：新着（アプリに登録）に今日の日付で出る（前の日の場所より上）");
+  assertEqual([addedItem?.date, addedItem?.what, addedItem?.dateLabel, feed.findIndex((item) => item.date < TODAY) === -1 || feed.indexOf(addedItem) < feed.findIndex((item) => item.date < TODAY)], [TODAY, "spot", "聖地を登録", true], "新しい聖地：新着（聖地を登録）に今日の日付で出る（前の日の場所より上）。【v471 news】札を「聖地を登録」「登場を追加」に分けた");
 }
 
 function runFeedTests() {

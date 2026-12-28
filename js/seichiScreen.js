@@ -130,7 +130,7 @@ import { getSharedSeichiStore, todayInJapan, ROUTE_MAX_SPOTS, ROUTE_NAME_MAX_LEN
 import { buildSeichiShareUrl, buildSpotShareText, buildRouteShareText, buildRecordShareText, shareOrCopy, SHARE_LIST_MAX_SPOTS } from "./seichiShare.js";
 import { loadLeaflet, createSeichiMap } from "./seichiMap.js";
 import { getSeichiPhotoFeature, hasSeichiPhotoFeature, onSeichiPhotoFeatureChange, onSeichiPhotosChanged } from "./seichiPhotoHooks.js";
-import { buildSeichiCandidate, buildCandidateFile, buildCandidateReportText, candidateFileName, loadCandidates, saveCandidates, CANDIDATES_MAX } from "./seichiCandidate.js";
+import { buildSeichiCandidate, buildCandidateFile, buildCandidateReportText, candidateFileName, loadCandidates, saveCandidates, CANDIDATES_MAX, candidateDuplicateAdvice } from "./seichiCandidate.js";
 // 【2026-12-05 v438】自分だけの記録（写真だけの記録・自分だけの聖地）：マイ巡礼の「思い出の記録」と、ふり返りの「日付・写真」
 import { getSharedPersonalStore } from "./seichiPersonalStore.js";
 import { buildPersonalSection, drawDayTimeline } from "./seichiPersonalSection.js";
@@ -4568,7 +4568,8 @@ function buildCandidateSection() {
   const work = h("input", { id: "seichi-candidate-work", class: "seichi-input", type: "text", maxlength: "120", placeholder: "例：「○○」MV・写真集・番組の名前", autocomplete: "off" });
   const readInput = () =>
     buildSeichiCandidate(
-      { sourceUrl: url.value, placeName: name.value, prefecture: prefecture.value, kind: kind.value, memberIds: member.value ? [member.value] : [], memo: memo.value, workTitle: work.value },
+      // 【v471 news】もう載っているかもしれない場所（重なりの知らせに出したもの）も候補に添える（管理者が「登場として足す」か決める）
+      { sourceUrl: url.value, placeName: name.value, prefecture: prefecture.value, kind: kind.value, memberIds: member.value ? [member.value] : [], memo: memo.value, workTitle: work.value, sameSpotIds: findCandidateDuplicates({ sourceUrl: url.value, placeName: name.value }, ui.index.entries).map((item) => item.spotId) },
       { memberIds: MEMBERS.map((item) => item.id) },
     );
   const message = h("p", { class: "seichi-inline-message", role: "status", hidden: !ui.candidateMessage, text: ui.candidateMessage });
@@ -4583,7 +4584,8 @@ function buildCandidateSection() {
       dupBox,
       h("p", { class: "seichi-candidate-dup-lead", text: found.some((item) => item.reason === "url") ? "同じ投稿・動画の URL の場所が、もう登録されています：" : "同じ名前の場所が、もう登録されているかもしれません：" }),
       ...found.map((item) => h("button", { class: "seichi-text-button", type: "button", dataset: { dupSpot: item.spotId, dupReason: item.reason }, text: `${item.name}（${item.reason === "url" ? "同じ URL" : "似た名前"}）`, onclick: () => openSpot(item.spotId, { from: "seichi" }) })),
-      h("p", { class: "seichi-note", text: "同じ場所の新しい投稿なら、補足に「○○に追加」と書いて送ってください。" }),
+      // 【v471 news】同じ施設の新しい投稿は、場所を重ねずに登場として足す（js/seichiCandidate.js の決まりの文）
+      h("p", { class: "seichi-note", dataset: { dupAction: candidateDuplicateAdvice(found).action }, text: candidateDuplicateAdvice(found).text }),
     );
   };
   url.addEventListener("input", checkDuplicates);
@@ -4614,7 +4616,7 @@ function buildCandidateSection() {
           message.textContent = result.errors.join("／");
           return;
         }
-        const text = buildCandidateReportText(result.candidate, { memberNames: Object.fromEntries(MEMBERS.map((item) => [item.id, item.name])), kindLabels: SEICHI_KIND_LABELS });
+        const text = buildCandidateReportText(result.candidate, { memberNames: Object.fromEntries(MEMBERS.map((item) => [item.id, item.name])), kindLabels: SEICHI_KIND_LABELS, spotNames: Object.fromEntries((result.candidate.sameSpotIds ?? []).map((id) => [id, ui.index.byId.get(id)?.spot.name ?? id])) });
         const copied = await copyText(text);
         message.hidden = false;
         message.textContent = copied ? "報告用の文をコピーしました。LINE・メールなどに貼って、管理者へ送ってください（アプリからは送っていません）。" : "コピーできませんでした。下の文を長押しして選んでください。";

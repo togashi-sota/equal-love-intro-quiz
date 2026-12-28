@@ -292,7 +292,7 @@ async function runFeedAndCandidateTests() {
     assertEqual([getPlannerStateForTest().view, t.plannerTitle.textContent], ["feed", "新着聖地"], "［新着聖地］で新着聖地の画面");
     const count = () => t.plannerBox.querySelectorAll(".planner-feed-row").length;
     const added30 = count();
-    assertEqual([added30 > 0, [...t.plannerBox.querySelectorAll("[data-date-kind]")].every((element) => element.dataset.dateKind === "added" && element.textContent.startsWith("アプリに登録"))], [true, true], "最近登録：「アプリに登録 M月D日」の札");
+    assertEqual([added30 > 0, [...t.plannerBox.querySelectorAll("[data-date-kind]")].every((element) => element.dataset.dateKind === "added" && /^(聖地を登録|登場を追加) /.test(element.textContent))], [true, true], "最近登録：「聖地を登録 M月D日」「登場を追加 M月D日」の札（【v471 news】場所の登録と登場の追加を分けた）");
     click(t.plannerBox, '[data-feed-days="7"]');
     assertEqual(count() <= added30, true, "7日以内は30日以内より少ないか同じ");
     click(t.plannerBox, "#planner-feed-posted");
