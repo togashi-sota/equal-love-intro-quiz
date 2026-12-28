@@ -262,7 +262,7 @@ async function testWiring() {
     "つなぎ：検索・質問AI からの「戻る先」（searchReturn）も写して戻す（全体検索 → A さん → 歴代センター → B さん → 戻る×3 で全体検索へ）"
   );
   assertEqual(sw.includes('"./js/backVisitStack.js"'), true, "つなぎ：sw.js の APP_SHELL_FILES に js/backVisitStack.js");
-  assertEqual(/const CACHE_VERSION = "v470";/.test(sw), true, "つなぎ：CACHE_VERSION は v470 のまま");
+  assertEqual(Number(/const CACHE_VERSION = "v(\d+)";/.exec(sw)?.[1]) >= 470, true, "つなぎ：CACHE_VERSION は v470 以降（版を上げるのは取りまとめ役）");
   assertEqual(
     [
       songlist.includes("export function captureSongListViewState"),
