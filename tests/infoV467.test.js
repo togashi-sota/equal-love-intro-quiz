@@ -83,7 +83,7 @@ function runMvDateSourceTests() {
   assertEqual([mvAnniversaryDate(none, { allowYoutubePageDates: true }), mvAnniversaryDate(null)], [null, null], "infoV467: 記念日：MV が無い曲・項目が無いときは null");
   assertEqual(typeof MV_ANNIVERSARY_ALLOW_YOUTUBE_PAGE_DATES, "boolean", "infoV467: 切り替えは true／false の1行");
   assertEqual(SEICHI_MV_LEDGER.filter((entry) => mvAnniversaryDate(entry, { allowYoutubePageDates: true })).length, 79, "infoV467: 切り替えが true のとき、記念日に使える日付は v466 と同じ 79本");
-  assertEqual(SEICHI_MV_LEDGER.filter((entry) => mvAnniversaryDate(entry, { allowYoutubePageDates: false })).length, 4, "infoV467: 安全な形で API の日付が無いときに使える日付は4本（公式 NEWS）");
+  assertEqual(SEICHI_MV_LEDGER.filter((entry) => mvAnniversaryDate(entry, { allowYoutubePageDates: false })).length, 12, "infoV467: 安全な形で API の日付が無いときに使える日付は12本（公式 NEWS 4・v471 でレーベルの発表 8）");
 }
 
 // ---- 2. 映画（種類「映画」） ----

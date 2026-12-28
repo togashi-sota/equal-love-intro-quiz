@@ -828,13 +828,18 @@ export const MV_SEASON_FEATURES = Object.freeze([
     label: "夏の MV",
     from: "07-01",
     to: "08-31",
-    songIds: Object.freeze(["natsumatsuri-koishitau", "natsumatope", "natsunagori-summer-tune", "umi-to-lemon-tea"]),
+    songIds: Object.freeze(["natsumatsuri-koishitau", "natsumatope", "natsunagori-summer-tune", "umi-to-lemon-tea", "koi-hajimemashita"]),
     reason: "曲名に「夏」「ナツ」「サマー」／公式の発表で「サマーソング」",
     officialBasis: Object.freeze({
       "umi-to-lemon-tea": Object.freeze({
         url: "https://prtimes.jp/main/html/rd/p/000004285.000013546.html",
         words: "切ないサマーソング",
         note: "株式会社ソニー・ミュージックレーベルズの発表（2024-07-30・MV 公開の告知）",
+      }),
+      "koi-hajimemashita": Object.freeze({
+        url: "https://prtimes.jp/main/html/rd/p/000004966.000013546.html",
+        words: "キュートなサマーラブソング",
+        note: "株式会社ソニー・ミュージックレーベルズの発表（2026-08-14・MV 公開の日）の題",
       }),
     }),
   }),

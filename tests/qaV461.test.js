@@ -221,11 +221,17 @@ function runRecentSeichiTests() {
   const types = latest.spotIds.map((id) => latest.placeTypes[id]);
   const collab = types.filter((type) => type === "collab").length;
   const upcoming = types.filter((type) => type === "upcoming").length;
-  assertEqual(text.includes(`期間限定のコラボ・展示 ${collab}・開催前の予定の会場 ${upcoming}・そのほか ${latest.spotIds.length - collab - upcoming}`), true, "qaV461: 種類ごとの数（コラボ・予定の会場・そのほか）");
+  // 【v471 data 係】v471 の新しい場所は NHK大阪ホール 1 か所（そのほか）だけで、コラボ・予定が 0。答えはそのとき内わけを出さない作り（js/qaV460.js）なので、
+  //   内わけがあるときだけ数を確かめ、無いときは内わけの文が出ないことを確かめる
+  assertEqual(
+    collab || upcoming ? text.includes(`期間限定のコラボ・展示 ${collab}・開催前の予定の会場 ${upcoming}・そのほか ${latest.spotIds.length - collab - upcoming}`) : !text.includes("期間限定のコラボ・展示 0"),
+    true,
+    "qaV461: 種類ごとの数（コラボ・予定の会場・そのほか。どちらも 0 なら内わけを出さない）"
+  );
   // 【v463 qa11・seichi11 の依頼】seichi11 が確かめ直しで「みなとみらいグランドセントラルタワー」（そのほか）を聖地の一覧から確認候補へ移した（聖地 586→585 か所）。
   // そのため v461 の最近の追加は 13→12 か所（コラボ 9・予定 1 は変わらず、そのほか 3→2）。種類ごとの数の確かめ（上の行）はそのまま
   if (latest.version === "v461") assertEqual([collab, upcoming, latest.spotIds.length], [9, 1, 12], "qaV461: v461 は12か所（コラボ 9・予定 1・そのほか 2。seichi11 で1か所を確認候補へ）");
-  assertEqual(/メンバーが訪れた場所ではありません/.test(text), true, "qaV461: コラボはメンバーが訪れた場所ではないと書く");
+  assertEqual(/メンバーが訪れた場所ではありません/.test(text), collab > 0, "qaV461: コラボはメンバーが訪れた場所ではないと書く（新しい場所にコラボがあるときだけ。v471 は 0）");
   // 「訪れた」は打ち消しの形だけ（コラボ・予定の会場を訪れた聖地と言わない）
   const visits = text.match(/[^。]*訪れ[^。]*/g) ?? [];
   assertEqual(visits.every((sentence) => /ではありません|とは言えません|ではない/.test(sentence)), true, "qaV461: 「訪れた」と言い切らない");
