@@ -248,7 +248,8 @@ async function testWiring() {
   const leaveAt = main.indexOf("backVisitStack.leaveByBack(before");
   assertEqual(searchReturnAt > 0 && leaveAt > searchReturnAt, true, "つなぎ：控えを外すのは searchReturn の移動のあと（最後に着いた画面で判断）");
   const names = [...main.matchAll(/backVisitStack\.register\("([^"]+)"/g)].map((match) => match[1]);
-  assertEqual(names, ["scrollPositions", "returnTargets", "songlist", "memberDetail", "workDetail", "discographyTab", "liveHub"], "つなぎ：控え役（位置・戻り先・楽曲一覧・メンバー・作品・タブ・ライブ）");
+  // 【v471 back】v471 で控え役を後ろに足した（シート・カレンダー・図鑑。tests/backNavigationV471.test.js）。v470 の7つが最初に並ぶことを確かめる
+  assertEqual(names.slice(0, 7), ["scrollPositions", "returnTargets", "songlist", "memberDetail", "workDetail", "discographyTab", "liveHub"], "つなぎ：控え役（位置・戻り先・楽曲一覧・メンバー・作品・タブ・ライブ）");
   const returnTargets = main.slice(main.indexOf('backVisitStack.register("returnTargets"'), main.indexOf('backVisitStack.register("songlist"'));
   assertEqual(
     ["karaokeReturnScreen", "timeAttackLeaderboardReturnScreen", "continuousPlayReturnScreen", "gameState"].some((name) => returnTargets.includes(name)),

@@ -1630,6 +1630,19 @@ export async function renderAlbumView(content, api, args = {}) {
   );
   if (args.focusSearch) search.focus();
   if (args.highlight) ensureShown(args.highlight)?.scrollIntoView?.({ block: "center" });
+  // 【v471 back・本人の依頼 §8 D】作品の画面などから［戻る］で帰ったとき：進む前に画面の上に見えていたタイルまで足して、
+  // そのタイルを同じ高さに置く（タイルが無くなっていれば、控えた数値の位置へ）。条件（アルバム・種類・言葉）は args.shown で前のまま
+  if (args.returnScroll) {
+    const saved = args.returnScroll;
+    args.returnScroll = null;
+    const tile = saved.anchorId ? ensureShown(saved.anchorId) : null;
+    const apply = () => {
+      const target = tile?.isConnected && Number.isFinite(saved.anchorTop) ? tile.getBoundingClientRect().top + window.scrollY - saved.anchorTop : saved.y;
+      window.scrollTo?.(0, Math.max(0, Math.round(target)));
+    };
+    apply();
+    globalThis.requestAnimationFrame?.(apply);
+  }
   if (args.openAdd && Array.isArray(args.files) && args.files.length > 0) {
     const files = args.files;
     args.files = null;

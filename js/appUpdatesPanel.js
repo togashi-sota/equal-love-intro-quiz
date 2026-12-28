@@ -559,13 +559,16 @@ export function initAppUpdatesPanel({
   close.addEventListener("click", () => closeDialog(dialog));
   head.append(title, close);
   const note = el("p", "app-updates-note", APP_UPDATES_NOTE);
+  // 【v471 back】行き先から［戻る］で帰ったら、お知らせを同じ位置で開き直せるように、閉じる前の位置も渡す
+  // （本人の依頼 §8。main.js の originSheet の控え役が受け、reopen() で開き直す。開いていた欄は中身を作り直さないので残る）
   const go = (target) => {
+    const sheet = { scrollTop: Math.round(dialog.scrollTop || 0) };
     closeDialog(dialog);
     if (target?.kind === "photoStudioMode") {
       Promise.resolve(openPhotoMode(target.mode)).catch(() => {});
       return;
     }
-    openTarget(target);
+    openTarget(target, { sheet });
   };
   // 【v441】お知らせ（開くたびに作り直す：「NEW」の印は開いたときの既読で決まる）
   const newsBox = el("div", "app-news-box");
@@ -646,4 +649,13 @@ export function initAppUpdatesPanel({
     // まだ読んでいなければ読み、読めたら欄を作り直す（読めなくても、ほかの欄はそのまま）
     if (feed.getSnapshot().state === AUTO_FEED_STATE.IDLE) Promise.resolve(feed.load()).then(renderAuto, () => {});
   });
+  // 【v471 back】開き直す（入口のボタンと違い、短い形に戻さない・既読も付け直さない）。中身はそのまま、位置だけ合わせる
+  return {
+    reopen: ({ scrollTop = 0 } = {}) => {
+      if (dialog.open) return false;
+      openDialog(dialog);
+      dialog.scrollTop = Number.isFinite(scrollTop) ? scrollTop : 0;
+      return true;
+    },
+  };
 }

@@ -641,8 +641,9 @@ function revealVideo(videoId) {
 }
 
 // 詳細の中から別の作品の詳細へ（今の作品を戻り先に積む）
+// 【v471 back・本人の依頼 §8 B】今の作品のページで見ていた位置も控える（［戻る］で元の作品へ戻ったとき、同じ所へ。前は一番上へ戻った）
 function openOtherDetail(target) {
-  detailHistory.push({ workId: detailState.workId, typeId: detailState.typeId });
+  detailHistory.push({ workId: detailState.workId, typeId: detailState.typeId, scrollY: Math.round(window.scrollY || 0) });
   renderCdBonusDetail(target, { keepHistory: true });
   window.scrollTo(0, 0);
   if (target.videoId) revealVideo(target.videoId);
@@ -692,7 +693,7 @@ export function goBackInCdBonusDetail() {
   const previous = detailHistory.pop();
   if (!previous) return false;
   renderCdBonusDetail({ workId: previous.workId, typeId: previous.typeId }, { keepHistory: true });
-  window.scrollTo(0, 0);
+  window.scrollTo(0, Number.isFinite(previous.scrollY) ? previous.scrollY : 0);
   return true;
 }
 

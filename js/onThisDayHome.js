@@ -444,9 +444,12 @@ async function renderSheet({ focus = null } = {}) {
   }
   box.append(pickBar);
 
+  // 【v471 back】行き先から［戻る］で帰ったら、このシートを同じ日・同じ位置で開き直せるように、閉じる前のシートの状態も渡す
+  // （本人の依頼 §8「元のシートから詳細へ移ったときも、戻れば元のシートが開く」。main.js の originSheet の控え役が受ける）
   const onOpen = (openTarget) => {
+    const sheet = { date: sheetIso, scrollTop: Math.round(dialog.scrollTop || 0) };
     closeSheet();
-    options.onOpenTarget?.(openTarget);
+    options.onOpenTarget?.(openTarget, { sheet });
   };
 
   // 選んでいる日（その年）の出来事・予定と、カレンダーへの入口（同じ予定はここに写さない）
@@ -515,6 +518,20 @@ export async function openOnThisDaySheet({ date = null, month = null, day = null
     if (!dialog.open) dialog.showModal();
   } else dialog.setAttribute("open", "");
   dialog.scrollTop = 0;
+}
+
+// 【v471 back】行き先から［戻る］で帰ったとき：閉じる前と同じ日（null＝今日）・同じスクロールの位置でシートを開き直す。
+// 中身は描き直す（出来事のデータは読み終えているので、すぐ入る）。描き終えてから位置を合わせる
+export async function reopenOnThisDaySheet({ date = null, scrollTop = 0 } = {}) {
+  const dialog = elements?.dialog;
+  if (!dialog) return false;
+  sheetIso = typeof date === "string" ? clampOtdDate(date, jstDateParts(now()).iso) : null;
+  await renderSheet();
+  if (typeof dialog.showModal === "function") {
+    if (!dialog.open) dialog.showModal();
+  } else dialog.setAttribute("open", "");
+  dialog.scrollTop = Number.isFinite(scrollTop) ? scrollTop : 0;
+  return true;
 }
 
 // テスト用：シートが今見ている日

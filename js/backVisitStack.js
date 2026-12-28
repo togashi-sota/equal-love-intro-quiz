@@ -42,11 +42,30 @@ export function createBackVisitStack({ maxFrames = 30 } = {}) {
     return { from: fromScreen, snapshots };
   }
 
-  // 飛んだあと：行き先が今と違う画面なら積む。ホームから・ホームへの移動は積まない（新しく開く・すべて捨てる）
+  // 【v471 back】ホームから飛んだときに、それでも残す控えだけを選ぶ。
+  // ホームの上に開いていたシート（「今日はイコラブの何の日？」・アプリのお知らせ）から飛んだときは、
+  // ［戻る］でホームへ帰ったらシートを開き直したい（本人の依頼 §8）。ほかの控え（楽曲一覧の絞り込みなど）は
+  // ホームへ帰ったら今までどおり捨てる（ホームから開く画面は最初の表示＝区別 B）ので、keepsFrame が true の控えだけを残す
+  function keptFromStart(snapshots) {
+    const kept = new Map();
+    snapshots.forEach((snapshot, name) => {
+      const adapter = adapters.get(name);
+      if (typeof adapter?.keepsFrame === "function" && adapter.keepsFrame(snapshot)) kept.set(name, snapshot);
+    });
+    return kept;
+  }
+
+  // 飛んだあと：行き先が今と違う画面なら積む。ホームへの移動は積まない（すべて捨てる）。
+  // ホームからの移動は、ホームの上のシートから飛んだときだけ（シートの控えだけを）積む
   function commit(token, landingScreen) {
     if (!token || !landingScreen || landingScreen === token.from) return false;
-    if (token.from === "start" || landingScreen === "start") return false;
-    frames.push({ from: token.from, landing: landingScreen, snapshots: token.snapshots });
+    if (landingScreen === "start") return false;
+    let snapshots = token.snapshots;
+    if (token.from === "start") {
+      snapshots = keptFromStart(token.snapshots);
+      if (snapshots.size === 0) return false;
+    }
+    frames.push({ from: token.from, landing: landingScreen, snapshots });
     if (frames.length > maxFrames) frames = frames.slice(-maxFrames);
     return true;
   }
@@ -55,21 +74,28 @@ export function createBackVisitStack({ maxFrames = 30 } = {}) {
   function leaveByBack(screenBefore, screenAfter) {
     if (!screenBefore || screenBefore === screenAfter) return 0;
     if (screenAfter === "start") {
+      // ホームへ着いた：記録は全部捨てる。ただし、ホームから（シートから）飛んだ記録を通って帰ってきたときは、
+      // その記録の控え（シートを開き直す）だけを戻す
+      const index = findLanding(screenBefore);
+      const fromStart = index >= 0 ? frames.slice(index).filter((frame) => frame.from === "start") : [];
       clear();
-      return 0;
+      for (let i = fromStart.length - 1; i >= 0; i--) restoreFrame(fromStart[i], screenAfter);
+      return fromStart.length;
     }
-    let index = -1;
-    for (let i = frames.length - 1; i >= 0; i--) {
-      if (frames[i].landing === screenBefore) {
-        index = i;
-        break;
-      }
-    }
+    const index = findLanding(screenBefore);
     if (index < 0) return 0;
     const removed = frames.splice(index);
     // 上の記録から順に戻す（最後に、いちばん古い＝その段に入る前の写しが残る）
     for (let i = removed.length - 1; i >= 0; i--) restoreFrame(removed[i], screenAfter);
     return removed.length;
+  }
+
+  // screenName を行き先とする一番上の記録の番号（無ければ -1）
+  function findLanding(screenName) {
+    for (let i = frames.length - 1; i >= 0; i--) {
+      if (frames[i].landing === screenName) return i;
+    }
+    return -1;
   }
 
   function restoreFrame(frame, visibleScreen) {

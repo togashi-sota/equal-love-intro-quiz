@@ -59,6 +59,10 @@ export function createLazyScreen({ load, initName, label, alert: showAlert }) {
       );
     },
     isLoaded: () => module !== null,
+    // 【v471 back】読み込み済みのときだけ、その場で呼ぶ（まだ読んでいない画面は、写すもの・戻すものが無いので null）
+    callIfLoaded(name, args) {
+      return module ? module[name](...args) : null;
+    },
   };
 }
 
@@ -83,6 +87,14 @@ export function initTvAppearancesScreen(elements, options = {}) {
 }
 export function openTvAppearancesScreen(options = {}) {
   return tvAppearances.call("openTvAppearancesScreen", [options]);
+}
+
+// 【v471 back】「戻る」で元の表示へ戻すための写し（まだ読んでいなければ null。js/backVisitStack.js の控え役が使う）
+export function captureTvAppearancesViewState() {
+  return tvAppearances.callIfLoaded("captureTvAppearancesViewState", []);
+}
+export function restoreTvAppearancesViewState(snapshot) {
+  return tvAppearances.callIfLoaded("restoreTvAppearancesViewState", [snapshot]) ?? false;
 }
 
 // ---- ＝LOVEの歩み・周年ヒストリー（js/anniversaryScreen.js と同じ名前） ----

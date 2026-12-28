@@ -392,11 +392,11 @@ import { isCustomQuizSpecialMode } from "./setlistPracticePlan.js";
 import { initCentersScreen, openCentersScreen } from "./centersScreen.js";
 // 【2026-12-24 v463 perf11】周年ヒストリー・音楽番組・グッズ図鑑の画面は、初めて開いたときに読む（関数の名前は元の画面と同じ。js/lazyInfoScreens.js）
 import { initAnniversaryScreen, openAnniversaryScreen } from "./lazyInfoScreens.js";
-import { initTvAppearancesScreen, openTvAppearancesScreen } from "./lazyInfoScreens.js";
+import { initTvAppearancesScreen, openTvAppearancesScreen, captureTvAppearancesViewState, restoreTvAppearancesViewState } from "./lazyInfoScreens.js";
 // 【2026-10-31新設】CD売上・チャート記録
-import { initCdSalesScreen, openCdSalesScreen, getCdSalesModel } from "./cdSalesScreen.js";
+import { initCdSalesScreen, openCdSalesScreen, getCdSalesModel, captureCdSalesViewState, restoreCdSalesViewState } from "./cdSalesScreen.js";
 // 【2026-11-01新設】テレビ出演（バラエティ・情報番組）
-import { initTvVarietyScreen, openTvVarietyScreen } from "./tvVarietyScreen.js";
+import { initTvVarietyScreen, openTvVarietyScreen, captureTvVarietyViewState, restoreTvVarietyViewState } from "./tvVarietyScreen.js";
 import { TV_VARIETY_RECORDS } from "./data/tvVariety.js";
 import { initGoodsScreen, openGoodsScreen, renderGoodsDetail } from "./lazyInfoScreens.js";
 // グッズのデータ（js/data/goods.js）は、ホームの札の数を入れるときに import() で読む（下の「ホームの札：件数」）
@@ -411,9 +411,9 @@ import { hasYoutubeConsent, onYoutubeConsentGranted, onYoutubeConsentRevoked } f
 import { initOfficialNewsScreen, openOfficialNews } from "./officialNewsScreen.js";
 import { OFFICIAL_NEWS_STATE, getOfficialNewsSnapshot, loadOfficialNewsData, onOfficialNewsDataChange } from "./officialNewsData.js";
 // 【2026-11-24新設】＝LOVEカレンダー
-import { initCalendarScreen, openCalendar, renderCalendar } from "./calendarScreen.js";
+import { initCalendarScreen, openCalendar, renderCalendar, captureCalendarViewState, restoreCalendarViewState } from "./calendarScreen.js";
 import { initHomeCalendar, refreshHomeCalendar, takeHomeCalendarLayoutShift } from "./calendarHome.js"; // 【2026-12-07 v442】ホームの今日の予定の1行
-import { initHomeOnThisDay, openOnThisDaySheet, refreshHomeOnThisDay, takeHomeOnThisDayLayoutShift } from "./onThisDayHome.js"; // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（出来事のデータは中で import() して後から読む）
+import { initHomeOnThisDay, openOnThisDaySheet, reopenOnThisDaySheet, refreshHomeOnThisDay, takeHomeOnThisDayLayoutShift } from "./onThisDayHome.js"; // 【2026-12-23 v460 otd9】今日はイコラブの何の日？（出来事のデータは中で import() して後から読む）
 import { describeNewsHome } from "./homeNewsSummary.js"; // 【2026-12-07 v442】ホームの「最新情報」の小さな1行
 import { setHomeInfoMetaText } from "./homeInfoMeta.js"; // 【2026-12-19 v458 ui8】札の小さな説明を言葉の境目で折る
 import { setScheduleOshiProvider } from "./qaScheduleLink.js"; // 【2026-12-07 v442】質問AI の「推しメンの予定」
@@ -2546,14 +2546,15 @@ initMembersScreen({
     showScreen("memberDetail");
   },
   // 【2026-11-01追加】メンバーのページの「テレビ出演」から、そのメンバーで絞った一覧へ（戻るとメンバーのページ）
+  // 【v471 back】リンクで飛ぶ形で開く（［戻る］で帰ったあとも、前に見ていたテレビ出演の条件へ戻せるように。openAsLink）
   onOpenTvVariety: (memberId) => {
     playClickSound();
-    openTvVarietyFrom("memberDetail", { memberId });
+    openAsLink(() => openTvVarietyFrom("memberDetail", { memberId }));
   },
   // 【2026-11-02追加】メンバーのページの「YouTube 出演動画を見る」から、そのメンバーで絞った一覧へ（戻るとメンバーのページ）
   onOpenYoutubeAppearances: (memberId) => {
     playClickSound();
-    openYoutubeAppearances({ memberIds: [memberId], returnScreen: "memberDetail" });
+    openAsLink(() => openYoutubeAppearances({ memberIds: [memberId], returnScreen: "memberDetail" }));
   },
   // 【2026-11-03 R10-3】メンバー一覧の卒業メンバーのカードから、在籍していたころの出演動画へ（戻るとメンバー一覧の同じ位置）
   onOpenGraduatedYoutubeAppearances: (memberId) => {
@@ -6826,6 +6827,77 @@ async function openSearchTarget(target, options = {}) {
   }
 }
 
+// 【v471 back】画面の部品が直接ほかの画面を開くリンク（メンバーのページの「テレビ出演」など）も、
+// openSearchTarget と同じく、飛ぶ直前の状態を写して［戻る］で戻せるようにする（端末の「戻る」の記録にも新しく積む）
+function openAsLink(open) {
+  const visit = backVisitStack.begin(document.body.dataset.screen);
+  beginForwardLinkNavigation();
+  try {
+    open();
+  } finally {
+    endForwardLinkNavigation();
+    backVisitStack.commit(visit, document.body.dataset.screen);
+  }
+}
+
+// 【v471 back・本人の依頼 §8】シート（「今日はイコラブの何の日？」・アプリのお知らせ）から詳細へ移ったときは、
+// ［戻る］で帰ったらそのシートを開き直す。飛ぶ直前の控え（begin）に「どのシートが・どの画面の上で・どの日・どの位置で」開いていたかを入れる
+// （originSheet の控え役。ファイルの最後）。シートは自分で閉じてから呼ぶので、閉じる前の状態はシートの部品から受け取る。
+// begin は openSearchTargetNow の最初（await より前）で同期して動くので、呼んだ直後に印を消してよい
+let pendingOriginSheet = null;
+function openSearchTargetFromSheet(sheet, target, options = {}) {
+  const origin = sheet ? { ...sheet, screen: document.body.dataset.screen } : null;
+  pendingOriginSheet = origin;
+  try {
+    const result = openSearchTarget(target, options);
+    // 行き先が画面ではなく、同じ画面の上に重ねる全面のシート（MV・公式動画図鑑など）のときは、それを閉じたら開き直す
+    if (origin) Promise.resolve(result).then(() => reopenSheetAfterOverlay(origin), () => {});
+    return result;
+  } finally {
+    pendingOriginSheet = null;
+  }
+}
+
+// 控えのシートを開き直す（もう開いていれば何もしない）
+function reopenOriginSheet(origin) {
+  if (!origin) return;
+  if (origin.kind === "onThisDay") {
+    if (!document.getElementById("otd-dialog")?.open) reopenOnThisDaySheet({ date: origin.date ?? null, scrollTop: origin.scrollTop ?? 0 }).catch(() => {});
+  } else if (origin.kind === "news") {
+    appUpdatesPanel?.reopen({ scrollTop: origin.scrollTop ?? 0 });
+  }
+}
+
+// 同じ画面の上に重ねるもの（MV・公式動画図鑑の全面のシートなど。後から読み込むので少し遅れて出る）を開いたとき：
+// それが出るのを少し待ち、閉じられたら（そのとき同じ画面のままなら）元のシートを開き直す。
+// 画面が移った（ほかの画面へ行った）ときは、控えの記録（backVisitStack）の方で開き直すので、ここは何もしない
+const OVERLAY_APPEAR_WAIT_MS = 8000;
+function reopenSheetAfterOverlay(origin) {
+  if (document.body.dataset.screen !== origin.screen) return;
+  let seen = hasVisibleOverlay();
+  let observer = null;
+  const finish = () => {
+    observer?.disconnect();
+    clearTimeout(timer);
+  };
+  const check = () => {
+    if (document.body.dataset.screen !== origin.screen) return finish();
+    const open = hasVisibleOverlay();
+    if (open) seen = true;
+    else if (seen) {
+      finish();
+      reopenOriginSheet(origin);
+    }
+  };
+  // 決まった時間のうちに何も重ならなければ、あきらめる（同じ画面の中の欄へ送るだけの行き先など）
+  const timer = setTimeout(() => {
+    if (!seen) finish();
+  }, OVERLAY_APPEAR_WAIT_MS);
+  observer = new MutationObserver(check);
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open"] });
+  check();
+}
+
 async function openSearchTargetNow(target, options = {}) {
   const searchScreen = document.body.dataset.screen;
   // 【v470 係G2】飛ぶ直前の状態を写す（行き先の画面が書き換わっても、［戻る］で元へ戻せるように。js/backVisitStack.js）
@@ -7494,7 +7566,8 @@ initHomeOnThisDay(
   },
   {
     onClickSound: playClickSound,
-    onOpenTarget: (target) => openSearchTarget(target, { silent: true }),
+    // 【v471 back】シートから飛んだ先から［戻る］で帰ったら、シートを同じ日・同じ位置で開き直す（originSheet の控え役）
+    onOpenTarget: (target, from = {}) => openSearchTargetFromSheet(from.sheet ? { kind: "onThisDay", ...from.sheet } : null, target, { silent: true }),
   }
 );
 document.addEventListener("visibilitychange", () => {
@@ -7580,10 +7653,11 @@ initSeichiEntry({
 // 中身（js/photoStudioScreen.js・フレームの部品・IndexedDB）は開いたときに初めて読み込む（js/photoStudioEntry.js）。
 // 写真はこの端末の中（IndexedDB）だけ。Firebase のバックアップとは混ぜない。
 // 【2026-12-04新設】アプリに最近追加された情報（行き先は全体検索と同じ openSearchTarget で開く）
-initAppUpdatesPanel({
+const appUpdatesPanel = initAppUpdatesPanel({
   entryButton: document.getElementById("app-updates-home-link"),
   dialog: document.getElementById("app-updates-dialog"),
-  openTarget: (target) => openSearchTarget(target),
+  // 【v471 back】お知らせから飛んだ先から［戻る］で帰ったら、お知らせを同じ位置で開き直す（originSheet の控え役）
+  openTarget: (target, from = {}) => openSearchTargetFromSheet(from.sheet ? { kind: "news", ...from.sheet } : null, target),
   playClickSound,
 });
 
@@ -8161,6 +8235,8 @@ initTimeAttackHistoryScreen({
     timeAttackHistoryListScrollY = window.scrollY;
     renderTimeAttackHistoryDetail(entry);
     showScreen("timeAttackHistoryDetail");
+    // 【v471 back・本人の依頼 §8 C】詳細は一番上から（前は一覧で見ていた位置のまま開き、記録の上の部分が見えなかった）
+    window.scrollTo(0, 0);
   },
 });
 
@@ -8177,15 +8253,18 @@ initTimeAttackHistoryDetailScreen({
 
 // タイムアタック設定画面の「タイムアタック履歴」：開くたびに最新の内容で描画し直す
 // （直前のプレイ結果もすぐ反映されるようにするため。historyScreen.jsのrenderHistoryScreen()と同じ考え方）。
+// 【v471 back・本人の依頼 §8 C】一覧は一番上から開き（前は設定の画面で見ていた位置のまま開いた）、［戻る］で設定の画面の元の位置へ
+// （navigateWithScrollMemory が設定の画面の位置を覚えて戻す。一覧は開くたびに描き直すので、前に見た位置へは戻さない＝新しく開く）
 timeAttackHistoryLinkElement.addEventListener("click", () => {
   playClickSound();
   renderTimeAttackHistoryScreen();
-  showScreen("timeAttackHistory");
+  navigateWithScrollMemory("timeAttackHistory");
+  window.scrollTo(0, 0);
 });
 
 timeAttackHistoryBackButtonElement.addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);
-  showScreen("timeAttackSetup");
+  navigateWithScrollMemory("timeAttackSetup");
 });
 
 timeAttackHistoryDetailBackButtonElement.addEventListener("click", () => {
@@ -11103,5 +11182,43 @@ backVisitStack.register("liveHub", {
   capture: () => captureLiveHubState(),
   restore: (snapshot, { visibleScreen }) => {
     if (visibleScreen !== "liveHub") restoreLiveHubState(snapshot);
+  },
+});
+// ===== 【v471 back・本人の依頼 §8・§9】「戻る」で元へ：控え役の追加 =====
+// 4) 飛ぶ前に開いていたシート（「今日はイコラブの何の日？」・アプリのお知らせ）。［戻る］でその画面へ帰ったら開き直す。
+//    ホームの上のシートから飛んだときも、この控えだけは残す（keepsFrame。ほかの控えはホームへ帰ったら今までどおり捨てる）
+backVisitStack.register("originSheet", {
+  capture: () => pendingOriginSheet,
+  keepsFrame: (origin) => Boolean(origin),
+  restore: (origin, { visibleScreen }) => {
+    if (origin && visibleScreen === origin.screen) reopenOriginSheet(origin);
+  },
+});
+// 5) カレンダーの見え方（週間・月間一覧・カレンダー、見ていた週・月・日、種類・メンバーの絞り込み、過去の予定の開閉、開いていた予定）。
+//    カレンダーは1つの画面を使い回すので、途中で別の条件のカレンダーを開くリンク（質問AI・何の日のシートの「カレンダーで見る」など）を
+//    通ったあと［戻る］で帰ると、元の条件が消えていた。見えている画面がカレンダーのときは、同じ条件なら描き直さない
+backVisitStack.register("calendar", {
+  capture: () => captureCalendarViewState(),
+  restore: (snapshot, { visibleScreen }) => restoreCalendarViewState(snapshot, { visible: visibleScreen === "calendar" }),
+});
+// 6) 図鑑の中の条件（CD売上：タブ・選んだ作品・開いた欄／テレビ出演：条件・開いた年・続きの件数／音楽番組：条件・件数・開いた回）。
+//    作品のページ・メンバーのページ・曲のページなどから同じ図鑑を別の条件で開き直したあと、［戻る］で帰ると元の条件が消えていた。
+//    見えている画面（戻った先）は描き直さない（その画面の条件は、そもそも変わっていない）
+backVisitStack.register("cdSales", {
+  capture: () => captureCdSalesViewState(),
+  restore: (snapshot, { visibleScreen }) => {
+    if (visibleScreen !== "cdSales") restoreCdSalesViewState(snapshot);
+  },
+});
+backVisitStack.register("tvVariety", {
+  capture: () => captureTvVarietyViewState(),
+  restore: (snapshot, { visibleScreen }) => {
+    if (visibleScreen !== "tvVariety") restoreTvVarietyViewState(snapshot);
+  },
+});
+backVisitStack.register("tvAppearances", {
+  capture: () => captureTvAppearancesViewState(),
+  restore: (snapshot, { visibleScreen }) => {
+    if (visibleScreen !== "tvAppearances") restoreTvAppearancesViewState(snapshot);
   },
 });
