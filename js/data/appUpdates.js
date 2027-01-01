@@ -18,6 +18,34 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v474】公開した日（2027-01-01）で書く
+    id: "v474-instant-master",
+    version: "v474",
+    date: "2027-01-01",
+    title: "称号：一瞬マスターの条件・全曲の確かめ",
+    change: "changed",
+    description: "一瞬マスターは、一瞬エースの条件（0.5秒・10択・10問以上・出題範囲が全曲・全曲の音源がそろう・全問正解・やり直し0回）に加えて「もう一度聞く」0回が条件になりました。ビギナー→チャレンジャー→エース→マスターの順に難しくなります。即聞即答は、全曲検索で挑む別の挑戦です。「全曲」が条件のマスター称号は、アプリの全曲が1曲残らず出題されたかで確かめます。今までに取った称号と取得日はそのままです。",
+    links: [{ label: "称号を見る", target: { kind: "feature", action: { type: "click", selector: "#title-list-link" } } }],
+  },
+  {
+    id: "v474-seichi-related-video",
+    version: "v474",
+    date: "2027-01-01",
+    title: "聖地巡礼：関連動画の札・地図の位置",
+    change: "changed",
+    description: "写真の無い聖地で、その場所の公式動画のサムネイルを出すときは「関連動画」の札を付け、この場所の写真ではないことが分かるようにしました。画像を読めなかったときは、写真と関連動画のどちらなのかを分けて表示します。検索の条件を外したときは、日本全体や現在地に戻さず、最後に見ていた地図の位置と大きさのままにしました。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
+    id: "v474-tv-year-end",
+    version: "v474",
+    date: "2027-01-01",
+    title: "音楽番組：年末の出演を追加",
+    change: "changed",
+    description: "12月25日〜31日の音楽番組の出演を足しました。12月31日の NHK紅白歌合戦は、初出場で「とくべチュ、して」を歌った記録にしました。歌った曲が公式に確かめられない回は「未確認」と表示します。",
+    links: [{ label: "音楽番組を見る", target: { kind: "feature", action: { type: "click", selector: "#tv-appearances-home-link" } } }],
+  },
+  {
     // 【v473】公開した日（2027-01-01）で書く
     id: "v473-titles-fairness",
     version: "v473",
