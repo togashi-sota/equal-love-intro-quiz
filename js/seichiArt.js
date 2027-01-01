@@ -143,16 +143,35 @@ export function categoryArt(category, size = "card") {
   return artElement(artOfCategory(category), size);
 }
 
+// 【v473 planner 本人の依頼 §7】写真の無い聖地の「写真なし」の印（一覧のカード・地図のプレビュー・プランナーの小さな絵）。
+//   本人の依頼：「写真がない聖地は、写真がないことを分かりやすく示し、無関係な画像を代わりに載せない」。
+//   前は種類の絵（色のグラデーション＋線画）だけで、写真の代わりの画像にも見えた（地図のプレビューは大きな色の絵）。
+//   淡い地に小さな種類の印＋「写真なし」の文字にする（v442 の詳細の「写真はまだありません」の帯と同じ考え。種類の印は場所の種類の目印で、写真の代わりではない）。
+//   reason：none（写真が登録されていない）／unavailable（写真はあるが読み込めない＝電波が無いなど）
+const NO_PHOTO_LABELS = { none: "写真なし", unavailable: "写真を読めません" };
+export function noPhotoElement({ tone, icon }, size = "card", { reason = "none" } = {}) {
+  const box = artElement({ tone, icon }, size);
+  box.classList.add("is-nophoto");
+  box.dataset.visual = reason === "unavailable" ? "photo-unavailable" : "no-photo";
+  const label = document.createElement("span");
+  label.className = "seichi-nophoto-label";
+  label.textContent = NO_PHOTO_LABELS[reason] ?? NO_PHOTO_LABELS.none;
+  box.append(label);
+  return box;
+}
+
 // ---- YouTube のサムネイル（読めないときは fallback の絵に差し替える） ----
 // videoId：データの url から取り出した ID（js/seichiModel.js の youtubeVideoIdOf）。fallback：{ tone, icon }。
 // badge：小さな札の文字（カードは「動画」、詳細は「YouTube」）。
 // 画像は表示するときに img.youtube.com を読むだけ（referrer を送らない・遅延読み込み）。アプリ・Service Worker には保存しない
 // 【v467 pp14】YouTube の機能に同意する前は、YouTube の画像を読まずに種類の絵にする（動画 ID は台帳に自分たちで登録したものだが、
 //   画像を読むのは YouTube への通信のため）。canLoadMedia：テストで差し替える
-export function videoThumbElement(videoId, { fallback, size = "card", badge = "動画", onFallback = null, canLoadMedia = canLoadYoutubeMedia } = {}) {
+// 【v473 planner】fallbackElement：読めないとき・同意の前に出す要素を作る関数（聖地のカードでは「写真なし」の印。省略は今までの種類の絵）
+export function videoThumbElement(videoId, { fallback, size = "card", badge = "動画", onFallback = null, canLoadMedia = canLoadYoutubeMedia, fallbackElement = null } = {}) {
+  const makeFallback = () => (typeof fallbackElement === "function" ? fallbackElement() : artElement(fallback ?? { tone: "mv", icon: "play" }, size));
   // 大きく出す所（詳細・作品のいちばん上）は大きめの画像（hqdefault）。一覧の小さな絵は mqdefault
   const url = canLoadMedia() ? youtubeThumbnailUrl(videoId, size === "hero" ? "hq" : "mq") : null;
-  if (!url) return artElement(fallback ?? { tone: "mv", icon: "play" }, size);
+  if (!url) return makeFallback();
   const box = document.createElement("span");
   box.className = `seichi-thumb seichi-thumb--${size}`;
   const img = document.createElement("img");
@@ -164,7 +183,7 @@ export function videoThumbElement(videoId, { fallback, size = "card", badge = "�
   img.height = size === "hero" ? 270 : 180;
   img.addEventListener("error", () => {
     // 電波が無い・動画が非公開になったなど：種類の絵に差し替える（壊れた画像の印を出さない）
-    box.replaceWith(artElement(fallback ?? { tone: "mv", icon: "play" }, size));
+    box.replaceWith(makeFallback());
     onFallback?.();
   });
   img.src = url;

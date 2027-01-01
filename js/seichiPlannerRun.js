@@ -110,3 +110,41 @@ export function restorePlannerRunFromBackup(incoming, { storage, getRoute }) {
   if (typeof getRoute !== "function" || !getRoute(run.routeId)) return { restored: false, skipped: "no-route" };
   return savePlannerRun(storage, run) ? { restored: true, skipped: null } : { restored: false, skipped: "save-failed" };
 }
+
+// ---- 【v473 planner 本人の依頼 §7】「保存したプラン」と「続きから（巡礼の途中）」を分ける ----
+//
+// 決まり（保存の形は変えない。巡礼ルート〈routes〉の plan 欄と、上の進み具合〈plannerRun〉を読むだけ）：
+//   ・running  … 巡礼を始めて、まだ行っていない・飛ばしていない場所が残っているプラン
+//                （＝聖地巡礼のトップの「巡礼の途中のプラン」〈続きから〉のカードに出るもの。resumeCardInfo と同じ決まり）
+//   ・finished … 巡礼を始めて、全部の場所を行った・飛ばしたが、まだ［巡礼を終える］を押していないプラン
+//   ・saved    … それ以外の保存したプラン（まだ始めていない・［巡礼を終える］を押したあと）
+//   進み具合は端末に1つだけなので、running・finished は多くても1件。同じプランが「続きから」と「保存したプラン」の両方に出ないように、
+//   保存したプランの一覧には running を入れない（finished は「全部回りました」の札を付けて一覧に入れる）。
+//   ［巡礼を終える］を押すと進み具合が消えるため、そのあとは「まだ始めていない」と区別できない（終えた記録は保存していない）。
+//   だから一覧の名前は「まだ始めていないプラン」ではなく「保存したプラン」にする（行った場所は訪問の記録で分かる）。
+
+// 1つのプランの状態：running ／ finished ／ saved
+export function plannerRouteState(routeId, run, { isKnownSpot = () => true } = {}) {
+  if (!run || run.routeId !== routeId) return "saved";
+  return plannerRunProgress(run, { isKnownSpot }).unfinished ? "running" : "finished";
+}
+
+// 保存したプランの一覧（聖地巡礼のトップの［保存したプラン］と、その一覧の画面で使う）
+// routes：store.routes()（新しく直した順）。プランナーで作ったもの（plan 欄がある）だけを数える（自分で並べた巡礼ルートは入れない）
+// 戻り値：{ items: [{ routeId, name, spotIds（今のデータにある場所だけ）, plan, state: "saved"|"finished" }], running: { routeId, name } | null }
+export function savedPlannerPlans({ routes = [], storage = null, run = undefined, isKnownSpot = () => true } = {}) {
+  const current = run === undefined ? loadPlannerRun(storage) : run;
+  const items = [];
+  let running = null;
+  for (const route of Array.isArray(routes) ? routes : []) {
+    if (!route || !route.plan || typeof route.routeId !== "string") continue;
+    const state = plannerRouteState(route.routeId, current, { isKnownSpot });
+    const name = typeof route.name === "string" && route.name.trim() ? route.name : "巡礼プラン";
+    if (state === "running") {
+      running = { routeId: route.routeId, name };
+      continue;
+    }
+    items.push({ routeId: route.routeId, name, spotIds: (route.spotIds ?? []).filter((id) => isKnownSpot(id)), plan: route.plan, state });
+  }
+  return { items, running };
+}
