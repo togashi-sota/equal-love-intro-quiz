@@ -18,6 +18,25 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v473】公開した日（2027-01-01）で書く
+    id: "v473-titles-fairness",
+    version: "v473",
+    date: "2027-01-01",
+    title: "称号：実際に出た問題数で判定",
+    change: "fixed",
+    description: "問題数や「全曲」が条件の称号は、実際に出題されて答えた問題数と、全曲の音源がそろっているかで判定するようにしました（音源が足りず少ない問題数しか出なかった回では、その称号は取れません）。一瞬エースは 0.5秒・10択・10問以上・出題範囲が全曲・全問正解・やり直し0回です。［この称号に挑戦する］から遊んで届かなかったときは、イントロクイズなどの結果画面にも理由を1行出します。今までに取った称号はそのままです。",
+    links: [{ label: "称号を見る", target: { kind: "feature", action: { type: "click", selector: "#title-list-link" } } }],
+  },
+  {
+    id: "v473-seichi-saved-plans",
+    version: "v473",
+    date: "2027-01-01",
+    title: "聖地巡礼：保存したプラン・写真なしの表示・戻る",
+    change: "changed",
+    description: "まだ始めていないプランは［保存したプラン］から見られるようにし、巡礼の途中のプランと分けました。写真の無い聖地には「写真なし」と出し、別の画像を代わりに出さないようにしました。地図は、別の地域を探している途中に現在地へ戻らないようにしました。写真アルバムから写真を開いて戻ったときは、元の位置に戻ります。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     // 【v472】公開した日（2026-12-29）で書く
     id: "v472-titles-challenge",
     version: "v472",
