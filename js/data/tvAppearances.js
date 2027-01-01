@@ -13,6 +13,8 @@
 // 【2027-01-01 v474 data】v438・v463 の8回を生成の道具の入力（additions-after-2026-10-30.json）に移し、放送が終わった 2026-12-25〜12-31 の6回を足した
 //   （Mステ SUPER LIVE・GIFT ダイジェスト・年間ミュージックアワード・レコード大賞・紅白・CDTV 年越し）。曲は「放送後の報道・番組公式で確かめた曲」だけを songs に、
 //   放送前に発表された予定だけの曲は unverifiedSongs（要確認）に入れた。12/29 の Venue101 の再放送は、12/12 の記録の notes に書いた（別の記録にしない）。
+// 【2027-01-02 v475 data】放送後のレーベルの発表（ソニー・ミュージックレーベルズの PR TIMES）で、11/28・12/12・12/14・12/21・12/25 の曲を「実際に歌った」と確かめ、出典に足した
+//   （それまでは放送前の「披露します」の告知だけだった回がある）。CDTV 年越し（12/31）の曲は、放送後の根拠が見つからないので要確認のまま。
 // 全部の記録（要確認を含む）
 export const TV_APPEARANCE_RECORDS = [
   {
@@ -7045,7 +7047,7 @@ export const TV_APPEARANCE_RECORDS = [
     ],
     "unverifiedCollabs": [],
     "notes": "生放送（第1部 16:00～17:00・第2部 19:00～22:54）。",
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。放送後のソニー・ミュージックレーベルズの発表（PR TIMES、2026-11-28 23:00）でも、実際に歌った曲と東京ディズニーシー25周年特別企画の曲を確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7063,6 +7065,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/schedule/detail/12487",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：日本テレビ系「ベストアーティスト 2026」"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005089.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・放送後）：＝LOVE「ベストアーティスト 2026」に生出演、『恋、はじめました。』を生歌唱"
       }
     ]
   },
@@ -7141,7 +7148,7 @@ export const TV_APPEARANCE_RECORDS = [
     "collabs": [],
     "unverifiedCollabs": [],
     "notes": "12月29日（火）23:38〜24:08 に NHK総合で再放送（同じ内容。別の記録にはしない）。",
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。放送後のソニー・ミュージックレーベルズの発表（PR TIMES、2026-12-12 23:30）でも、実際に歌った曲を確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7169,6 +7176,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/schedule/detail/12603",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：NHK総合「Venue101」再放送"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005103.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・放送後）：＝LOVE「Venue101 紅白スペシャル」に生出演、『ラストノートしか知らない』を生歌唱"
       }
     ]
   },
@@ -7184,13 +7196,13 @@ export const TV_APPEARANCE_RECORDS = [
       {
         "title": "とくべチュ、して",
         "songId": "tokubechu-shite",
-        "note": "スペシャルメドレー",
+        "note": "スペシャルメドレー（クリスマスの特別アレンジ）",
         "confidence": "確認済み"
       },
       {
         "title": "ラブソングに襲われる",
         "songId": "love-song-ni-osowareru",
-        "note": "スペシャルメドレー",
+        "note": "スペシャルメドレー（クリスマスの特別アレンジ）",
         "confidence": "確認済み"
       }
     ],
@@ -7198,7 +7210,7 @@ export const TV_APPEARANCE_RECORDS = [
     "collabs": [],
     "unverifiedCollabs": [],
     "notes": "3時間の生放送（18:30〜21:30）。",
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露いたします」）で確認。出演は放送後の番組公式の「過去の放送」（出演アーティスト）でも確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露いたします」）で確認。出演は放送後の番組公式の「過去の放送」（出演アーティスト）でも確認。放送後のソニー・ミュージックレーベルズの発表（PR TIMES、2026-12-14 21:30）でも、実際に歌った曲（クリスマスの特別アレンジのメドレー）を確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7221,6 +7233,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://www.tbs.co.jp/cdtv_livelive/archives/20261214.html",
         "type": "program",
         "title": "TBS『CDTV ライブ! ライブ!』公式「2026年12月14日出演アーティスト」（過去の放送）"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005107.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・放送後）：＝LOVE「CDTVライブ！ライブ！クリスマス LOVE SONG Fes.」でスペシャルメドレーを披露"
       }
     ]
   },
@@ -7258,7 +7275,7 @@ export const TV_APPEARANCE_RECORDS = [
     ],
     "unverifiedCollabs": [],
     "notes": "4時間の生放送（18:00〜22:00）。",
-    "verificationNote": "曲とカバーは ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。出演とカバー企画（4人・曲名）は放送後の番組公式の「過去の放送」でも確認。",
+    "verificationNote": "曲とカバーは ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。出演とカバー企画（4人・曲名）は放送後の番組公式の「過去の放送」でも確認。放送後のソニー・ミュージックレーベルズの発表（PR TIMES、2026-12-21 22:00）でも、実際に歌った2曲とカバー（4人）を確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7281,6 +7298,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://www.tbs.co.jp/cdtv_livelive/archives/20261221.html",
         "type": "program",
         "title": "TBS『CDTV ライブ! ライブ!』公式「2026年12月21日出演アーティスト」（過去の放送）"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005111.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・放送後）：＝LOVE「CDTVライブ！ライブ！クリスマス年間ランキングFes.」で2曲を生歌唱・4人で『恋人がサンタクロース』のカバー"
       }
     ]
   },
@@ -7310,7 +7332,7 @@ export const TV_APPEARANCE_RECORDS = [
     "collabs": [],
     "unverifiedCollabs": [],
     "notes": "16:30〜23:10 の生放送。新衣装で出演（報道）。",
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露する予定」）と、放送後の報道（日刊エンタメクリップ 2026-12-25 23:23）で確認。＝LOVE が歌った場所（幕張メッセかスタジオか）は公式・報道で確かめていない。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露する予定」）と、放送後のソニー・ミュージックレーベルズの発表（PR TIMES、2026-12-25 23:10）・報道（日刊エンタメクリップ 2026-12-25 23:23）で確認。＝LOVE が歌った場所（幕張メッセかスタジオか）は、公式・レーベルの発表・報道のどれにも書かれていない。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7333,6 +7355,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://entameclip.com/news/499714/",
         "type": "press",
         "title": "日刊エンタメクリップ：＝LOVE『Mステ SUPER LIVE 2026』に新衣装で生出演（放送後の記事）"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005118.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・放送後）：＝LOVE「ミュージックステーション SUPER LIVE 2026」でスペシャルメドレーを生歌唱"
       }
     ]
   },
@@ -7349,7 +7376,7 @@ export const TV_APPEARANCE_RECORDS = [
     "collabs": [],
     "unverifiedCollabs": [],
     "notes": "24:40〜（日付上は 2026-12-26）。2026-11-27 の「GIFT ～Girls Idol Festival Tokyo～」のダイジェスト。放送された曲は未確認。",
-    "verificationNote": "放送と出演は ＝LOVE 公式 SCHEDULE で確認。公式に曲の記載が無いので、曲は未確認。",
+    "verificationNote": "放送と出演は ＝LOVE 公式 SCHEDULE で確認。公式に曲の記載が無く、2027-01-02 に探し直しても放送された曲を書いた公式・報道は見つからない（曲は未確認のまま）。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7391,7 +7418,7 @@ export const TV_APPEARANCE_RECORDS = [
     "collabs": [],
     "unverifiedCollabs": [],
     "notes": "17:30〜22:54 の生放送（＝LOVE は 18時台）。",
-    "verificationNote": "出演は ＝LOVE 公式の出演告知で確認。公式の告知に曲名が無く、曲は放送後の報道 1 件（THE FIRST TIMES、2026-12-28 更新）だけで確認（準確認）。",
+    "verificationNote": "出演は ＝LOVE 公式の出演告知で確認。公式の告知に曲名が無い。曲は報道 1 件（THE FIRST TIMES の歌唱曲まとめ。最終更新 2026-12-28、本文は放送済みの書き方）だけ（準確認）。2027-01-02 に探し直したが、レーベルの発表・ほかの報道は見つからない。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7413,7 +7440,7 @@ export const TV_APPEARANCE_RECORDS = [
       {
         "url": "https://www.thefirsttimes.jp/news/0000947297/",
         "type": "press",
-        "title": "THE FIRST TIMES：『発表！今年イチバン聴いた歌 2026』タイムテーブル＆歌唱曲まとめ（放送後の更新）"
+        "title": "THE FIRST TIMES：『発表！今年イチバン聴いた歌 2026』タイムテーブル＆歌唱曲まとめ（最終更新 2026-12-28・本文は放送済みの書き方）"
       }
     ]
   },
@@ -7484,7 +7511,7 @@ export const TV_APPEARANCE_RECORDS = [
     "collabs": [],
     "unverifiedCollabs": [],
     "notes": "23:45〜翌5:00 の生放送。＝LOVE は深夜1時台（日付上は 2027-01-01）。",
-    "verificationNote": "出演は ＝LOVE 公式の出演告知と、番組公式の「過去の放送」のページで確認。曲は番組公式のタイムテーブル（放送当日に発表された予定）と、それを伝える放送前の報道だけで、放送後の記事では確かめていない（要確認のまま）。",
+    "verificationNote": "出演は ＝LOVE 公式の出演告知と、番組公式の「過去の放送」のページで確認。曲は番組公式のタイムテーブル（放送当日に発表された予定）と、それを伝える放送前の報道だけ。2027-01-02 に探し直しても、放送後の記事・レーベルの発表は見つからない（要確認のまま）。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
