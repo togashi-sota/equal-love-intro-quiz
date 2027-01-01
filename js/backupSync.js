@@ -73,6 +73,24 @@ import {
 // 【2026-12-14 v449 friends】どちらも Firebase を読み込まない純粋な部品（この順の静的 import でも、Firebase は今までどおり動的 import のまま）
 import { resolveWithin } from "./asyncTimeout.js";
 import { isBrowserOffline, OFFLINE_ACTION_NOTICE, NETWORK_LOAD_DEADLINE_MS } from "./networkLoadState.js";
+// 【v475 sync B1・B2】クラウドが「この端末が最後に書いたもの」かを確かめる部品（Firebase・DOM に触れない）
+import {
+  SYNC_META_FIELD,
+  generateWriteId,
+  getDeviceMark,
+  readSyncMark,
+  addPendingWriteId,
+  commitWriteId,
+  removePendingWriteId,
+  acknowledgeCloudToken,
+  readCloudMeta,
+  cloudTokenOf,
+  decideCloudFreshness,
+  buildSyncMeta,
+  mergeTitlesTrusted,
+  findCloudOnlyRecords,
+  shouldHoldWrite,
+} from "./backupSyncGuard.js";
 
 const SCHEMA_VERSION = 1;
 const LOCAL_STORAGE_PREFIX = "equalLoveIntroQuiz.";
@@ -397,6 +415,151 @@ export function resetBackupDisplayStateForTest() {
   displayResult = null;
 }
 
+// ---------------------------------------------------------------------------
+// 【v475 sync B1・B2】書く前の確認（クラウドの方が新しいときは、古い端末の中身で自動の上書きをしない）
+// ---------------------------------------------------------------------------
+// heldInfo：止めている間の情報（画面に出す・本人が選ぶため）。この起動の間だけメモリに持つ（端末には保存しない。
+//   次の起動でもう一度確かめる＝クラウドの印を読み直すので、止めた理由が古いまま残らない）
+let heldInfo = null;
+const HELD_STATUS = "held";
+
+// 読み込みが Rules で断られたか（SDK の get() は書き込みと違い "Permission denied" という文で失敗する）
+function isReadPermissionDenied(error) {
+  return isPermissionDenied(error) || /permission denied/i.test(`${error?.code ?? ""} ${error?.message ?? ""}`);
+}
+
+function decodeCloudEntries(payloadValue) {
+  const entries = {};
+  Object.entries(payloadValue && typeof payloadValue === "object" ? payloadValue : {}).forEach(([firebaseKey, value]) => {
+    if (typeof value === "string") entries[decodeKeyFromFirebase(firebaseKey)] = value;
+  });
+  return entries;
+}
+
+// サーバーの今の時刻（ミリ秒）。Firebase が知っている端末の時計とのずれ（.info/serverTimeOffset。通信は増えない）から求める。
+// 読めなければ null（称号の取得日の「未来か」の判定は端末の時計になる）
+async function readServerNowMs(database) {
+  try {
+    const { ref, onValue } = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js");
+    const offset = await resolveWithin(
+      new Promise((resolve) => {
+        onValue(ref(database, ".info/serverTimeOffset"), (snap) => resolve(snap.val()), () => resolve(null), { onlyOnce: true });
+      }),
+      1500,
+      null,
+    );
+    return Number.isFinite(offset) ? Date.now() + offset : null;
+  } catch {
+    return null;
+  }
+}
+
+// 戻り値 kind：
+//   "write"       … 書いてよい（cloudGen：クラウドの今の版番号）
+//   "not-owner"   … クラウドを読めない＝まだ無い、または持ち主ではない（今までの道へ：新規作成・claim・denied）
+//   "read-failed" … 一時的に読めなかった（通信・時間切れ）→ 今回は書かない（次の同期で確かめ直す）
+//   "hold"        … クラウドの方が新しい記録を持つ → 書かない（heldInfo に理由を残す）
+async function checkCloudBeforeWrite({ database, ref, get, backupId }) {
+  const mark = readSyncMark(backupId);
+  const read = (path) => get(ref(database, `backups/${backupId}/${path}`));
+  let snaps;
+  try {
+    snaps = await resolveWithin(Promise.all([read(`payload/${SYNC_META_FIELD}`), read("updatedAt")]), NETWORK_LOAD_DEADLINE_MS, null);
+  } catch (error) {
+    if (isReadPermissionDenied(error)) return { kind: "not-owner", cloudGen: mark?.gen ?? 0 };
+    return { kind: "read-failed", error };
+  }
+  if (!snaps) return { kind: "read-failed" };
+  const cloudMeta = readCloudMeta(snaps[0].val());
+  const cloudUpdatedAt = snaps[1].val();
+  const verdict = decideCloudFreshness({ cloudMeta, cloudUpdatedAt, mark });
+  if (verdict.decision === "same") {
+    heldInfo = null;
+    return { kind: "write", cloudGen: verdict.cloudGen };
+  }
+  // 止めている最中で、クラウドも変わっていない：もう一度 payload 全体を読まずに止めたままにする
+  if (heldInfo && heldInfo.backupId === backupId && heldInfo.token === verdict.token) return { kind: "hold" };
+
+  // クラウドがこの端末の知らない書き込み：payload 全体を1回読み、称号だけ足し（B2）、止めるか決める（B1）
+  let payloadSnap;
+  try {
+    payloadSnap = await resolveWithin(read("payload"), NETWORK_LOAD_DEADLINE_MS, null);
+  } catch (error) {
+    if (isReadPermissionDenied(error)) return { kind: "not-owner", cloudGen: mark?.gen ?? 0 };
+    return { kind: "read-failed", error };
+  }
+  if (!payloadSnap) return { kind: "read-failed" };
+  const cloudEntries = decodeCloudEntries(payloadSnap.val());
+
+  // B2：称号は端末へ足す（和集合・取得日は信頼できる記録の早い方）。称号を消すことは無い
+  let titlesAdded = 0;
+  const localBefore = collectLocalBackupEntries();
+  const serverNowMs = await readServerNowMs(database);
+  const titles = mergeTitlesTrusted(localBefore.achievements, cloudEntries.achievements, { serverNowMs });
+  if (titles.changed) {
+    try {
+      localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${getPlayerKeyPrefix()}achievements`, titles.raw);
+      titlesAdded = titles.addedFromCloud.length;
+    } catch {
+      // 保存できなくても、クラウドの称号は上書きしない（下で止める）
+      return holdWith({ backupId, verdict, cloudUpdatedAt, cloudOnly: findCloudOnlyRecords(cloudEntries, localBefore), titlesAdded: 0, titleSaveFailed: true });
+    }
+  }
+
+  const cloudOnly = findCloudOnlyRecords(cloudEntries, collectLocalBackupEntries());
+  if (shouldHoldWrite(verdict.decision, cloudOnly)) return holdWith({ backupId, verdict, cloudUpdatedAt, cloudOnly, titlesAdded });
+  heldInfo = null;
+  return { kind: "write", cloudGen: verdict.cloudGen, titlesAdded, localChanged: titles.changed };
+}
+
+function holdWith({ backupId, verdict, cloudUpdatedAt, cloudOnly, titlesAdded, titleSaveFailed = false }) {
+  heldInfo = {
+    backupId,
+    token: verdict.token,
+    decision: verdict.decision,
+    cloudGen: verdict.cloudGen,
+    cloudAt: Number.isFinite(cloudUpdatedAt) ? cloudUpdatedAt : null,
+    cloudOnly,
+    titlesAdded,
+    titleSaveFailed,
+    dismissed: false,
+  };
+  return { kind: "hold" };
+}
+
+// 画面用：止めている理由（止めていなければ null）。中身は数と分類の名前だけ（記録の中身そのものは入れない）
+export function getHeldBackupInfo() {
+  return heldInfo ? { ...heldInfo, cloudOnly: { ...heldInfo.cloudOnly } } : null;
+}
+
+// 本人が選んだとき（js/backupHoldDialog.js から呼ぶ）。choice："merge" | "keep-device" | "later"
+//   merge       … 今ある引き継ぎの統合（restoreFromBackup の merge＝js/transferMerge.js）でクラウドと合わせ、そのあと同期する。
+//                 秘密（ownerSecret）は作り直さない（同じ持ち主の同じ端末のため）
+//   keep-device … 今のクラウドの印を「分かっている」にして、この端末の中身で書く（称号は B2 で足してあるので消えない）
+//   later       … 何も書かない。この起動の間は、案内を自動では出し直さない（ホームの注意の帯は残る）
+export async function resolveHeldBackup(choice) {
+  const info = heldInfo;
+  if (!info) return { ok: true, status: lastSyncResult.status };
+  if (choice === "later") {
+    info.dismissed = true;
+    return { ok: true, status: HELD_STATUS };
+  }
+  if (choice === "keep-device") {
+    acknowledgeCloudToken(info.backupId, info.token);
+    heldInfo = null;
+    lastSyncedFingerprint = null;
+    const result = await syncBackupOwnership();
+    return { ok: result.status === "synced" || result.status === "claimed", status: result.status };
+  }
+  if (choice === "merge") {
+    const player = getActivePlayer();
+    const result = await restoreFromBackup(info.backupId, { keepOwnerSecret: true, ownerSecretInVault: isOwnerSecretInVault(player.playerId), mode: TRANSFER_MODE_MERGE });
+    if (result.ok) heldInfo = null;
+    return { ...result, status: lastSyncResult.status };
+  }
+  return { ok: false, status: HELD_STATUS };
+}
+
 async function performSync() {
   // 「前回と同じ内容なので書かなかった」ときは、前回の結果の入れ物（lastSyncResult）がそのまま返る。
   // 本当に書いたときは新しい入れ物が作られる。この違いで「本当に書き込めた時刻」だけを残す。
@@ -431,22 +594,43 @@ async function performSyncCore() {
     if (!backupId) return { status: "error", previousUid: null };
     const lastKnownUidBeforeSync = getLastKnownUid(player.playerId);
 
+    // 【v475 sync B1・B2】書く前に、クラウドが「この端末が最後に書いたもの」かを確かめる
+    const guard = await checkCloudBeforeWrite({ database, ref, get, backupId });
+    if (guard.kind === "read-failed") {
+      // 一時的に読めない：確かめられないまま上書きしない（今までは読まずに書いていた）。次の同期で確かめ直す
+      pendingResyncNeeded = true;
+      return { status: "error", previousUid: null };
+    }
+    if (guard.kind === "hold") {
+      pendingResyncNeeded = true;
+      lastSyncResult = { status: HELD_STATUS, previousUid: null };
+      return lastSyncResult;
+    }
+    // B2 で称号を足したときは、送る中身を作り直す（足した称号も一緒に送る）
+    const outgoing = guard.localChanged ? buildBackupPayload() : payload;
+    const outgoingFingerprint = fingerprintPayload(outgoing);
+
     const firebaseSafeEntries = {};
-    for (const [logicalKey, value] of Object.entries(payload.entries)) {
+    for (const [logicalKey, value] of Object.entries(outgoing.entries)) {
       firebaseSafeEntries[encodeKeyForFirebase(logicalKey)] = value;
     }
+    // 書いた印（クラウドの版番号・この書き込みの乱数・この端末の印・サーバーの時刻）。payload の中に置く（v2.2 の Rules のまま書ける）
+    const writeId = generateWriteId();
+    const syncMeta = buildSyncMeta({ cloudGen: guard.cloudGen ?? 0, writeId, device: getDeviceMark(), serverTimestampValue: serverTimestamp() });
+    firebaseSafeEntries[SYNC_META_FIELD] = syncMeta;
+    addPendingWriteId(backupId, writeId);
 
     // 従来どおりのフィールド（このアプリの「ローカルが正本」の設計は変えない）。
     // 【2026-09-15改訂】set()（ノード全体の置き換え）から update()（列挙したキーだけの上書き）へ変更。
     // 理由：ownerSecret・previousUids・transfer（引き継ぎコード）を、通常の同期で消してしまわないため
     // （以前は同期のたびに transfer が消え、発行直後の引き継ぎコードがデータ変更で無効になり得た）。
     const baseRecord = {
-      schemaVersion: payload.schemaVersion,
+      schemaVersion: outgoing.schemaVersion,
       currentUid: uid,
       updatedAt: serverTimestamp(),
-      displayName: payload.displayName,
-      oshiMemberId: payload.oshiMemberId,
-      achievementCount: payload.achievementCount,
+      displayName: outgoing.displayName,
+      oshiMemberId: outgoing.oshiMemberId,
+      achievementCount: outgoing.achievementCount,
       payload: firebaseSafeEntries,
     };
 
@@ -530,6 +714,7 @@ async function performSyncCore() {
       // （旧UIDが消えて lastKnownUid も ownerSecret のクラウド保存も無い pre-v329 端末が典型）
       // 例外にはせず「denied」として返す。ローカルのプレイには影響しない。
       pendingResyncNeeded = true;
+      removePendingWriteId(backupId, writeId); // 拒否＝書かれていない
       console.warn("バックアップの持ち主確認が取れませんでした（UIDが変わった可能性があります。管理者による付け替えが必要です）", lastError);
       lastSyncResult = { status: "denied", previousUid: null };
       return lastSyncResult;
@@ -554,8 +739,9 @@ async function performSyncCore() {
     }
     let recordedPreviousUid = applied.withPreviousUid ? previousUid : null;
 
-    lastSyncedFingerprint = fingerprint;
+    lastSyncedFingerprint = outgoingFingerprint;
     pendingResyncNeeded = false;
+    commitWriteId(backupId, writeId, syncMeta.gen);
     setLastKnownUid(player.playerId, uid);
 
     // 【2026-09-22追加：クラウド側に残された旧UIDの発見】このUIDでの初回同期（lastKnownUid が無かった）で
@@ -873,6 +1059,9 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
     try {
       writeRestoredEntries(entriesToWrite);
       wroteLocal = true;
+      // 【v475 sync B1】復元したクラウドの記録を「分かっている」にする（この直後の同期で止めないため）
+      acknowledgeCloudToken(backupId, cloudTokenOf(readCloudMeta(entries[SYNC_META_FIELD]), record.updatedAt));
+      heldInfo = null;
     } catch (error) {
       // 【v443】書き戻しの途中で空きが足りなくなった：端末のデータは書く前の状態に戻してある（writeRestoredEntries）
       if (isStorageQuotaError(error)) {
@@ -904,7 +1093,7 @@ export async function restoreFromBackup(backupId, { keepOwnerSecret = false, own
 
     return {
       ok: true,
-      restoredKeyCount: Object.keys(entries).length,
+      restoredKeyCount: Object.values(entries).filter((value) => typeof value === "string").length, // 【v475】書いた印（syncMeta）は数えない
       displayName: record.displayName ?? null,
       mode: mode === TRANSFER_MODE_MERGE ? TRANSFER_MODE_MERGE : TRANSFER_MODE_REPLACE,
       incomingSummary: summarizeEntries(incomingLogical),
@@ -1120,4 +1309,12 @@ export function describeClaimFailure({ claimed, failure }) {
 export function getLocalTransferSummary() {
   const entries = collectLocalBackupEntries();
   return { summary: summarizeEntries(entries), hasData: hasMeaningfulLocalData(entries) };
+}
+
+// 【v475 sync】電波が戻ったら、書けていない同期をもう一度試す（確かめる読み込みが圏外で失敗したときのため。
+// 止めている（held）ときは試さない＝本人が選ぶまで書かない）
+if (typeof globalThis.addEventListener === "function") {
+  globalThis.addEventListener("online", () => {
+    if (pendingResyncNeeded && lastSyncResult.status !== HELD_STATUS) scheduleBackupSync();
+  });
 }

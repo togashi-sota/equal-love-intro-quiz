@@ -141,6 +141,10 @@ export function formatBackupTime(at, now = Date.now()) {
 export function describeBackupStatus(status, now = Date.now()) {
   const result = status?.result ?? null;
   const lastSuccessAt = status?.lastSuccessAt ?? null;
+  // 【v475 sync】クラウドの方が新しい記録を持つので、自動の上書きを止めている（held）。見た目は書けていないときと同じ色
+  if (result === "held") {
+    return { kind: "error", held: true, text: "バックアップの方が新しいため、自動の保存を止めています" };
+  }
   // 持ち主の確認が取れない（denied）・通信などの失敗（error）：最後に試した書き込みはできていない
   if (result === "denied" || result === "error") {
     return { kind: "error", text: "記録をバックアップに書き込めていません" };
@@ -153,9 +157,13 @@ export function describeBackupStatus(status, now = Date.now()) {
 }
 
 // 検索の下の「必要なときだけの案内」（純粋関数）。問題なく遊べるときは null（何も出さない。「最新版です」とは言わない）
-export function buildHomeDataAlert({ importedCount, backupKind }) {
+export function buildHomeDataAlert({ importedCount, backupKind, backupHeld = false }) {
   if (importedCount === 0) {
     return { kind: "start", title: "まず音源・歌詞を取り込もう", sub: "取り込むとイントロクイズで遊べます" };
+  }
+  // 【v475 sync】止めているときは、押すと選ぶ画面（js/backupHoldDialog.js）を開く
+  if (backupHeld) {
+    return { kind: "warn", held: true, title: "バックアップの方が新しいかもしれません", sub: "押して、どちらの記録で進めるか選んでください" };
   }
   if (backupKind === "error") {
     return { kind: "warn", title: "記録をバックアップに書き込めていません", sub: "通信できる所で開き直すと、もう一度試します" };
@@ -555,13 +563,15 @@ function renderDataState() {
 
   const alertBox = $("#home-data-alert");
   if (!alertBox) return;
-  const alert = count === null ? (backup.kind === "error" ? buildHomeDataAlert({ importedCount: 1, backupKind: "error" }) : null) : buildHomeDataAlert({ importedCount: count, backupKind: backup.kind });
+  const backupHeld = Boolean(backup.held);
+  const alert = count === null ? (backup.kind === "error" ? buildHomeDataAlert({ importedCount: 1, backupKind: "error", backupHeld }) : null) : buildHomeDataAlert({ importedCount: count, backupKind: backup.kind, backupHeld });
   // 【v445 ui】音源が1曲も無いときの案内（kind: "start"）は上に出さない：［スタート］の所が［音源を取り込む］になり、
   // すぐ下に同じ説明が出るので、2つ目の黄色い帯はゲームを1画面目から押し出すだけだった（M2）。バックアップの警告（warn）は今までどおり上に出す
   const shown = isHomeDataAlertShownAtTop(alert);
   alertBox.hidden = !shown;
   if (!shown) return;
   alertBox.dataset.kind = alert.kind;
+  alertBox.dataset.held = alert.held ? "1" : "";
   $("#home-data-alert-icon").textContent = alert.kind === "start" ? "🎵" : "⚠️";
   $("#home-data-alert-title").textContent = alert.title;
   $("#home-data-alert-sub").textContent = alert.sub;
@@ -803,6 +813,8 @@ export function initHomeScreen(homeRoot, callbacksArg) {
   $("#home-data-alert")?.addEventListener("click", () => {
     callbacks.playClickSound();
     if ($("#home-data-alert")?.dataset.kind === "start" && typeof callbacks.openDataManagement === "function") callbacks.openDataManagement();
+    // 【v475 sync】バックアップを止めているときは、選ぶ画面を開く（使うときだけ読み込む）
+    else if ($("#home-data-alert")?.dataset.held === "1") import("./backupHoldDialog.js").then((m) => m.openBackupHoldDialog()).catch(() => scrollToHomeSection("home-data-box"));
     else scrollToHomeSection("home-data-box");
   });
 

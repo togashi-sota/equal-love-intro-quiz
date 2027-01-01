@@ -148,6 +148,8 @@ const APP_SHELL_FILES = [
   "./js/zipPackImport.js",
   "./js/contentHash.js",
   "./js/backupSync.js",
+  "./js/backupSyncGuard.js",
+  "./js/backupHoldDialog.js",
   "./js/backupAdmin.js",
   "./js/adminBackupScreen.js",
   "./js/debugAudioLogScreen.js",
