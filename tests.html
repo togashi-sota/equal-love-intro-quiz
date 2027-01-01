@@ -557,6 +557,7 @@
     import { runQuizSetupMemoryTests } from "./tests/quizSetupMemory.test.js";
     import { runPlayerProfileTests } from "./tests/playerProfile.test.js";
     import { runBackupSyncTests } from "./tests/backupSync.test.js";
+    import { runSyncV474Tests } from "./tests/syncV474.test.js"; // 【v474 sync】起動時の称号の後付けで、バックアップの中身は称号だけが変わる・復元は称号を足し合わせる
     import { runDataPackImportTests } from "./tests/dataPackImport.test.js";
     import { runZipPackImportTests } from "./tests/zipPackImport.test.js";
     import { runScrollLockTests } from "./tests/scrollLock.test.js";
@@ -943,6 +944,7 @@
     await runQuizSetupMemoryTests();
     runPlayerProfileTests();
     runBackupSyncTests();
+    runSyncV474Tests();
     await runDataPackImportTests();
     await runZipPackImportTests();
     runScrollLockTests();
