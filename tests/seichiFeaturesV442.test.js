@@ -239,7 +239,7 @@ function runSummaryTests() {
   assertEqual(spotSummaryPhotoText({ photo: { subject: "exterior", coverage: "building" } }), "施設の外観の写真（場面・お店の場所そのものではありません）", "施設全体の写真");
   assertEqual(spotSummaryPhotoText({ photo: { subject: "area", sceneMatch: { level: "same-spot" } } }), "場面の場所の写真（＝LOVE と同じ時の写真ではありません）", "場面に近い写真");
   assertEqual(spotSummaryPhotoText({ photo: { subject: "area" }, wideArea: true, placeLevelLabel: "島" }), "島そのものの写真（撮影の場面ではありません）", "広い範囲の写真");
-  assertEqual(spotSummaryPhotoText({ video: true }), "場所の写真はまだありません（上は公式の動画のサムネイル）", "動画のサムネイルのとき");
+  assertEqual(spotSummaryPhotoText({ video: true }), "場所の写真はまだありません（上は関連動画＝公式の動画のサムネイル）", "動画のサムネイルのとき（【v474】「関連動画」の言葉）");
   assertEqual(spotSummaryPhotoText({}), "場所の写真はまだありません", "写真が無いとき");
 
   const screen = setupSeichiScreenForTest();

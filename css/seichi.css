@@ -3523,8 +3523,10 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-/* 写真はあるが読めない（電波が無いなど）：点線の枠で「一時的に読めない」ことを分ける */
-.seichi-art.is-nophoto[data-visual="photo-unavailable"] {
+/* 写真はあるが読めない（電波が無いなど）：点線の枠で「一時的に読めない」ことを分ける
+   【v474 seichi 本人の依頼 §6】関連動画のサムネイルを読めないとき（video-unavailable）も同じ点線（「読み込みに失敗した画像」の共通の印） */
+.seichi-art.is-nophoto[data-visual="photo-unavailable"],
+.seichi-art.is-nophoto[data-visual="video-unavailable"] {
   box-shadow: none;
   outline: 1px dashed color-mix(in srgb, var(--art-a) 40%, #fff);
   outline-offset: -1px;
@@ -3784,6 +3786,13 @@
   background: var(--seichi-soft, #fbf6fa);
   box-shadow: inset 0 0 0 1px rgba(160, 120, 150, 0.16);
   text-align: left;
+}
+/* 【v474 seichi】詳細の帯も、読み込めなかったとき（写真・関連動画）は点線の枠で「写真がまだない」帯と分ける */
+.seichi-spot-hero-visual.is-nophoto[data-visual="photo-unavailable"],
+.seichi-spot-hero-visual.is-nophoto[data-visual="video-unavailable"] {
+  box-shadow: none;
+  outline: 1px dashed rgba(160, 120, 150, 0.55);
+  outline-offset: -1px;
 }
 .seichi-spot-hero-visual.is-nophoto > .seichi-art {
   /* 上の「.seichi-spot-hero-visual > .seichi-art」（横いっぱい・16:9）を打ち消して小さな四角に */

@@ -147,7 +147,8 @@ async function runMapTests() {
       await renderMapPanelForTest();
       await wait(20);
       assertEqual(recentered(map, from), 0, "仙台を調べたあとに検索語を消しても、現在地（千葉）へ動かさない（前は、取ってあった現在地へすぐ動かした）");
-      assertEqual(map.calls.slice(from).includes("fitToSpots"), true, "検索語を消したときは、条件なしの初めの表示（日本の聖地が全部見える範囲）");
+      // 【v474 seichi 本人の依頼 §8】v473 では「条件なしの初めの表示（日本の全体）」にしていた。本人の答え：条件を外しても日本の全体・現在地へ戻さず、最後に見ていた位置のまま
+      assertEqual([map.calls.slice(from).includes("fitToSpots"), round(map.state.center), map.state.zoom], [false, [SENDAI.lat, SENDAI.lng], 12], "検索語を消したときは、最後に見ていた地図（仙台・ズーム 12）のまま（v474。v473 は日本の全体）");
       assertEqual(map.calls.slice(from).some((call) => Array.isArray(call) && call[0] === "showUserPosition" && call[1] === false), true, "現在地の印は出す（地図は動かさない）");
     } finally {
       t.cleanup();

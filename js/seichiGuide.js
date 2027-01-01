@@ -11,6 +11,7 @@
 import { readSeichiGuideSeen, markSeichiGuideSeen, youtubeThumbnailUrl, osmTilesAround } from "./seichiModel.js";
 import { OSM_TILE_URL } from "./seichiMap.js";
 import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
+import { RELATED_VIDEO_BADGE } from "./seichiArt.js";
 
 // ---- 【第4段階】本物の画像の図（持ち主の希望「イラストじゃなくて本物の写真に」） ----
 // 使うのは、アプリで今も使っているものだけ：公式 YouTube の MV のサムネイル（データの url から・img.youtube.com・referrer を送らない）と、
@@ -79,7 +80,8 @@ function guideMap(sample, { zoom = 14, width = 240, height = 110 } = {}) {
 function miniCard(sample, timeText) {
   const card = document.createElement("span");
   card.className = "seichi-guide-mini-card";
-  const thumb = guideThumb(sample, "動画");
+  // 【v474 seichi 本人の依頼 §6】一覧のカードと同じ「関連動画」の札（写真の無い場所で、関係する公式の動画のサムネイルを出すときの言葉）
+  const thumb = guideThumb(sample, RELATED_VIDEO_BADGE);
   const text = document.createElement("span");
   text.className = "seichi-guide-mini-text";
   const name = document.createElement("b");

@@ -148,17 +148,26 @@ export function categoryArt(category, size = "card") {
 //   前は種類の絵（色のグラデーション＋線画）だけで、写真の代わりの画像にも見えた（地図のプレビューは大きな色の絵）。
 //   淡い地に小さな種類の印＋「写真なし」の文字にする（v442 の詳細の「写真はまだありません」の帯と同じ考え。種類の印は場所の種類の目印で、写真の代わりではない）。
 //   reason：none（写真が登録されていない）／unavailable（写真はあるが読み込めない＝電波が無いなど）
-const NO_PHOTO_LABELS = { none: "写真なし", unavailable: "写真を読めません" };
+// 【v474 seichi 本人の依頼 §6】video-unavailable：写真は無く、関連動画のサムネイルを出そうとしたが読み込めない（電波が無い・動画が非公開になったなど）。
+//   「写真なし」（写真が登録されていない）と「写真を読めません」（写真はあるが読めない）のどちらとも違うので、別の文字にする（点線の枠は読めないときの共通の印）
+const NO_PHOTO_LABELS = { none: "写真なし", unavailable: "写真を読めません", "video-unavailable": "画像を読めません" };
+const NO_PHOTO_VISUALS = { none: "no-photo", unavailable: "photo-unavailable", "video-unavailable": "video-unavailable" };
 export function noPhotoElement({ tone, icon }, size = "card", { reason = "none" } = {}) {
   const box = artElement({ tone, icon }, size);
   box.classList.add("is-nophoto");
-  box.dataset.visual = reason === "unavailable" ? "photo-unavailable" : "no-photo";
+  box.dataset.visual = NO_PHOTO_VISUALS[reason] ?? NO_PHOTO_VISUALS.none;
   const label = document.createElement("span");
   label.className = "seichi-nophoto-label";
   label.textContent = NO_PHOTO_LABELS[reason] ?? NO_PHOTO_LABELS.none;
   box.append(label);
   return box;
 }
+
+// 【v474 seichi 本人の依頼 §6】聖地（場所）の絵として、写真の代わりに関係する公式の動画（MV・公式動画）のサムネイルを出すときの札。
+//   一覧のカード・地図のプレビュー・詳細のいちばん上・使い方の見本で同じ言葉にする（施設の写真と誤解させないため。写真は「写真」の札）。
+//   作品・MV 図鑑・場面の一覧の絵（作品そのものの絵）は今までどおり「動画」「MV」「YouTube」の札
+export const RELATED_VIDEO_BADGE = "関連動画";
+export const RELATED_VIDEO_TITLE = "関連動画：この場所が出てくる公式の動画のサムネイルです（この場所の写真ではありません）";
 
 // ---- YouTube のサムネイル（読めないときは fallback の絵に差し替える） ----
 // videoId：データの url から取り出した ID（js/seichiModel.js の youtubeVideoIdOf）。fallback：{ tone, icon }。
@@ -167,11 +176,13 @@ export function noPhotoElement({ tone, icon }, size = "card", { reason = "none" 
 // 【v467 pp14】YouTube の機能に同意する前は、YouTube の画像を読まずに種類の絵にする（動画 ID は台帳に自分たちで登録したものだが、
 //   画像を読むのは YouTube への通信のため）。canLoadMedia：テストで差し替える
 // 【v473 planner】fallbackElement：読めないとき・同意の前に出す要素を作る関数（聖地のカードでは「写真なし」の印。省略は今までの種類の絵）
+// 【v474 seichi】fallbackElement(reason) の reason：no-media（YouTube に同意する前などで、画像を読みに行かない）／error（読みに行ったが読めなかった）。
+//   同意の前は「写真なし」、読めなかったときは「画像を読めません」と分けられるように渡す（前の形の、引数を見ない関数もそのまま使える）
 export function videoThumbElement(videoId, { fallback, size = "card", badge = "動画", onFallback = null, canLoadMedia = canLoadYoutubeMedia, fallbackElement = null } = {}) {
-  const makeFallback = () => (typeof fallbackElement === "function" ? fallbackElement() : artElement(fallback ?? { tone: "mv", icon: "play" }, size));
+  const makeFallback = (reason) => (typeof fallbackElement === "function" ? fallbackElement(reason) : artElement(fallback ?? { tone: "mv", icon: "play" }, size));
   // 大きく出す所（詳細・作品のいちばん上）は大きめの画像（hqdefault）。一覧の小さな絵は mqdefault
   const url = canLoadMedia() ? youtubeThumbnailUrl(videoId, size === "hero" ? "hq" : "mq") : null;
-  if (!url) return makeFallback();
+  if (!url) return makeFallback("no-media");
   const box = document.createElement("span");
   box.className = `seichi-thumb seichi-thumb--${size}`;
   const img = document.createElement("img");
@@ -183,7 +194,7 @@ export function videoThumbElement(videoId, { fallback, size = "card", badge = "�
   img.height = size === "hero" ? 270 : 180;
   img.addEventListener("error", () => {
     // 電波が無い・動画が非公開になったなど：種類の絵に差し替える（壊れた画像の印を出さない）
-    box.replaceWith(makeFallback());
+    box.replaceWith(makeFallback("error"));
     onFallback?.();
   });
   img.src = url;

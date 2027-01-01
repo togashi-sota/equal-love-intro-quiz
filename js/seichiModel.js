@@ -698,6 +698,31 @@ export function isSeichiFilterActive(filters) {
   return Boolean(String(f.query).trim() || selectedSeichiSections(f).length > 0 || selectedSeichiSnsPlatforms(f).length > 0 || f.memberId || f.prefecture || f.region || f.state !== "all" || f.status !== "all" || f.workKey || (Array.isArray(f.spotIds) && f.spotIds.length > 0) || (f.scope && f.scope !== "all") || f.country);
 }
 
+// 【v474 seichi 本人の依頼 §8】条件を「外しただけ」の変化か（地図の位置を保つかどうかに使う）。
+//   previous・next：絞り込みの条件（ui.filters の形）。並べ方（sort）は地図の範囲に関係しないので比べない。
+//   どの項目も「前と同じ」か「初めの値（DEFAULT_SEICHI_FILTERS）に戻った」で、少なくとも1つが戻ったときだけ true。
+//   例：「仙台」→ 検索語を消す・メンバーを外す・［条件をすべて外す］は true。条件を足した・別の語に変えた・区分を1つ減らした（まだ選んでいる）は false
+export function isSeichiFilterRemovalOnly(previous, next) {
+  if (!previous || !next) return false;
+  const before = { ...DEFAULT_SEICHI_FILTERS, ...previous };
+  const after = { ...DEFAULT_SEICHI_FILTERS, ...next };
+  const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  let removed = false;
+  for (const key of Object.keys(DEFAULT_SEICHI_FILTERS)) {
+    if (key === "sort") continue;
+    // 検索語は前後の空白を見ない（isSeichiFilterActive と同じ）
+    const a = key === "query" ? String(before.query ?? "").trim() : before[key];
+    const b = key === "query" ? String(after.query ?? "").trim() : after[key];
+    if (same(a, b)) continue;
+    if (same(b, DEFAULT_SEICHI_FILTERS[key])) {
+      removed = true;
+      continue;
+    }
+    return false;
+  }
+  return removed;
+}
+
 const STATE_FILTER_LABELS = { wish: "行きたい場所", visited: "行った場所", unvisited: "まだ行っていない場所" };
 const STATUS_FILTER_LABELS = { confirmed: "確認済みだけ", "fan-probable": "推定だけ" };
 

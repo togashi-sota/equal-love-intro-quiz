@@ -302,7 +302,7 @@ function runNoPhotoElementTests() {
   const holder = document.createElement("div");
   holder.append(thumb);
   thumb.querySelector("img").dispatchEvent(new Event("error"));
-  assertEqual([holder.firstElementChild?.dataset.visual, holder.querySelectorAll("img").length], ["no-photo", 0], "動画のサムネイルが読めない：「写真なし」に変わる（壊れた画像・別の画像を出さない）");
+  assertEqual([holder.firstElementChild?.dataset.visual, holder.querySelectorAll("img").length], ["no-photo", 0], "動画のサムネイルが読めない：渡した fallbackElement（ここでは「写真なし」）に変わる（壊れた画像・別の画像を出さない）。聖地のカードは v474 で「画像を読めません」（seichiV474）");
 }
 
 async function runNoPhotoScreenTests() {
@@ -338,12 +338,13 @@ async function runNoPhotoScreenTests() {
       const hero = t.spotBox.querySelector(".seichi-spot-hero-visual");
       assertEqual(
         [hero?.classList.contains("is-video"), Boolean(t.spotBox.querySelector("#seichi-spot-hero-caption")), text(t.spotBox.querySelector('[data-summary="photo"] dd'))],
-        [true, true, "場所の写真はまだありません（上は公式の動画のサムネイル）"],
+        [true, true, "場所の写真はまだありません（上は関連動画＝公式の動画のサムネイル）"],
         "詳細（同意のあと）：この場所が出てくる公式の動画のサムネイル（この場所の写真ではないと説明）"
       );
       hero.querySelector("img").dispatchEvent(new Event("error"));
       const after = t.spotBox.querySelector(".seichi-spot-hero-visual");
-      assertEqual([after?.dataset.visual, Boolean(t.spotBox.querySelector("#seichi-spot-hero-caption")), text(t.spotBox.querySelector('[data-summary="photo"] dd'))], ["no-photo", false, "場所の写真はまだありません"], "サムネイルが読めない：帯に変わり、動画の説明を外す");
+      // 【v474 seichi 本人の依頼 §6】読み込めなかった画像は「写真なし」と分ける（v473 は「写真はまだありません」の帯と同じだった）
+      assertEqual([after?.dataset.visual, Boolean(t.spotBox.querySelector("#seichi-spot-hero-caption")), text(t.spotBox.querySelector('[data-summary="photo"] dd'))], ["video-unavailable", false, "場所の写真はまだありません（関連動画の画像も読み込めませんでした）"], "サムネイルが読めない：「関連動画の画像を読み込めませんでした」の帯に変わり、動画の説明を外す（v474）");
     });
     // 詳細：写真が読めない（電波が無いなど）
     openSpot(PHOTO_SPOT);

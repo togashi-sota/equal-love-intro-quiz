@@ -84,6 +84,7 @@ import {
   distanceMeters,
   workKeyOf,
   isSeichiFilterActive,
+  isSeichiFilterRemovalOnly,
   describeSeichiFilters,
   buildWorkShelves,
   pickSpotVideo,
@@ -120,7 +121,7 @@ import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasView
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
-import { iconSvg, artElement, artOfCategory, artOfKind, videoThumbElement, noPhotoElement } from "./seichiArt.js";
+import { iconSvg, artElement, artOfCategory, artOfKind, videoThumbElement, noPhotoElement, RELATED_VIDEO_BADGE, RELATED_VIDEO_TITLE } from "./seichiArt.js";
 import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 import { captureScrollAnchor, restoreScrollAnchor, holdScrollPosition, releaseScrollHold } from "./scrollKeep.js";
 import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText, spotPhotoSceneBadge, spotPhotoCoverageBadge } from "./seichiPlacePhoto.js";
@@ -1810,7 +1811,7 @@ function aboutDetails() {
       return h("p", { id: "seichi-about-map-count", text: `地図にピンがあるのは ${located}か所${scopeText}です。${unknownText}${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は、一般の人が自由に入れるとは限らない場所）` : ""}${wideText}と、一般の人が自由に入れるとは限らない場所（計 ${counts.noVisit}か所）は、地図に出さず、一覧だけに載せています。` });
     })(),
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
-    h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、関係する公式の動画のサムネイル（「動画」の札。YouTube から表示し、アプリには保存しません。その場所が写っているとは限りません）か、場所の種類を表すオリジナルの絵です。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
+    h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、その場所が出てくる公式の動画（MV・公式動画）のサムネイル（「関連動画」の札。YouTube の機能に同意したときだけ YouTube から表示し、アプリには保存しません。この場所の写真ではなく、その場所が写っているとは限りません）か、「写真なし」の印です。画像を読み込めなかったときは「写真を読めません」「画像を読めません」と出します。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
     h("p", { text: "SNS に出た場所の決まり：公開の投稿・公式の発表で、本人・公式・施設が場所の名前を出した、だれでも行ける場所だけを載せます（Instagram・X は［本人SNS・訪問地］で分けて見られます）。自宅・宿泊先・生活圏・最近の行動につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
     // 【v441 ファン参加】知っている聖地を伝える入口（控えめに、このモードの説明の中に）
     h(
@@ -2878,15 +2879,26 @@ function renderAreasView(body) {
 // 本人のスクリーンショット 7abfefd3：Instagram の投稿を選ぶと、USJ のカードに別の動画「ユニ春ライブ2024」のサムネイルが出ていた）
 // 【v473 planner 本人の依頼 §7】③ は「写真なし」の印（種類の小さな印＋文字）。前の種類の色の絵は、写真の代わりの画像にも見えたため。
 //   ② の動画のサムネイルが読めない・YouTube に同意していないときも「写真なし」（前は種類の色の絵）
+// 【v474 seichi 本人の依頼 §6】本人の答え：写真が無くても関連する公式動画があればサムネイルを使ってよい。ただし次の4つを見た目で分ける。
+//   ① 施設の写真（「写真」などの札。seichiPlacePhoto.js）② 関連動画のサムネイル（「関連動画」の札・説明の title）
+//   ③ 写真が登録されていない（「写真なし」。YouTube に同意する前もこれ＝YouTube の画像は読まない）
+//   ④ 読み込めなかった画像（点線の枠。写真は「写真を読めません」、関連動画のサムネイルは「画像を読めません」。v473 までは動画が読めないと ③ と同じだった）
 function spotVisual(entry, size = "card", { appearances = null } = {}) {
   const fallback = artOfCategory(entry.spot.category);
   const photo = spotPhotoOf(entry.spot.spotId);
   if (photo) return spotPhotoElement(photo, { size, fallback, badgeText: widePhotoBadge(entry) });
   const video = pickSpotVideo(appearances ? { ...entry, appearances } : entry);
   if (!video) return noPhotoElement(fallback, size);
-  const thumb = videoThumbElement(video.videoId, { fallback, size, badge: "動画", fallbackElement: () => noPhotoElement(fallback, size) });
+  const thumb = videoThumbElement(video.videoId, {
+    fallback,
+    size,
+    badge: RELATED_VIDEO_BADGE,
+    fallbackElement: (reason) => noPhotoElement(fallback, size, { reason: reason === "error" ? "video-unavailable" : "none" }),
+  });
+  // 同意の前（画像を読まない）は「写真なし」の印がそのまま返る。そのときは動画の札・説明を付けない
+  if (thumb.classList.contains("is-nophoto")) return thumb;
   thumb.dataset.visual = "video-thumb";
-  thumb.title = "公式の動画のサムネイル（この場所が写っている写真ではありません）";
+  thumb.title = RELATED_VIDEO_TITLE;
   return thumb;
 }
 
@@ -2895,15 +2907,18 @@ function spotVisual(entry, size = "card", { appearances = null } = {}) {
 // 小さな種類の印（一覧のカードと同じ淡い色）＋「写真はまだありません」の短い帯にする（種類の名前はすぐ下の札にあるので繰り返さない）（高さ 約56px。名前がすぐ上に来る）。
 // 3案（A 帯・B 小さな札だけ・C 点線の枠）を SE・13・Android で比べて A を採用（記録 C:\EqualLove-ai-lab\v442\seichi-photos\NOTES.md）
 // 【v473 planner】reason "unavailable"：写真はあるが読み込めない（電波が無いなど）。前は横いっぱいの種類の色の絵になっていた
+// 【v474 seichi 本人の依頼 §6】video-unavailable：写真は無く、関連動画のサムネイルを読み込めなかった（前は「写真はまだありません」と同じ帯で、読めなかったことが分からなかった）
 const NO_PHOTO_HERO_TEXTS = {
   none: ["写真はまだありません", "自由に使える写真が見つかっていない場所です"],
   unavailable: ["写真を読み込めませんでした", "電波の状態などで、この場所の写真を表示できません"],
+  "video-unavailable": ["関連動画の画像を読み込めませんでした", "電波の状態などで表示できません（この場所の写真はまだありません）"],
 };
+const NO_PHOTO_HERO_VISUALS = { none: "no-photo", unavailable: "photo-unavailable", "video-unavailable": "video-unavailable" };
 function noPhotoHero(spot, { reason = "none" } = {}) {
   const [title, sub] = NO_PHOTO_HERO_TEXTS[reason] ?? NO_PHOTO_HERO_TEXTS.none;
   return h(
     "span",
-    { class: "seichi-spot-hero-visual is-nophoto", dataset: { visual: reason === "unavailable" ? "photo-unavailable" : "no-photo" } },
+    { class: "seichi-spot-hero-visual is-nophoto", dataset: { visual: NO_PHOTO_HERO_VISUALS[reason] ?? NO_PHOTO_HERO_VISUALS.none } },
     artElement(artOfCategory(spot.category), "mini"),
     h("span", { class: "seichi-spot-nophoto-text" }, h("b", { text: title }), h("span", { text: sub })),
   );
@@ -2947,7 +2962,8 @@ function visualNote(container) {
   if (hasPhoto) parts.push("「写真」＝この場所の写真（作者・ライセンスは場所の詳細に）");
   if (hasScenePhoto) parts.push("「場面の場所の写真」など＝＝LOVE の場面・公演があった場所（の近く）の写真（同じ時の写真ではありません）");
   if (hasWidePhoto) parts.push("「島の写真」など＝島・地域そのものの写真（撮影の場面ではありません）");
-  if (hasVideo) parts.push("「動画」＝関係する公式の動画のサムネイル（この場所が写っている写真ではありません）");
+  // 【v474 seichi】札の名前を「関連動画」に（施設の写真と誤解させない。本人の依頼 §6）
+  if (hasVideo) parts.push("「関連動画」＝この場所が出てくる公式の動画のサムネイル（この場所の写真ではありません）");
   return h("p", { class: "seichi-note seichi-visual-note", text: `絵の札：${parts.join("／")}` });
 }
 
@@ -3282,6 +3298,11 @@ async function renderMapPanel() {
       // 【v470 係G1】詳細から［戻る］：開く直前の中心・ズームへ動きなしで戻す（日本・現在地を一瞬も出さない）。条件は詳細へ行く前と同じなので合わせ直さない
       restoreMapView(restore);
       placed = true;
+    } else if (ui.mapFittedKey !== key && isSeichiFilterRemovalOnly(parseFittedFilters(ui.mapFittedKey), ui.filters)) {
+      // 【v474 seichi 本人の依頼 §8】条件を外しただけ（検索語を消した・メンバーを外した・［条件をすべて外す］など）：
+      //   日本の全体にも現在地にも戻さず、利用者が最後に見ていた地図の中心・ズームのまま（ピンだけ増える）。
+      //   v473 までは日本の全体（v472 までは現在地）へ合わせ直していた。条件を足した・変えたときは今までどおり下の枝で合わせる
+      ui.mapFittedKey = key;
     } else if (ui.mapFittedKey !== key) {
       // 絞り込みが変わったら、その場所が全部見えるように動かす（【v437 海外】海外を選んだときだけ国・地域の範囲へ）
       const fitted = fitMapToResults(results);
@@ -3290,6 +3311,8 @@ async function renderMapPanel() {
       // 【v473 back 本人の依頼 §8】「開いたとき」＝ホームなどから新しく開いて最初に地図を出したときだけ。
       //   v471 までは、条件を外したとき（「仙台」で探して検索語を消した・絞り込みを外した）にも現在地へ戻していた（現在地を一度取っていれば、すぐ千葉へ）。
       //   今は日本の表示まで（現在地の印は出す）。現在地へは［現在地を表示］で動く
+      // 【v474 seichi】条件を外しただけのときは上の枝（地図を動かさない）に入るので、ここに来るのは
+      //   新しく開いて最初に地図を出したとき・条件を足した／変えたとき・前の条件が分からない（地図を作り直した）ときだけ
       if (freshOpen && fitted?.mode === "domestic" && !filtersAreActive()) ui.mapStartPromise = startMapFromCurrentLocation();
     }
     if (ui.mapSelectedId) ui.map.setSelected(ui.mapSelectedId);
@@ -3308,6 +3331,17 @@ async function renderMapPanel() {
       ui.map.showUserPosition(ui.origin, { center });
       ui.mapOriginCentered = center ? ui.origin : ui.mapOriginCentered;
     } else if (ui.mapStartPosition) ui.map.showUserPosition(ui.mapStartPosition, { center: false });
+  }
+}
+
+// 【v474 seichi】前に地図を合わせたときの条件（mapFittedKey は条件の JSON）。まだ合わせていない・読めないときは null
+function parseFittedFilters(fittedKey) {
+  if (typeof fittedKey !== "string") return null;
+  try {
+    const parsed = JSON.parse(fittedKey);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
   }
 }
 
@@ -5470,9 +5504,14 @@ export function spotSummaryPhotoText({ photo = null, wideArea = false, placeLeve
     if (building) return `${building}の写真（場面・お店の場所そのものではありません）`;
     return `この場所の${SPOT_PHOTO_SUBJECT_TEXT[photo.subject] ?? "様子"}の写真（＝LOVE の場面の写真ではありません）`;
   }
-  if (video) return "場所の写真はまだありません（上は公式の動画のサムネイル）";
+  if (video) return "場所の写真はまだありません（上は関連動画＝公式の動画のサムネイル）";
   return "場所の写真はまだありません";
 }
+// 詳細の上の絵が読めなかったときの「写真」の行（replaceHero）
+const SPOT_SUMMARY_FAILED_TEXTS = {
+  unavailable: "場所の写真を読み込めませんでした（電波の状態など）",
+  "video-unavailable": "場所の写真はまだありません（関連動画の画像も読み込めませんでした）",
+};
 // 【v451 report・本人の指示 §9】「この情報が違うかも」に出す項目（場所のデータの公開の項目だけ）。
 // 入れない：現在地・座標・巡礼の記録（行った日・メモ）・自分の写真
 export function spotReportFields(entry, membersById = ui.index?.membersById) {
@@ -5548,7 +5587,7 @@ export function renderSpotDetail(spotId) {
     heroVisual.replaceWith(noPhotoHero(spot, { reason }));
     ["seichi-spot-photo-credit", "seichi-spot-photo-wide-note", "seichi-era-switch", "seichi-spot-hero-caption"].forEach((id) => document.getElementById(id)?.remove());
     const summaryPhoto = document.querySelector('#seichi-spot-summary [data-summary="photo"] dd');
-    if (summaryPhoto) summaryPhoto.textContent = reason === "unavailable" ? "場所の写真を読み込めませんでした（電波の状態など）" : spotSummaryPhotoText({});
+    if (summaryPhoto) summaryPhoto.textContent = SPOT_SUMMARY_FAILED_TEXTS[reason] ?? spotSummaryPhotoText({});
   };
   const heroVisual = placePhoto
     ? h(
@@ -5563,9 +5602,11 @@ export function renderSpotDetail(spotId) {
         videoThumbElement(heroVideo.videoId, {
           fallback: artOfCategory(spot.category),
           size: "hero",
-          badge: "YouTube",
-          // 電波が無いなどでサムネイルが読めないときは「写真はまだありません」の帯にする（「動画のサムネイルです」の説明も外す）
-          onFallback: () => replaceHero("none"),
+          // 【v474 seichi 本人の依頼 §6】札は一覧のカードと同じ「関連動画」（前は「YouTube」。押すと YouTube で開くことは下の説明と読み上げの名前にある）
+          badge: RELATED_VIDEO_BADGE,
+          // 電波が無いなどでサムネイルが読めないときは「関連動画の画像を読み込めませんでした」の帯にする（「動画のサムネイルです」の説明も外す）。
+          //   【v474】前は「写真はまだありません」の帯で、読めなかったことが分からなかった
+          onFallback: () => replaceHero("video-unavailable"),
         }),
       )
     : noPhotoHero(spot);
@@ -5579,7 +5620,7 @@ export function renderSpotDetail(spotId) {
     placePhoto && entry.wideArea
       ? h("p", { class: "seichi-spot-photo-wide-note", id: "seichi-spot-photo-wide-note", text: `${SEICHI_PLACE_LEVEL_LABELS[spot.placeLevel] ?? "場所"}そのものの写真です。撮影の場面の写真ではありません（${SEICHI_PLACE_LEVEL_LABELS[spot.placeLevel] ?? "場所"}の中のどこで撮影したかは分かっていません）。` })
       : null,
-    heroVideo ? h("p", { class: "seichi-spot-hero-caption", id: "seichi-spot-hero-caption", text: "公式の動画のサムネイルです（この場所が写っている写真ではありません）。押すと YouTube で開きます。" }) : null,
+    heroVideo ? h("p", { class: "seichi-spot-hero-caption", id: "seichi-spot-hero-caption", text: "関連動画：この場所が出てくる公式の動画のサムネイルです（この場所の写真ではありません）。押すと YouTube で開きます。" }) : null,
     h(
       "div",
       { class: "seichi-spot-title-row" },
