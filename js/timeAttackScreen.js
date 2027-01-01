@@ -15,7 +15,7 @@
 
 import { resolveTimeAttackBestRuleKey, isTimeAttackRunEligibleForTimeBest, describeLegacyTimeNote } from "./selfBestRules.js"; // 【v452 games・§6】
 import { SONGS } from "./data/songs.js";
-import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount, countQuizCatalogSongs } from "./quiz.js";
+import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount, countQuizCatalogSongs, listQuizCatalogSongIds } from "./quiz.js";
 import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
 import { filterSongsWithImportedAudio } from "./audioStorage.js";
 import { gameState } from "./state.js";
@@ -358,6 +358,10 @@ export function buildAchievementResultInput(stats, modeId, questionCountValue, c
     averageResponseMs,
     // 【v473 titles・§4】マスター系の「全曲」は、アプリの全曲の数以上を実際に出題して答えたときだけ（音源不足の抜け道をふさぐ）
     catalogSongCount: countQuizCatalogSongs(),
+    // 【v474 titles・§3】アプリの全曲が1曲残らず出題されたかを、実際に出題された曲の id で確かめる
+    // （同じ曲が2回出て別の曲が出なかった回を、全曲に数えないため）
+    catalogSongIds: listQuizCatalogSongIds(),
+    askedSongIds: stats.perQuestionResults.map((result) => result.songId ?? null),
   };
 }
 

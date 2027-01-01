@@ -102,7 +102,9 @@ let currentRunSource = "normal";
 let runState = null;
 // 【v473 titles・§4】この回を始めたときの「全曲の歌詞がそろっているか」（マスター系の「全曲」の確かめ。称号の判定だけに使う）
 //   catalogSongCount：アプリの歌詞クイズの全曲（歌詞のある曲。固定の数は使わない）／playableSongCount：そのうち端末に歌詞がある曲
-let currentLyricsCoverage = { catalogSongCount: null, playableSongCount: null };
+// 【v474 titles・§3】quizzableSongIds：この回の出題範囲で、答えが1曲に決まる行があり出題できる曲の id（全曲の歌詞がそろった
+//   端末で範囲が全曲なら＝アプリの歌詞クイズの今の出題対象の全曲）。マスター系の「全曲」は、この曲が全部出題されたかで確かめる
+let currentLyricsCoverage = { catalogSongCount: null, playableSongCount: null, quizzableSongIds: null };
 // 「今どのヒント段階を画面に表示しているか」。採点に使う「到達した最大ヒント段階」
 // （runState.currentHintCount）とは別に持つ。ヒント一覧のボタンで過去のヒントへ
 // 戻って見返しても、runState.currentHintCountは変わらない＝使用ヒント数は減らない
@@ -333,6 +335,9 @@ async function buildAndStartRun(settings) {
   currentLyricsCoverage = {
     catalogSongCount: lyricsCatalogSongIds.length,
     playableSongCount: deviceLyricsSongIds ? lyricsCatalogSongIds.filter((songId) => deviceLyricsSongIds.includes(songId)).length : null,
+    // 歌詞クイズは1曲につき1問（js/lyricsQuizQuestionBuilder.js の pickQuestionEntries：同じ曲は2回出ない）。
+    // 全曲の歌詞がそろっていても、答えが1曲に決まる行が無い曲は出題されないので、その曲は「全曲」の対象から外す
+    quizzableSongIds: filterQuizzableSongs(songsWithLyrics).map((entry) => entry.song.id),
   };
   const questions = buildLyricsQuizQuestions({
     songsWithLyrics,
@@ -1171,6 +1176,9 @@ export function renderLyricsQuizResult() {
       // 【v473 titles・§4】全曲の歌詞がそろっていて全曲を遊んだときだけ、マスター系の「全曲」に数える
       catalogSongCount: currentLyricsCoverage.catalogSongCount,
       playableSongCount: currentLyricsCoverage.playableSongCount,
+      // 【v474 titles・§3】出題できる曲が1曲残らず出題されたかを、実際に出題された曲の id で確かめる
+      catalogSongIds: currentLyricsCoverage.quizzableSongIds,
+      askedSongIds: runState.answers.map((answer) => answer.songId ?? null),
     };
     const achievementResult = evaluateAndSaveAchievements(achievementInput);
     renderAchievementUnlockEvents(achievementResult.newlyUnlockedIds, {

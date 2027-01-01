@@ -77,24 +77,25 @@ export function runTitlesV472Tests() {
     ["instant_beginner", "instant_challenger"],
     "§10 1秒・4択・5問を全問正解 → 一瞬チャレンジャーと、条件を満たす一瞬ビギナー"
   );
+  // 【v474 titles・§1】一瞬マスターは「一瞬エース＋「もう一度聞く」0回」になった（期待値を新しい条件に直した）
   assertEqual(
     instant(),
-    ["instant_beginner", "instant_challenger", "instant_ace", "instant_master"],
-    "§10 0.5秒・10択・10問・全曲・やり直し0回 → 一瞬ビギナー・チャレンジャー・エース（と、条件を満たす一瞬マスター）"
+    ["instant_beginner", "instant_challenger", "instant_ace"],
+    "§10 0.5秒・10択・10問・全曲・やり直し0回（聞き直しあり）→ 一瞬ビギナー・チャレンジャー・エース（v474：マスターは聞き直し0回も要る）"
   );
   assertEqual(
     instant({ questionCountValue: "20" }),
-    ["instant_beginner", "instant_challenger", "instant_ace", "instant_master"],
+    ["instant_beginner", "instant_challenger", "instant_ace"],
     "§10 0.5秒・10択・20問・全曲・やり直し0回 → 10問以上なので同じく取れる（今の画面に20問の選択肢は無い。判定だけの確認）"
   );
   assertEqual(
     instant({ categoryFilterValue: "title-track", playableSongCount: 23, catalogSongCount: 23 }),
-    ["instant_beginner", "instant_challenger", "instant_master"],
+    ["instant_beginner", "instant_challenger"],
     "§10 0.5秒・10択・10問・表題曲のみ → 一瞬エースは取れない（出題範囲が全曲ではない）"
   );
   assertEqual(
     instant({ categoryFilterValue: "title-and-group", playableSongCount: 62, catalogSongCount: 62 }),
-    ["instant_beginner", "instant_challenger", "instant_master"],
+    ["instant_beginner", "instant_challenger"],
     "表題曲＋全員曲でも一瞬エースは取れない"
   );
   assertEqual(
@@ -109,8 +110,8 @@ export function runTitlesV472Tests() {
   );
   assertEqual(
     instant({ restartCount: 1 }),
-    ["instant_beginner", "instant_challenger", "instant_master"],
-    "§10 やり直し1回 → 一瞬エースだけ取れない（ビギナー・チャレンジャーのやり直しは従来どおり問わない）"
+    ["instant_beginner", "instant_challenger"],
+    "§10 やり直し1回 → 一瞬エース（と v474 の一瞬マスター）は取れない（ビギナー・チャレンジャーのやり直しは従来どおり問わない）"
   );
   assertEqual(
     instant({ isCleared: false }),
@@ -132,13 +133,13 @@ export function runTitlesV472Tests() {
     const { newlyUnlockedThisTime } = saveOnTop([], instant());
     assertEqual(
       newlyUnlockedThisTime,
-      ["instant_beginner", "instant_challenger", "instant_ace", "instant_master"],
+      ["instant_beginner", "instant_challenger", "instant_ace"],
       "§10 下位称号が未取得 → 下位も同時に新しく獲得"
     );
   }
   {
     const { progress, newlyUnlockedThisTime } = saveOnTop(["instant_beginner"], instant());
-    assertEqual(newlyUnlockedThisTime, ["instant_challenger", "instant_ace", "instant_master"], "§10 ビギナー取得済み → チャレンジャー・エース（・マスター）だけを新しく獲得");
+    assertEqual(newlyUnlockedThisTime, ["instant_challenger", "instant_ace"], "§10 ビギナー取得済み → チャレンジャー・エースだけを新しく獲得");
     assertEqual(progress.unlockedAtById.instant_beginner, "2026-08-30T03:00:00.000Z", "§10 取得済みのビギナーの獲得日は変わらない");
     assertEqual(progress.unlockedAchievementIds.filter((id) => id === "instant_beginner").length, 1, "§10 取得済みの称号は重複しない");
   }
@@ -156,7 +157,7 @@ export function runTitlesV472Tests() {
   // ===== 2. 全曲を選んでも音源が足りない回（抜け道にしない） =====
   assertEqual(
     instant({ playableSongCount: 15 }),
-    ["instant_beginner", "instant_challenger", "instant_master"],
+    ["instant_beginner", "instant_challenger"],
     "全曲を選んでも端末の音源が84曲中15曲だけ → 一瞬エースは取れない（実際の範囲が全曲ではない）"
   );
   assertEqual(instant({ playableSongCount: 83 }).includes("instant_ace"), false, "1曲でも足りなければ「全曲」に数えない");
@@ -181,8 +182,9 @@ export function runTitlesV472Tests() {
   assertEqual(
     instant({ answerPoolSizeValue: "all", noReplayUsed: true }),
     // 【v473 titles・§3】一瞬エースは今は「固定の10択」だけ（全曲検索は外した）。ほかの4つは v472 のまま全曲検索も上位に数える
-    ["instant_beginner", "instant_challenger", "instant_master", "instant_flash_answer"],
-    "0.5秒・全曲検索・10問・全曲・聞き直し0回 → 即聞即答・マスター・チャレンジャー・ビギナー（v473：エースは10択だけ）"
+    // 【v474 titles・§1】一瞬マスターも10択だけになった
+    ["instant_beginner", "instant_challenger", "instant_flash_answer"],
+    "0.5秒・全曲検索・10問・全曲・聞き直し0回 → 即聞即答・チャレンジャー・ビギナー（v473：エースは10択だけ／v474：マスターも10択だけ）"
   );
   assertEqual(
     instant({ answerPoolSizeValue: "all", noReplayUsed: false }).includes("instant_flash_answer"),
@@ -199,7 +201,8 @@ export function runTitlesV472Tests() {
   [
     ["1.5", "4", "3", "instant_beginner"],
     ["1", "4", "5", "instant_challenger"],
-    ["0.5", "10", "10", "instant_master"],
+    // 【v474 titles・§1】一瞬マスター（0.5秒・10択・10問）は、本人の決定で全曲・聞き直し0回・やり直し0回が要るようになった
+    // （表題曲のみでは取れない）。前に取った人の称号は残る（下の「旧条件で取得済み」）
   ].forEach(([d, a, q, id]) => {
     assertEqual(
       instant({ playDurationValue: d, answerPoolSizeValue: a, questionCountValue: q, categoryFilterValue: "title-track", playableSongCount: 23, catalogSongCount: 23 }).includes(id),
@@ -256,9 +259,9 @@ export function runTitlesV472Tests() {
       [
         { id: "instant_beginner", unlockedAt: "2026-12-01T00:00:00.000Z" },
         { id: "instant_challenger", unlockedAt: "2026-12-01T00:00:00.000Z" },
-        { id: "instant_master", unlockedAt: "2026-12-28T13:10:00.000Z" },
       ],
-      "§4 クリア記録から、条件が全部記録されている称号だけを、満たした一番早い日で補う（一瞬エースは補わない）"
+      // 【v474 titles・§1】一瞬マスターも補わない（新しい条件を記録で確かめられない）
+      "§4 クリア記録から、条件が全部記録されている称号だけを、満たした一番早い日で補う（一瞬エース・一瞬マスターは補わない）"
     );
     assertEqual(
       collectInstantChallengeBackfill([{ playDurationValue: "0.5", answerPoolSizeValue: "10", clearedAt: "2026-09-01T00:00:00.000Z" }]),
@@ -268,7 +271,7 @@ export function runTitlesV472Tests() {
     assertEqual(collectInstantChallengeBackfill("壊れた値"), [], "§4 壊れた記録でも止まらない");
     const stored = { schemaVersion: 2, unlockedAchievementIds: ["instant_beginner", "instant_ace"], unlockedAtById: { instant_beginner: "2026-08-30T03:00:00.000Z", instant_ace: "2026-09-01T00:00:00.000Z" } };
     const { progress, added } = mergeBackfilledAchievements(stored, backfill);
-    assertEqual(added, ["instant_challenger", "instant_master"], "§4 補うのは持っていないものだけ");
+    assertEqual(added, ["instant_challenger"], "§4 補うのは持っていないものだけ");
     assertEqual(progress.unlockedAtById.instant_beginner, "2026-08-30T03:00:00.000Z", "§4 取得済みの獲得日は変えない");
     assertEqual(progress.unlockedAchievementIds.includes("instant_ace"), true, "§4 旧条件で取った一瞬エースは消えない");
     assertEqual(mergeBackfilledAchievements(progress, backfill).added, [], "§4 何度呼んでも同じ（2回目は何も足さない）");
@@ -334,7 +337,8 @@ export function runTitlesV472Tests() {
   assertEqual(buildTitleChallengePreset("lyric_beginner", "intro"), null, "§7 別のゲームの称号のプリセットは作らない");
   assertEqual(resolveDefaultTitleGroup("melody_ace"), "randomPlayback", "§7 全称号一覧から挑戦するときのゲーム（絶対音感 → ランダム再生）");
   // 【v473 titles・§3】一瞬エースは10択だけになったので「以上」を付けない
-  assertEqual(summarizeTitleChallenge("instant_ace", "instantChallenge").conditions, "0.5秒・10択・10問以上・出題範囲は全曲", "§8 次の目標の短い条件");
+  // 【v474 titles・§5】遊び方の条件（やり直す 0回）も並べるようになった
+  assertEqual(summarizeTitleChallenge("instant_ace", "instantChallenge").conditions, "0.5秒・10択・10問以上・出題範囲は全曲・やり直す 0回", "§8 次の目標の短い条件");
 
   // ===== 9. 次の目標（すべて取得済みなら出さない） =====
   assertEqual(findNextTitleGoal("instantChallenge", new Set(["instant_beginner", "instant_challenger"])), "instant_ace", "§8 本人の状態（ビギナー・チャレンジャー取得）→ 次の目標は一瞬エース");

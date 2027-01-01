@@ -17,6 +17,7 @@ import {
   resolveDefaultTitleGroup,
   summarizeTitleChallenge,
   findNextTitleGoal,
+  MODE_TITLE_GROUP_NOTES,
 } from "./titleChallenge.js";
 
 // 速度称号（電光石火・メロディアス）だけ、カードにベスト平均タイム・残り秒数を追加表示する。
@@ -546,6 +547,13 @@ export function buildModeTitleList(groupKey, snapshot) {
   summary.dataset.modeTitleGroup = groupKey;
   summary.textContent = `${group.icon} ${entries.filter((entry) => entry.isUnlocked).length} / ${entries.length} 取得`;
   fragment.appendChild(summary);
+  // 【v474 titles・§2】称号どうしの目的の違い（今は一瞬チャレンジだけ）
+  if (MODE_TITLE_GROUP_NOTES[groupKey]) {
+    const groupNote = document.createElement("p");
+    groupNote.className = "mode-title-group-note";
+    groupNote.textContent = MODE_TITLE_GROUP_NOTES[groupKey];
+    fragment.appendChild(groupNote);
+  }
 
   const nextGoalId = findNextTitleGoal(groupKey, unlockedIdSet);
   const nextGoal = nextGoalId ? entries.find((entry) => entry.id === nextGoalId) : null;

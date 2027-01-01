@@ -42,6 +42,13 @@ export const MODE_TITLE_GROUPS = Object.freeze({
   timeAttackOutro: Object.freeze({ label: "タイムアタック（アウトロ）", icon: "⏱", ids: OUTRO_TITLE_IDS }),
 });
 
+// 【v474 titles・本人の依頼 2027-01-01 §2】そのゲームの称号の一覧の上に出す、称号どうしの違いの説明（1〜2文）。
+// 一瞬チャレンジだけ、段階（ビギナー〜マスター）と別の挑戦（即聞即答）が並ぶので、目的の違いを先に書く。
+export const MODE_TITLE_GROUP_NOTES = Object.freeze({
+  instantChallenge:
+    "ビギナー→チャレンジャー→エース→マスターは、再生を短く・条件を厳しくしていく段階です（エース・マスターは10択・全曲。マスターは聞き直しもなし）。即聞即答は、全曲検索で曲名を思い出して答える別の挑戦です。",
+});
+
 // タイムアタックは出題タイプ（time-attack-variant）で取れる称号が変わる
 export function resolveTimeAttackGroupKey(variantValue) {
   if (variantValue === "randomPlayback") return "timeAttackRandomPlayback";
@@ -169,15 +176,17 @@ export function buildTitleChallengePreset(achievementId, groupKey) {
         instant_beginner: { [INSTANT_FIELD.duration]: "1.5", [INSTANT_FIELD.pool]: "4", [INSTANT_FIELD.count]: "3" },
         instant_challenger: { [INSTANT_FIELD.duration]: "1", [INSTANT_FIELD.pool]: "4", [INSTANT_FIELD.count]: "5" },
         instant_ace: { [INSTANT_FIELD.duration]: "0.5", [INSTANT_FIELD.pool]: "10", [INSTANT_FIELD.count]: "10", [INSTANT_FIELD.category]: "all" },
-        instant_master: { [INSTANT_FIELD.duration]: "0.5", [INSTANT_FIELD.pool]: "10", [INSTANT_FIELD.count]: "10" },
+        // 【v474 titles・§1・§5】一瞬マスターは一瞬エースと同じ設定（0.5秒・10択・10問・全曲）。違いは遊び方（聞き直し0回）だけ
+        instant_master: { [INSTANT_FIELD.duration]: "0.5", [INSTANT_FIELD.pool]: "10", [INSTANT_FIELD.count]: "10", [INSTANT_FIELD.category]: "all" },
         instant_flash_answer: { [INSTANT_FIELD.duration]: "0.5", [INSTANT_FIELD.pool]: "all", [INSTANT_FIELD.count]: "10" },
       };
       const notes = {
         instant_beginner: "全問正解（「もう一度聞く」は何回でも可）",
         instant_challenger: "全問正解（「もう一度聞く」は何回でも可）",
-        instant_ace: "全問正解・途中の［やり直す］なし（「もう一度聞く」は可。全曲検索は今は対象外）",
-        instant_master: "全問正解（「もう一度聞く」は何回でも可）",
-        instant_flash_answer: "全問正解・「もう一度聞く」を一度も使わない（出題範囲の全曲の音源が必要）",
+        // 【v474 titles・§2】5つの違いが分かる言い方にそろえる（「もう一度聞く」「やり直す」の回数は条件の一覧に並ぶ）
+        instant_ace: "全問正解（「もう一度聞く」は使ってよい。聞き直しなしなら一瞬マスター）",
+        instant_master: "全問正解（一瞬エースの条件＋聞き直しなし。一瞬チャレンジの段階の最後）",
+        instant_flash_answer: "全曲検索で挑む、段階とは別の挑戦。全問正解（出題範囲の全曲の音源が必要）",
       };
       return { screenKey: "instantChallengeSetup", fields: presets[achievementId], needs: { instant: condition }, note: notes[achievementId] };
     }
@@ -214,13 +223,28 @@ export function summarizeTitleChallenge(achievementId, groupKey) {
     );
     parts.push(`${c.minQuestionCount}問以上`);
     if (c.requiresFullCatalog) parts.push("出題範囲は全曲");
+    // 【v474 titles・§5】遊び方の条件も、始める前に読めるように並べる（一瞬マスターは両方0回、即聞即答は聞き直し0回）
+    if (c.requiresNoReplay) parts.push("もう一度聞く 0回");
+    if (c.maxRestartCount === 0) parts.push("やり直す 0回");
   } else {
     if (needs.minCount) parts.push(`${needs.minCount}問以上`);
     if (needs.countAll) parts.push("出題数 全曲");
     if (needs.categoryAll) parts.push("カテゴリ 全曲");
     if (needs.answerPoolAll) parts.push("回答方式 全曲検索");
   }
-  return { conditions: parts.join("・"), note: preset.note };
+  return { conditions: parts.join("・"), note: preset.note, playRules: describeInstantPlayRules(needs.instant) };
+}
+
+// 【v474 titles・本人の依頼 2027-01-01 §5】ゲーム中の操作で失う条件（「もう一度聞く」・［やり直す］）を、
+// 挑戦の帯に別の1行で出すための文。設定では選べず、遊んでいる途中で押すと取れなくなる条件だけを書く。
+// 条件が無い称号（ビギナー・チャレンジャー・一瞬チャレンジ以外）は null（帯は今までどおり）。
+export function describeInstantPlayRules(condition) {
+  if (!condition) return null;
+  const rules = [];
+  if (condition.requiresNoReplay) rules.push("「もう一度聞く」0回");
+  if (condition.maxRestartCount === 0) rules.push("［やり直す］0回");
+  if (rules.length === 0) return null;
+  return `遊び方の条件：${rules.join("・")}（1回でも押すと、この回は取れません）`;
 }
 
 // 今の設定（name → 値を返す関数）が、その称号の「設定で選べる条件」に合っているか。

@@ -265,6 +265,14 @@ export async function renderChallengeBanner() {
     conditions.className = "title-challenge-banner-conditions";
     conditions.textContent = `${summary.conditions}／${summary.note}`;
     banner.appendChild(conditions);
+    // 【v474 titles・本人の依頼 2027-01-01 §5】聞き直し・やり直しの条件は設定では選べず、遊んでいる途中で押すと取れなくなる。
+    // 始める前に見落とさないよう、別の1行で出す（一瞬エース・一瞬マスター・即聞即答だけ。獲得済みなら出さない）
+    if (summary.playRules && !entry?.isUnlocked) {
+      const playRules = document.createElement("p");
+      playRules.className = "title-challenge-banner-play-rules";
+      playRules.textContent = summary.playRules;
+      banner.appendChild(playRules);
+    }
   }
   // ホームの板：音源が無い・足りないなどで［スタート］が押せないとき（理由は板の上のお知らせに出ている）
   const homeStartState = activeTargetScreen === "start" ? document.querySelector("#home-intro-start-button")?.dataset.state : "ok";

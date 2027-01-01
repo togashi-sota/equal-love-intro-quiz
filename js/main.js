@@ -84,6 +84,7 @@ import {
   planCustomAudioQuiz,
   filterSongsByAvailableAudio,
   countQuizCatalogSongs,
+  listQuizCatalogSongIds,
 } from "./quiz.js";
 import {
   playSongIntro,
@@ -5172,6 +5173,9 @@ function renderResult() {
           averageResponseMs,
           // 【v473 titles・§4】マスター系の「全曲」の確かめ（アプリの全曲の数。固定の数は使わない）
           catalogSongCount: countQuizCatalogSongs(),
+          // 【v474 titles・§3】アプリの全曲が1曲残らず出題されたかを、実際に出題された曲の id で確かめる
+          catalogSongIds: listQuizCatalogSongIds(),
+          askedSongIds: gameState.answerLog.map((entry) => entry.song?.id ?? null),
         };
         const outroAchievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements(outroAchievementInput);
         // 【v473 titles・§6】［この称号に挑戦する］から来て、届かなかったときだけ理由を1行（ふだんは何も出ない）
@@ -5334,6 +5338,9 @@ function renderResult() {
       averageResponseMs,
       // 【v473 titles・§4】マスター系の「全曲」の確かめ（アプリの全曲の数。固定の数は使わない）
       catalogSongCount: countQuizCatalogSongs(),
+      // 【v474 titles・§3】アプリの全曲が1曲残らず出題されたかを、実際に出題された曲の id で確かめる
+      catalogSongIds: listQuizCatalogSongIds(),
+      askedSongIds: gameState.answerLog.map((entry) => entry.song?.id ?? null),
     };
     const achievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements(introAchievementInput);
     // 【v473 titles・§6】［この称号に挑戦する］から来て、届かなかったときだけ理由を1行（ふだんは何も出ない）

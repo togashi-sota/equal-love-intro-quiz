@@ -33,7 +33,13 @@ export function filterSongsByCategory(songs, categoryFilterValue) {
 // 固定の数（84）は書かない：js/data/songs.js の曲の一覧から、音源の準備がある曲（isQuizReadySong）を数える。
 // 新曲が songs.js に加わり音源の準備ができれば、自動でこの数が増える（端末に音源があるかどうかは、ここでは見ない）。
 export function countQuizCatalogSongs(songs = SONGS) {
-  return filterSongsByCategory(songs, "all").length;
+  return listQuizCatalogSongIds(songs).length;
+}
+
+// 【v474 titles・本人の依頼 2027-01-01 §3】同じ「アプリの今の出題対象の全曲」の id の一覧。
+// マスター系の「全曲」は、この曲が1曲残らず出題されたかで確かめる（問題数だけでは、同じ曲が2回出た回を見分けられないため）。
+export function listQuizCatalogSongIds(songs = SONGS) {
+  return filterSongsByCategory(songs, "all").map((song) => song.id);
 }
 
 // 曲プールに対して、出題数の選択値（"5" | "10" | "all"）を実際の問題数に変換する。

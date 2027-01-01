@@ -43,6 +43,16 @@ function buildResult(overrides) {
     ...overrides,
   };
   if (!("catalogSongCount" in overrides)) input.catalogSongCount = input.correctCount + input.wrongCount + input.skippedCount;
+  // 【v474 titles・§3】「全曲」は、アプリの全曲（catalogSongIds）が1曲残らず出題されたかで確かめるようになった。
+  // このファイルのテストは「全曲がそろった端末で、全曲が1回ずつ出た」前提なので、テストの中だけの曲の id を作って渡す
+  // （重複出題・未出題は tests/titlesV474.test.js で確かめる）
+  const total = input.correctCount + input.wrongCount + input.skippedCount;
+  if (!("catalogSongIds" in overrides) && Number.isFinite(input.catalogSongCount)) {
+    input.catalogSongIds = Array.from({ length: input.catalogSongCount }, (_, index) => `test-song-${index + 1}`);
+  }
+  // 歌詞クイズは端末に全曲の歌詞がそろっているかも確かめるので、既定では「そろっている」値にする
+  if (input.modeId === "lyricsQuiz" && !("playableSongCount" in overrides)) input.playableSongCount = input.catalogSongCount;
+  if (!("askedSongIds" in overrides)) input.askedSongIds = Array.from({ length: total }, (_, index) => `test-song-${index + 1}`);
   return normalizeQuizClearResult(input);
 }
 
@@ -565,20 +575,21 @@ export function runAchievementEvaluationTests() {
   );
   assertEqual(
     instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "10", questionCountValue: "10" }),
-    ["instant_beginner", "instant_challenger", "instant_master"],
-    "0.5秒・10択・10問クリア（表題曲のみ）で一瞬マスターと、満たした下位を返す（一瞬エースは全曲でないため返さない）"
+    // 【v474 titles・§1】一瞬マスターは全曲・聞き直し0回・やり直し0回が要るようになった（表題曲のみでは取れない）
+    ["instant_beginner", "instant_challenger"],
+    "0.5秒・10択・10問クリア（表題曲のみ）は、一瞬エース・一瞬マスターとも全曲でないため返さない（下位だけ）"
   );
   assertEqual(
     instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "all", questionCountValue: "10" }),
-    ["instant_beginner", "instant_challenger", "instant_master"],
+    ["instant_beginner", "instant_challenger"],
     "0.5秒・全曲検索・10問クリアでも、聞き直しを使っていれば即聞即答は獲得できない"
   );
   assertEqual(
     // 【v473 titles・§4】即聞即答は、全曲検索の候補が出題範囲の全曲になっていることも確かめるようになった。
     // アプリでは catalogSongCount は「選んだ出題範囲（ここでは表題曲のみ）」の曲数なので、表題曲23曲がそろった端末の値にする
     instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "all", questionCountValue: "10", noReplayUsed: true, playableSongCount: 23, catalogSongCount: 23 }),
-    ["instant_beginner", "instant_challenger", "instant_master", "instant_flash_answer"],
-    "0.5秒・全曲検索・10問クリア、かつ聞き直し0回なら即聞即答も獲得する"
+    ["instant_beginner", "instant_challenger", "instant_flash_answer"],
+    "0.5秒・全曲検索・10問クリア、かつ聞き直し0回なら即聞即答も獲得する（v474：一瞬マスターは10択だけ）"
   );
   assertEqual(
     instantRun({ playDurationValue: "1.5", answerPoolSizeValue: "4", questionCountValue: "3", isCleared: false, noReplayUsed: true }),

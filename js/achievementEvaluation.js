@@ -28,9 +28,20 @@ export function normalizeQuizClearResult({
   answerPoolSizeValue = null,
   catalogSongCount = null,
   playableSongCount = null,
+  askedSongIds = null,
+  catalogSongIds = null,
 }) {
   const totalQuestions = correctCount + wrongCount + skippedCount;
   const isFullPoolSetting = isUnrestrictedFullPool({ categoryFilterValue, questionCountValue });
+  // 歌詞クイズは、端末に全曲の歌詞がそろっているかも必ず確かめる（出題対象を端末の歌詞から求めるため。下の describeCatalogCoverage）
+  const catalogCoverage = describeCatalogCoverage({
+    totalQuestions,
+    askedSongIds,
+    catalogSongIds,
+    catalogSongCount,
+    playableSongCount,
+    requiresDeviceCoverage: modeId === "lyricsQuiz",
+  });
   return {
     modeId,
     questionCountValue,
@@ -44,9 +55,14 @@ export function normalizeQuizClearResult({
     // 実際の出題はその少しの曲だけになる（例：音源が4曲なら全曲＝4問）。それでもマスターが取れていた（抜け道）。
     // 今は「設定が本当の全曲」かつ「アプリの全曲がそろっていて、全曲を対象に遊んだ」ときだけ全曲に数える
     // （hasFullCatalogCoverage）。全曲の数は固定で書かず、呼び出し側がアプリの曲の一覧から数えて渡す。
+    // 【v474 titles・本人の依頼 2027-01-01 §3】「問題数が全曲の数以上」だけでは、同じ曲が2回出て別の曲が出なかった回も
+    // 全曲になってしまう。今は「アプリの今の出題対象の全曲（catalogSongIds）が、1曲残らず出題されたか（askedSongIds）」で確かめる。
     isFullPoolSetting,
-    isAllSongsMode: isFullPoolSetting && hasFullCatalogCoverage({ totalQuestions, catalogSongCount, playableSongCount }),
-    catalogSongCount: Number.isFinite(catalogSongCount) ? catalogSongCount : null,
+    isAllSongsMode: isFullPoolSetting && catalogCoverage.isFull,
+    // 全曲にならなかったときの理由の材料（"deviceData"＝端末に音源・歌詞が足りない／"notCovered"＝出題されなかった曲がある／
+    // "unknown"＝確かめる材料が渡らなかった）。全曲になった回は null
+    catalogCoverageShortfall: catalogCoverage.shortfall,
+    catalogSongCount: Number.isFinite(catalogSongCount) ? catalogSongCount : Array.isArray(catalogSongIds) ? catalogSongIds.length : null,
     playableSongCount: Number.isFinite(playableSongCount) ? playableSongCount : null,
     totalQuestions,
     correctCount,
@@ -77,18 +93,49 @@ export function isUnrestrictedFullPool({ categoryFilterValue, questionCountValue
   return categoryFilterValue === "all" && questionCountValue === "all";
 }
 
-// 【v473 titles・§4】「アプリの全曲がそろっていて、全曲を対象に遊んだ」か（マスター系の「全曲」の確かめ）。
-//   catalogSongCount : アプリとして出題できる全曲の数（js/data/songs.js の曲の一覧から数える。音源の準備が無い曲は入らない。
-//                      歌詞クイズは歌詞のある曲だけ）。新曲が増えれば自動で増える。固定の 84 は使わない。
-//   playableSongCount: そのうち、この端末にデータ（歌詞）がある曲の数。歌詞クイズだけが渡す
-//                      （歌詞クイズは、答えが1曲に決まらない行を除くので、全曲がそろっていても問題数が全曲の数より少ないことがある）。
-//                      渡されないとき（音源のモード）は「実際に出題され、答えた問題数」で確かめる（全曲＝端末の音源の曲の全部が出題されるため）。
-// 分からない（catalogSongCount が無い）ときは、満たしたことにしない。
-export function hasFullCatalogCoverage({ totalQuestions, catalogSongCount, playableSongCount = null }) {
-  if (!Number.isFinite(catalogSongCount) || catalogSongCount <= 0) return false;
-  if (!(totalQuestions > 0)) return false;
-  const coveredSongCount = Number.isFinite(playableSongCount) ? playableSongCount : totalQuestions;
-  return coveredSongCount >= catalogSongCount;
+// 【v473 titles・§4 → v474 titles・本人の依頼 2027-01-01 §3】「アプリの今の出題対象の全曲が、本当に全部出題されたか」
+// （マスター系の「全曲」の確かめ）。正しく答えたか（全問正解）は、ここではなく isCleanClear が別に確かめる。
+//   catalogSongIds   : アプリの今の出題対象の全曲の id（音源のモードは js/quiz.js の listQuizCatalogSongIds＝songs.js の
+//                      isQuizReadySong の曲。歌詞クイズは、全曲の歌詞がそろった端末で出題できる曲＝答えが1曲に決まる行がある曲）。
+//                      端末に音源があるかどうかでは決めない。新曲が songs.js に加われば自動で増える（固定の 84 は書かない）。
+//   askedSongIds     : その回に実際に出題され、答えた問題の曲の id（1問に1つ。同じ曲が2回出れば2つ並ぶ）
+//   totalQuestions   : 答えた問題数（正解＋誤答＋スキップ）。askedSongIds の数と合わなければ確かめられないので全曲にしない
+//   catalogSongCount / playableSongCount : 歌詞クイズだけが渡す「アプリの歌詞のある曲の数」と「そのうち端末に歌詞がある曲の数」。
+//                      歌詞クイズの出題対象（答えが1曲に決まる行がある曲）は端末の歌詞から求めるので、端末に全曲の歌詞が
+//                      そろっていることを先に確かめる（そろっていないと、端末の曲だけで「全曲」が決まってしまう）。
+//   requiresDeviceCoverage : true なら catalogSongCount・playableSongCount が必ず要る（歌詞クイズ）。渡らなければ確かめられないので全曲にしない
+// 材料が足りない（古い呼び出し・id が無い）ときは、満たしたことにしない（取りこぼしても、誤って与えない方）。
+// 戻り値：{ isFull, shortfall, missingSongIds }（shortfall は "deviceData" / "notCovered" / "unknown" / null）
+export function describeCatalogCoverage({
+  totalQuestions,
+  askedSongIds = null,
+  catalogSongIds = null,
+  catalogSongCount = null,
+  playableSongCount = null,
+  requiresDeviceCoverage = false,
+}) {
+  if (!Array.isArray(catalogSongIds) || catalogSongIds.length === 0 || !Array.isArray(askedSongIds)) {
+    return { isFull: false, shortfall: "unknown", missingSongIds: [] };
+  }
+  if (requiresDeviceCoverage && !(Number.isFinite(playableSongCount) && Number.isFinite(catalogSongCount) && catalogSongCount > 0)) {
+    return { isFull: false, shortfall: "unknown", missingSongIds: [] };
+  }
+  if (!(totalQuestions > 0) || askedSongIds.length !== totalQuestions) {
+    return { isFull: false, shortfall: "unknown", missingSongIds: [] };
+  }
+  const askedSet = new Set(askedSongIds);
+  const missingSongIds = catalogSongIds.filter((songId) => !askedSet.has(songId));
+  const deviceShort = Number.isFinite(playableSongCount) && Number.isFinite(catalogSongCount) && playableSongCount < catalogSongCount;
+  if (deviceShort) return { isFull: false, shortfall: "deviceData", missingSongIds };
+  if (missingSongIds.length === 0) return { isFull: true, shortfall: null, missingSongIds };
+  // 出題されなかった曲がある。同じ曲が重なって出た回（問題数は全曲の数以上）なら「出題されなかった曲がある」、
+  // 問題数そのものが足りない回（端末の音源が少なく、全曲を選んでも少ししか出ない）なら「音源がそろっていない」
+  const hasRepeat = askedSet.size < askedSongIds.length;
+  return { isFull: false, shortfall: hasRepeat || askedSongIds.length >= catalogSongIds.length ? "notCovered" : "deviceData", missingSongIds };
+}
+
+export function hasFullCatalogCoverage(input) {
+  return describeCatalogCoverage(input).isFull;
 }
 
 // 歌詞クイズの回答候補設定のうち、称号（歌マスター・リリックマスター）が要求する
@@ -266,6 +313,13 @@ export function evaluateHintAchievements(result) {
 // v472 では「全曲検索も10択以上」として一瞬エースに数えていたが、全曲検索は検索・50音で候補を絞る別の難しさなので、
 // 含めるかは本人の判断（v473\titles\NOTES.md の比較と提案）。ほかの4つ（ビギナー・チャレンジャー・マスター・即聞即答）は
 // v472 のまま（4択以上・10択以上に全曲検索も入る）。
+//
+// 【v474 titles・本人の依頼 2027-01-01 §1（案1）】一瞬マスターは「一瞬エースの条件＋「もう一度聞く」0回」にした
+// （0.5秒・固定10択・10問以上・出題範囲が全曲・全曲の音源がそろう・全問正解・［やり直す］0回・「もう一度聞く」0回）。
+// v473 まではマスターの方がエースより易しい逆転があった。今は ビギナー＜チャレンジャー＜エース＜マスター の順に難しくなり、
+// マスターの条件を満たす回は、エース・チャレンジャー・ビギナーの条件も必ず満たす（＝まだ持っていない下位も同時に取れる）。
+// 即聞即答は「全曲検索で挑む別の挑戦」（§2）。条件は v473 のまま（出題範囲は問わない・出題範囲の全曲の音源がそろう）。
+// v473 までの条件で一瞬マスターを取った人の称号は残る（保存は足すだけで、取り消す処理は無い）。
 //   answerPoolValues      : null＝minAnswerPoolRank の「以上」で判定／配列＝その回答方式だけ
 //   requiresFullSearchPool: 全曲検索の候補が、選んだ出題範囲の全曲になっている（音源不足で候補が減っていない）。即聞即答だけ。
 //                           全曲検索は「端末に音源がある曲」だけが候補になるので、音源が10曲なら全曲検索＝10択になっていた（抜け道）。
@@ -275,7 +329,7 @@ export const INSTANT_CHALLENGE_TITLE_CONDITIONS = Object.freeze([
   Object.freeze({ id: "instant_beginner", maxPlayDurationSec: 1.5, minAnswerPoolRank: 4, answerPoolValues: null, minQuestionCount: 3, requiresFullCatalog: false, requiresFullSearchPool: false, maxRestartCount: null, requiresNoReplay: false }),
   Object.freeze({ id: "instant_challenger", maxPlayDurationSec: 1, minAnswerPoolRank: 4, answerPoolValues: null, minQuestionCount: 5, requiresFullCatalog: false, requiresFullSearchPool: false, maxRestartCount: null, requiresNoReplay: false }),
   Object.freeze({ id: "instant_ace", maxPlayDurationSec: 0.5, minAnswerPoolRank: 10, answerPoolValues: Object.freeze(["10"]), minQuestionCount: 10, requiresFullCatalog: true, requiresFullSearchPool: false, maxRestartCount: 0, requiresNoReplay: false }),
-  Object.freeze({ id: "instant_master", maxPlayDurationSec: 0.5, minAnswerPoolRank: 10, answerPoolValues: null, minQuestionCount: 10, requiresFullCatalog: false, requiresFullSearchPool: false, maxRestartCount: null, requiresNoReplay: false }),
+  Object.freeze({ id: "instant_master", maxPlayDurationSec: 0.5, minAnswerPoolRank: 10, answerPoolValues: Object.freeze(["10"]), minQuestionCount: 10, requiresFullCatalog: true, requiresFullSearchPool: false, maxRestartCount: 0, requiresNoReplay: true }),
   Object.freeze({ id: "instant_flash_answer", maxPlayDurationSec: 0.5, minAnswerPoolRank: Number.POSITIVE_INFINITY, answerPoolValues: null, minQuestionCount: 10, requiresFullCatalog: false, requiresFullSearchPool: true, maxRestartCount: null, requiresNoReplay: true }),
 ]);
 
@@ -355,7 +409,7 @@ export const INSTANT_SHORTFALL_TEXT = Object.freeze({
   notAllCorrect: "全問正解ではなかった",
   playDuration: "再生時間が長い",
   answerPool: "回答候補が少ない",
-  answerPoolExact: "回答方式が10択ではない（一瞬エースは今は10択で判定）",
+  answerPoolExact: "回答方式が10択ではない（一瞬エース・一瞬マスターは10択で判定。全曲検索で挑むのは即聞即答）",
   questionCount: "必要な問題数に達していない",
   category: "出題範囲が全曲ではない",
   catalogAudio: "全曲の音源がそろっていない",
@@ -404,10 +458,12 @@ export function evaluateInstantChallengeAchievements({
 // 新しい条件で取れていたはずの称号を、記録に必要な条件が全部ある場合だけ選ぶ（推測で付与しない）。
 // クリア記録にあるのは「再生時間・回答候補数・実際の問題数・初めてクリアした日時」（全問正解で完走した回だけ。
 // 苦手曲・オリジナル問題の練習は記録されない）。出題範囲（カテゴリ）・全曲の音源・やり直しの回数は記録に無いので、
-// それが条件に入る一瞬エースは補わない。即聞即答は条件が以前と同じで、その場で付与済みのため対象にしない。
+// それが条件に入る一瞬エース・一瞬マスター（v474〜）は補わない。即聞即答は条件が以前と同じで、その場で付与済みのため対象にしない。
 // 古い形（schemaVersion 1：問題数が無い "0.5_4" のような記録）は、問題数が分からないので使わない。
 // 戻り値：[{ id, unlockedAt }]（unlockedAt は、その条件を満たした記録のうち一番早いクリア日時）
-const INSTANT_BACKFILL_IDS = ["instant_beginner", "instant_challenger", "instant_master"];
+// 【v474 titles・本人の依頼 2027-01-01 §1】一瞬マスターも補わない（新しい条件の出題範囲・音源・やり直し・聞き直しが記録に無いため。
+// 推測で付与しない）。v473 までに補った・取った一瞬マスターは、保存に残ったまま（取り消さない）。
+const INSTANT_BACKFILL_IDS = ["instant_beginner", "instant_challenger"];
 export function collectInstantChallengeBackfill(clearRecords) {
   if (!Array.isArray(clearRecords)) return [];
   const earliestById = new Map();
@@ -499,7 +555,12 @@ export function listQuizTitleShortfalls(achievementId, result, { audioErrorBlock
   }
   if (result.questionCountValue !== "all") reasons.push("countNotAll");
   if (result.categoryFilterValue !== "all") reasons.push("categoryNotAll");
-  if (result.isFullPoolSetting && !result.isAllSongsMode) reasons.push(result.modeId === "lyricsQuiz" ? "catalogLyrics" : "catalogAudio");
+  if (result.isFullPoolSetting && !result.isAllSongsMode) {
+    // 【v474 titles・§3】同じ曲が重なって出て、出題されなかった曲がある回は、音源の不足とは分けて伝える
+    if (result.catalogCoverageShortfall === "notCovered") reasons.push("catalogNotCovered");
+    else if (result.catalogCoverageShortfall === "unknown") reasons.push("catalogUnknown");
+    else reasons.push(result.modeId === "lyricsQuiz" ? "catalogLyrics" : "catalogAudio");
+  }
   if (fullPoolRule.needsHardestLyricsPool && !isHardestLyricsQuizAnswerPool(result)) reasons.push("lyricsAnswerPool");
   if (fullPoolRule.needsSpeed && !isFastEnough(result)) reasons.push("speed");
   if (
@@ -521,6 +582,8 @@ export const QUIZ_SHORTFALL_TEXT = Object.freeze({
   categoryNotAll: "カテゴリが全曲ではない",
   catalogAudio: "全曲の音源がそろっていない（音源の無い曲は出題されない）",
   catalogLyrics: "全曲の歌詞がそろっていない（歌詞の無い曲は出題されない）",
+  catalogNotCovered: "出題されなかった曲がある（全曲が1回ずつ出題されていない）",
+  catalogUnknown: "全曲が出題されたか確かめられなかった",
   lyricsAnswerPool: "回答方式が全曲検索ではない",
   speed: `平均回答が${SPEED_THRESHOLD_MS / 1000}秒より遅い`,
   hint: "ヒント2以上を使った問題がある",

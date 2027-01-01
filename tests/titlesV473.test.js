@@ -37,8 +37,12 @@ import { isQuizReadySong } from "../js/songReadiness.js";
 import { assertEqual } from "./test-utils.js";
 
 // 通常のゲームの1回（既定：イントロクイズ・全問正解）
-function quiz(overrides) {
-  return normalizeQuizClearResult({
+// 【v474 titles・§3】「全曲」は、アプリの全曲（catalogSongIds）が1曲残らず出題されたかで確かめるようになった。
+// v473 のテストは「出た問題は全部ちがう曲」の前提なので、全曲の数と問題数から、テストの中だけの曲の id を作って渡す
+// （重複出題・未出題は tests/titlesV474.test.js で確かめる）。
+const testSongIds = (count) => Array.from({ length: count }, (_, index) => `test-song-${index + 1}`);
+function quiz(overrides = {}) {
+  const input = {
     modeId: "intro",
     questionCountValue: "5",
     categoryFilterValue: "all",
@@ -51,7 +55,11 @@ function quiz(overrides) {
     answerPoolSizeValue: null,
     catalogSongCount: 84,
     ...overrides,
-  });
+  };
+  const total = input.correctCount + input.wrongCount + input.skippedCount;
+  if (!("catalogSongIds" in overrides) && Number.isFinite(input.catalogSongCount)) input.catalogSongIds = testSongIds(input.catalogSongCount);
+  if (!("askedSongIds" in overrides)) input.askedSongIds = testSongIds(total);
+  return normalizeQuizClearResult(input);
 }
 
 // 一瞬チャレンジの1回（既定：0.5秒・10択・10問・全曲・音源そろい・やり直し0回・全問正解）
@@ -107,8 +115,9 @@ export function runTitlesV473Tests() {
     assertEqual(instant({ answerPoolSizeValue: "all" }).includes("instant_ace"), false, "§3 全曲検索では一瞬エースにならない（今は10択だけ）");
     assertEqual(
       instant({ answerPoolSizeValue: "all" }),
-      ["instant_beginner", "instant_challenger", "instant_master"],
-      "§3 全曲検索（聞き直しあり）でも、マスター・チャレンジャー・ビギナーは v472 のまま取れる"
+      // 【v474 titles・§1】一瞬マスターも10択だけになったので、全曲検索で取れるのはビギナー・チャレンジャーだけ
+      ["instant_beginner", "instant_challenger"],
+      "§3 全曲検索（聞き直しあり）では、チャレンジャー・ビギナーだけ（v474：マスターも10択だけ）"
     );
     const ace = getInstantChallengeTitleCondition("instant_ace");
     assertEqual(
@@ -122,8 +131,13 @@ export function runTitlesV473Tests() {
       "§3 4択で一瞬エースに挑戦：理由は「回答候補が少ない」"
     );
     assertEqual(INSTANT_SHORTFALL_TEXT.answerPoolExact.includes("10択"), true, "§3 理由の文に「10択」と書く");
-    assertEqual(summarizeTitleChallenge("instant_ace", "instantChallenge").conditions, "0.5秒・10択・10問以上・出題範囲は全曲", "§3 挑戦中の帯の条件：10択（以上を付けない）");
-    assertEqual(summarizeTitleChallenge("instant_master", "instantChallenge").conditions, "0.5秒・10択以上・10問以上", "§3 一瞬マスターは v472 のまま10択以上");
+    // 【v474 titles・§5】帯の条件に「やり直す 0回」「もう一度聞く 0回」も並べるようになった
+    assertEqual(summarizeTitleChallenge("instant_ace", "instantChallenge").conditions, "0.5秒・10択・10問以上・出題範囲は全曲・やり直す 0回", "§3 挑戦中の帯の条件：10択（以上を付けない）");
+    assertEqual(
+      summarizeTitleChallenge("instant_master", "instantChallenge").conditions,
+      "0.5秒・10択・10問以上・出題範囲は全曲・もう一度聞く 0回・やり直す 0回",
+      "§3 → v474 §1 一瞬マスターは10択・全曲・聞き直し0回・やり直し0回"
+    );
     const radios = (values) => (name) => values[name] ?? null;
     assertEqual(
       checkSettingsForTitle(
@@ -135,12 +149,13 @@ export function runTitlesV473Tests() {
       [INSTANT_SHORTFALL_TEXT.answerPoolExact],
       "§3 設定画面の帯：全曲検索を選ぶと一瞬エースは「回答方式が10択ではない」"
     );
-    assertEqual(getAchievementById("instant_ace").challengeConditions.some((line) => line.includes("10択（全曲検索は今は対象外）")), true, "§3 称号一覧の条件にも10択だけと書く");
+    assertEqual(getAchievementById("instant_ace").challengeConditions.some((line) => line.includes("10択（全曲検索は対象外")), true, "§3 称号一覧の条件にも10択だけと書く");
     // 一発即答（即聞即答）との関係：全曲検索・聞き直し0回・全曲の音源そろい → 即聞即答・マスター・チャレンジャー・ビギナー（エースは10択だけ）
     assertEqual(
       instant({ answerPoolSizeValue: "all", noReplayUsed: true }),
-      ["instant_beginner", "instant_challenger", "instant_master", "instant_flash_answer"],
-      "§1・§3 即聞即答は今までどおり。同じ回でマスター・チャレンジャー・ビギナーも取れる"
+      // 【v474 titles・§1】一瞬マスターは10択だけになったので、全曲検索の回には入らない
+      ["instant_beginner", "instant_challenger", "instant_flash_answer"],
+      "§1・§3 即聞即答は今までどおり。同じ回でチャレンジャー・ビギナーも取れる（v474：マスターは10択だけ）"
     );
     // 「もう一度聞く」は一瞬エースで禁止しない
     assertEqual(instant({ noReplayUsed: false }).includes("instant_ace"), true, "§1 「もう一度聞く」を使っても一瞬エースは取れる（やり直しの［やり直す］とは別）");
@@ -161,8 +176,8 @@ export function runTitlesV473Tests() {
       ["searchPoolAudio"],
       "§4 即聞即答の取れなかった理由：全曲検索の候補がそろっていない"
     );
-    // マスター（10択以上・10問）は、10問出るなら音源は10曲以上＝10択の候補は必ず10曲（音源不足で候補が減る抜け道は無い）
-    assertEqual(instant({ categoryFilterValue: "title-track", playableSongCount: 10, catalogSongCount: 23 }).includes("instant_master"), true, "§4 一瞬マスター：10問出たなら10択の候補は10曲そろっている（そのまま取れる）");
+    // 【v474 titles・§1】一瞬マスターは出題範囲が全曲・全曲の音源がそろうことが条件になった（表題曲のみ・音源10曲では取れない）
+    assertEqual(instant({ categoryFilterValue: "title-track", playableSongCount: 10, catalogSongCount: 23, noReplayUsed: true }).includes("instant_master"), false, "§4 → v474 一瞬マスター：表題曲のみ（音源10曲）では取れない");
   }
 
   // ===== §4 音源不足の抜け道（イントロ・アウトロ・ランダム再生・タイムアタック・歌詞の成長段階） =====
@@ -201,14 +216,15 @@ export function runTitlesV473Tests() {
     // 歌詞クイズ：端末に歌詞がある曲の数で確かめる（答えが1曲に決まらない行を除くので、問題数は全曲の数より少ないことがある）
     const lyrics = (overrides) =>
       evaluateDirectAchievements(
-        quiz({ modeId: "lyricsQuiz", questionCountValue: "all", answerPoolSizeValue: "all", correctCount: 80, catalogSongCount: 83, playableSongCount: 83, maxHintLevelByQuestion: new Array(80).fill(1), ...overrides })
+        quiz({ modeId: "lyricsQuiz", questionCountValue: "all", answerPoolSizeValue: "all", correctCount: 80, catalogSongCount: 83, playableSongCount: 83, catalogSongIds: testSongIds(80), maxHintLevelByQuestion: new Array(80).fill(1), ...overrides })
       );
     assertEqual(lyrics({}), ["lyric_beginner", "lyric_challenger", "lyric_ace", "song_master", "lyric_master"], "§4 歌詞：全曲83曲の歌詞がそろい、全曲（出題できる80問）をノーミス → リリックマスター・完全記憶");
     assertEqual(lyrics({ playableSongCount: 82 }).includes("song_master"), false, "§4 歌詞：端末に歌詞が1曲足りないと、リリックマスターは取れない");
     assertEqual(lyrics({ playableSongCount: null }).includes("song_master"), false, "§4 歌詞：歌詞の数が渡らないときは問題数で確かめる（80問＜83曲なので全曲にしない＝安全な側）");
     assertEqual(lyrics({ playableSongCount: 10, correctCount: 10, maxHintLevelByQuestion: new Array(10).fill(1) }), ["lyric_beginner", "lyric_challenger"], "§4 歌詞：端末に歌詞が10曲だけなら、全曲を選んでも10問までの成長段階だけ");
-    assertEqual(hasFullCatalogCoverage({ totalQuestions: 80, catalogSongCount: 83, playableSongCount: null }), false, "§4 音源のモードは、実際の問題数が全曲の数以上のときだけ全曲");
-    assertEqual(hasFullCatalogCoverage({ totalQuestions: 0, catalogSongCount: 83, playableSongCount: 83 }), false, "§4 1問も出ていない回は全曲ではない");
+    // 【v474 titles・§3】問題数と数だけの古い呼び出し（曲の id が無い）は、確かめられないので全曲にしない
+    assertEqual(hasFullCatalogCoverage({ totalQuestions: 84, catalogSongCount: 84, playableSongCount: null }), false, "§4 → v474 曲の id が無い（数だけの）呼び出しは全曲にしない");
+    assertEqual(hasFullCatalogCoverage({ totalQuestions: 0, askedSongIds: [], catalogSongIds: testSongIds(83), catalogSongCount: 83, playableSongCount: 83 }), false, "§4 1問も出ていない回は全曲ではない");
   }
 
   // ===== §5 起動時の後付け（一瞬チャレンジのクリア記録から） =====
@@ -219,10 +235,11 @@ export function runTitlesV473Tests() {
       { playDurationValue: "1", answerPoolSizeValue: "4", questionCountValue: "5", clearedAt: "2026-09-01T00:00:00.000Z" },
     ];
     const backfill = collectInstantChallengeBackfill(records);
-    assertEqual(backfill.map((entry) => entry.id), ["instant_beginner", "instant_challenger", "instant_master"], "§5 後から付けるのはビギナー・チャレンジャー・マスターだけ（エース・即聞即答は付けない）");
-    assertEqual(backfill.find((entry) => entry.id === "instant_master").unlockedAt, "2026-09-05T00:00:00.000Z", "§5 後付けの取得日は、その条件を満たした一番早いクリアの日");
+    // 【v474 titles・§1】一瞬マスターも後付けしない（新しい条件の範囲・音源・やり直し・聞き直しが記録に無い）
+    assertEqual(backfill.map((entry) => entry.id), ["instant_beginner", "instant_challenger"], "§5 → v474 後から付けるのはビギナー・チャレンジャーだけ（エース・マスター・即聞即答は付けない）");
+    assertEqual(backfill.find((entry) => entry.id === "instant_challenger").unlockedAt, "2026-09-01T00:00:00.000Z", "§5 後付けの取得日は、その条件を満たした一番早いクリアの日");
     const { progress, added } = mergeBackfilledAchievements(storedWith(["instant_beginner"], "2026-08-31T00:00:00.000Z"), backfill);
-    assertEqual(added, ["instant_challenger", "instant_master"], "§5 もう持っている称号には触らない");
+    assertEqual(added, ["instant_challenger"], "§5 もう持っている称号には触らない");
     assertEqual(progress.unlockedAtById.instant_beginner, "2026-08-31T00:00:00.000Z", "§5 もう持っている称号の取得日は変えない");
     assertEqual(mergeBackfilledAchievements(progress, backfill).added, [], "§5 何度起動しても同じ（2回目は何も足さない＝バックアップの同期も起きない）");
     // 問題数が分からない古い記録（schemaVersion 1）は使わない
@@ -271,7 +288,7 @@ export function runTitlesV473Tests() {
     assertEqual(listQuizTitleShortfalls("no_miss_master", quiz({ questionCountValue: "20", categoryFilterValue: "title-track", correctCount: 20 })), ["countNotAll", "categoryNotAll"], "§6 出題数とカテゴリの両方がずれていれば、両方出す");
     assertEqual(listQuizTitleShortfalls("intro_ace", quiz({ questionCountValue: "20", correctCount: 4 })), ["questionCount"], "§6 イントロエース：20問を選んだが4問しか出なかった → 「実際に出題された問題数が足りない」");
     assertEqual(listQuizTitleShortfalls("lightning_fast", quiz({ questionCountValue: "all", correctCount: 84, averageResponseMs: 2000 })), ["speed"], "§6 電光石火：平均が遅い");
-    assertEqual(listQuizTitleShortfalls("lyric_master", quiz({ modeId: "lyricsQuiz", questionCountValue: "all", answerPoolSizeValue: "all", correctCount: 80, catalogSongCount: 83, playableSongCount: 83, maxHintLevelByQuestion: [1, 2, ...new Array(78).fill(1)] })), ["hint"], "§6 完全記憶：ヒント2を使った問題がある");
+    assertEqual(listQuizTitleShortfalls("lyric_master", quiz({ modeId: "lyricsQuiz", questionCountValue: "all", answerPoolSizeValue: "all", correctCount: 80, catalogSongCount: 83, playableSongCount: 83, catalogSongIds: testSongIds(80), maxHintLevelByQuestion: [1, 2, ...new Array(78).fill(1)] })), ["hint"], "§6 完全記憶：ヒント2を使った問題がある");
     assertEqual(listQuizTitleShortfalls("intro_beginner", quiz({ correctCount: 5 }), { audioErrorBlocked: true }), ["audioError"], "§6 音源エラーでとばした回（記録に入らない）はそれを理由に出す");
     assertEqual(listQuizTitleShortfalls("lyric_ace", quiz({ modeId: "intro" })), null, "§6 別のゲームの称号には理由を出さない");
     assertEqual(QUIZ_SHORTFALL_TEXT.speed.includes("1.7秒"), true, "§6 速さの理由の文は判定と同じしきい値（1.7秒）から作る");
@@ -291,7 +308,7 @@ export function runTitlesV473Tests() {
       "§6 タイムアタックから挑戦した回は、タイムアタックの結果に出す"
     );
     assertEqual(
-      describeQuizTitleChallengeOutcome(quiz({ modeId: "lyricsQuiz", questionCountValue: "all", categoryFilterValue: "all", answerPoolSizeValue: "10", correctCount: 80, catalogSongCount: 83, playableSongCount: 83, maxHintLevelByQuestion: new Array(80).fill(1) }), {}, { achievementId: "song_master", groupKey: "lyricsQuiz" }),
+      describeQuizTitleChallengeOutcome(quiz({ modeId: "lyricsQuiz", questionCountValue: "all", categoryFilterValue: "all", answerPoolSizeValue: "10", correctCount: 80, catalogSongCount: 83, playableSongCount: 83, catalogSongIds: testSongIds(80), maxHintLevelByQuestion: new Array(80).fill(1) }), {}, { achievementId: "song_master", groupKey: "lyricsQuiz" }),
       "挑戦中の「リリックマスター」は、今回は条件に届きませんでした：回答方式が全曲検索ではない",
       "§6 歌詞クイズ：回答方式がずれていた"
     );

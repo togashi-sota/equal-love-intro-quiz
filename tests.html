@@ -137,6 +137,8 @@
     import { runTitlesV472DomTests } from "./tests/titlesV472Dom.test.js"; // 【v472 titles】そのゲームの称号の一覧・挑戦ボタン・同時獲得
     import { runTitlesV473Tests } from "./tests/titlesV473.test.js"; // 【v473 titles】全曲の数を固定しない・エースは10択・音源不足の抜け道・取れなかった理由
     import { runTitlesV473DomTests } from "./tests/titlesV473Dom.test.js"; // 【v473 titles】結果画面の理由の1行
+    import { runTitlesV474Tests } from "./tests/titlesV474.test.js"; // 【v474 titles】一瞬マスター＝エース＋聞き直し0回・即聞即答は別の挑戦・全曲は出題された曲で確かめる
+    import { runTitlesV474DomTests } from "./tests/titlesV474Dom.test.js"; // 【v474 titles】一瞬の一覧の説明・タイムアタックの出題曲・マスターのプリセット
     import { runRevealAudioPreferenceTests } from "./tests/revealAudioPreference.test.js";
     import { runQuizModeLabelTests } from "./tests/quizModeLabel.test.js";
     import { runLobbyRenderDiagnosticLogTests } from "./tests/lobbyRenderDiagnosticLog.test.js";
@@ -727,6 +729,8 @@
     runTitlesV472DomTests();
     runTitlesV473Tests();
     await runTitlesV473DomTests();
+    runTitlesV474Tests();
+    await runTitlesV474DomTests();
     runRevealAudioPreferenceTests();
     runQuizModeLabelTests();
     runLobbyRenderDiagnosticLogTests();
