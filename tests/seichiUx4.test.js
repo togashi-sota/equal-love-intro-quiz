@@ -434,10 +434,20 @@ async function runSpotPhotoTests() {
     openSeichi({ returnScreen: "start" });
     openWorkFromShelves(main, workKeyOf(unihaaru));
     assertEqual(usjCard()?.querySelector('.seichi-card-visual img[src*="youtube"]') ?? null, null, "v467 同意の前：動画の作品を選んでも、YouTube の画像は読まない（種類の絵）");
-    // 作品を選んでいない一覧：関係する動画のサムネイル（「動画」の札・この場所の写真ではない説明）
+    // 作品を選んでいない一覧：関係する動画のサムネイル（【v474】「関連動画」の札・この場所の写真ではない説明）
+    // 【v474 seichi】v473 までは、同意の前でも「写真なし」の印に動画の目印（data-visual="video-thumb"・説明の title）を付けていて、
+    //   一覧の下の説明にも「動画」＝… が出ていた（画像は読まないが説明だけ動画）。この確かめも同意の前に流れていた。今は同意のあとで確かめ、同意の前は「写真なし」
+    saveYoutubeConsent(null);
+    try {
+      openSeichi({ returnScreen: "start" });
+      const videoVisual = showAllUntil(main, "universal-studios-japan")?.querySelector('[data-visual="video-thumb"]');
+      assertEqual([Boolean(videoVisual), videoVisual?.title.includes("この場所の写真ではありません"), main.querySelector(".seichi-visual-note")?.textContent.includes("「関連動画」＝この場所が出てくる公式の動画のサムネイル")], [true, true, true], "作品を選んでいない一覧：動画のサムネイル（【v474】「関連動画」の札・説明）");
+    } finally {
+      resetYoutubeConsentMemoryForTest();
+    }
     openSeichi({ returnScreen: "start" });
-    const videoVisual = showAllUntil(main, "universal-studios-japan")?.querySelector('[data-visual="video-thumb"]');
-    assertEqual([Boolean(videoVisual), videoVisual?.title.includes("この場所が写っている写真ではありません"), main.querySelector(".seichi-visual-note")?.textContent.includes("「動画」＝関係する公式の動画のサムネイル")], [true, true, true], "作品を選んでいない一覧：動画のサムネイル（「動画」の札・説明）");
+    const beforeConsent = showAllUntil(main, "universal-studios-japan")?.querySelector(".seichi-card-visual")?.firstElementChild;
+    assertEqual([beforeConsent?.dataset.visual, beforeConsent?.querySelectorAll("img").length, Boolean(beforeConsent?.title)], ["no-photo", 0, false], "【v474】同意の前：「写真なし」の印だけ（動画の目印・説明を付けない）");
 
     // 本物のデータ（調査の下書き）：スペースセンター・ヒューストンには場所の写真がある → SNS の投稿を選んでも、出るのは場所の写真（別の動画のサムネイルではない）
     setSpotPhotosForTest(null);
