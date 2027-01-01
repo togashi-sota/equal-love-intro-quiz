@@ -129,6 +129,15 @@
   margin-left: 6px;
   vertical-align: 2px;
 }
+/* 【v473 planner】マイ巡礼の巡礼ルート：巡礼の途中のプラン（「続きから」のカードと同じもの）の札 */
+.seichi-route-plan-badge.is-running {
+  background: #fff0f6;
+  color: #b0285f;
+}
+/* 【v473 planner】聖地巡礼のトップの［保存したプラン］（保存したプランがあるときだけ。新着聖地と同じ高さの1行） */
+.seichi-hub-link--saved {
+  min-height: 48px;
+}
 
 /* ---- 条件の画面 ---- */
 #seichi-planner-content .seichi-chip,
@@ -290,6 +299,16 @@
 }
 .planner-visual .seichi-spot-photo-badge {
   display: none;
+}
+/* 【v473 planner】写真なしの印（52px の四角の中に、小さな種類の印と「写真なし」） */
+.planner-visual > .seichi-art.is-nophoto {
+  display: flex;
+}
+.planner-visual > .seichi-art.is-nophoto .seichi-art-icon {
+  width: 20px;
+}
+.planner-visual .seichi-nophoto-label {
+  font-size: 0.56rem;
 }
 .planner-badges {
   display: flex;
@@ -741,4 +760,56 @@
 }
 .planner-mode-note {
   margin: 0;
+}
+
+/* ---- 【v473 planner 本人の依頼 §7】保存したプランの一覧 ---- */
+.planner-saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planner-saved-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 10px;
+  border: 1px solid var(--seichi-line, rgba(160, 120, 150, 0.22));
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.planner-saved-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.planner-saved-text b {
+  font-size: 0.92rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.planner-saved-text small {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--seichi-sub);
+  overflow-wrap: anywhere;
+}
+.planner-saved-badge {
+  margin-left: 6px;
+  vertical-align: 2px;
+}
+.planner-saved-row .seichi-chevron-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }

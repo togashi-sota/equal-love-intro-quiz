@@ -10,6 +10,7 @@ import { openSpotFromOutside } from "../js/seichiScreen.js";
 import { buildSeichiIndex, pickSpotVideo } from "../js/seichiModel.js";
 import { setupSeichiScreenForTest, testSpotPhoto } from "./seichiUx4.test.js";
 import { assertEqual } from "./test-utils.js";
+import { saveYoutubeConsent, resetYoutubeConsentMemoryForTest, hasYoutubeConsent } from "../js/youtubeConsentState.js";
 
 // v442 で写真を足した場所（C:\EqualLove-ai-lab\v442\seichi-photos\edits\photo_rows_v442.json と同じ）
 export const V442_PHOTO_SPOT_IDS = [
@@ -51,12 +52,17 @@ function runNoPhotoHeroTests() {
       "写真も動画も無い場所：小さな種類の印＋「写真はまだありません」の帯（大きな色の絵は出さない）"
     );
     assertEqual(Boolean(spotBox.querySelector("#seichi-spot-hero-caption")), false, "写真の無い場所：動画のサムネイルの説明は出さない");
+    // 【v473 planner】動画のサムネイルを詳細のいちばん上に出すのは YouTube に同意したあとだけ（同意の前は帯。tests/seichiPlannerV473.test.js）。
+    //   前はこのテストの前に流れるテストの同意の状態しだいだったので、ここで同意した状態（メモリーだけ）にしてから確かめる
+    const agreedBefore = hasYoutubeConsent(null);
+    saveYoutubeConsent(null);
     openSpotFromOutside(withVideo.spot.spotId);
     assertEqual(
       [Boolean(spotBox.querySelector(".seichi-spot-hero-visual.is-video")), Boolean(spotBox.querySelector(".is-nophoto"))],
       [true, false],
-      "動画のある場所：今までどおり動画のサムネイル（帯にしない）"
+      "動画のある場所：今までどおり動画のサムネイル（帯にしない。YouTube に同意したあと）"
     );
+    if (!agreedBefore) resetYoutubeConsentMemoryForTest();
     setSpotPhotosForTest([testSpotPhoto(plain.spot.spotId)]);
     openSpotFromOutside(plain.spot.spotId);
     assertEqual(

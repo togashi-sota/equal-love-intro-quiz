@@ -120,7 +120,8 @@ import { isOverseasSpot, spotPlaceText, spotAreaName, wideAreaText, overseasView
 import { SEICHI_RECREATE_TIPS } from "./seichiOverlayCamera.js";
 import { recreateGuideBox, recreateTipsBox } from "./seichiRecreateHelp.js";
 import { buildMvCatalog, filterMvCatalog, workLocationSpotIds, locationStateText, MV_STATUS_FILTERS, MV_WORK_TYPE_FILTERS } from "./seichiMvCatalog.js";
-import { iconSvg, artElement, artOfCategory, artOfKind, videoThumbElement } from "./seichiArt.js";
+import { iconSvg, artElement, artOfCategory, artOfKind, videoThumbElement, noPhotoElement } from "./seichiArt.js";
+import { canLoadYoutubeMedia } from "./youtubeConsentState.js";
 import { captureScrollAnchor, restoreScrollAnchor, holdScrollPosition, releaseScrollHold } from "./scrollKeep.js";
 import { spotPhotoOf, spotPhotoAltOf, spotPhotoElement, spotPhotoCreditElement, spotPhotoCreditText, spotPhotoSceneBadge, spotPhotoCoverageBadge } from "./seichiPlacePhoto.js";
 // 【v438 CONTRACTS E】確かさ（撮影協力・取材記事など）・日付の精度・場所の今の状態・写真の時期の札の文字
@@ -142,7 +143,7 @@ import { getFavoriteMemberIds, getMostOshiMemberId } from "./oshiMembers.js";
 // 【v470】巡礼プランナー・新着聖地（別の画面 seichiPlanner。索引・記録・詳細を開く・共有の確認はこのファイルから渡す）
 import { initSeichiPlannerScreen, openSeichiPlanner, renderSeichiPlanner } from "./seichiPlannerScreen.js";
 // 【v471 resume】巡礼中の進み具合（未完了のプランがあるときだけ、入口に「巡礼の続き」カード）
-import { resumeCardInfo } from "./seichiPlannerRun.js";
+import { resumeCardInfo, savedPlannerPlans, plannerRouteState, loadPlannerRun } from "./seichiPlannerRun.js";
 import { findCandidateDuplicates } from "./seichiCandidate.js";
 
 // seichiPhoto（写真再現・巡礼アルバム・バックアップ。js/seichiPhotoScreen.js）もモードの中（出入りで現在地を忘れない）
@@ -1464,7 +1465,22 @@ function plannerEntries() {
     h("span", { class: "seichi-hub-link-text" }, h("b", { text: "新着聖地" }), h("small", { text: "最近登録した場所・最近の投稿" })),
     iconSvg("chevron", "seichi-chevron-icon"),
   );
-  return h("div", { class: "seichi-planner-entries" }, resumeCard(), planner, feed);
+  return h("div", { class: "seichi-planner-entries" }, resumeCard(), planner, feed, savedPlansLink());
+}
+
+// 【v473 planner 本人の依頼 §7】「未開始のプランは『保存したプラン』として見られれば十分」「巡礼を開始した未完了のプランは『続きから』と区別」。
+//   保存したプラン（プランナーで作って保存したもの。巡礼の途中のプランは上のカードに出るので数えない＝同じプランを2か所に出さない）があるときだけ、
+//   新着聖地の下に1行（［近くの聖地を探す］・巡礼プランナー・新着聖地の位置は変えない。無いときは何も出さない）。押すと保存したプランの一覧（プランナーの画面の中）
+function savedPlansLink() {
+  const { items } = savedPlannerPlans({ routes: ui.store.routes(), storage: safeStorage(), isKnownSpot: (id) => ui.index.byId.has(id) });
+  if (items.length === 0) return null;
+  return h(
+    "button",
+    { class: "seichi-hub-link seichi-hub-link--saved", type: "button", id: "seichi-hub-saved", dataset: { entry: "saved-plans", count: String(items.length) }, onclick: () => { ui.callbacks.playClickSound?.(); openPlanner({ view: "saved" }); } },
+    iconSvg("route", "seichi-hub-link-icon"),
+    h("span", { class: "seichi-hub-link-text" }, h("b", { text: "保存したプラン" }), h("small", { id: "seichi-hub-saved-count", text: `${items.length}件・開くと巡礼を始められます` })),
+    iconSvg("chevron", "seichi-chevron-icon"),
+  );
 }
 
 // 前の日以前に始めたプランだけ「・12月27日に開始」を付ける（何日も前の巡礼が残っていると分かるように。今日始めたものは付けない）
@@ -2855,13 +2871,15 @@ function renderAreasView(body) {
 // appearances（作品・メンバーを選んでいるときの、その登場だけ）を渡すと、②はその登場の動画からだけ選ぶ。
 // 選んだ作品が SNS の投稿などで動画が無いときは、別の作品の動画のサムネイルを出さない（その作品の画像のように見えてしまうため。
 // 本人のスクリーンショット 7abfefd3：Instagram の投稿を選ぶと、USJ のカードに別の動画「ユニ春ライブ2024」のサムネイルが出ていた）
+// 【v473 planner 本人の依頼 §7】③ は「写真なし」の印（種類の小さな印＋文字）。前の種類の色の絵は、写真の代わりの画像にも見えたため。
+//   ② の動画のサムネイルが読めない・YouTube に同意していないときも「写真なし」（前は種類の色の絵）
 function spotVisual(entry, size = "card", { appearances = null } = {}) {
   const fallback = artOfCategory(entry.spot.category);
   const photo = spotPhotoOf(entry.spot.spotId);
   if (photo) return spotPhotoElement(photo, { size, fallback, badgeText: widePhotoBadge(entry) });
   const video = pickSpotVideo(appearances ? { ...entry, appearances } : entry);
-  if (!video) return artElement(fallback, size);
-  const thumb = videoThumbElement(video.videoId, { fallback, size, badge: "動画" });
+  if (!video) return noPhotoElement(fallback, size);
+  const thumb = videoThumbElement(video.videoId, { fallback, size, badge: "動画", fallbackElement: () => noPhotoElement(fallback, size) });
   thumb.dataset.visual = "video-thumb";
   thumb.title = "公式の動画のサムネイル（この場所が写っている写真ではありません）";
   return thumb;
@@ -2871,12 +2889,18 @@ function spotVisual(entry, size = "card", { appearances = null } = {}) {
 // 前は横いっぱいの大きな色の絵（イベント会場は黄色・高さ 150〜220px）で、本人から「大きな黄色い代わりのイラストではなく、写真なしでも自然で見やすく」と依頼。
 // 小さな種類の印（一覧のカードと同じ淡い色）＋「写真はまだありません」の短い帯にする（種類の名前はすぐ下の札にあるので繰り返さない）（高さ 約56px。名前がすぐ上に来る）。
 // 3案（A 帯・B 小さな札だけ・C 点線の枠）を SE・13・Android で比べて A を採用（記録 C:\EqualLove-ai-lab\v442\seichi-photos\NOTES.md）
-function noPhotoHero(spot) {
+// 【v473 planner】reason "unavailable"：写真はあるが読み込めない（電波が無いなど）。前は横いっぱいの種類の色の絵になっていた
+const NO_PHOTO_HERO_TEXTS = {
+  none: ["写真はまだありません", "自由に使える写真が見つかっていない場所です"],
+  unavailable: ["写真を読み込めませんでした", "電波の状態などで、この場所の写真を表示できません"],
+};
+function noPhotoHero(spot, { reason = "none" } = {}) {
+  const [title, sub] = NO_PHOTO_HERO_TEXTS[reason] ?? NO_PHOTO_HERO_TEXTS.none;
   return h(
     "span",
-    { class: "seichi-spot-hero-visual is-nophoto", dataset: { visual: "no-photo" } },
+    { class: "seichi-spot-hero-visual is-nophoto", dataset: { visual: reason === "unavailable" ? "photo-unavailable" : "no-photo" } },
     artElement(artOfCategory(spot.category), "mini"),
-    h("span", { class: "seichi-spot-nophoto-text" }, h("b", { text: "写真はまだありません" }), h("span", { text: "自由に使える写真が見つかっていない場所です" })),
+    h("span", { class: "seichi-spot-nophoto-text" }, h("b", { text: title }), h("span", { text: sub })),
   );
 }
 
@@ -4124,18 +4148,22 @@ function drawMyPanel(panel) {
 
   // 巡礼ルート
   const routes = ui.store.routes();
+  const runNow = loadPlannerRun(safeStorage());
   const routeBox = mySection({ id: "route", icon: "route", title: "巡礼ルート", role: "行きたい場所をまとめて、回る順番を計画", count: routes.length });
   if (routes.length === 0) put(routeBox, h("p", { class: "seichi-my-empty-line", text: "1日で回る場所を順番に並べて、Google マップで行き方を調べられます。" }));
   routes.forEach((route) => {
     const names = route.spotIds.map((id) => ui.index.byId.get(id)?.spot.name).filter(Boolean);
     // 【v470】プランナーで作ったルート（plan 欄がある）は、プランナーで開く（時間・滞在・巡礼中の続き）
     const isPlan = Boolean(route.plan) && ui.plannerReady;
+    // 【v473 planner】巡礼の途中のプラン（聖地巡礼のトップの「巡礼の途中のプラン」と同じもの）は札を「巡礼の途中」にして、保存しただけのプランと見分けられるように
+    const planState = isPlan ? plannerRouteState(route.routeId, runNow, { isKnownSpot: (id) => ui.index.byId.has(id) }) : null;
+    const badgeText = planState === "running" ? "巡礼の途中" : planState === "finished" ? "全部回りました" : "プラン";
     put(
       routeBox,
       h(
         "button",
         { class: "seichi-my-row", type: "button", dataset: { routeId: route.routeId, plan: isPlan ? "true" : null }, onclick: () => (isPlan ? openPlanner({ routeId: route.routeId }) : openRouteEditor(route.routeId)) },
-        h("span", { class: "seichi-my-row-text" }, h("b", { text: route.name }, isPlan ? h("span", { class: "seichi-badge seichi-badge--time seichi-route-plan-badge", text: "プラン" }) : null), h("small", { text: names.length > 0 ? `${names.length}か所：${names.slice(0, 3).join(" → ")}${names.length > 3 ? " …" : ""}` : "場所がまだありません" })),
+        h("span", { class: "seichi-my-row-text" }, h("b", { text: route.name }, isPlan ? h("span", { class: `seichi-badge seichi-badge--time seichi-route-plan-badge${planState === "running" ? " is-running" : ""}`, dataset: { planState }, text: badgeText }) : null), h("small", { text: names.length > 0 ? `${names.length}か所：${names.slice(0, 3).join(" → ")}${names.length > 3 ? " …" : ""}` : "場所がまだありません" })),
         iconSvg("chevron", "seichi-chevron-icon"),
       ),
     );
@@ -5263,12 +5291,12 @@ function overseasPlaceBlock(entry) {
 }
 
 // 【v438 E4】詳細の写真の［当時の姿］［今の姿］の切り替え（写真と出典を入れ替えるだけ。画面は描き直さない）
-function eraSwitch(primary, alt, fallback, entry) {
+function eraSwitch(primary, alt, fallback, entry, onFallback = null) {
   const photos = [primary, alt].sort((a, b) => (a.era === "then" ? -1 : b.era === "then" ? 1 : 0));
   const row = h("div", { class: "seichi-era-switch", id: "seichi-era-switch", role: "group", "aria-label": "写真の時期" });
   const show = (photo) => {
     const head = row.parentElement;
-    head?.querySelector(".seichi-spot-hero-visual.is-photo")?.replaceChildren(spotPhotoElement(photo, { size: "hero", fallback, badgeText: widePhotoBadge(entry) }));
+    head?.querySelector(".seichi-spot-hero-visual.is-photo")?.replaceChildren(spotPhotoElement(photo, { size: "hero", fallback, badgeText: widePhotoBadge(entry), onFallback }));
     head?.querySelector("#seichi-spot-photo-credit")?.replaceWith(spotPhotoCreditElement(photo, { id: "seichi-spot-photo-credit" }));
     row.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.era === photo.era)));
   };
@@ -5500,22 +5528,32 @@ export function renderSpotDetail(spotId) {
   const placePhoto = spotPhotoOf(spot.spotId);
   // 【v438 E4】当時の姿と今の姿の2枚があれば、写真の下に［当時の姿］［今の姿］（最初は ＝LOVE の場面に近い方）
   const altPhoto = spotPhotoAltOf(spot.spotId);
+  // 【v473 planner】動画のサムネイルを出すのは、YouTube に同意していて画像を読めるときだけ。
+  //   前は同意の前でも動画の形（横いっぱいの種類の色の絵）と「公式の動画のサムネイルです」の説明が出ていた（絵と説明が合っていなかった）
+  const heroVideo = !placePhoto && canLoadYoutubeMedia() ? videos[0] ?? null : null;
+  // 写真・動画のサムネイルが読めなかったとき：v442 の帯の形に差し替え、その写真・動画の説明（出典・時期の切り替え・説明の文）を外す
+  const replaceHero = (reason) => {
+    heroVisual.replaceWith(noPhotoHero(spot, { reason }));
+    ["seichi-spot-photo-credit", "seichi-spot-photo-wide-note", "seichi-era-switch", "seichi-spot-hero-caption"].forEach((id) => document.getElementById(id)?.remove());
+    const summaryPhoto = document.querySelector('#seichi-spot-summary [data-summary="photo"] dd');
+    if (summaryPhoto) summaryPhoto.textContent = reason === "unavailable" ? "場所の写真を読み込めませんでした（電波の状態など）" : spotSummaryPhotoText({});
+  };
   const heroVisual = placePhoto
     ? h(
         "span",
         { class: "seichi-spot-hero-visual is-photo" },
-        spotPhotoElement(placePhoto, { size: "hero", fallback: artOfCategory(spot.category), badgeText: widePhotoBadge(entry), onFallback: () => { document.getElementById("seichi-spot-photo-credit")?.remove(); document.getElementById("seichi-spot-photo-wide-note")?.remove(); } }),
+        spotPhotoElement(placePhoto, { size: "hero", fallback: artOfCategory(spot.category), badgeText: widePhotoBadge(entry), onFallback: () => replaceHero("unavailable") }),
       )
-    : videos[0]
+    : heroVideo
     ? h(
         "a",
-        { class: "seichi-spot-hero-visual is-video", href: videos[0].url, target: "_blank", rel: "noopener noreferrer", "aria-label": `この場所が出てくる動画「${videos[0].appearance.title}」を YouTube で見る` },
-        videoThumbElement(videos[0].videoId, {
+        { class: "seichi-spot-hero-visual is-video", href: heroVideo.url, target: "_blank", rel: "noopener noreferrer", "aria-label": `この場所が出てくる動画「${heroVideo.appearance.title}」を YouTube で見る` },
+        videoThumbElement(heroVideo.videoId, {
           fallback: artOfCategory(spot.category),
           size: "hero",
           badge: "YouTube",
-          // 電波が無いなどでサムネイルが読めず、種類の絵に変わったときは「動画のサムネイルです」の説明を外す
-          onFallback: () => document.getElementById("seichi-spot-hero-caption")?.remove(),
+          // 電波が無いなどでサムネイルが読めないときは「写真はまだありません」の帯にする（「動画のサムネイルです」の説明も外す）
+          onFallback: () => replaceHero("none"),
         }),
       )
     : noPhotoHero(spot);
@@ -5523,13 +5561,13 @@ export function renderSpotDetail(spotId) {
     "header",
     { class: "seichi-spot-head" },
     heroVisual,
-    placePhoto && altPhoto ? eraSwitch(placePhoto, altPhoto, artOfCategory(spot.category), entry) : null,
+    placePhoto && altPhoto ? eraSwitch(placePhoto, altPhoto, artOfCategory(spot.category), entry, () => replaceHero("unavailable")) : null,
     placePhoto ? spotPhotoCreditElement(placePhoto, { id: "seichi-spot-photo-credit" }) : null,
     // 【v437 海外】広い範囲の場所の写真は、その島・地域そのものの写真で、撮影の場面ではないことを書く
     placePhoto && entry.wideArea
       ? h("p", { class: "seichi-spot-photo-wide-note", id: "seichi-spot-photo-wide-note", text: `${SEICHI_PLACE_LEVEL_LABELS[spot.placeLevel] ?? "場所"}そのものの写真です。撮影の場面の写真ではありません（${SEICHI_PLACE_LEVEL_LABELS[spot.placeLevel] ?? "場所"}の中のどこで撮影したかは分かっていません）。` })
       : null,
-    !placePhoto && videos[0] ? h("p", { class: "seichi-spot-hero-caption", id: "seichi-spot-hero-caption", text: "公式の動画のサムネイルです（この場所が写っている写真ではありません）。押すと YouTube で開きます。" }) : null,
+    heroVideo ? h("p", { class: "seichi-spot-hero-caption", id: "seichi-spot-hero-caption", text: "公式の動画のサムネイルです（この場所が写っている写真ではありません）。押すと YouTube で開きます。" }) : null,
     h(
       "div",
       { class: "seichi-spot-title-row" },
@@ -5564,7 +5602,7 @@ export function renderSpotDetail(spotId) {
       spot.status === "confirmed" && SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope] ? badge(SEICHI_CONFIRM_SCOPE_LABELS[spot.confirmScope], "scope") : null,
     ),
     // 【v442】何の作品・どのメンバー・何の写真か（初見でも分かるように。3行）
-    spotSummary(entry, { placePhoto, hasVideo: !placePhoto && Boolean(videos[0]) }),
+    spotSummary(entry, { placePhoto, hasVideo: Boolean(heroVideo) }),
     // 【v463 seichi11】何の場所か（訪れた場所・撮影地・ライブ・イベントの会場・これからの予定・コラボ・展示の会場）。2つ以上なら全部
     placeRolesBlock(entry),
     // 【v437 海外】海外の場所：現地の正式名称（日本語の名前の下）。島・都市・国までしか分からない場所は「広い範囲の情報」と書く

@@ -22,7 +22,7 @@ import { spotPlaceText } from "./seichiOverseas.js";
 import { formatSeichiDate, SEICHI_KIND_LABELS } from "./seichiSchema.js";
 import { SEICHI_NEWS_DAYS, SEICHI_NEWS_DEFAULT_DAYS, SEICHI_NEWS_BASELINE, SEICHI_NEWS_DATE_KINDS, seichiNewsDays } from "./seichiNews.js";
 import { spotPhotoOf, spotPhotoElement } from "./seichiPlacePhoto.js";
-import { artElement, artOfCategory, iconSvg } from "./seichiArt.js";
+import { artOfCategory, iconSvg, noPhotoElement } from "./seichiArt.js";
 import { loadLeaflet, createSeichiMap } from "./seichiMap.js";
 import { MEMBERS } from "./data/members.js";
 import { SONGS } from "./data/songs.js";
@@ -58,7 +58,7 @@ import {
 
 // 巡礼中の進み具合（場所の id・時刻だけ。位置は入れない）
 // 【v471 resume】読み書きの決まりは js/seichiPlannerRun.js へ移した（聖地巡礼の入口の「巡礼の続き」カード・バックアップでも同じ決まりを使う）
-import { PLANNER_RUN_STORAGE_KEY, loadPlannerRun, savePlannerRun, clearPlannerRun } from "./seichiPlannerRun.js";
+import { PLANNER_RUN_STORAGE_KEY, loadPlannerRun, savePlannerRun, clearPlannerRun, savedPlannerPlans } from "./seichiPlannerRun.js";
 export { PLANNER_RUN_STORAGE_KEY };
 const STAY_STEP = STAY_STEP_MINUTES;
 const STAY_MAX = 240;
@@ -83,7 +83,7 @@ let deps = null;
 let els = null;
 const pl = {
   view: "form",
-  origin: "hub", // hub（聖地のトップから）／my（マイ巡礼のルートから）／outside（質問AI などほかの画面から。［戻る］でその画面へ）
+  origin: "hub", // hub（聖地のトップから）／my（マイ巡礼のルートから）／outside（質問AI などほかの画面から。［戻る］でその画面へ）／saved（【v473】保存したプランの一覧から）／resume（巡礼の続きのカードから）
   returnScreen: null, // origin outside のときの［戻る］の行き先
   form: null,
   detailsOpen: false,
@@ -181,6 +181,7 @@ const entryOf = (id) => index().byId.get(id);
 //   プランは作り始めない（利用者が［プランを作る］を押す）。値は聖地のデータでもう一度確かめ、知らない値は使わない
 // returnScreen：ほかの画面（質問AI など）から開いたとき、［戻る］の行き先（条件の画面・新着聖地の画面から1回で戻る）
 // 【v471 resume】from: "resume"：聖地巡礼の入口の「巡礼の続き」カードから（［戻る］で聖地巡礼のトップへ。マイ巡礼を挟まない）
+// 【v473 planner】view: "saved"：保存したプランの一覧（聖地巡礼のトップの［保存したプラン］から。［戻る］で聖地巡礼のトップへ）
 export function openSeichiPlanner({ view = "form", routeId = null, preset = null, returnScreen = null, from = null } = {}) {
   if (!deps) return false;
   pl.message = "";
@@ -200,6 +201,11 @@ export function openSeichiPlanner({ view = "form", routeId = null, preset = null
     // 【v471 resume】バックアップから戻した進み具合など、起動のあとに保存された分も読む（メモリーに進み具合が無いときだけ）
     if (!pl.run) pl.run = loadRun();
     pl.view = pl.run?.routeId === routeId ? "run" : "result";
+  } else if (view === "saved") {
+    pl.origin = "hub";
+    pl.view = "saved";
+    pl.plan = null;
+    if (!pl.run) pl.run = loadRun();
   } else {
     pl.origin = "hub";
     pl.view = view === "feed" ? "feed" : "form";
@@ -214,6 +220,8 @@ export function openSeichiPlanner({ view = "form", routeId = null, preset = null
 function goBack() {
   if (pl.view === "run") return show("result");
   if (pl.view === "pick") return show(pl.pickMode === "add" ? "result" : "form");
+  // 【v473 planner】保存したプランの一覧から開いたプランは、一覧へ戻る
+  if (pl.view === "result" && pl.origin === "saved") return showSaved();
   if (pl.view === "result" && (pl.origin === "hub" || pl.origin === "outside")) return show("form");
   destroyMap();
   // 【v470 係F】質問AI などから開いたときは、その画面へ戻る（聖地巡礼のトップを挟まない）
@@ -299,10 +307,11 @@ function render() {
   if (!box) return;
   destroyMap();
   box.replaceChildren();
-  const titles = { feed: "新着聖地", run: "巡礼中" };
+  const titles = { feed: "新着聖地", run: "巡礼中", saved: "保存したプラン" };
   if (els.title) els.title.textContent = titles[pl.view] ?? "巡礼プランナー";
   box.dataset.plannerView = pl.view;
   if (pl.view === "feed") renderFeed(box);
+  else if (pl.view === "saved") renderSaved(box);
   else if (pl.view === "pick") renderPick(box);
   else if (pl.view === "result" && pl.plan) renderResult(box);
   else if (pl.view === "run" && pl.plan) renderRun(box);
@@ -1137,10 +1146,12 @@ function legRow(leg, mode, url, label = null) {
   );
 }
 
+// 【v473 planner 本人の依頼 §7】写真の無い場所は「写真なし」の印（前は種類の色の絵だけで、写真の代わりの画像にも見えた）。
+//   プランナーでは動画のサムネイルを出さない（v470 から。一覧が重くならないように・YouTube へ通信しない）
 function smallVisual(entry) {
   const photo = spotPhotoOf(entry.id);
   const fallback = artOfCategory(entry.spot.category);
-  return h("span", { class: "planner-visual" }, photo ? spotPhotoElement(photo, { size: "card", fallback }) : artElement(fallback, "card"));
+  return h("span", { class: "planner-visual" }, photo ? spotPhotoElement(photo, { size: "card", fallback }) : noPhotoElement(fallback, "card"));
 }
 
 function noteBadges(notes) {
@@ -1240,7 +1251,7 @@ function deleteRow(plan) {
       h(
         "div",
         { class: "seichi-inline-actions" },
-        h("button", { class: "seichi-button seichi-button--small seichi-button--danger", type: "button", text: "削除する", onclick: () => { deps.store.deleteRoute(plan.routeId); if (pl.run?.routeId === plan.routeId) clearRun(); pl.plan = null; destroyMap(); deps.backToSeichi({ tab: "my" }); } }),
+        h("button", { class: "seichi-button seichi-button--small seichi-button--danger", type: "button", text: "削除する", onclick: () => { deps.store.deleteRoute(plan.routeId); if (pl.run?.routeId === plan.routeId) clearRun(); pl.plan = null; destroyMap(); if (pl.origin === "saved") showSaved(); else deps.backToSeichi({ tab: "my" }); } }),
         h("button", { class: "seichi-text-button", type: "button", text: "やめる", onclick: () => slot.replaceChildren(button) }),
       ),
     );
@@ -1280,7 +1291,7 @@ function savePlan() {
     plan.routeId = saved.routeId;
     plan.name = saved.name;
     plan.dirty = false;
-    plan.saveMessage = "保存しました。マイ巡礼の「巡礼ルート」から開けます（この端末だけ）。";
+    plan.saveMessage = "保存しました。聖地巡礼のトップの［保存したプラン］と、マイ巡礼の「巡礼ルート」から開けます（この端末だけ）。";
   } else plan.saveMessage = "保存できませんでした（ルートの数・容量の上限）。";
   render();
 }
@@ -1473,6 +1484,69 @@ function replan() {
 // ======================================================================
 // 新着聖地
 // ======================================================================
+
+// ======================================================================
+// 【v473 planner 本人の依頼 §7】保存したプラン（まだ始めていないプランなど）の一覧
+// ======================================================================
+// 出すもの：プランナーで作って保存したプラン（巡礼ルートの plan 欄があるもの）。新しく直した順（store.routes() の順）。
+// 出さないもの：巡礼の途中のプラン（聖地巡礼のトップの「巡礼の途中のプラン」＝続きから、に出るので。同じプランを2か所に並べない）。
+//   巡礼の途中のプランがあるときは、どこにあるかを1行で知らせる。自分で並べた巡礼ルート（plan 欄なし）はマイ巡礼のまま。
+// 新しい保存の箱は作らない（巡礼ルートと進み具合を読むだけ）。現在地は使わない。
+function showSaved() {
+  pl.plan = null;
+  show("saved");
+}
+
+function openSavedPlan(routeId) {
+  const route = deps.store.getRoute(routeId);
+  if (!route) return showSaved(); // 別の画面で消したなど：一覧を描き直す
+  pl.origin = "saved";
+  pl.plan = planFromRoute(route);
+  if (!pl.run) pl.run = loadRun();
+  show(pl.run?.routeId === routeId ? "run" : "result");
+}
+
+function renderSaved(box) {
+  const { items, running } = savedPlannerPlans({ routes: deps.store.routes(), run: pl.run ?? null, isKnownSpot: (id) => Boolean(entryOf(id)) });
+  put(box, h("p", { class: "seichi-panel-lead", id: "planner-saved-lead", text: "プランナーで作って保存したプランです（この端末だけ）。押すと、プランを見て巡礼を始められます。" }));
+  if (running) put(box, h("p", { class: "seichi-note", id: "planner-saved-resume-note", text: `巡礼の途中のプラン「${running.name}」は、聖地巡礼のトップの「巡礼の途中のプラン」から続きを見られます（ここには出しません）。` }));
+  if (items.length === 0) {
+    put(
+      box,
+      h("p", { class: "seichi-empty", id: "planner-saved-empty", text: "保存したプランはありません。" }),
+      h("button", { class: "seichi-button", type: "button", id: "planner-saved-make", text: "プランを作る", onclick: () => { deps.playClickSound?.(); pl.origin = "hub"; show("form"); } }),
+    );
+    return;
+  }
+  const list = h("ul", { class: "planner-saved-list", id: "planner-saved-list" });
+  items.forEach((item) => {
+    const entries = item.spotIds.map(entryOf).filter(Boolean);
+    const names = entries.map((e) => e.spot.name);
+    const budget = Number.isFinite(item.plan?.budgetMinutes) ? durationText(item.plan.budgetMinutes) : "";
+    const mode = MODE_LABELS[item.plan?.mode] ?? "";
+    put(
+      list,
+      h(
+        "li",
+        {},
+        h(
+          "button",
+          { class: "planner-saved-row", type: "button", dataset: { routeId: item.routeId, state: item.state }, onclick: () => { deps.playClickSound?.(); openSavedPlan(item.routeId); } },
+          entries[0] ? smallVisual(entries[0]) : h("span", { class: "planner-visual" }),
+          h(
+            "span",
+            { class: "planner-saved-text" },
+            h("b", { text: item.name }, item.state === "finished" ? h("span", { class: "seichi-badge seichi-badge--time planner-saved-badge", text: "全部回りました" }) : null),
+            h("small", { text: names.length > 0 ? `${names.length}か所：${names.slice(0, 3).join(" → ")}${names.length > 3 ? " …" : ""}` : "場所がありません" }),
+            budget || mode ? h("small", { class: "planner-saved-meta", text: [budget ? `使える時間 ${budget}` : "", mode].filter(Boolean).join("・") }) : null,
+          ),
+          iconSvg("chevron", "seichi-chevron-icon"),
+        ),
+      ),
+    );
+  });
+  put(box, list, h("p", { class: "seichi-note", id: "planner-saved-routes-note", text: "自分で並べた巡礼ルートは、マイ巡礼の「巡礼ルート」にあります。" }));
+}
 
 function renderFeed(box) {
   const feed = pl.feed;

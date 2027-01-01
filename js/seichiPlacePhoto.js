@@ -5,16 +5,16 @@
 //   ② 関係する公式の動画のサムネイル（条件つき：作品を選んでいるときは、その作品の動画だけ。
 //      選んだ作品が SNS の投稿などで動画が無いときは、別の動画のサムネイルを出さない＝その作品の画像のように見せない）。
 //      「この場所が写っている写真ではありません」と分かるように（カードは「動画」の札、詳細は説明の文）
-//   ③ 場所の種類ごとのオリジナルの絵（js/seichiArt.js）
+//   ③ 写真なしの印（場所の種類の小さな印＋「写真なし」。js/seichiArt.js の noPhotoElement。【v473 planner】前は種類の色の絵だった）
 // 場所の写真・動画のサムネイル・SNS の投稿の出典は、別々の役割として扱う（混ぜない）。
 //
 // 【守ること】
 // ・画像は遅延読み込み（loading="lazy"）。画面を開いただけで全部の場所（約260か所）の画像を一度に読まない。
-// ・読み込めないとき（電波が無い・ファイルが無い）は③の絵に戻す（壊れた画像の印を出さない）。
+// ・読み込めないとき（電波が無い・ファイルが無い）は「写真を読めません」の印にする（壊れた画像の印・ほかの画像を出さない）。
 // ・Service Worker の事前キャッシュには入れない（sw.js の APP_SHELL_FILES に assets/seichi-photos/ を入れない）。
 // ・データの文字（作者など）は textContent で入れる（innerHTML にデータを入れない）。
 import { SEICHI_SPOT_PHOTOS } from "./data/seichiSpotPhotos.js";
-import { artElement } from "./seichiArt.js";
+import { noPhotoElement } from "./seichiArt.js";
 import { photoEraBadge } from "./seichiEvidenceView.js";
 
 export const SPOT_PHOTO_SUBJECTS = ["exterior", "interior", "landmark", "station", "area"];
@@ -165,7 +165,9 @@ export function spotPhotoCreditText(photo) {
   return `写真：${photo.author}（${photo.license}）／${SOURCE_SITE_LABELS[sourceSiteOf(photo)] ?? "Wikimedia Commons"}`;
 }
 
-// 場所の写真の要素。size：card ／ preview ／ hero。読み込めないときは fallback（種類の絵）に差し替える
+// 場所の写真の要素。size：card ／ preview ／ hero。読み込めないときは「写真を読めません」の印（fallback の種類の印つき）に差し替える
+// 【v473 planner】前は種類の絵（色の絵）に差し替えていた＝写真の代わりの画像に見えた。写真が読めないことが分かる印にした
+//   （詳細のいちばん上は、呼ぶ側が onFallback で v442 の帯の形「写真を読み込めませんでした」に差し替える）
 // badgeText：札の文字（【v437 海外】島・都市・国までしか分からない場所は「島の写真」など。撮影の場面の写真と誤解されないように）
 export function spotPhotoElement(photo, { size = "card", fallback = { tone: "other", icon: "pin" }, onFallback = null, alt = null, badgeText = null } = {}) {
   const box = document.createElement("span");
@@ -180,7 +182,7 @@ export function spotPhotoElement(photo, { size = "card", fallback = { tone: "oth
   img.width = photo.width;
   img.height = photo.height;
   img.addEventListener("error", () => {
-    box.replaceWith(artElement(fallback, size === "preview" ? "card" : size));
+    box.replaceWith(noPhotoElement(fallback, size === "preview" ? "card" : size, { reason: "unavailable" }));
     onFallback?.();
   });
   img.src = photo.file;

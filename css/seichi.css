@@ -3488,6 +3488,47 @@
   background: var(--color-surface);
   box-shadow: 0 8px 20px -14px rgba(74, 46, 66, 0.6);
 }
+/* 【v473 planner 本人の依頼 §7】写真の無い場所の「写真なし」の印（js/seichiArt.js の noPhotoElement）。
+   一覧のカード・地図のプレビュー・プランナーの小さな絵で同じ見た目：淡い地＋小さな種類の印＋「写真なし」。
+   前は種類の色の絵（地図のプレビューは濃い色の大きな絵）で、写真の代わりの画像にも見えた。種類の印は目印で、写真の代わりではない */
+.seichi-art.is-nophoto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: color-mix(in srgb, var(--art-a) 10%, #fff);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--art-a) 22%, #fff);
+  color: color-mix(in srgb, var(--art-a) 70%, #3b2140);
+}
+.seichi-art.is-nophoto::after {
+  display: none;
+}
+.seichi-art.is-nophoto .seichi-art-icon {
+  width: 26%;
+  max-width: 24px;
+  filter: none;
+}
+.seichi-nophoto-label {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  padding: 0 2px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+  /* 淡い地の上でも読める濃さ（種類の色は使わない。どの種類でも同じ文字の色） */
+  color: #6b5566;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+/* 写真はあるが読めない（電波が無いなど）：点線の枠で「一時的に読めない」ことを分ける */
+.seichi-art.is-nophoto[data-visual="photo-unavailable"] {
+  box-shadow: none;
+  outline: 1px dashed color-mix(in srgb, var(--art-a) 40%, #fff);
+  outline-offset: -1px;
+}
 .seichi-map-cluster {
   flex-direction: column;
 }
