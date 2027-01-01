@@ -1,4 +1,4 @@
-// 称号への導線の画面の部品（v472 titles・本人の依頼 2026-12-28 §6〜§8）。
+// 称号への導線の画面の部品（v472 titles・本人の依頼 2026-12-28 §6〜§8。v473 §6 で結果画面の理由の1行を足した）。
 //   ・各ゲームの設定画面の右上に［称号 n/m］：押すと、そのゲームの称号だけの一覧が開く（js/achievementList.js）
 //   ・［この称号に挑戦する］：対応する設定を選んだ設定画面を開く（ゲームは始めない。［開始する］は利用者が押す）
 //   ・挑戦中の帯：設定画面の上に1つだけ。条件・今の設定で取れるか（外れたら理由）・音源が足りないときの案内
@@ -21,7 +21,9 @@ import {
   setActiveTitleChallenge,
   getActiveTitleChallenge,
   clearActiveTitleChallenge,
+  describeQuizTitleChallengeOutcome,
 } from "./titleChallenge.js";
+import { normalizeQuizClearResult } from "./achievementEvaluation.js";
 import { resolveSongPool, QUESTION_SOURCE_TYPE } from "./questionSource.js";
 import { filterSongsWithImportedAudio } from "./audioStorage.js";
 import { SONGS } from "./data/songs.js";
@@ -293,6 +295,25 @@ export async function renderChallengeBanner() {
     banner.appendChild(audioNote);
   }
   banner.hidden = false;
+}
+
+// ===== 結果画面：挑戦中の称号に届かなかった理由（一瞬チャレンジ以外） =====
+// 【v473 titles・本人の依頼 2026-12-31 §6】［この称号に挑戦する］から遊んだ回で、その称号に届かなかったときだけ、
+// 結果画面の称号の欄の下に1行だけ出す（一瞬チャレンジの結果画面と同じ見た目 .title-challenge-result-note）。
+// ふだんのプレイ・届いたとき・別のゲームの称号に挑戦中のときは隠す（毎回未達成の称号を並べることはしない）。
+//   noteElement：結果画面の <p class="title-challenge-result-note" hidden>（無い画面では何もしない）
+//   rawResult：そのモードが称号の判定に渡したのと同じもの（evaluateAndSaveAchievements の引数）
+//   audioErrorBlocked：音源を再生できずにとばした問題があり、記録・称号に入れない回
+export function showTitleChallengeResultNote(noteElement, rawResult, { audioErrorBlocked = false } = {}) {
+  if (!noteElement) return;
+  let text = null;
+  try {
+    text = rawResult ? describeQuizTitleChallengeOutcome(normalizeQuizClearResult(rawResult), { audioErrorBlocked }) : null;
+  } catch {
+    text = null; // 理由の表示は飾り。失敗しても結果画面は今までどおり
+  }
+  noteElement.hidden = !text;
+  noteElement.textContent = text ?? "";
 }
 
 // ===== 初期化 =====

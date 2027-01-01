@@ -15,7 +15,7 @@
 
 import { resolveTimeAttackBestRuleKey, isTimeAttackRunEligibleForTimeBest, describeLegacyTimeNote } from "./selfBestRules.js"; // 【v452 games・§6】
 import { SONGS } from "./data/songs.js";
-import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount } from "./quiz.js";
+import { filterSongsByCategory, validatePlayablePoolSize, resolveQuestionCount, countQuizCatalogSongs } from "./quiz.js";
 import { buildQuizQuestionsAvoidingRecent } from "./questionRepeatAvoidance.js";
 import { filterSongsWithImportedAudio } from "./audioStorage.js";
 import { gameState } from "./state.js";
@@ -356,6 +356,8 @@ export function buildAchievementResultInput(stats, modeId, questionCountValue, c
     skippedCount: skippedQuestionCount,
     completed: !stats.runFailed,
     averageResponseMs,
+    // 【v473 titles・§4】マスター系の「全曲」は、アプリの全曲の数以上を実際に出題して答えたときだけ（音源不足の抜け道をふさぐ）
+    catalogSongCount: countQuizCatalogSongs(),
   };
 }
 
@@ -511,6 +513,8 @@ export function renderTimeAttackResult() {
     chipContainer: resultElements.achievementChipContainer,
     achievementListLinkElement: resultElements.achievementListLink,
   });
+  // 【v473 titles・§6】［この称号に挑戦する］から来て届かなかったときだけ、理由を1行（ふだんは何も出ない）
+  resultElements.showTitleChallengeNote?.(achievementInput, { audioErrorBlocked: !audioRecordEligibility.eligible });
 
   // 結果の達成度に応じた効果音（2026-08-10新設）。LOVE連チャン失敗時は鳴らさない。
   // 称号を新規獲得した回はachievementUnlock側の音と重ならないよう、こちらは鳴らさない。

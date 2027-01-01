@@ -79,8 +79,10 @@ export function runAchievementProgressTests() {
   );
   localStorage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(seeded.progress));
 
+  // 【v473 titles・§4】全曲の称号は「アプリの全曲の数以上を実際に出題して答えた」ときだけになったので、
+  // この回は「アプリの全曲が81曲で、81問ノーミス」として渡す（全曲の数はテストの中だけの値）
   const finalPlay = evaluateAndSaveAchievements(
-    buildCleanIntroResult({ questionCountValue: "all", correctCount: 81 })
+    buildCleanIntroResult({ questionCountValue: "all", correctCount: 81, catalogSongCount: 81 })
   );
   assertEqual(
     finalPlay.newlyUnlockedIds.includes("no_miss_master"),

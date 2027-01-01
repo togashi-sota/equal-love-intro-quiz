@@ -1866,6 +1866,8 @@
 
         <!-- 称号（実績）の獲得演出。中身はjs/achievementDisplay.jsが組み立てる。普段は空 -->
         <div id="title-event-list" class="achievement-event-list"></div>
+        <!-- 【v473 titles・本人の依頼 §6】［この称号に挑戦する］から遊んで、その称号に届かなかったときだけ、理由を1行で出す（js/titleChallenge.js）。ふだんは隠れたまま -->
+        <p id="result-title-challenge-note" class="title-challenge-result-note" hidden></p>
         <!-- 称号一覧・ランキングへの入口を横並びにする行（2026-08-29改訂、本人指示：
              「称号一覧を見る」の右にランキングへの入口を追加）。称号一覧側は今までどおり
              称号を1つでも獲得した回だけ表示、ランキング側は常に表示する
@@ -3637,6 +3639,8 @@
            イントロクイズの結果画面（#title-event-list）と全く同じ仕組みを、タイムアタックにも
            適用している（本人指示：ノーミス段階称号・電光石火はタイムアタックでも取得可能）。 -->
       <div id="time-attack-result-achievement-list" class="achievement-event-list"></div>
+      <!-- 【v473 titles・本人の依頼 §6】［この称号に挑戦する］から遊んで、その称号に届かなかったときだけ、理由を1行で出す（js/titleChallenge.js）。ふだんは隠れたまま -->
+      <p id="time-attack-result-challenge-note" class="title-challenge-result-note" hidden></p>
       <button id="time-attack-result-achievement-list-link" class="rules-link" type="button" hidden>称号一覧を見る</button>
 
       <!-- ボタンの優先順位（本人の要望）：①もう一度挑戦する（同条件でリベンジ、主ボタン）
@@ -3888,6 +3892,8 @@
       <!-- 称号（実績）の獲得演出（2026-08-07追加）。中身はjs/achievementDisplay.jsが組み立てる。
            本人指示：ランダム再生クイズの全曲ノーミスでフルコーラスマスター・メロディアスを取得可能。 -->
       <div id="random-playback-result-achievement-list" class="achievement-event-list"></div>
+      <!-- 【v473 titles・本人の依頼 §6】［この称号に挑戦する］から遊んで、その称号に届かなかったときだけ、理由を1行で出す（js/titleChallenge.js）。ふだんは隠れたまま -->
+      <p id="random-playback-result-challenge-note" class="title-challenge-result-note" hidden></p>
       <button id="random-playback-result-achievement-list-link" class="rules-link" type="button" hidden>称号一覧を見る</button>
 
       <div class="time-attack-result-actions">
@@ -4115,6 +4121,8 @@
       <!-- 称号（実績）の獲得演出（2026-08-07追加）。中身はjs/achievementDisplay.jsが組み立てる。
            本人指示：歌詞クイズの全曲ノーミスで歌マスター、全問ヒント1のみでリリックマスターを取得可能。 -->
       <div id="lyrics-quiz-result-achievement-list" class="achievement-event-list"></div>
+      <!-- 【v473 titles・本人の依頼 §6】［この称号に挑戦する］から遊んで、その称号に届かなかったときだけ、理由を1行で出す（js/titleChallenge.js）。ふだんは隠れたまま -->
+      <p id="lyrics-quiz-result-challenge-note" class="title-challenge-result-note" hidden></p>
       <button id="lyrics-quiz-result-achievement-list-link" class="rules-link" type="button" hidden>称号一覧を見る</button>
 
       <div class="time-attack-result-actions">

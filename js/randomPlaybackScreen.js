@@ -200,6 +200,8 @@ export function renderRandomPlaybackResult(questionCountValue, categoryFilterVal
     chipContainer: resultElements.achievementChipContainer,
     achievementListLinkElement: resultElements.achievementListLink,
   });
+  // 【v473 titles・§6】［この称号に挑戦する］から来て届かなかったときだけ、理由を1行（ふだんは何も出ない）
+  resultElements.showTitleChallengeNote?.(achievementInput, { audioErrorBlocked: !audioRecordEligibility.eligible });
 
   // 結果の達成度に応じた効果音（2026-08-10新設）。LOVE連チャン失敗時は鳴らさない。
   // 称号を新規獲得した回はachievementUnlock側の音と重ならないよう、こちらは鳴らさない。

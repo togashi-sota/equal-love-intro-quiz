@@ -25,8 +25,12 @@ import { assertEqual } from "./test-utils.js";
 // テストを短く書くための組み立てヘルパー。デフォルトは「カテゴリー絞り込みなし・5問・全問正解」。
 // categoryFilterValueのデフォルトを"all"にしているのは、questionCountValue:"all"を指定するテストの
 // 大半が「本当の全曲」を意図しているため（カテゴリー絞り込みを試したいテストだけ明示的に上書きする）。
+// 【v473 titles・§4】「本当の全曲」は、アプリの全曲の数（catalogSongCount）以上を実際に出題して答えたときだけになった
+// （音源不足で全曲が数問しか出ない回の抜け道をふさぐため）。このファイルのテストは「全曲がそろった端末で全曲を遊んだ」
+// ことを前提にしているので、既定では catalogSongCount をその回の問題数にする（テストの中だけの全曲の数）。
+// 全曲がそろっていない回は tests/titlesV473.test.js で確かめる。
 function buildResult(overrides) {
-  return normalizeQuizClearResult({
+  const input = {
     modeId: "intro",
     questionCountValue: "5",
     categoryFilterValue: "all",
@@ -37,7 +41,9 @@ function buildResult(overrides) {
     averageResponseMs: null,
     maxHintLevelByQuestion: null,
     ...overrides,
-  });
+  };
+  if (!("catalogSongCount" in overrides)) input.catalogSongCount = input.correctCount + input.wrongCount + input.skippedCount;
+  return normalizeQuizClearResult(input);
 }
 
 export function runAchievementEvaluationTests() {
@@ -568,7 +574,9 @@ export function runAchievementEvaluationTests() {
     "0.5秒・全曲検索・10問クリアでも、聞き直しを使っていれば即聞即答は獲得できない"
   );
   assertEqual(
-    instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "all", questionCountValue: "10", noReplayUsed: true }),
+    // 【v473 titles・§4】即聞即答は、全曲検索の候補が出題範囲の全曲になっていることも確かめるようになった。
+    // アプリでは catalogSongCount は「選んだ出題範囲（ここでは表題曲のみ）」の曲数なので、表題曲23曲がそろった端末の値にする
+    instantRun({ playDurationValue: "0.5", answerPoolSizeValue: "all", questionCountValue: "10", noReplayUsed: true, playableSongCount: 23, catalogSongCount: 23 }),
     ["instant_beginner", "instant_challenger", "instant_master", "instant_flash_answer"],
     "0.5秒・全曲検索・10問クリア、かつ聞き直し0回なら即聞即答も獲得する"
   );
