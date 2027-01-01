@@ -240,6 +240,9 @@ export function openSeichiPhoto(mode, args = {}, { from = "seichi" } = {}) {
 // この画面の中で次へ進む（アルバム → 写真1枚 など）
 function pushMode(mode, args = {}) {
   ui.ctx.playClickSound?.();
+  // 【v473 back 本人の依頼 §8】進む前の段の位置を控える（［戻る］でこの段へ帰ったら同じ所へ。captureReturnScroll の説明）
+  const current = ui.stack.at(-1);
+  if (current) current.returnScroll = captureReturnScroll();
   ui.stack.push({ mode, args });
   // 【v437】比べる画面から写真1枚・アルバム・フレームへ進んでも、戻ったら同じ2枚のまま（選び直さなくてよい）。
   // カメラと拡大表示だけ閉じる。比べている写真は、比べる画面の段を［戻る］で出るとき（goBackInSeichiPhoto）・この画面を出るときに忘れる
@@ -268,7 +271,61 @@ export function goBackInSeichiPhoto({ force = false } = {}) {
     ui.ctx.navigate(ui.from || "seichi");
     return;
   }
+  // 【v473 back】帰った段の、進む前の位置へ戻す（アルバムは写真を読み終えてから。restoreReturnScroll の説明）
+  const back = ui.stack.at(-1);
+  const saved = back.returnScroll ?? null;
+  back.returnScroll = null;
   renderTop();
+  if (saved) restoreReturnScroll(saved, ui.renderToken);
+}
+
+// ---- 【v473 back 本人の依頼 §8】写真の段から［戻る］で帰ったときの位置 ----
+// 前（v472 まで）は、巡礼アルバム → 写真1枚 → ［戻る］で、アルバムがいちばん上から出た（描き直すだけで、位置を控えていなかった）。
+// アルバムは写真を IndexedDB から読み終えてから並ぶ（非同期。iPhone の WebKit ではとくに遅い）ので、数値の位置だけをすぐ戻すと、
+// まだ高さの無い画面に対して戻すことになり、いちばん上のままになる。そこで、
+//   ・進む前に、画面の上に見えていた写真（data-photo-id）と、その画面の上からの位置・ページの位置を控える
+//   ・戻ったら、その写真が並ぶまで待ち（最大 3 秒。描き直しや画面の移動があればやめる）、同じ写真を同じ高さに置く。写真が無ければページの位置へ
+// 写真の原本・記録には触らない（位置を読むだけ）。控えはメモリーの中だけ（保存しない）
+const RETURN_HEADER_PX = 72; // 上に浮かぶ［戻る］の帯の高さの目安（その下に見えている最初の写真を目印にする）
+const RETURN_WAIT_MS = 3000;
+
+function captureReturnScroll() {
+  const body = globalThis.document?.body;
+  if (!body) return null;
+  // 写真を大きく見る重ね表示などで後ろの画面を止めているとき（body の position: fixed。js/scrollLock.js）は、止めた位置を読む
+  const fixed = body.style.position === "fixed";
+  const y = fixed ? Math.max(0, -parseFloat(body.style.top || "0") || 0) : globalThis.scrollY || 0;
+  const items = ui.ctx?.elements?.content?.querySelectorAll?.("[data-photo-id]") ?? [];
+  const anchor = [...items].find((node) => node.getBoundingClientRect().bottom > RETURN_HEADER_PX);
+  return { y: Math.round(y), anchorId: anchor?.dataset.photoId ?? null, anchorTop: anchor ? Math.round(anchor.getBoundingClientRect().top) : null };
+}
+
+function restoreReturnScroll(saved, token, { now = () => Date.now(), frame = (fn) => (globalThis.requestAnimationFrame ?? ((f) => setTimeout(f, 16)))(fn) } = {}) {
+  const started = now();
+  const content = ui.ctx?.elements?.content;
+  const onScreen = () => document.body.dataset.screen === "seichiPhoto";
+  const findAnchor = () => (saved.anchorId ? [...(content?.querySelectorAll?.("[data-photo-id]") ?? [])].find((node) => node.dataset.photoId === saved.anchorId) ?? null : null);
+  const place = (anchor) => {
+    if (anchor && Number.isFinite(saved.anchorTop)) window.scrollTo?.(0, Math.max(0, (globalThis.scrollY || 0) + anchor.getBoundingClientRect().top - saved.anchorTop));
+    else window.scrollTo?.(0, saved.y);
+  };
+  const step = () => {
+    if (!stillCurrent(token) || !onScreen()) return;
+    const anchor = findAnchor();
+    const tall = (document.documentElement?.scrollHeight ?? 0) >= saved.y + (globalThis.innerHeight || 0) * 0.5;
+    const timedOut = now() - started >= RETURN_WAIT_MS;
+    if (anchor || (!saved.anchorId && tall) || timedOut) {
+      place(anchor);
+      // 画像の後読みで高さが少し変わっても合うように、次の描画のあとにもう一度
+      frame(() => {
+        if (stillCurrent(token) && onScreen()) place(findAnchor());
+      });
+      ui.returnScrollRestores = (ui.returnScrollRestores ?? 0) + 1;
+      return;
+    }
+    frame(step);
+  };
+  step();
 }
 
 function renderTop() {
