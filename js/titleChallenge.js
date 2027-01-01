@@ -49,6 +49,27 @@ export const MODE_TITLE_GROUP_NOTES = Object.freeze({
     "ビギナー→チャレンジャー→エース→マスターは、再生を短く・条件を厳しくしていく段階です（エース・マスターは10択・全曲。マスターは聞き直しもなし）。即聞即答は、全曲検索で曲名を思い出して答える別の挑戦です。",
 });
 
+// 【v475 titles・本人の依頼 2027-01-02 §2】そのゲームの称号の中の「最高の目標」（一覧での見せ方だけ）。
+// 一瞬マスターは今までどおり「マスター称号」の欄に置いたまま、一瞬チャレンジの一覧（［称号 n/m］から開く一覧・
+// 全称号一覧のステップアップの一瞬チャレンジ系の行）でも、段階のいちばん上だと分かる札を付ける。
+// 【決まり】新しい称号 id は作らない。ここにある id は MODE_TITLE_GROUPS の ids にすでにあるものだけで、
+// ［称号 n/m］の数（countModeTitles）・判定・取得日には関わらない（札を付けるだけ）。
+export const MODE_TITLE_TOP_GOALS = Object.freeze({
+  instantChallenge: Object.freeze({ id: "instant_master", label: "🏆 一瞬チャレンジの最高の目標" }),
+});
+
+// そのゲームの「最高の目標」（無ければ null。id がそのゲームの称号の一覧に無いときも null＝札を付けない）
+export function getModeTitleTopGoal(groupKey) {
+  const goal = MODE_TITLE_TOP_GOALS[groupKey];
+  return goal && getModeTitleIds(groupKey).includes(goal.id) ? goal : null;
+}
+
+// 称号 id が、どれかのゲームの「最高の目標」なら、その札の文（全称号一覧のマスター称号の欄で使う）
+export function findTopGoalLabel(achievementId) {
+  const groupKey = Object.keys(MODE_TITLE_TOP_GOALS).find((key) => getModeTitleTopGoal(key)?.id === achievementId);
+  return groupKey ? MODE_TITLE_TOP_GOALS[groupKey].label : null;
+}
+
 // タイムアタックは出題タイプ（time-attack-variant）で取れる称号が変わる
 export function resolveTimeAttackGroupKey(variantValue) {
   if (variantValue === "randomPlayback") return "timeAttackRandomPlayback";
@@ -311,6 +332,28 @@ export function describeInstantChallengeOutcome(run, challenge = activeChallenge
   if (reasons.length === 0) return null;
   const name = ACHIEVEMENTS.find((achievement) => achievement.id === challenge.achievementId)?.name ?? challenge.achievementId;
   return `挑戦中の「${name}」は、今回は条件に届きませんでした：${reasons.map((key) => INSTANT_SHORTFALL_TEXT[key]).join("・")}`;
+}
+
+// 【v475 titles・本人の依頼 2027-01-02 §3】聞き直したあとの小さな状態表示（一瞬チャレンジの問題画面の上の行）。
+// 出すのは「一瞬マスターに［この称号に挑戦する］から挑戦している回で、この回に「もう一度聞く」を1回以上押した」ときだけ。
+//   ・ふだんのプレイ（挑戦していない回）・ほかの称号に挑戦中の回・苦手曲やオリジナル問題の一瞬（練習で判定しない）・
+//     一瞬マスターを取得済み（帯の遊び方の条件も出さない）のときは null（何も出さない）
+//   ・確認のダイアログは出さない（押した瞬間に音を出すのは今までどおり。表示は音を止めない・ボタンを動かさない）
+// 判定は変えない（取れるかどうかは今までどおり js/achievementEvaluation.js の requiresNoReplay が決める）。
+//   run：{ replayCount（この回の「もう一度聞く」の合計）, practiceModeId（練習の入口なら文字列）, isUnlocked（一瞬マスターを取得済みか） }
+const REPLAY_STATUS_TITLE_IDS = new Set(["instant_master"]);
+
+// いまの挑戦が「聞き直しで外れる状態表示」の対象か（対象でないときは、取得済みかを読みに行かずに済ませるため）
+export function isReplayStatusChallenge(challenge = activeChallenge) {
+  return Boolean(challenge && challenge.groupKey === "instantChallenge" && REPLAY_STATUS_TITLE_IDS.has(challenge.achievementId));
+}
+
+export function describeReplayChallengeStatus(run, challenge = activeChallenge) {
+  if (!isReplayStatusChallenge(challenge)) return null;
+  if (!run || run.practiceModeId || run.isUnlocked) return null;
+  if (!(Number(run.replayCount) > 0)) return null;
+  const name = ACHIEVEMENTS.find((achievement) => achievement.id === challenge.achievementId)?.name ?? challenge.achievementId;
+  return `この回は${name}の対象外`;
 }
 
 // 【v473 titles・本人の依頼 2026-12-31 §6】一瞬チャレンジ以外のゲームの結果画面：［この称号に挑戦する］から来た回で、

@@ -242,3 +242,54 @@
     padding: 4px 6px;
   }
 }
+
+/* ===== 【v475 titles・本人の依頼 2027-01-02 §2】一瞬チャレンジの「最高の目標」（一瞬マスター） =====
+   札と枠の色だけを足す（カードの中身・数え方は今までどおり）。取得済み・未取得のどちらでも付ける。 */
+.achievement-card.is-top-goal {
+  box-shadow: 0 0 0 2px rgba(214, 158, 46, 0.55);
+}
+
+.title-top-goal-badge {
+  display: inline-block;
+  margin: 2px 0 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff4d6, #ffe7a8);
+  color: #8a5a00;
+  font-size: 0.74rem;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+/* 全称号一覧のステップアップ：一瞬チャレンジ系の行の下に1行（カードは置かない＝二重に並べない） */
+.growth-series-top-goal {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #8a5a00;
+}
+
+/* ===== 【v475 titles・§3】聞き直したあとの小さな状態表示（一瞬チャレンジの問題画面の上の行） =====
+   ［設定に戻る］の右に1行だけ。上の行の高さ（［設定に戻る］のボタン）より低くし、折り返さないので、
+   出ても消えても問題・選択肢・［もう一度聞く］の位置は変わらない。色は注意（オレンジ）より弱い灰色にする
+   （失敗ではなく「この回は対象外になった」という知らせ。プレイは今までどおり続けられる）。 */
+.instant-challenge-title-status {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 0 0 auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(120, 100, 110, 0.12);
+  color: #6b5a63;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.instant-challenge-title-status[hidden] {
+  display: none;
+}

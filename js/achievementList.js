@@ -6,6 +6,7 @@
 // 「称号は、最初から一覧にすべて表示してください」「説明文も常に読めるようにしてください」）。
 // 未取得／取得済みの違いは、CSS側の見た目（グレー・鍵アイコン vs 発光・カラー）だけで表現する。
 import { getAchievementListSnapshot } from "./achievementProgress.js";
+import { getAchievementById } from "./achievementDefinitions.js";
 import { buildAchievementIconMedal, buildLockedAchievementIconMedal } from "./achievementIcons.js";
 import { computeBestSpeedProgress, buildSpeedProgressBestBlock } from "./speedAchievementProgress.js";
 import { SFX_EVENTS, playSfx } from "./soundManager.js";
@@ -18,6 +19,8 @@ import {
   summarizeTitleChallenge,
   findNextTitleGoal,
   MODE_TITLE_GROUP_NOTES,
+  getModeTitleTopGoal,
+  findTopGoalLabel,
 } from "./titleChallenge.js";
 
 // 速度称号（電光石火・メロディアス）だけ、カードにベスト平均タイム・残り秒数を追加表示する。
@@ -76,6 +79,8 @@ export const GROWTH_SERIES = [
     tierIds: ["instant_beginner", "instant_challenger", "instant_ace"],
     // 【v472 titles】条件を「以上・以下」にしたので、カードの見出しも最低の条件にする（一瞬エースは 0.5秒・全曲へ）
     tierLabels: ["1.5秒・4択・3問〜", "1秒・4択・5問〜", "0.5秒・10択・全曲"],
+    // 【v475 titles・§2】この系統の最高の目標（一瞬マスター）はマスター称号の欄にあるので、行の下に1行で案内する
+    topGoalGroupKey: "instantChallenge",
   },
 ];
 // 上記5系統、計16個のidの集合。masterPath カテゴリーの通常グリッド（renderAchievementList）
@@ -297,6 +302,20 @@ export function buildAchievementCard(entry) {
 // 【v472 titles・§7】未取得で、1回のゲームで挑戦できる称号のカードに［この称号に挑戦する］を付ける。
 // 押すと一覧を閉じ、対応する設定を選んだ設定画面を開く（js/titleGuide.js。ゲームは始めない）。
 // compact：ステップアップの小さいカード用の短い文字（「挑戦する」）
+// 【v475 titles・本人の依頼 2027-01-02 §2】「最高の目標」の札（一瞬マスター）。称号名のすぐ下に小さく1行。
+// カードの中身（条件・獲得日・挑戦ボタン）と数え方は変えず、札と枠の色だけを足す（取得済みでも付ける＝目標の位置付けは同じ）。
+export function appendTopGoalBadge(card, label) {
+  if (!label) return null;
+  card.classList.add("is-top-goal");
+  const badge = document.createElement("p");
+  badge.className = "title-top-goal-badge";
+  badge.textContent = label;
+  const header = card.querySelector(":scope > .achievement-card-header");
+  if (header) header.after(badge);
+  else card.prepend(badge);
+  return badge;
+}
+
 export function appendTitleChallengeButton(card, entry, groupKey, { compact = false } = {}) {
   if (entry.isUnlocked || !groupKey || !buildTitleChallengePreset(entry.id, groupKey)) return null;
   const button = document.createElement("button");
@@ -408,6 +427,18 @@ export function buildGrowthSection(items) {
     });
     seriesBlock.appendChild(row);
 
+    // 【v475 titles・§2】一瞬チャレンジ系：3段階の先に最高の目標（一瞬マスター）があることを1行で案内する
+    // （カードは置かない＝同じ称号を2か所に並べない。一瞬マスターのカードは下のマスター称号の欄に1枚だけ）
+    const topGoal = series.topGoalGroupKey ? getModeTitleTopGoal(series.topGoalGroupKey) : null;
+    if (topGoal) {
+      const topGoalLine = document.createElement("p");
+      topGoalLine.className = "growth-series-top-goal";
+      topGoalLine.dataset.topGoalId = topGoal.id;
+      const topGoalName = getAchievementById(topGoal.id)?.name ?? topGoal.id;
+      topGoalLine.textContent = `${topGoal.label}：👑 ${topGoalName}（下の「マスター称号」の欄）`;
+      seriesBlock.appendChild(topGoalLine);
+    }
+
     section.appendChild(seriesBlock);
   });
 
@@ -439,6 +470,7 @@ export function buildMasterPathSection(items) {
     const entry = items.find((item) => item.id === series.id);
     if (!entry) return; // 未知のid（将来の仕様差分等）でも画面を壊さず静かに読み飛ばす
     const card = buildAchievementCard(entry);
+    appendTopGoalBadge(card, findTopGoalLabel(entry.id)); // 【v475 titles・§2】一瞬マスターだけ
     appendTitleChallengeButton(card, entry, resolveDefaultTitleGroup(entry.id));
     grid.appendChild(card);
   });
@@ -582,8 +614,10 @@ export function buildModeTitleList(groupKey, snapshot) {
 
   const grid = document.createElement("div");
   grid.classList.add("achievement-card-grid", "master-path-single-column-grid", "mode-title-grid");
+  const topGoal = getModeTitleTopGoal(groupKey); // 【v475 titles・§2】一瞬チャレンジだけ（一瞬マスター）
   entries.forEach((entry) => {
     const card = buildAchievementCard(entry);
+    if (topGoal?.id === entry.id) appendTopGoalBadge(card, topGoal.label);
     appendTitleChallengeButton(card, entry, groupKey);
     grid.appendChild(card);
   });
