@@ -247,6 +247,7 @@
     import { runMvTop30V468Tests } from "./tests/mvTop30V468.test.js";
     import { runBackNavigationV470Tests } from "./tests/backNavigationV470.test.js"; // 【v470 係G2】「戻る」で元の画面・元の位置へ（リンクで飛んだ先から戻ったら、飛ぶ前の状態へ）
     import { runBackNavigationV471Tests } from "./tests/backNavigationV471.test.js"; // 【v471 back】シートを開き直す・カレンダーと図鑑の条件・フォトスタジオ・タイムアタックの記録の位置
+    import { runBackNavigationV473Tests } from "./tests/backNavigationV473.test.js"; // 【v473 back】聖地の地図は新しく開いたときだけ現在地から・巡礼アルバムの戻る位置・写真を大きく見たあとの固定の解除・タイムアタックの記録の戻る
     import { runMvGalleryV469Tests } from "./tests/mvGalleryV469.test.js"; // 【v469】TOP30 の「N本の取得データに基づく」・図鑑の説明を短く・公開年の絞り込み
     // 【2026-11-03 R11-B】出演者の判定の直し
     import { runYoutubeR11JudgmentTests } from "./tests/youtubeR11Judgment.test.js";
@@ -1212,6 +1213,7 @@
     await runYoutubeConsentV468PageTests();
     await runBackNavigationV470Tests();
     await runBackNavigationV471Tests();
+    await runBackNavigationV473Tests();
     const { passCount, failCount, failedDetails } = printSummary();
 
     const summaryElement = document.getElementById("test-summary");
