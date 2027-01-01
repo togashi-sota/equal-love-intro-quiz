@@ -163,15 +163,18 @@ export const HISTORY_EVENTS = [
     lastVerifiedDate: "2026-12-05",
   },
   // 【2026-12-25 v465 info12】披露曲『とくべチュ、して』（公式 NEWS 12572・2026-12-18）を説明に足した。放送前なので「披露曲が発表された」と書く（披露したとは書かない）
+  // 【2027-01-01 v474 data】放送が終わったので、放送当日の報道（モデルプレス・MANTANWEB の「紅白本番」の記事）で、NHKホールから生放送で
+  //   『とくべチュ、して』を歌ったことを確かめ、status（予定）を外して題を直した。音楽番組の記録 js/data/tvAppearances.js にも同じ放送を足した。
+  //   tvAppearanceDate：音楽番組の記録のその日の回（初出場の節目）と同じ出来事。「今日はイコラブの何の日？」で2件に分けず1件にまとめる鍵
   {
     date: "2026-12-31",
     type: HISTORY_EVENT_TYPE.MILESTONE,
-    status: HISTORY_EVENT_STATUS.SCHEDULED,
-    title: "NHK紅白歌合戦に初出場（出演予定）",
-    description: "NHK「第77回NHK紅白歌合戦」（2026年12月31日 19:20〜23:45・生放送）に出演予定。2026年11月13日に初出場が決定し、12月18日に披露曲『とくべチュ、して』が発表された。",
+    title: "NHK紅白歌合戦に初出場",
+    description: "NHK「第77回NHK紅白歌合戦」（2026年12月31日 19:20〜23:45・NHKホールから生放送）に初出場し、『とくべチュ、して』を披露した。2026年11月13日に初出場が決定し、12月18日に披露曲が発表されていた。",
     sourceType: "official",
-    sourceUrls: ["https://equal-love.jp/news/detail/12408", "https://equal-love.jp/schedule/detail/12409", "https://equal-love.jp/news/detail/12572"],
-    lastVerifiedDate: "2026-12-25",
+    sourceUrls: ["https://equal-love.jp/news/detail/12408", "https://equal-love.jp/schedule/detail/12409", "https://equal-love.jp/news/detail/12572", "https://mdpr.jp/music/detail/4903814"],
+    tvAppearanceDate: "2026-12-31",
+    lastVerifiedDate: "2027-01-01",
   },
   {
     // 【2026-12-05 v438】状態の欄（予定）を足し、公式の公演名「＝LOVE in TOKYO DOME「全ては＝LOVE」」を説明に入れた

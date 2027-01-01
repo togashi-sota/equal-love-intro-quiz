@@ -291,7 +291,8 @@ export function buildHistoryEvents(events, todayIso) {
         title: event.title,
         status: statusByDate(event.date, todayIso, event.status),
         target: { kind: "discography", tab: "history" },
-        keys: [`any:hist:${event.date} ${event.title}`],
+        // 【v474 data】音楽番組の記録の同じ日の回と同じ出来事（tvAppearanceDate。例：紅白の初出場）なら、その回の節目と1件にまとめる
+        keys: [`any:hist:${event.date} ${event.title}`, event.tvAppearanceDate === event.date ? `any:tv:${event.date}` : null],
       });
     });
 }

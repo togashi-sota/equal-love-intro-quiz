@@ -9,6 +9,8 @@ import { getActivityStatusLabel, isCurrentActivity } from "../js/membersScreen.j
 import { assertEqual } from "./test-utils.js";
 
 const TODAY = "2026-12-05";
+// 【v474 data】年表の「予定のまま日付を過ぎていないか」は、データを最後に確かめた日で見る（紅白 12-31 は放送後に実績へ直した）
+const DATA_CHECKED_DAY = "2027-01-01";
 
 function activity(id) {
   return MEMBER_ACTIVITIES.find((entry) => entry.id === id) ?? null;
@@ -22,28 +24,33 @@ export function runInfoGapsV438Tests() {
   assertEqual(HISTORY_EVENTS.every((event) => event.status === undefined || Object.values(HISTORY_EVENT_STATUS).includes(event.status)), true, "A: 年表の status は決まった値だけ（省略＝実際にあった）");
   // 開催・出演の日を過ぎたのに「予定」のままの出来事が無い（ライブ履歴の「開催予定のまま日程が過ぎた公演が無い」と同じ考え方。
   // このテストが落ちたら、公式の記録で確かめて status を外し、題の「（〜予定）」を直す）
-  assertEqual(HISTORY_EVENTS.filter((event) => event.status === HISTORY_EVENT_STATUS.SCHEDULED && event.date < TODAY).map((event) => event.title), [], "A: 予定のまま日付を過ぎた年表の出来事が無い（2026-12-05 時点）");
-  assertEqual(HISTORY_EVENTS.filter((event) => event.date > TODAY).every((event) => event.status === HISTORY_EVENT_STATUS.SCHEDULED), true, "A: これからの日付の出来事は、全部「予定」の印がある（実績として扱わない）");
+  assertEqual(HISTORY_EVENTS.filter((event) => event.status === HISTORY_EVENT_STATUS.SCHEDULED && event.date < DATA_CHECKED_DAY).map((event) => event.title), [], "A: 予定のまま日付を過ぎた年表の出来事が無い（2027-01-01 時点）");
+  assertEqual(HISTORY_EVENTS.filter((event) => event.date > DATA_CHECKED_DAY).every((event) => event.status === HISTORY_EVENT_STATUS.SCHEDULED), true, "A: これからの日付の出来事は、全部「予定」の印がある（実績として扱わない）");
 
   // ===== B. 紅白歌合戦：初出場決定（実績）と出演（予定）を分ける =====
   const decided = HISTORY_EVENTS.find((event) => event.date === "2026-11-13" && event.title.includes("紅白"));
   const performance = HISTORY_EVENTS.find((event) => event.date === "2026-12-31" && event.title.includes("紅白"));
   assertEqual([decided?.title, decided?.status, decided?.type, decided?.sourceUrls?.[0]], ["NHK紅白歌合戦 初出場決定", undefined, HISTORY_EVENT_TYPE.MILESTONE, "https://equal-love.jp/news/detail/12408"], "B: 2026-11-13「初出場決定」は実際にあった出来事（公式 NEWS 12408）");
-  assertEqual([performance?.status, performance?.title.endsWith("（出演予定）"), performance?.sourceUrls.includes("https://equal-love.jp/schedule/detail/12409")], [HISTORY_EVENT_STATUS.SCHEDULED, true, true], "B: 2026-12-31 の出演は「予定」（公式 SCHEDULE 12409）");
-  assertEqual(HISTORY_EVENTS.filter((event) => event.title.includes("紅白") && event.status !== HISTORY_EVENT_STATUS.SCHEDULED).every((event) => !/出場$|出演済み|に出演した/.test(event.title)), true, "B: 放送前に「出場した・出演済み」と書いた実績は無い");
+  // 【v474 data】放送が終わり、放送当日の報道で出演を確かめたので、12-31 は実績（status なし）。出典に放送後の報道、音楽番組の記録と同じ出来事の印
+  assertEqual([performance?.status, performance?.title, performance?.sourceUrls.includes("https://equal-love.jp/schedule/detail/12409"), performance?.sourceUrls.includes("https://mdpr.jp/music/detail/4903814"), performance?.tvAppearanceDate], [undefined, "NHK紅白歌合戦に初出場", true, true, "2026-12-31"], "B: 2026-12-31 の出演は放送後に実績へ直した（公式 SCHEDULE 12409・放送当日の報道）");
+  assertEqual(HISTORY_EVENTS.filter((event) => event.title.includes("紅白") && event.status !== HISTORY_EVENT_STATUS.SCHEDULED).every((event) => !/予定/.test(event.title)), true, "B: 実績にした紅白の出来事の題に「予定」が残っていない");
   const anniversaryKouhaku = ANNIVERSARY_EVENTS.find((event) => event.id === "anv-2026-kouhaku-first-decided");
   assertEqual([anniversaryKouhaku?.date, anniversaryKouhaku?.status, anniversaryKouhaku?.title.includes("決定")], ["2026-11-13", "held", true], "B: 周年ヒストリーは「初出場決定」（11-13・決まったこと）だけ。12-31 の出演は入れていない");
-  assertEqual(ANNIVERSARY_EVENTS.some((event) => event.date === "2026-12-31"), false, "B: 周年ヒストリーに放送前の紅白の出演は無い");
+  assertEqual(ANNIVERSARY_EVENTS.some((event) => event.date === "2026-12-31"), false, "B: 周年ヒストリーに 12-31 の紅白の出演は無い（年表と音楽番組の記録で持つ。「今日は何の日」は年表と音楽番組の節目を1件にまとめる）");
 
   // ===== C. 年表の画面：予定の札・凡例どおりの色 =====
-  assertEqual(describeTimelineStatus(performance, TODAY), { title: "NHK紅白歌合戦に初出場", badge: { text: "出演予定", className: "is-scheduled" } }, "C: 予定の出来事は題から「（出演予定）」を札に移す");
-  assertEqual(describeTimelineStatus(performance, "2027-01-01").badge, { text: "日程を過ぎました（出演の記録は確認待ち）", className: "is-overdue" }, "C: 日付を過ぎても実績にせず「記録は確認待ち」（v460 レビュー #5 で全画面の言い方を1つにした。文は js/releaseStatus.js の pastScheduleText）");
+  // 【v474 data】紅白は実績になったので、予定の札の決まりは放送前の形（見本）で確かめる
+  const scheduledKouhaku = { ...performance, status: HISTORY_EVENT_STATUS.SCHEDULED, title: "NHK紅白歌合戦に初出場（出演予定）" };
+  assertEqual(describeTimelineStatus(scheduledKouhaku, TODAY), { title: "NHK紅白歌合戦に初出場", badge: { text: "出演予定", className: "is-scheduled" } }, "C: 予定の出来事は題から「（出演予定）」を札に移す");
+  assertEqual(describeTimelineStatus(performance, "2027-01-01"), { title: "NHK紅白歌合戦に初出場", badge: null }, "C: 放送後に実績へ直した紅白は札なし");
+  assertEqual(describeTimelineStatus(scheduledKouhaku, "2027-01-01").badge, { text: "日程を過ぎました（出演の記録は確認待ち）", className: "is-overdue" }, "C: 日付を過ぎても実績にせず「記録は確認待ち」（v460 レビュー #5 で全画面の言い方を1つにした。文は js/releaseStatus.js の pastScheduleText）");
   assertEqual(describeTimelineStatus(decided, TODAY), { title: "NHK紅白歌合戦 初出場決定", badge: null }, "C: 実際にあった出来事は札なし");
   const dome = HISTORY_EVENTS.find((event) => event.date === "2027-01-19");
   assertEqual(describeTimelineStatus(dome, TODAY), { title: "初の東京ドーム公演", badge: { text: "開催予定", className: "is-scheduled" } }, "C: 東京ドームは「開催予定」の札");
   assertEqual(describeTimelineStatus({ date: "2027-03-01", title: "見本の出来事", status: HISTORY_EVENT_STATUS.SCHEDULED }, TODAY).badge.text, "予定", "C: 題に「（〜予定）」が無い予定の出来事は「予定」の札");
   const entries = buildTimelineEntries([], [], HISTORY_EVENTS, TODAY);
-  assertEqual(entries.find((entry) => entry.date === "2026-12-31")?.badge?.text, "出演予定", "C: 年表のデータに札が付く");
+  assertEqual(entries.find((entry) => entry.date === "2027-01-19")?.badge?.text, "開催予定", "C: 年表のデータに札が付く（東京ドーム）");
+  assertEqual(entries.find((entry) => entry.date === "2026-12-31")?.badge ?? null, null, "C: 実績にした紅白の行には札が付かない");
   assertEqual(entries.find((entry) => entry.date === "2017-08-05")?.typeClass, "type-live", "C: ライブの出来事は凡例どおり「初出演・初単独公演など」の色");
   assertEqual(entries.find((entry) => entry.date === "2022-09-25")?.typeClass, "type-anniversary", "C: 周年の出来事は凡例どおり「周年記念コンサート」の色");
   assertEqual(entries.find((entry) => entry.date === "2017-04-29")?.typeClass, "type-milestone", "C: 節目は今までどおり");
