@@ -1,0 +1,102 @@
+// 【v475 sync】「バックアップの方が新しいかもしれません」のとき、本人が選ぶ画面（2027-01-02 新設・試作）。
+// 止める・選ばせる決まりは js/backupSyncGuard.js、書く・合わせる処理は js/backupSync.js の resolveHeldBackup。
+// この画面は使うときだけ読み込む（ホームの注意の帯を押したとき。js/homeScreen.js）。
+// 画面に出すのは数と分類の名前だけ（履歴の中身・曲名などは出さない）。iPhone SE（幅320）で崩れないよう、
+// ボタンは縦に並べ、文は短くする（tests/syncV475.test.js で長さを確かめる）。
+import { getHeldBackupInfo, resolveHeldBackup } from "./backupSync.js";
+import { describeHeldBackup } from "./backupSyncGuard.js";
+
+const DIALOG_ID = "backup-hold-dialog";
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function ensureDialog() {
+  let dialog = document.getElementById(DIALOG_ID);
+  if (dialog) return dialog;
+  dialog = el("dialog", "backup-hold-dialog");
+  dialog.id = DIALOG_ID;
+  dialog.setAttribute("aria-labelledby", `${DIALOG_ID}-title`);
+  document.body.append(dialog);
+  return dialog;
+}
+
+function close(dialog) {
+  if (typeof dialog.close === "function" && dialog.open) dialog.close();
+  else dialog.removeAttribute("open");
+}
+
+// 画面の中身を作る（テストから呼べるよう、dialog を受け取って中身だけを作る）
+export function renderBackupHoldDialog(dialog, info, { onChoose } = {}) {
+  dialog.replaceChildren();
+  const text = describeHeldBackup(info);
+  const head = el("div", "backup-hold-head");
+  const title = el("h2", "backup-hold-title", text.title);
+  title.id = `${DIALOG_ID}-title`;
+  const closeButton = el("button", "backup-hold-close", "×");
+  closeButton.type = "button";
+  closeButton.setAttribute("aria-label", "閉じる（あとで決める）");
+  closeButton.addEventListener("click", () => onChoose?.("later"));
+  head.append(title, closeButton);
+
+  const lead = el("p", "backup-hold-lead", text.lead);
+  const list = el("ul", "backup-hold-list");
+  text.cloudOnlyLines.forEach((line) => list.append(el("li", "", line)));
+  const titlesNote = el("p", "backup-hold-note", text.titlesNote);
+  const status = el("p", "backup-hold-status");
+  status.setAttribute("role", "status");
+
+  const buttons = el("div", "backup-hold-choices");
+  text.choices.forEach((choice) => {
+    const button = el("button", `backup-hold-choice is-${choice.id}`);
+    button.type = "button";
+    button.dataset.choice = choice.id;
+    button.append(el("b", "", choice.label), el("small", "", choice.note));
+    button.addEventListener("click", () => {
+      // 上書きは消える記録があるので、2回押したときだけ進める（確認の画面を重ねない）
+      if (choice.id === "keep-device" && button.dataset.armed !== "1") {
+        button.dataset.armed = "1";
+        button.querySelector("b").textContent = "もう一度押すと上書きします";
+        return;
+      }
+      onChoose?.(choice.id, { status, buttons });
+    });
+    buttons.append(button);
+  });
+  dialog.append(head, lead, ...(text.cloudOnlyLines.length ? [list] : []), titlesNote, buttons, status);
+  return dialog;
+}
+
+export function openBackupHoldDialog() {
+  const info = getHeldBackupInfo();
+  if (!info) return false;
+  const dialog = ensureDialog();
+  renderBackupHoldDialog(dialog, info, {
+    onChoose: async (choice, parts) => {
+      if (choice === "later") {
+        await resolveHeldBackup("later");
+        close(dialog);
+        return;
+      }
+      parts.buttons.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      parts.status.textContent = "保存しています…";
+      const result = await resolveHeldBackup(choice);
+      if (result.ok) {
+        parts.status.textContent = choice === "merge" ? "合わせました。称号・履歴を確かめてください。" : "この端末の記録で保存しました。";
+        setTimeout(() => close(dialog), 1600);
+      } else {
+        parts.status.textContent = result.reason ?? "保存できませんでした。通信できる所で、もう一度お試しください。";
+        parts.buttons.querySelectorAll("button").forEach((b) => (b.disabled = false));
+      }
+    },
+  });
+  if (typeof dialog.showModal === "function") {
+    if (!dialog.open) dialog.showModal();
+  } else dialog.setAttribute("open", "");
+  dialog.scrollTop = 0;
+  return true;
+}

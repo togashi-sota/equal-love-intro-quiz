@@ -561,6 +561,7 @@
     import { runQuizSetupMemoryTests } from "./tests/quizSetupMemory.test.js";
     import { runPlayerProfileTests } from "./tests/playerProfile.test.js";
     import { runBackupSyncTests } from "./tests/backupSync.test.js";
+    import { runSyncV475Tests } from "./tests/syncV475.test.js"; // 【v475 sync】B1（クラウドの方が新しければ自動で上書きしない）＋B2（称号は消えない）の判定
     import { runSyncV474Tests } from "./tests/syncV474.test.js"; // 【v474 sync】起動時の称号の後付けで、バックアップの中身は称号だけが変わる・復元は称号を足し合わせる
     import { runDataPackImportTests } from "./tests/dataPackImport.test.js";
     import { runZipPackImportTests } from "./tests/zipPackImport.test.js";
@@ -953,6 +954,7 @@
     runPlayerProfileTests();
     runBackupSyncTests();
     runSyncV474Tests();
+    runSyncV475Tests();
     await runDataPackImportTests();
     await runZipPackImportTests();
     runScrollLockTests();

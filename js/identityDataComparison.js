@@ -96,7 +96,7 @@ function isoMin(a, b) {
 }
 
 // 履歴1件の同一判定キー（id があれば id、無ければ日時＋内容）。
-function historyEntryKey(entry) {
+export function historyEntryKey(entry) {
   if (entry && typeof entry.id === "string" && entry.id) return `id:${entry.id}`;
   return `t:${entry?.playedAt ?? ""}|${entry?.modeId ?? entry?.questionCountValue ?? ""}|${entry?.score ?? entry?.totalElapsedMs ?? ""}`;
 }

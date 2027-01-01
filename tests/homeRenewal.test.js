@@ -400,6 +400,10 @@ function runHomePureFunctionTests() {
   assertEqual(buildHomeDataAlert({ importedCount: 30, backupKind: "error" })?.kind, "warn", "D: バックアップ失敗 → 注意");
   assertEqual(buildHomeDataAlert({ importedCount: 30, backupKind: "ok" }), null, "D: 問題なければ何も出さない");
   assertEqual(buildHomeDataAlert({ importedCount: 30, backupKind: "unknown" }), null, "D: 未確認だけでは出さない（「最新版です」とも言わない）");
+  // 【v475 sync】クラウドの方が新しくて自動の保存を止めている（held）：書けていないときと同じ色・押すと選ぶ画面
+  assertEqual(describeBackupStatus({ result: "held", lastSuccessAt: at }, now), { kind: "error", held: true, text: "バックアップの方が新しいため、自動の保存を止めています" }, "D: held → 止めていることを書く（時刻つきの「できました」にしない）");
+  assertEqual(buildHomeDataAlert({ importedCount: 30, backupKind: "error", backupHeld: true })?.held, true, "D: held → 選ぶ画面を開く注意");
+  assertEqual(buildHomeDataAlert({ importedCount: 0, backupKind: "error", backupHeld: true })?.kind, "start", "D: 音源が無いときの案内は今までどおり先");
 
   // 目次
   assertEqual(HOME_NAV_SECTIONS.map((section) => section.label), ["ゲーム", "ライブ", "楽曲", "聖地巡礼", "フォト", "＝LOVE", "マイ・データ"], "D: 目次の7つ（【2026-12-03 UX v2】楽曲の次に聖地巡礼・【2026-12-03】その次に推しフォトスタジオ）");
