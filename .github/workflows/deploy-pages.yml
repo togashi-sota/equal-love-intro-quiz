@@ -883,7 +883,7 @@ jobs:
 
       - name: 公開用データをアップロード
         if: (steps.publish.outputs.deploy == 'true' && steps.latest.outputs.stale != 'true') || steps.ytexpiry.outputs.force == 'true'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: .
           # 【v461 wf10】公開物には YouTube API のデータ（再生回数など）が入るので、成果物は1日で消す（今の既定も1日。既定が変わっても延びないように書く）
@@ -892,7 +892,7 @@ jobs:
       # 【v466 wf13】最後に正常に公開した版から YouTube のデータを外した版（safecopy_restore が作った。この回のコードの版ではない）をアップロードする
       - name: 最後に正常に公開した版（YouTube のデータを外した版）をアップロード
         if: steps.safecopy_restore.outputs.ready == 'true'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: ${{ runner.temp }}/safe-site
           retention-days: 1
