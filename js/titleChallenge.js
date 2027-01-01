@@ -353,7 +353,8 @@ export function describeReplayChallengeStatus(run, challenge = activeChallenge) 
   if (!run || run.practiceModeId || run.isUnlocked) return null;
   if (!(Number(run.replayCount) > 0)) return null;
   const name = ACHIEVEMENTS.find((achievement) => achievement.id === challenge.achievementId)?.name ?? challenge.achievementId;
-  return `この回は${name}の対象外`;
+  // SE（幅320）でも［設定に戻る］の右の1行に収まる長さにする（「の」を入れると末尾が切れた：撮影で確認）
+  return `この回は${name}対象外`;
 }
 
 // 【v473 titles・本人の依頼 2026-12-31 §6】一瞬チャレンジ以外のゲームの結果画面：［この称号に挑戦する］から来た回で、

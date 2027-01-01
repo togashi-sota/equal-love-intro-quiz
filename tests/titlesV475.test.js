@@ -96,8 +96,8 @@ export function runTitlesV475Tests() {
   {
     const base = { replayCount: 1, practiceModeId: null, isUnlocked: false };
     assertEqual(isReplayStatusChallenge(MASTER_CHALLENGE), true, "§3 一瞬マスターへの挑戦は状態表示の対象");
-    assertEqual(describeReplayChallengeStatus(base, MASTER_CHALLENGE), "この回は一瞬マスターの対象外", "§3 一瞬マスターに挑戦中で1回聞き直した → 「この回は一瞬マスターの対象外」");
-    assertEqual(describeReplayChallengeStatus({ ...base, replayCount: 3 }, MASTER_CHALLENGE), "この回は一瞬マスターの対象外", "§3 何回聞き直しても同じ1行（増えない）");
+    assertEqual(describeReplayChallengeStatus(base, MASTER_CHALLENGE), "この回は一瞬マスター対象外", "§3 一瞬マスターに挑戦中で1回聞き直した → 「この回は一瞬マスター対象外」");
+    assertEqual(describeReplayChallengeStatus({ ...base, replayCount: 3 }, MASTER_CHALLENGE), "この回は一瞬マスター対象外", "§3 何回聞き直しても同じ1行（増えない）");
     assertEqual(describeReplayChallengeStatus({ ...base, replayCount: 0 }, MASTER_CHALLENGE), null, "§3 聞き直していない間は何も出さない");
     assertEqual(describeReplayChallengeStatus(base, null), null, "§3 ふだんのプレイ（挑戦していない回）は何も出さない");
     assertEqual(isReplayStatusChallenge(null), false, "§3 ふだんのプレイは対象外（取得済みかも読みに行かない）");
