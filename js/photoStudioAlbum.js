@@ -12,6 +12,7 @@ import { formatFrameDate } from "./photoFrameModel.js";
 import { studioStoreErrorText, workInAlbum, workInAlbumView, WORK_EVENT_MAX, ALBUM_NAME_MAX, WORKS_MAX } from "./photoStudioStore.js";
 import { isOnThisDay, liveSuggestCard } from "./photoStudioHome.js";
 import { memoryDay, workInLiveFocus } from "./photoMemories.js";
+import { syncScrollLockState } from "./scrollLock.js";
 
 // 【v438】年ごと・推しメンごとを足した（既存のアルバムの中で振り返る。新しい画面は作らない）
 // 【v440】日ごと（写真アプリと同じ。撮影日と保存日を分ける）を足して、はじめの見方にした
@@ -1985,5 +1986,12 @@ export function closeWorkViewer() {
   overlay.cleanup?.();
   overlay.remove();
   document.body.classList.remove("ps-viewer-open");
+  // 【v473 back 本人の依頼 §8】後ろの画面の固定（js/scrollLock.js）を、ここですぐ外す。
+  //   前は固定を外すのが「body の子の変化を見る仕組み（MutationObserver）」の番＝このあとだった。［くわしく・編集］［この写真を飾る］では、
+  //   閉じた直後に次の画面へ進んで一番上へ動かす（push の scrollTo(0, 0)）が、そのあとで固定が外れて、アルバムで見ていた位置（例 1400）へ
+  //   動かし直していた。作品のページは短いので一番下（iPhone 15・Pixel 7 の試験で 64）から開いた（Chromium・WebKit の両方。アプリの作りの問題）。
+  //   すぐ外せば、アルバムの位置へ一度戻してから次の画面へ進むので、次の画面は一番上から開き、［戻る］の控え（アルバムの位置）も同じ。
+  //   ほかの重ね表示がまだ開いていれば固定したまま（syncScrollLockState は今の画面の状態から決める）
+  syncScrollLockState();
   return true;
 }

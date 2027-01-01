@@ -8295,7 +8295,15 @@ timeAttackHistoryBackButtonElement.addEventListener("click", () => {
 timeAttackHistoryDetailBackButtonElement.addEventListener("click", () => {
   playSfx(SFX_EVENTS.UI_BACK);
   showScreen("timeAttackHistory");
-  window.scrollTo(0, timeAttackHistoryListScrollY);
+  // 【v473 back・本人の依頼 §8】一覧の途中から詳細を開いたときは、戻ったら元の位置へ（v471 から。一覧は描き直さないので同じ位置に同じ記録がある）。
+  //   画面を出した直後は高さがまだ決まっていないことがある（iPhone の WebKit で画面を切り替えた直後など）ので、次の描画のあとにもう一度合わせる。
+  //   その間に利用者が動かしたとき（位置が変わっていたとき）は、動かし直さない
+  const targetY = timeAttackHistoryListScrollY;
+  window.scrollTo(0, targetY);
+  const placedY = window.scrollY;
+  requestAnimationFrame(() => {
+    if (document.body.dataset.screen === "timeAttackHistory" && window.scrollY === placedY && placedY !== targetY) window.scrollTo(0, targetY);
+  });
 });
 
 // ===== ランダム再生クイズ（2026-08-08新設） =====

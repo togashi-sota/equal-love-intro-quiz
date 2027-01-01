@@ -8,7 +8,7 @@
 // 画面の移動（navigateWithScrollMemory）・効果音は main.js から受け取る（同じ処理を二重に書かない）。
 //
 // 【守ること】
-// ・位置情報は、本人がボタン（現在地／近い順／近くの聖地／GPS チェックイン）を押したとき、地図を条件なしで開いたとき（v437 の本人の指示）、
+// ・位置情報は、本人がボタン（現在地／近い順／近くの聖地／GPS チェックイン）を押したとき、ホームなどから新しく開いて条件なしで地図を出したとき（v437 の本人の指示。v473 から、条件を外したときは含めない）、
 //   近くの聖地の一覧を見ている間にアプリへ戻ったとき（v439。許可済みのときだけ）に取る。保存しない・共有しない。モードを出たら忘れる
 // ・未確認（unverified）のスポット・登場は出さない。ファン調査の推定（fan-probable）は、そうと分かるように出す
 // ・写真再現・巡礼アルバムは、つなぎ口（js/seichiPhotoHooks.js）に登録されるまで「準備中」で押せない
@@ -502,6 +502,9 @@ const ui = {
   map: null,
   mapStartPosition: null, // 【v437】地図を開いたときの現在地（地図を動かす・印を出すだけ。保存しない。モードを出たら忘れる）
   mapStartToken: 0,
+  // 【v473 back 本人の依頼 §8】「開いたときは現在地から」（v437）を使ってよいか。ホームなどから新しく開いた（openSeichi の reset・モードを出た）ときだけ true。
+  //   その開き方で最初に地図の位置を決めたら false（条件を外した・別の地域を見たあとの描き直しでは、現在地へ戻さない。日本の表示まで）
+  mapAutoStartPending: true,
   mapStartReason: "",
   mapState: "idle", // idle ／ loading ／ ready ／ error
   mapSelectedId: null,
@@ -830,6 +833,7 @@ function forgetPosition() {
   ui.near = { ...ui.near, base: null, status: "idle", message: "", chooserOpen: false, pickQuery: "" };
   ui.pendingNearFit = null;
   ui.pendingOriginCenter = null;
+  ui.mapAutoStartPending = true; // 【v473 back】モードを出たので、次に開いたときは「新しく開いた」
   if (ui.filters.sort === "near") ui.filters.sort = "north";
   ui.map?.clearUserPosition();
 }
@@ -853,6 +857,7 @@ export function openSeichi({ returnScreen = "start", tab = null, view = null, re
     ui.mapSelectedId = null;
     ui.mapFittedKey = null;
     ui.pendingFocusSpotId = null; // 【v437】前に頼んだ「地図でこの場所へ」が残っていると、開いたときに現在地へ動かせないため
+    ui.mapAutoStartPending = true; // 【v473 back】新しく開いた：最初の地図は「開いたときは現在地から」（v437）
     ui.nearMessage = "";
     ui.myReturnScroll = null;
     ui.outsideView = null;
@@ -3254,6 +3259,9 @@ async function renderMapPanel() {
     let placed = false;
     const restore = ui.pendingMapRestore;
     ui.pendingMapRestore = null;
+    // 【v473 back 本人の依頼 §8】この描き直しが「新しく開いてから最初に地図の位置を決める」ときか（下のどれかの枝で位置を決めたら使い切る）
+    const freshOpen = ui.mapAutoStartPending;
+    if (ui.pendingNearFit || ui.pendingFocusSpotId || (restore && ui.mapFittedKey === key) || ui.mapFittedKey !== key) ui.mapAutoStartPending = false;
     if (ui.pendingNearFit) {
       // 【v438】近くの聖地の一覧から：基準の場所と、近い順の上から8か所が入るように（同じ条件のピンは全部出ている）
       const { base, spotIds } = ui.pendingNearFit;
@@ -3279,7 +3287,10 @@ async function renderMapPanel() {
       const fitted = fitMapToResults(results);
       ui.mapFittedKey = key;
       // 【v437 本人の指示】条件なしで開いたときは、日本を出してから現在地へ（取れなければ日本のまま）
-      if (fitted?.mode === "domestic" && !filtersAreActive()) ui.mapStartPromise = startMapFromCurrentLocation();
+      // 【v473 back 本人の依頼 §8】「開いたとき」＝ホームなどから新しく開いて最初に地図を出したときだけ。
+      //   v471 までは、条件を外したとき（「仙台」で探して検索語を消した・絞り込みを外した）にも現在地へ戻していた（現在地を一度取っていれば、すぐ千葉へ）。
+      //   今は日本の表示まで（現在地の印は出す）。現在地へは［現在地を表示］で動く
+      if (freshOpen && fitted?.mode === "domestic" && !filtersAreActive()) ui.mapStartPromise = startMapFromCurrentLocation();
     }
     if (ui.mapSelectedId) ui.map.setSelected(ui.mapSelectedId);
     // 【v470 係G1 不具合の原因】前は ui.origin（［現在地を表示］・近くの聖地・近い順で取った現在地）があると、描き直すたびに
@@ -3692,6 +3703,7 @@ async function onMapLocate() {
   show(`現在地を表示しました（誤差 ${formatDistance(position.accuracy)}）。位置は保存していません。`);
   // 【v470 係G1】利用者が押したとき（依頼の D）だけ、現在地へ動かす
   ui.mapStartToken = (ui.mapStartToken ?? 0) + 1;
+  ui.mapAutoStartPending = false; // 【v473 back】自分で現在地を出した。このあと条件を外しても、開いたときの現在地は使わない
   ui.map?.showUserPosition(position);
   ui.mapOriginCentered = position;
 }
