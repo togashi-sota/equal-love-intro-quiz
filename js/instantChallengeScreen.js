@@ -49,8 +49,9 @@ import { recordInstantChallengeClear } from "./instantChallengeClearStore.js";
 import { savePlayHistoryEntry } from "./playHistory.js";
 import { evaluateInstantChallengeAchievements } from "./achievementEvaluation.js";
 // 【v472 titles】称号に挑戦中の回だけ、取れなかった理由を結果に短く出す（js/titleChallenge.js）
-import { describeInstantChallengeOutcome } from "./titleChallenge.js";
-import { saveEarnedAchievements } from "./achievementProgress.js";
+// 【v475 titles・§3】聞き直したあとの小さな状態表示（一瞬マスターに挑戦中の回だけ）
+import { describeInstantChallengeOutcome, isReplayStatusChallenge, describeReplayChallengeStatus } from "./titleChallenge.js";
+import { saveEarnedAchievements, getAchievementListSnapshot } from "./achievementProgress.js";
 import { renderAchievementUnlockEvents } from "./achievementDisplay.js";
 import { renderPlayerSummary } from "./playerScreen.js";
 import { runLocalReplayCountdownForQuestion, cancelLocalReplayCountdown } from "./localReplayCountdown.js";
@@ -326,6 +327,7 @@ async function buildAndStartRun(settings, explicitSongIds = null) {
   answers = [];
   replayCounts = new Array(questions.length).fill(0);
   isFirstQuestionOfRun = true;
+  renderReplayChallengeStatus(); // 新しい回（［開始する］・［やり直す］・もう一度挑戦）は表示を消してから始める
 
   elements.onStart();
   return true;
@@ -366,6 +368,7 @@ export function initInstantChallengeQuestionScreen(newElements) {
     attemptSilentUnlock();
     replayCounts[currentIndex] += 1;
     playCurrentQuestionAudio();
+    renderReplayChallengeStatus(); // 音を出したあとに文字だけ変える（ボタンの位置・画面の高さは変えない）
   });
 
   // 【2026-09-07改訂・本人指示：答え合わせ4秒後に自動遷移が正式仕様】このボタンは
@@ -428,7 +431,29 @@ function quitRun() {
   currentIndex = 0;
   answers = [];
   replayCounts = [];
+  renderReplayChallengeStatus();
   questionElements.onQuit();
+}
+
+// 【v475 titles・本人の依頼 2027-01-02 §3】一瞬マスターに［この称号に挑戦する］から挑戦している回で、
+// 「もう一度聞く」を1回以上押したら、問題画面の上の行（［設定に戻る］の右）に小さく「この回は一瞬マスター対象外」と出す。
+// ・ふだんのプレイ・ほかの称号への挑戦・苦手曲／オリジナル問題の一瞬・取得済みのときは何も出さない（文は js/titleChallenge.js）
+// ・確認のダイアログは出さない。要素は上の行の中で場所を取らない（CSS で高さを固定・1行）ので、問題・選択肢・ボタンは動かない
+// ・取れるかどうかは今までどおり結果の判定（requiresNoReplay）が決める。ここは知らせるだけ
+function renderReplayChallengeStatus() {
+  const statusElement = document.getElementById("instant-challenge-title-status");
+  if (!statusElement) return;
+  let text = null;
+  if (isReplayStatusChallenge()) {
+    const replayCount = replayCounts.reduce((sum, count) => sum + count, 0);
+    // 取得済みかは、対象の挑戦で聞き直したときだけ読む（ふだんのプレイでは読まない）
+    const isUnlocked =
+      replayCount > 0 && getAchievementListSnapshot().some((entry) => entry.id === "instant_master" && entry.isUnlocked);
+    text = describeReplayChallengeStatus({ replayCount, practiceModeId, isUnlocked });
+  }
+  if ((statusElement.textContent || null) === text && statusElement.hidden === !text) return; // 2回目以降の聞き直しは何もしない
+  statusElement.textContent = text ?? "";
+  statusElement.hidden = !text;
 }
 
 async function restartRun() {
