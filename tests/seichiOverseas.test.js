@@ -637,7 +637,8 @@ async function runRealDataTests() {
     // 【v465 info12】国内に 1か所足した（カラフルタウン岐阜。同じコラボの最後の施設。v463 までの 585 → 586）。海外は変わらない
     // 【v470 係D】国内に 8か所足した（公式 SCHEDULE の会場 7・公式ニュースの1。586 → 594）。海外は変わらない
     // 【v471 data 係】国内に 1か所足した（NHK大阪ホール。放送局と本人の公式Xで会場を確認。594 → 595）。海外は変わらない
-    [0, 595, { domestic: 571, overseas: 24 }, { PH: 6, US: 5, FR: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris", "buc-ees-texas-city"], 14, { facility: 15, city: 3, region: 1, country: 1, island: 4 }],
+    // 【v473 data 係】国内に 1か所足した（新国立劇場。公式 SCHEDULE と報道で会場を確認。595 → 596）。海外は変わらない
+    [0, 596, { domestic: 572, overseas: 24 }, { PH: 6, US: 5, FR: 4, KR: 4, TW: 3, CN: 2 }, ["arc-de-triomphe-paris", "buc-ees-texas-city"], 14, { facility: 15, city: 3, region: 1, country: 1, island: 4 }],
     "本物のデータ：海外 24か所（v442 で Buc-ee's〈推定〉）（台湾3・フランス4・中国2・アメリカ4・韓国4・フィリピン6。v438 で Sugbo Mercado〈撮影協力だけ・移転・座標なし〉、v441 で凱旋門〈推定〉を足した）・凱旋門のほかは確認済み・ピンあり 13・広い範囲 9（島4・都市3・地域1・国1）・国内と合わせて 585か所（v461 seichi10 で国内にコラボの施設 9・上映会の会場 1・推定のロケ地 3 を足し、v463 seichi11 で根拠の足りない国内の1か所を一覧から外した時点）",
   );
   assertEqual([overseasApps.length, overseasApps.filter((item) => item.status === "fan-probable").map((item) => item.appearanceId)], [29, ["nalusuan-island--natsumatope-pier-rooftop", "arc-de-triomphe-paris--fr2-0044", "paris-nord-villepinte--fr2-0046", "buc-ees-texas-city--v442-r73-0012"]], "本物のデータ：海外の登場 29件（v442 で Buc-ee's の1件）（v438 で Sugbo Mercado の1件、v441 で 4th の特典映像「おフランス旅行記」の2件）（推定はナルスアン島の桟橋と屋上・おフランス旅行記の2件）");

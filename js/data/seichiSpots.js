@@ -6,8 +6,9 @@
 //
 // 【変換でしたこと】未確認（C：unverified）のスポット 5 件と、その登場・未確認の登場（合わせて 7 件）を入れていない
 //   （内部の調査候補。地図・一覧に出さないだけでなく、公開するファイルにも入れない）。ほかの項目は1つも落とさずにそのまま写した。
-// 【件数】スポット 595 件（確認済み 418・ファン調査による推定 177。うち海外 24）／
+// 【件数】スポット 596 件（確認済み 419・ファン調査による推定 177。うち海外 24）／
 //   位置の詳細が不明（地図にピンを出さない・一覧には出す）33 件
+// 【データの直し（2027-01-01）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v473 data 係：新しい聖地 1 か所（新国立劇場：日本レコード大賞の会場）・登場 2 件（2025・2026 のレコード大賞）、紅白の登場の予定を済みに直す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-28）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v471 data 係：新しい聖地 1 か所（NHK大阪ホール）・登場 5 件（公式スケジュール・施設の発表・本人と施設の公式X）、今ある場所 2 か所の直し、グループの登場 4 件に本人の X 投稿を根拠として足す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-27）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v470 係D：新しい聖地 8 か所・登場 26 件（公式スケジュール・お知らせの会場、本人の公式Xの投稿）と、今ある登場 7 件への本人の投稿 12 件）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
@@ -24866,5 +24867,54 @@ export const SEICHI_SPOTS = [
     "confirmScope": "held-at",
     "addedOn": "2026-12-28",
     "addedIn": "v471"
+  },
+  {
+    "spotId": "new-national-theatre-tokyo",
+    "name": "新国立劇場",
+    "prefecture": "東京都",
+    "city": "渋谷区",
+    "address": "東京都渋谷区本町1-1-1（京王新線 初台駅 中央口 直結）",
+    "lat": 35.682,
+    "lng": 139.6871,
+    "precision": "facility",
+    "category": "event-venue",
+    "groups": [
+      "equal-love"
+    ],
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュールに「輝く！日本レコード大賞」の出演（2025-12-30・2026-12-30）。会場が東京・新国立劇場であることは報道（マイナビニュース 2025-12-31、モデルプレス 2026-12-30）。所在地は新国立劇場の公式のアクセスのページ、座標は国土地理院の住所検索（東京都渋谷区本町一丁目1-1）",
+    "visit": "outside-only",
+    "cautions": [
+      "劇場。レコード大賞の観覧は番組の募集に当たった人だけ。中に入れる時間・場所は新国立劇場の案内で確かめてください",
+      "公演の日は初台駅・劇場のまわりが混雑する",
+      "ほかの人が写り込まないように撮影してください"
+    ],
+    "closed": null,
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/12540、2026-12-30：TBS系「第68回 輝く！日本レコード大賞」※＝LOVE）",
+        "url": "https://equal-love.jp/schedule/detail/12540",
+        "kind": "official"
+      },
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11004、2025-12-30：TBS系「第67回 輝く！日本レコード大賞」※＝LOVE）",
+        "url": "https://equal-love.jp/schedule/detail/11004",
+        "kind": "official"
+      },
+      {
+        "label": "新国立劇場 公式 アクセス（所在地：東京都渋谷区本町1丁目1番1号・初台駅 中央口 直結）",
+        "url": "https://www.nntt.jac.go.jp/access/",
+        "kind": "facility"
+      },
+      {
+        "label": "国土地理院 住所検索（東京都渋谷区本町一丁目1-1）",
+        "url": "https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E6%9D%B1%E4%BA%AC%E9%83%BD%E6%B8%8B%E8%B0%B7%E5%8C%BA%E6%9C%AC%E7%94%BA%E4%B8%80%E4%B8%81%E7%9B%AE1-1",
+        "kind": "other"
+      }
+    ],
+    "lastChecked": "2027-01-01",
+    "confirmScope": "held-at",
+    "addedOn": "2027-01-01",
+    "addedIn": "v473"
   }
 ];

@@ -598,4 +598,5 @@ export const SEICHI_SEARCH_SPOTS = [
   ["nagoya-fukiage-hall","名古屋市中小企業振興会館 吹上ホール","愛知県","名古屋市千種区","イベント会場",[],["morohashi-sana","saito-kiara","takamatsu-hitomi"]],
   ["yunika-vision","ユニカビジョン（西武新宿駅前・ユニカビル壁面）","東京都","新宿区","展示会場",[],[]],
   ["nhk-osaka-hall","NHK大阪ホール（NHK大阪放送会館）","大阪府","大阪市中央区","イベント会場",["tokubechu-shite"],[]],
+  ["new-national-theatre-tokyo","新国立劇場","東京都","渋谷区","イベント会場",["koi-hajimemashita","tokubechu-shite"],[]],
 ];
