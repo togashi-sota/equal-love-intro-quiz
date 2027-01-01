@@ -387,6 +387,39 @@
   min-height: 260px;
 }
 
+/* 【v475 seichi 本人の依頼 §3】地図の左上、［＋］［−］の下の［日本全体］（js/seichiMap.js addCornerButton）。
+   Leaflet の［＋］［−］（幅 34px）と同じ白い四角の見た目で、押せる高さは 44px（ほかのボタンと同じ決まり）。
+   字は小さめでも読める太さ。ピン・まとまりの数字（地図の中）より小さく、地図をふさがない */
+.seichi-map-corner.leaflet-bar {
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+.seichi-map-corner-button {
+  display: block;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  color: #3b2140;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.seichi-map-corner-button:hover {
+  background: #f4f4f4;
+}
+.seichi-map-corner-button:focus-visible {
+  outline: 3px solid #ff4f96;
+  outline-offset: 1px;
+}
+
 .seichi-map-overlay {
   position: absolute;
   inset: auto 10px 10px 10px;
@@ -3522,6 +3555,14 @@
   text-align: center;
   word-break: keep-all;
   overflow-wrap: anywhere;
+}
+/* 【v475 seichi】句ごとに折り返す文字（「画像を／読み込めません」）。句の中では折り返さない。
+   2行になる分、種類の印を小さくして、SE のカード（高さ 約47px）の点線の枠に文字がかからないようにする */
+.seichi-nophoto-phrase {
+  display: inline-block;
+}
+.seichi-art.is-nophoto:has(.seichi-nophoto-label.is-phrases) .seichi-art-icon {
+  max-width: 16px;
 }
 /* 写真はあるが読めない（電波が無いなど）：点線の枠で「一時的に読めない」ことを分ける
    【v474 seichi 本人の依頼 §6】関連動画のサムネイルを読めないとき（video-unavailable）も同じ点線（「読み込みに失敗した画像」の共通の印） */

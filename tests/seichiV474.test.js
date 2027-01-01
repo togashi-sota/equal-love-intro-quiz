@@ -148,8 +148,8 @@ function runVisualPartTests() {
   });
   assertEqual(
     kinds,
-    [["no-photo", "写真なし", 0], ["photo-unavailable", "写真を読めません", 0], ["video-unavailable", "画像を読めません", 0]],
-    "印は3つ：写真なし／写真を読めません／画像を読めません（関連動画のサムネイルが読めない）。どれも画像は使わない"
+    [["no-photo", "写真なし", 0], ["photo-unavailable", "写真を読めません", 0], ["video-unavailable", "画像を読み込めません", 0]],
+    "印は3つ：写真なし／写真を読めません／画像を読み込めません（v475。関連動画のサムネイルが読めない）。どれも画像は使わない"
   );
   assertEqual([RELATED_VIDEO_BADGE, RELATED_VIDEO_TITLE.includes("この場所の写真ではありません")], ["関連動画", true], "関連動画の札と説明の言葉");
 
@@ -166,7 +166,7 @@ function runVisualPartTests() {
   const holder = document.createElement("div");
   holder.append(thumb);
   thumb.querySelector("img").dispatchEvent(new Event("error"));
-  assertEqual([reasons, holder.firstElementChild?.dataset.visual, text(holder.firstElementChild), holder.querySelectorAll("img").length], [["no-media", "error"], "video-unavailable", "画像を読めません", 0], "読めなかった：「画像を読めません」（写真なしと分ける。壊れた画像の印を出さない）");
+  assertEqual([reasons, holder.firstElementChild?.dataset.visual, text(holder.firstElementChild), holder.querySelectorAll("img").length], [["no-media", "error"], "video-unavailable", "画像を読み込めません", 0], "読めなかった：「画像を読めません」（写真なしと分ける。壊れた画像の印を出さない）");
   // 前の形（引数を見ない fallbackElement）もそのまま動く
   const legacy = videoThumbElement("abcdefghijk", { fallback, canLoadMedia: () => false, fallbackElement: () => noPhotoElement(fallback, "card") });
   assertEqual(legacy.dataset.visual, "no-photo", "前の形の fallbackElement（引数なし）も使える");
@@ -215,7 +215,7 @@ async function runVisualScreenTests() {
       // ④ 関連動画が読めない
       visual.querySelector("img").dispatchEvent(new Event("error"));
       const failed = t.main.querySelector(`.seichi-card[data-spot-id="${VIDEO_SPOT}"] .seichi-card-visual`)?.firstElementChild;
-      assertEqual([failed?.dataset.visual, text(failed), failed?.querySelectorAll("img").length], ["video-unavailable", "画像を読めません", 0], "一覧のカード：関連動画のサムネイルが読めない →「画像を読めません」（点線）。「写真なし」と分ける");
+      assertEqual([failed?.dataset.visual, text(failed), failed?.querySelectorAll("img").length], ["video-unavailable", "画像を読み込めません", 0], "一覧のカード：関連動画のサムネイルが読めない →「画像を読めません」（点線）。「写真なし」と分ける");
       // ① 施設の写真
       t.search("中野サンプラザ");
       await wait(350);

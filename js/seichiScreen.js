@@ -475,6 +475,7 @@ const ui = {
   mapClusterTotal: 0, // 【v437】押したときの地図の数字（あとで絞り込みが変わって減っても、押した数字と一覧の数の違いを伝える）
   mapClusterShown: 12, // 【v437】まとまりの一覧に出しているカードの数（［もっと見る］で増える。詳細から戻っても保つ）
   mapFittedKey: null,
+  mapManualView: 0, // 【v475 seichi】［日本全体］を押した回数（待っている現在地が、押したあとに地図を動かさないように比べる）
   visitPanelOpen: false,
   visitEditId: null, // 【v437】押すだけで記録した行った記録の、日付・メモを直している記録
   myMoreOpen: false,
@@ -1811,7 +1812,7 @@ function aboutDetails() {
       return h("p", { id: "seichi-about-map-count", text: `地図にピンがあるのは ${located}か所${scopeText}です。${unknownText}${counts.noVisitUnknown > 0 ? `（うち ${counts.noVisitUnknown}か所は、一般の人が自由に入れるとは限らない場所）` : ""}${wideText}と、一般の人が自由に入れるとは限らない場所（計 ${counts.noVisit}か所）は、地図に出さず、一覧だけに載せています。` });
     })(),
     h("p", { text: `${total}か所（確認済み ${confirmed}・ファン調査による推定 ${total - confirmed}）。「確認済み」は公式の発表・本人の投稿・施設の公式の情報など、直接の根拠がある場所です。「ファン調査による推定」は、公開の映像や写真から一致が強いものの、公式の確認がない場所です（根拠と注意書きを添えています）。確かめられない場所は載せていません。` }),
-    h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、その場所が出てくる公式の動画（MV・公式動画）のサムネイル（「関連動画」の札。YouTube の機能に同意したときだけ YouTube から表示し、アプリには保存しません。この場所の写真ではなく、その場所が写っているとは限りません）か、「写真なし」の印です。画像を読み込めなかったときは「写真を読めません」「画像を読めません」と出します。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
+    h("p", { text: "絵について：場所の写真（「写真」の札）は、自由に使えるライセンスの写真です（作者・ライセンス・元のページは、それぞれの場所の詳細に書いています）。写真が無い場所は、その場所が出てくる公式の動画（MV・公式動画）のサムネイル（「関連動画」の札。YouTube の機能に同意したときだけ YouTube から表示し、アプリには保存しません。この場所の写真ではなく、その場所が写っているとは限りません）か、「写真なし」の印です。画像を読み込めなかったときは「写真を読めません」「画像を読み込めません」と出します。作品を選んでいるときは、その作品の動画だけを使い、別の動画の画像は出しません。X などの投稿は、押したときに元の投稿を開くだけです。" }),
     h("p", { text: "SNS に出た場所の決まり：公開の投稿・公式の発表で、本人・公式・施設が場所の名前を出した、だれでも行ける場所だけを載せます（Instagram・X は［本人SNS・訪問地］で分けて見られます）。自宅・宿泊先・生活圏・最近の行動につながる場所は載せません。投稿から自動で増えることはなく、「候補 → 確認 → 掲載」の順に人が確かめてから載せます。" }),
     // 【v441 ファン参加】知っている聖地を伝える入口（控えめに、このモードの説明の中に）
     h(
@@ -2882,7 +2883,7 @@ function renderAreasView(body) {
 // 【v474 seichi 本人の依頼 §6】本人の答え：写真が無くても関連する公式動画があればサムネイルを使ってよい。ただし次の4つを見た目で分ける。
 //   ① 施設の写真（「写真」などの札。seichiPlacePhoto.js）② 関連動画のサムネイル（「関連動画」の札・説明の title）
 //   ③ 写真が登録されていない（「写真なし」。YouTube に同意する前もこれ＝YouTube の画像は読まない）
-//   ④ 読み込めなかった画像（点線の枠。写真は「写真を読めません」、関連動画のサムネイルは「画像を読めません」。v473 までは動画が読めないと ③ と同じだった）
+//   ④ 読み込めなかった画像（点線の枠。写真は「写真を読めません」、関連動画のサムネイルは「画像を読み込めません」（v474 は「画像を読めません」）。v473 までは動画が読めないと ③ と同じだった）
 function spotVisual(entry, size = "card", { appearances = null } = {}) {
   const fallback = artOfCategory(entry.spot.category);
   const photo = spotPhotoOf(entry.spot.spotId);
@@ -3459,6 +3460,7 @@ async function startMapFromCurrentLocation() {
   // 【v471 resume】取りに行く前の地図の位置（中心・ズーム）。遅れて届いたときに、利用者が検索・タブ・ボタンなど
   //   地図の外の操作で位置を変えていたら（指の操作は onUserInteract で分かるが、それ以外は分からなかった）動かさない
   const viewBefore = currentMapViewSafe();
+  const manualBefore = ui.mapManualView ?? 0; // 【v475 seichi】待っている間に［日本全体］を押したら動かさない
   const known = ui.origin ?? ui.mapStartPosition;
   const result = known ? { position: known, reason: "ok" } : await requestMapStartPosition();
   stop?.();
@@ -3468,7 +3470,7 @@ async function startMapFromCurrentLocation() {
   if (!result.position) return { ...result, applied: false };
   ui.mapStartPosition = { lat: result.position.lat, lng: result.position.lng, accuracy: result.position.accuracy };
   // 地図の画面を出たまま・利用者が先に動かした・場所を選んだ・条件を付けた：動かさない（印だけ）
-  const stillDefault = document.body.dataset.screen === "seichi" && ui.tab === "map" && !moved && !ui.mapSelectedId && !ui.mapCluster && !ui.pendingFocusSpotId && !filtersAreActive();
+  const stillDefault = document.body.dataset.screen === "seichi" && ui.tab === "map" && !moved && (ui.mapManualView ?? 0) === manualBefore && !ui.mapSelectedId && !ui.mapCluster && !ui.pendingFocusSpotId && !filtersAreActive();
   ui.map.showUserPosition(ui.mapStartPosition, { center: stillDefault, zoom: MAP_START_ZOOM });
   if (stillDefault) {
     const message = document.getElementById("seichi-map-locate-message");
@@ -3532,6 +3534,8 @@ async function ensureMainMap() {
           else setMapOverlay("");
         },
       });
+      // 【v475 seichi 本人の依頼 §3】「日本全体」：押したときだけ日本の全体へ（条件・選んだピン・現在地はそのまま。現在地は取らない）
+      ui.map.addCornerButton?.({ id: "seichi-map-japan", text: "日本全体", label: MAP_JAPAN_BUTTON_LABEL, onClick: onMapJapanView });
     }
     ui.mapState = "ready";
     setMapOverlay("");
@@ -3700,6 +3704,30 @@ function mapPreview(entry) {
   );
 }
 
+// 【v475 seichi 本人の依頼 §3】地図の［日本全体］（地図の左上、［＋］［−］の下）。
+//   v474 から、条件を外しても地図は見ていた位置のまま（日本の全体へ戻さない）になったので、広い範囲を見直したいときに自分で押す。
+//   ・地図だけを動かす：条件（検索語・絞り込み・国内／海外）・選んだピン・まとまりの一覧は変えない
+//   ・現在地は取らない・使わない（押しても位置の確認は出ない）。待っている現在地（開いたとき・［現在地を表示］）が
+//     あとから届いても、地図は日本の全体のまま（印だけ出す）
+//   ・日本の全体＝国内の聖地のピンが全部入る範囲（ホームから開いた最初の地図の「日本」の表示と同じ決め方。条件で絞っていても、全国の範囲）
+export const MAP_JAPAN_BUTTON_LABEL = "日本の全体を見る（地図だけを動かします。条件と現在地の表示はそのまま）";
+export const MAP_JAPAN_MESSAGE = "日本の全体を表示しています（条件はそのままです）。";
+export function onMapJapanView() {
+  if (!ui.map || ui.mapState !== "ready") return false;
+  ui.callbacks.playClickSound?.();
+  ui.mapManualView = (ui.mapManualView ?? 0) + 1;
+  ui.mapAutoStartPending = false;
+  ui.pendingOriginCenter = null;
+  const domestic = (ui.index?.entries ?? []).filter((entry) => !entry.overseas && entry.located);
+  if (typeof ui.map.showJapanWide === "function") ui.map.showJapanWide(domestic);
+  else ui.map.fitToSpots(domestic, { animate: false });
+  // 地図の上の「現在地の周りを表示しています」などが出ていたら、今の表示に合う文に差し替える。
+  //   出ていないときは出さない（文の行が増えると、押した指の下で地図が下へずれるため）
+  const message = document.getElementById("seichi-map-locate-message");
+  if (message && !message.hidden) message.textContent = MAP_JAPAN_MESSAGE;
+  return true;
+}
+
 async function onMapLocate() {
   ui.callbacks.playClickSound?.();
   const message = document.getElementById("seichi-map-locate-message");
@@ -3716,6 +3744,7 @@ async function onMapLocate() {
   const startToken = ui.mapStartToken;
   const viewBefore = currentMapViewSafe();
   const selectedBefore = ui.mapSelectedId;
+  const manualBefore = ui.mapManualView ?? 0; // 【v475 seichi】待っている間に［日本全体］を押したら動かさない
   let moved = false;
   const stop = ui.map?.onUserInteract?.(() => {
     moved = true;
@@ -3728,7 +3757,7 @@ async function onMapLocate() {
     return;
   }
   ui.origin = position;
-  const stillHere = document.body.dataset.screen === "seichi" && ui.tab === "map" && !moved && startToken === ui.mapStartToken && ui.mapSelectedId === selectedBefore && sameMapView(viewBefore, currentMapViewSafe());
+  const stillHere = document.body.dataset.screen === "seichi" && ui.tab === "map" && !moved && startToken === ui.mapStartToken && (ui.mapManualView ?? 0) === manualBefore && ui.mapSelectedId === selectedBefore && sameMapView(viewBefore, currentMapViewSafe());
   if (!stillHere) {
     ui.map?.showUserPosition(position, { center: false });
     show(`現在地の印を出しました（誤差 ${formatDistance(position.accuracy)}）。待っている間に地図を動かしたため、地図はそのままです。もう一度押すと現在地へ動きます。位置は保存していません。`);
