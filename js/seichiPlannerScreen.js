@@ -19,6 +19,7 @@
 import { buildSeichiShareUrl, buildRouteShareText } from "./seichiShare.js";
 import { buildGoogleMapsDirectionsUrl } from "./seichiModel.js";
 import { spotPlaceText } from "./seichiOverseas.js";
+import { ROUTE_NAME_MAX_LENGTH } from "./seichiStore.js";
 import { formatSeichiDate, SEICHI_KIND_LABELS } from "./seichiSchema.js";
 import { SEICHI_NEWS_DAYS, SEICHI_NEWS_DEFAULT_DAYS, SEICHI_NEWS_BASELINE, SEICHI_NEWS_DATE_KINDS, seichiNewsDays } from "./seichiNews.js";
 import { spotPhotoOf, spotPhotoElement } from "./seichiPlacePhoto.js";
@@ -1119,6 +1120,7 @@ function renderResult(box) {
     actions,
     plan.saveMessage ? h("p", { class: "seichi-inline-message is-ok", role: "status", id: "planner-save-message", text: plan.saveMessage }) : plan.dirty && plan.routeId ? h("p", { class: "seichi-inline-message", role: "status", text: "まだ保存していない変更があります。" }) : null,
     shareSlot,
+    plan.routeId ? duplicateButton(plan) : null,
     plan.routeId ? deleteRow(plan) : null,
   );
   renderMap(plan.order.map(entryOf).filter(Boolean));
@@ -1241,6 +1243,35 @@ function gmapsButtons(mapsLinks, plan) {
   const single = plan.order.length === 1 ? buildGoogleMapsDirectionsUrl(entryOf(plan.order[0])?.spot, plan.mode) : null;
   if (single) return [h("a", { class: "seichi-button seichi-button--ghost planner-gmaps", id: "planner-gmaps", href: single, target: "_blank", rel: "noopener noreferrer", text: "Google マップで開く" })];
   return [h("p", { class: "seichi-note planner-gmaps-note", id: "planner-gmaps", text: plan.mode === "transit" ? "電車・バスは、区間ごとの［Google マップ］で開いてください。" : "区間ごとの［Google マップ］で開いてください。" })];
+}
+
+// 【v475 seichi 本人の依頼 §4 E】保存したプランの複製：今の画面のプラン（並べ替え・滞在・名前の直しを含む）を、新しい巡礼ルートとして保存する。
+//   ライブ遠征で「同じ会場の周りを、別の日・別の時間で回る」ときに、元のプランを残したまま直せるように。
+//   保存の形は変えない（今の saveRoute に routeId を渡さずに保存するだけ＝新しい巡礼ルートが1つ増える。ルートの数の上限 50 は今までどおり）。
+//   複製したあとは、この画面のプランは複製の方（このあとの［保存］は複製に入る。元のプランは変わらない）。巡礼の進み具合は写さない
+export const PLAN_COPY_SUFFIX = "（コピー）";
+export function planCopyName(name) {
+  const base = String(name ?? "").trim() || "巡礼プラン";
+  const max = ROUTE_NAME_MAX_LENGTH - PLAN_COPY_SUFFIX.length;
+  return `${[...base].slice(0, max).join("")}${PLAN_COPY_SUFFIX}`;
+}
+function duplicatePlan(plan) {
+  const originalName = plan.name || "巡礼プラン";
+  const saved = deps.store.saveRoute({ routeId: null, name: planCopyName(plan.name), spotIds: plan.order, plan: planRecordOf(plan) });
+  if (!saved) {
+    plan.saveMessage = "複製できませんでした（ルートの数・容量の上限）。";
+    render();
+    return null;
+  }
+  plan.routeId = saved.routeId;
+  plan.name = saved.name;
+  plan.dirty = false;
+  plan.saveMessage = `別のプラン「${saved.name}」として保存しました。元のプラン「${originalName}」はそのままです。`;
+  render();
+  return saved;
+}
+function duplicateButton(plan) {
+  return h("button", { class: "seichi-text-button planner-duplicate", type: "button", id: "planner-duplicate", text: "別のプランとして保存（複製）", onclick: () => { deps.playClickSound?.(); duplicatePlan(plan); } });
 }
 
 function deleteRow(plan) {

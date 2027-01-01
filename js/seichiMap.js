@@ -288,6 +288,47 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     }
   }
 
+  // 【v475 seichi 本人の依頼 §3】地図の左上（拡大・縮小の［＋］［−］のすぐ下）に置く小さなボタン（「日本全体」など）。
+  //   地図の外（上のボタンの行）に置くと、iPhone 15・Android では行が1段増えて地図が下がるので、地図の中の決まった場所にする。
+  //   Leaflet の決まりの置き場所（topleft）に足すので、［＋］［−］と同じ列に縦に並ぶ（ピン・まとまり・右下のクレジットと重ならない）。
+  //   押しても地図の指の操作（なぞる・拡大）にならないよう、押した・回した動きを地図へ伝えない。
+  //   戻り値：ボタンの要素（テスト用）。Leaflet の Control が無い古いにせものの L では null
+  function addCornerButton({ id, text, label, onClick } = {}) {
+    if (typeof L.Control?.extend !== "function") return null;
+    let button = null;
+    const Corner = L.Control.extend({
+      options: { position: "topleft" },
+      onAdd() {
+        const wrap = L.DomUtil.create("div", "leaflet-bar seichi-map-corner");
+        button = L.DomUtil.create("button", "seichi-map-corner-button", wrap);
+        button.type = "button";
+        if (id) button.id = id;
+        button.textContent = text ?? "";
+        if (label) {
+          button.setAttribute("aria-label", label);
+          button.title = label;
+        }
+        L.DomEvent.disableClickPropagation(wrap);
+        L.DomEvent.disableScrollPropagation(wrap);
+        L.DomEvent.on(button, "click", (event) => {
+          L.DomEvent.preventDefault(event);
+          onClick?.();
+        });
+        return wrap;
+      },
+    });
+    new Corner().addTo(map);
+    return button;
+  }
+
+  // 【v475 seichi】日本の全体が見える位置へ（entries：国内の場所。そのピンが全部見える範囲。動きなし）。
+  //   待っている「現在地へ動かす」は取り消す（押した直後に、遅れて届いた現在地へ戻されないように）
+  function showJapanWide(entries) {
+    pendingCenter = null;
+    map.stop?.();
+    fitToSpots(entries, { animate: false });
+  }
+
   return {
     map,
     setSpots,
@@ -295,6 +336,8 @@ export function createSeichiMap(L, container, { onSelectSpot = () => {}, onSelec
     fitToSpots,
     fitToBounds,
     setWideView,
+    addCornerButton,
+    showJapanWide,
     onUserInteract,
     getZoom: () => map.getZoom(),
     // 【v470 係G1】決まった中心・ズームへ、動きなしですぐ（詳細から戻ったとき。動きの途中なら止めてから。待っている現在地へ動かすのは取り消す）

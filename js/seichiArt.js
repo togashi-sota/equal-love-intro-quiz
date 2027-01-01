@@ -150,7 +150,11 @@ export function categoryArt(category, size = "card") {
 //   reason：none（写真が登録されていない）／unavailable（写真はあるが読み込めない＝電波が無いなど）
 // 【v474 seichi 本人の依頼 §6】video-unavailable：写真は無く、関連動画のサムネイルを出そうとしたが読み込めない（電波が無い・動画が非公開になったなど）。
 //   「写真なし」（写真が登録されていない）と「写真を読めません」（写真はあるが読めない）のどちらとも違うので、別の文字にする（点線の枠は読めないときの共通の印）
-const NO_PHOTO_LABELS = { none: "写真なし", unavailable: "写真を読めません", "video-unavailable": "画像を読めません" };
+// 【v475 seichi 本人の依頼 §3】関連動画の画像が読めないとき：v474 の「画像を読めません」は言い方が不自然なので「画像を読み込めません」。
+//   SE のカード（幅 88px）では1行に入らないので、句の切れ目（「画像を／読み込めません」）で2行にする（字の途中で折り返さない）。
+//   ほかの候補（「画像を読み込めませんでした」「画像を表示できません」など）と測った表は C:\EqualLove-ai-lab\v475\seichi\NOTES.md
+//   配列は句（この単位で折り返す）。文字だけを比べると「画像を読み込めません」
+const NO_PHOTO_LABELS = { none: "写真なし", unavailable: "写真を読めません", "video-unavailable": ["画像を", "読み込めません"] };
 const NO_PHOTO_VISUALS = { none: "no-photo", unavailable: "photo-unavailable", "video-unavailable": "video-unavailable" };
 export function noPhotoElement({ tone, icon }, size = "card", { reason = "none" } = {}) {
   const box = artElement({ tone, icon }, size);
@@ -158,7 +162,16 @@ export function noPhotoElement({ tone, icon }, size = "card", { reason = "none" 
   box.dataset.visual = NO_PHOTO_VISUALS[reason] ?? NO_PHOTO_VISUALS.none;
   const label = document.createElement("span");
   label.className = "seichi-nophoto-label";
-  label.textContent = NO_PHOTO_LABELS[reason] ?? NO_PHOTO_LABELS.none;
+  const words = NO_PHOTO_LABELS[reason] ?? NO_PHOTO_LABELS.none;
+  if (Array.isArray(words)) {
+    label.classList.add("is-phrases");
+    words.forEach((word) => {
+      const phrase = document.createElement("span");
+      phrase.className = "seichi-nophoto-phrase";
+      phrase.textContent = word;
+      label.append(phrase);
+    });
+  } else label.textContent = words;
   box.append(label);
   return box;
 }
@@ -177,7 +190,7 @@ export const RELATED_VIDEO_TITLE = "関連動画：この場所が出てくる�
 //   画像を読むのは YouTube への通信のため）。canLoadMedia：テストで差し替える
 // 【v473 planner】fallbackElement：読めないとき・同意の前に出す要素を作る関数（聖地のカードでは「写真なし」の印。省略は今までの種類の絵）
 // 【v474 seichi】fallbackElement(reason) の reason：no-media（YouTube に同意する前などで、画像を読みに行かない）／error（読みに行ったが読めなかった）。
-//   同意の前は「写真なし」、読めなかったときは「画像を読めません」と分けられるように渡す（前の形の、引数を見ない関数もそのまま使える）
+//   同意の前は「写真なし」、読めなかったときは「画像を読み込めません」（v475。v474 は「画像を読めません」）と分けられるように渡す（前の形の、引数を見ない関数もそのまま使える）
 export function videoThumbElement(videoId, { fallback, size = "card", badge = "動画", onFallback = null, canLoadMedia = canLoadYoutubeMedia, fallbackElement = null } = {}) {
   const makeFallback = (reason) => (typeof fallbackElement === "function" ? fallbackElement(reason) : artElement(fallback ?? { tone: "mv", icon: "play" }, size));
   // 大きく出す所（詳細・作品のいちばん上）は大きめの画像（hqdefault）。一覧の小さな絵は mqdefault
