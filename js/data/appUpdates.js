@@ -18,6 +18,34 @@ const memberLink = (label, memberId) => ({ label, target: { kind: "member", memb
 
 export const APP_UPDATES = [
   {
+    // 【v475 候補】公開する日に date を直す（本人の判断のあとで公開）
+    id: "v475-backup-safety",
+    version: "v475",
+    date: "2027-01-02",
+    title: "バックアップ：新しい記録を古い記録で上書きしない",
+    change: "changed",
+    description: "この端末の記録がバックアップより古いかもしれないときは、自動では上書きせずに止めて、バックアップと合わせるか、この端末の記録で上書きするかを選べるようにしました。取った称号は消えず、取得日は確かな記録の早い方を残します。2回目の引き継ぎが断られていた不具合も直しました。",
+    links: [{ label: "バックアップ・引き継ぎを開く", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="data-transfer"]' } } }],
+  },
+  {
+    id: "v475-instant-master-goal",
+    version: "v475",
+    date: "2027-01-02",
+    title: "称号：一瞬マスターは一瞬チャレンジの最高の目標",
+    change: "changed",
+    description: "一瞬の称号の一覧で、一瞬マスターに「一瞬チャレンジの最高の目標」の札を付けました。一瞬マスターに挑戦している回で「もう一度聞く」を押すと、問題画面の上に「この回は一瞬マスター対象外」と小さく出ます。条件・取った称号・取得日は変わりません。",
+    links: [{ label: "称号を見る", target: { kind: "feature", action: { type: "click", selector: "#title-list-link" } } }],
+  },
+  {
+    id: "v475-seichi-japan-view",
+    version: "v475",
+    date: "2027-01-02",
+    title: "聖地巡礼：［日本全体］ボタン・プランの複製",
+    change: "added",
+    description: "地図の［＋］［−］の下に［日本全体］を足しました。押したときだけ日本の全体を表示し、条件や現在地の表示はそのままです。保存したプランを、別のプランとして複製できるようにしました。関連動画の画像を読み込めなかったときの文字を「画像を読み込めません」にしました。",
+    links: [{ label: "聖地巡礼を開く", target: { kind: "feature", action: { type: "click", selector: "#seichi-home-link" } } }],
+  },
+  {
     // 【v474】公開した日（2027-01-01）で書く
     id: "v474-instant-master",
     version: "v474",
