@@ -61,6 +61,23 @@ const unverifiedCount = spots.filter((spot) => spot?.status === "unverified").le
 if (!spotsFile && unverifiedCount > 0) {
   result.warnings.push(`アプリのデータに未確認（unverified）のスポットが ${unverifiedCount} 件あります。調査記録に残し、アプリのデータには入れないことをおすすめします`);
 }
+// 【v474 data】テレビの収録・生放送だけで登録した会場（ホール・劇場など。登場が全部 kind "tv"）は、観覧の募集に当たった人しか中に入れないことが多い。
+//   「一般に訪問できます」（visit: ok・条件なし）になっていたら、人の目で確かめる（中に入れない会場は outside-only、一般の人が近づけないスタジオは
+//   no-visit にする。no-visit の場所はおすすめの巡礼プラン・自動で作るプラン・おまかせに入らない：js/seichiPlanner.js の HARD_REASONS、js/seichiOmakase.js）
+{
+  const kindsBySpot = new Map();
+  appearances.forEach((appearance) => {
+    if (!kindsBySpot.has(appearance?.spotId)) kindsBySpot.set(appearance?.spotId, new Set());
+    kindsBySpot.get(appearance?.spotId).add(appearance?.kind);
+  });
+  const broadcastOnlyOpen = spots.filter((spot) => {
+    const kinds = kindsBySpot.get(spot?.spotId);
+    return ["event-venue", "live-venue"].includes(spot?.category) && kinds?.size === 1 && kinds.has("tv") && spot?.visit === "ok" && !spot?.visitCondition;
+  });
+  if (broadcastOnlyOpen.length > 0) {
+    result.warnings.push(`テレビの収録・生放送だけの会場なのに「一般に訪問できます」の場所が ${broadcastOnlyOpen.length} 件：${broadcastOnlyOpen.map((spot) => spot.spotId).join("・")}（中に入れるか確かめ、入れなければ outside-only、近づけないスタジオは no-visit に）`);
+  }
+}
 // 【v463 seichi11】一覧から外した場所の表（js/data/seichiHeldSpots.js：記録の画面に出す名前だけ。元の記録は tools/seichi/held-spots.json）
 if (!spotsFile) {
   const { SEICHI_HELD_SPOTS } = await importRepo("js/data/seichiHeldSpots.js");

@@ -35,7 +35,7 @@ function runDataTests() {
   assertEqual(video?.streaming?.status, "none", "infoV465: 映像の配信の告知は無い（推測で「配信あり」と書かない）");
 
   const kouhaku = HISTORY_EVENTS.find((event) => event.date === "2026-12-31" && /紅白/.test(event.title ?? ""));
-  assertEqual([Boolean(kouhaku), /とくべチュ、して/.test(kouhaku?.description ?? ""), /披露曲.*発表された/.test(kouhaku?.description ?? ""), (kouhaku?.sourceUrls ?? []).includes(NEWS(12572))], [true, true, true, true], "infoV465: 紅白（12/31・予定）に披露曲の発表を足した（放送前なので「披露した」とは書かない）");
+  assertEqual([Boolean(kouhaku), /とくべチュ、して/.test(kouhaku?.description ?? ""), /披露曲が発表/.test(kouhaku?.description ?? ""), (kouhaku?.sourceUrls ?? []).includes(NEWS(12572))], [true, true, true, true], "infoV465: 紅白（12/31）の説明に披露曲の発表（公式 NEWS 12572）。v474 で放送後の報道で確かめて「披露した」に直した（infoGapsV438 B）");
 
   const voice = VOICE_APPEARANCES.find((item) => item.id === "voice-zatsuyo-fuyo-2027");
   assertEqual([voice?.sortKey, (voice?.casts ?? []).map((cast) => `${cast.memberId}:${cast.role}`), (voice?.links ?? []).some((link) => link.url === NEWS(12524))], ["2027-01-04", ["noguchi-iori:ラウラ"], true], "infoV465: 野口衣織のアニメ「雑用付与術師が自分の最強に気付くまで」（ラウラ・公式 NEWS 12524）");
