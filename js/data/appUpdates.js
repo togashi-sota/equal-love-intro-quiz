@@ -25,7 +25,7 @@ export const APP_UPDATES = [
     title: "バックアップ：新しい記録を古い記録で上書きしない",
     change: "changed",
     description: "この端末の記録がバックアップより古いかもしれないときは、自動では上書きせずに止めて、バックアップと合わせるか、この端末の記録で上書きするかを選べるようにしました。取った称号は消えず、取得日は確かな記録の早い方を残します。2回目の引き継ぎが断られていた不具合も直しました。",
-    links: [{ label: "バックアップ・引き継ぎを開く", target: { kind: "feature", action: { type: "click", selector: '[data-home-action="data-transfer"]' } } }],
+    links: [{ label: "バックアップ・引き継ぎを開く", target: { kind: "feature", action: { type: "click", selector: "#home-data-transfer-button" } } }],
   },
   {
     id: "v475-instant-master-goal",
