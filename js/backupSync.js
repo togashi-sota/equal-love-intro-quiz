@@ -1181,6 +1181,10 @@ export async function createTransferCode() {
       secret,
       createdAt: serverTimestamp(),
       expiresAt,
+      // 【v475 sync】前の引き継ぎで付いた「使用済み」の印を消す。update は列挙しない項目を残すため、1回引き継いだバックアップでは
+      // usedAt が残り、Rules の「まだ使われていないコード」（!transfer/usedAt.exists()）に当たって、2回目の引き継ぎ（次の機種変更）が
+      // 必ず断られていた（エミュレーターで確認。画面には「通信がうまくいかず…」と出ていた）。持ち主の書き込みなので v2.2 のまま消せる
+      usedAt: null,
     });
     return { ok: true, code: `${backupId}.${secret}`, expiresAt };
   } catch (error) {
