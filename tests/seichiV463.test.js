@@ -224,7 +224,8 @@ function runHeldTests() {
   // 【v465 info12】カラフルタウン岐阜（東京ドーム公演の開催記念コラボ）を足して 585→586 か所・登場 781→782
   // 【v470 係D】公式スケジュールの会場・本人の公式Xの投稿で場所 8 か所・登場 26 件を足して 586→594 か所・登場 782→808（数だけを直した）
   // 【v471 data 係】放送局・施設・本人の公式Xで会場が分かる催しで場所 1 か所・登場 5 件を足して 594→595 か所・登場 808→813（数だけを直した）
-  assertEqual([SEICHI_SPOTS.length, shownCount, SEICHI_SHOWN_SPOT_COUNT, index.entries.length, SEICHI_SEARCH_SPOTS.length, SEICHI_APPEARANCES.length], [595, 595, 595, 595, 595, 813], "場所の数：595（ホームの数・全体検索と同じ）・登場 813");
+  // 【v473 data 係】報道と公式 SCHEDULE で会場が分かるレコード大賞の会場（新国立劇場）1 か所・登場 2 件を足して 595→596 か所・登場 813→815（数だけを直した）
+  assertEqual([SEICHI_SPOTS.length, shownCount, SEICHI_SHOWN_SPOT_COUNT, index.entries.length, SEICHI_SEARCH_SPOTS.length, SEICHI_APPEARANCES.length], [596, 596, 596, 596, 596, 815], "場所の数：596（ホームの数・全体検索と同じ）・登場 815");
   assertEqual([SEICHI_SEARCH_SPOTS.some((item) => item[0] === GCT), QA_SEICHI_TRAITS_TEXT.includes(`${GCT}:`)], [false, false], "全体検索・質問AI の表に外した場所が無い");
   assertEqual(SEICHI_RECENT_ADDITIONS.some((group) => group.spotIds.includes(GCT) || group.appearances.some((item) => item.spotId === GCT)), false, "最近追加した場所の控えに外した場所が無い");
   assertEqual(SEICHI_MV_LEDGER.find((item) => item.songId === "koi-hajimemashita")?.locationResearch, "not-found", "MV の台帳：恋、はじめました。は撮影地を載せていない（not-found）");

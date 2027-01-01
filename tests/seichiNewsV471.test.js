@@ -130,7 +130,10 @@ function runDataTests(index) {
   // 巡礼プランナーの［最近追加］の絞り込みも同じ決まり
   const recent30 = filterPlannerEntries(index, { ...DEFAULT_PLANNER_CONDITIONS, confirmedOnly: false, recentDays: 30 }, { today: TODAY });
   const feedIds30 = new Set(feeds[30].map((item) => item.entry.id));
-  assertEqual(recent30.entries.every((row) => feedIds30.has(row.entry.id)), true, "プランナーの［最近追加 30日］：新着と同じ決まり（公開日からある場所は入らない）");
+  // 【v473 data 係】このテストの今日（12/28）より後に足した場所（v473 の 2027-01-01）は、新着の側では期間の外なので比べない
+  //   （プランナーの絞り込みは「期間の始まりより後」だけを見る。本当の今日では足した日より前になることは無い）
+  const upToToday30 = recent30.entries.filter((row) => (row.entry.latestAddedOn ?? "") <= TODAY);
+  assertEqual([upToToday30.length > 0, upToToday30.every((row) => feedIds30.has(row.entry.id))], [true, true], "プランナーの［最近追加 30日］：新着と同じ決まり（公開日からある場所は入らない）");
   // 索引の1件から（覚えておいた値が同じ）
   const entry = index.entries[0];
   assertEqual(seichiNewsOfEntry(entry), seichiNewsOfEntry(entry), "索引の1件：同じ値を返す");

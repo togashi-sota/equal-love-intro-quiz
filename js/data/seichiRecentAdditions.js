@@ -12,6 +12,18 @@
 // 【作り直し方】データを直したら：node tools/seichi/build-recent-additions.mjs（tests/seichiV461.test.js がデータと同じかを確かめる）
 export const SEICHI_RECENT_ADDITIONS = Object.freeze([
   Object.freeze({
+    version: "v473",
+    addedOn: "2027-01-01",
+    note: "公式スケジュールの出演と報道で会場が分かる年末の音楽番組（日本レコード大賞の新国立劇場・2025年と2026年）。＝LOVE 公式Xの当日の投稿つき。v473 data 係の追加調査",
+    spotIds: Object.freeze([
+      "new-national-theatre-tokyo",
+    ]),
+    appearances: Object.freeze([]),
+    placeTypes: Object.freeze({
+      "new-national-theatre-tokyo": "other",
+    }),
+  }),
+  Object.freeze({
     version: "v471",
     addedOn: "2026-12-28",
     note: "メンバー本人・施設・放送局の公式Xの投稿で会場が分かる催し（うたコンの NHK大阪ホール、芝公園のクリスマスマーケットの点灯式、東京ドームシティのイルミネーション点灯式、ボートレース浜名湖のボイス機・等身大パネル）。v471 data 係の追加調査",
@@ -102,40 +114,6 @@ export const SEICHI_RECENT_ADDITIONS = Object.freeze([
     appearances: Object.freeze([]),
     placeTypes: Object.freeze({
       "colorful-town-gifu": "collab",
-    }),
-  }),
-  Object.freeze({
-    version: "v461",
-    addedOn: "2026-12-23",
-    note: "東京ドーム公演の開催記念コラボの残りの施設（三井アウトレットパーク・ステラタウン・ラブラ万代・トレッサ横浜）と東京ドームシティのコラボ、公式 YouTube・MV のロケ地（ファンの調査による推定）など。v461 seichi10 の追加調査",
-    spotIds: Object.freeze([
-      "mitsui-outlet-park-iruma",
-      "mitsui-outlet-park-tama-minami-osawa",
-      "mitsui-outlet-park-okazaki",
-      "mitsui-outlet-park-shiga-ryuo",
-      "mitsui-outlet-park-kurashiki",
-      "stellar-town-omiya",
-      "lovela-bandai",
-      "tressa-yokohama",
-      "tokyo-dome-city-collab",
-      "united-cinema-aquacity-odaiba",
-      "purikura-land-noa-harajuku",
-      "tokyo-station-granroof",
-    ]),
-    appearances: Object.freeze([]),
-    placeTypes: Object.freeze({
-      "mitsui-outlet-park-iruma": "collab",
-      "mitsui-outlet-park-tama-minami-osawa": "collab",
-      "mitsui-outlet-park-okazaki": "collab",
-      "mitsui-outlet-park-shiga-ryuo": "collab",
-      "mitsui-outlet-park-kurashiki": "collab",
-      "stellar-town-omiya": "collab",
-      "lovela-bandai": "collab",
-      "tressa-yokohama": "collab",
-      "tokyo-dome-city-collab": "collab",
-      "united-cinema-aquacity-odaiba": "upcoming",
-      "purikura-land-noa-harajuku": "other",
-      "tokyo-station-granroof": "other",
     }),
   }),
 ]);

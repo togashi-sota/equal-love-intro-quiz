@@ -3,7 +3,8 @@
 //   元：調査担当のデータ（C:\EqualLove-seichi-research\data\seichiAppearances.js）
 // 決まった値の意味は js/seichiSchema.js。
 //
-// 【件数】登場 813 件（tv 147・event 144・youtube 132・live 118・mv 100・collab 62・bonus-video 41・photobook 18・magazine 17・exhibition 14・radio 7・sns 7・ad 3・drama 3）
+// 【件数】登場 815 件（tv 149・event 144・youtube 132・live 118・mv 100・collab 62・bonus-video 41・photobook 18・magazine 17・exhibition 14・radio 7・sns 7・ad 3・drama 3）
+// 【データの直し（2027-01-01）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v473 data 係：新しい聖地 1 か所（新国立劇場：日本レコード大賞の会場）・登場 2 件（2025・2026 のレコード大賞）、紅白の登場の予定を済みに直す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-28）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v471 data 係：新しい聖地 1 か所（NHK大阪ホール）・登場 5 件（公式スケジュール・施設の発表・本人と施設の公式X）、今ある場所 2 か所の直し、グループの登場 4 件に本人の X 投稿を根拠として足す）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-27）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v470 係D：新しい聖地 8 か所・登場 26 件（公式スケジュール・お知らせの会場、本人の公式Xの投稿）と、今ある登場 7 件への本人の投稿 12 件）。既存の spotId・appearanceId は変えていない。
 // 【データの直し（2026-12-26）】判断の表のとおりに項目を直した（tools/seichi/apply-edits.mjs・v466 info13：種類と確かさの取り違えの直し（木更津のアウトレットは公式のコラボの実施施設なので確認済み・来訪の動画は推定のまま／西武園ゆうえんちの分類を撮影地の遊園地に／渋谷の直筆POPパネルの展示に終わりの日））。既存の spotId・appearanceId は変えていない。
@@ -25183,7 +25184,7 @@ export const SEICHI_APPEARANCES = [
     "appearanceId": "nhk-hall--kouhaku-77-2026",
     "spotId": "nhk-hall",
     "kind": "tv",
-    "title": "第77回NHK紅白歌合戦（初出場・出場予定）",
+    "title": "第77回NHK紅白歌合戦（初出場）",
     "date": "2026-12-31",
     "songIds": [
       "tokubechu-shite"
@@ -25192,10 +25193,10 @@ export const SEICHI_APPEARANCES = [
     "liveId": null,
     "url": "https://equal-love.jp/news/detail/12572",
     "timeSeconds": null,
-    "scene": "初出場で「とくべチュ、して」を歌う予定（生放送）",
+    "scene": "初出場で「とくべチュ、して」を歌った（NHKホールからの生放送）",
     "shotHint": null,
     "status": "confirmed",
-    "evidence": "＝LOVE 公式のお知らせに出場と披露曲。会場が NHKホールであることは開催決定の報道（2026-09）",
+    "evidence": "＝LOVE 公式のお知らせに出場と披露曲。会場が NHKホールであることは開催決定の報道（2026-09）。放送の当日の報道（モデルプレス 2026-12-31）で、NHKホールで「とくべチュ、して」を披露したことを確認",
     "sources": [
       {
         "label": "＝LOVE 公式 NEWS（2026-12-18 第77回NHK紅白歌合戦に初出場決定・披露曲）",
@@ -25205,6 +25206,11 @@ export const SEICHI_APPEARANCES = [
       {
         "label": "オリコン（第77回紅白の開催決定：会場 NHKホール）",
         "url": "https://www.oricon.co.jp/news/2480676/full/",
+        "kind": "press"
+      },
+      {
+        "label": "モデルプレス（2026-12-31：紅白本番 ＝LOVE が初出場で「とくべチュ、して」を披露）",
+        "url": "https://mdpr.jp/music/detail/4903814",
         "kind": "press"
       }
     ],
@@ -26782,5 +26788,107 @@ export const SEICHI_APPEARANCES = [
     },
     "addedOn": "2026-12-28",
     "addedIn": "v471"
+  },
+  {
+    "appearanceId": "new-national-theatre-tokyo--record-awards-67-2025",
+    "spotId": "new-national-theatre-tokyo",
+    "kind": "tv",
+    "title": "TBS「第67回 輝く！日本レコード大賞」（作詩賞「とくべチュ、して」）",
+    "date": "2025-12-30",
+    "songIds": [
+      "tokubechu-shite"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/11004",
+    "timeSeconds": null,
+    "scene": "指原莉乃の作詩賞の受賞曲「とくべチュ、して」を、新国立劇場からの生放送で披露",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュールに出演。会場（東京・新国立劇場）と披露曲は報道。＝LOVE 公式Xの当日の投稿（公式の埋め込み用ページで投稿者と日付を確認）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/11004、2025-12-30：TBS系「第67回 輝く！日本レコード大賞」※＝LOVE）",
+        "url": "https://equal-love.jp/schedule/detail/11004",
+        "kind": "official"
+      },
+      {
+        "label": "マイナビニュース（2025-12-31：12月30日に東京・新国立劇場で行われた第67回日本レコード大賞で作詩賞・＝LOVE のパフォーマンス）",
+        "url": "https://news.mynavi.jp/article/20251231-3898793/",
+        "kind": "press"
+      },
+      {
+        "label": "ORICON NEWS（2025-12-30：レコ大 作詞賞の指原莉乃が＝LOVE のステージを見守る）",
+        "url": "https://www.oricon.co.jp/news/2428277/full/",
+        "kind": "press"
+      }
+    ],
+    "sceneTitle": "レコード大賞（作詩賞）",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/2005940633933078985",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2025-12-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2027-01-01",
+    "addedIn": "v473"
+  },
+  {
+    "appearanceId": "new-national-theatre-tokyo--record-awards-68-2026",
+    "spotId": "new-national-theatre-tokyo",
+    "kind": "tv",
+    "title": "TBS「第68回 輝く！日本レコード大賞」（優秀作品賞「恋、はじめました。」）",
+    "date": "2026-12-30",
+    "songIds": [
+      "koi-hajimemashita"
+    ],
+    "memberIds": [],
+    "liveId": null,
+    "url": "https://equal-love.jp/schedule/detail/12540",
+    "timeSeconds": null,
+    "scene": "優秀作品賞を受けた「恋、はじめました。」を、新国立劇場からの生放送で披露",
+    "shotHint": null,
+    "status": "confirmed",
+    "evidence": "＝LOVE 公式サイトのスケジュールに出演。会場（東京・新国立劇場）と披露曲は報道。＝LOVE 公式Xに優秀作品賞の曲を披露したという当日の投稿（公式の埋め込み用ページで投稿者と日付を確認）",
+    "sources": [
+      {
+        "label": "＝LOVE 公式サイト スケジュール（schedule/detail/12540、2026-12-30：TBS系「第68回 輝く！日本レコード大賞」※＝LOVE）",
+        "url": "https://equal-love.jp/schedule/detail/12540",
+        "kind": "official"
+      },
+      {
+        "label": "モデルプレス（2026-12-30：第68回輝く！日本レコード大賞が東京・新国立劇場で開幕・出演者と歌唱曲）",
+        "url": "https://mdpr.jp/music/detail/4903227",
+        "kind": "press"
+      },
+      {
+        "label": "モデルプレス（2026-12-30：＝LOVE のレコード大賞のパフォーマンス）",
+        "url": "https://mdpr.jp/music/detail/4902557",
+        "kind": "press"
+      },
+      {
+        "label": "山本杏奈 公式X（2026-12-30：レコード大賞の日の投稿）",
+        "url": "https://x.com/yamamoto_anna_/status/2138173739993084307",
+        "kind": "member"
+      },
+      {
+        "label": "瀧脇笙古 公式X（2026-12-30：レコード大賞の日の投稿）",
+        "url": "https://x.com/shoko_takiwaki/status/2138179983508160527",
+        "kind": "member"
+      }
+    ],
+    "sceneTitle": "レコード大賞（優秀作品賞）",
+    "evidenceKind": "official-statement",
+    "post": {
+      "url": "https://x.com/Equal_LOVE_12/status/2138261105919361167",
+      "author": "＝LOVE 公式X",
+      "postedAt": "2026-12-30",
+      "platform": "x",
+      "accessible": true
+    },
+    "addedOn": "2027-01-01",
+    "addedIn": "v473"
   }
 ];
