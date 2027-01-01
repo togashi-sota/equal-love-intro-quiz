@@ -83,6 +83,7 @@ import {
   buildQuestionsFromSongIds,
   planCustomAudioQuiz,
   filterSongsByAvailableAudio,
+  countQuizCatalogSongs,
 } from "./quiz.js";
 import {
   playSongIntro,
@@ -155,7 +156,7 @@ import { evaluateAndSaveAchievements, syncLegacyAchievements, syncInstantChallen
 import { renderAchievementUnlockEvents, clearAchievementUnlockEvents } from "./achievementDisplay.js";
 import { initAchievementListModal } from "./achievementList.js";
 // 【v472 titles】各ゲームの設定画面の［称号 n/m］・［この称号に挑戦する］・挑戦中の帯
-import { initTitleGuide, startTitleChallenge } from "./titleGuide.js";
+import { initTitleGuide, startTitleChallenge, showTitleChallengeResultNote } from "./titleGuide.js";
 import { getAchievementById } from "./achievementDefinitions.js";
 import { saveHistoryEntry } from "./history.js";
 import { savePlayHistoryEntry, HISTORY_MODE_DISPLAY } from "./playHistory.js";
@@ -1005,6 +1006,7 @@ function updateListenTileCounts() {
   listenTilePlaylistCountElement.textContent = `${getPlaylists().length}個`;
 }
 const titleEventListElement = document.getElementById("title-event-list");
+const resultTitleChallengeNoteElement = document.getElementById("result-title-challenge-note"); // 【v473 titles・§6】
 const titleListLinkFromResultElement = document.getElementById("title-list-link-from-result");
 const titleListLinkElement = document.getElementById("title-list-link");
 const titleListModalElement = document.getElementById("title-list-modal");
@@ -5079,6 +5081,8 @@ function renderResult() {
   rankElement.classList.add(`rank-${rank.toLowerCase()}`);
 
   const isReview = gameState.playMode === "review";
+  // 【v473 titles・§6】挑戦の理由の1行は、判定した回（イントロ・アウトロ）だけが出し直す。それ以外の回（復習・苦手曲など）は隠したまま
+  if (resultTitleChallengeNoteElement) resultTitleChallengeNoteElement.hidden = true;
   // 【v455 audio4・依頼 A§2】音源エラーでとばした問題がある回は、自己ベスト・ランキング・称号に入れない（理由を画面に出す）。
   // プレイ履歴には今まで通り残す（遊んだ記録。保存の形は変えない）。
   const audioRecordEligibility = resolveRunRecordEligibilityAfterAudioErrors({
@@ -5157,7 +5161,7 @@ function renderResult() {
       });
 
       if (isOutroQuiz) {
-        const outroAchievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements({
+        const outroAchievementInput = {
           modeId: "outroQuiz",
           questionCountValue: gameState.questionCountValue,
           categoryFilterValue: outroCategoryFilterValue,
@@ -5166,7 +5170,12 @@ function renderResult() {
           skippedCount,
           completed: true,
           averageResponseMs,
-        });
+          // 【v473 titles・§4】マスター系の「全曲」の確かめ（アプリの全曲の数。固定の数は使わない）
+          catalogSongCount: countQuizCatalogSongs(),
+        };
+        const outroAchievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements(outroAchievementInput);
+        // 【v473 titles・§6】［この称号に挑戦する］から来て、届かなかったときだけ理由を1行（ふだんは何も出ない）
+        showTitleChallengeResultNote(resultTitleChallengeNoteElement, outroAchievementInput, { audioErrorBlocked: recordsBlockedByAudioError });
         renderAchievementUnlockEvents(outroAchievementResult.newlyUnlockedIds, {
           chipContainer: titleEventListElement,
           achievementListLinkElement: titleListLinkFromResultElement,
@@ -5314,7 +5323,7 @@ function renderResult() {
       correctEntries.filter((entry) => entry.elapsedMs !== null).map((entry) => entry.elapsedMs)
     );
 
-    const achievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements({
+    const introAchievementInput = {
       modeId: "intro",
       questionCountValue,
       categoryFilterValue,
@@ -5323,7 +5332,12 @@ function renderResult() {
       skippedCount,
       completed: true,
       averageResponseMs,
-    });
+      // 【v473 titles・§4】マスター系の「全曲」の確かめ（アプリの全曲の数。固定の数は使わない）
+      catalogSongCount: countQuizCatalogSongs(),
+    };
+    const achievementResult = recordsBlockedByAudioError ? { newlyUnlockedIds: [] } : evaluateAndSaveAchievements(introAchievementInput);
+    // 【v473 titles・§6】［この称号に挑戦する］から来て、届かなかったときだけ理由を1行（ふだんは何も出ない）
+    showTitleChallengeResultNote(resultTitleChallengeNoteElement, introAchievementInput, { audioErrorBlocked: recordsBlockedByAudioError });
     renderAchievementUnlockEvents(achievementResult.newlyUnlockedIds, {
       chipContainer: titleEventListElement,
       achievementListLinkElement: titleListLinkFromResultElement,
@@ -8079,6 +8093,9 @@ initTimeAttackResultScreen({
   bestTime: timeAttackResultBestTimeElement,
   achievementChipContainer: timeAttackResultAchievementListElement,
   achievementListLink: timeAttackResultAchievementListLinkElement,
+  // 【v473 titles・§6】［この称号に挑戦する］から来て届かなかったときだけ、称号の欄の下に理由を1行（js/titleGuide.js）
+  showTitleChallengeNote: (achievementInput, options) =>
+    showTitleChallengeResultNote(document.getElementById("time-attack-result-challenge-note"), achievementInput, options),
   leaderboardStatus: timeAttackResultLeaderboardStatusElement,
   // グローバルランキングへの送信（2026-08-07追加）。ローカルの自己ベスト更新が確定した
   // ときだけ呼ばれる（js/timeAttackScreen.jsのrenderTimeAttackResult参照）。
@@ -8355,6 +8372,9 @@ initRandomPlaybackResultScreen({
   bestTime: randomPlaybackResultBestTimeElement,
   achievementChipContainer: randomPlaybackResultAchievementListElement,
   achievementListLink: randomPlaybackResultAchievementListLinkElement,
+  // 【v473 titles・§6】［この称号に挑戦する］から来て届かなかったときだけ、称号の欄の下に理由を1行（js/titleGuide.js）
+  showTitleChallengeNote: (achievementInput, options) =>
+    showTitleChallengeResultNote(document.getElementById("random-playback-result-challenge-note"), achievementInput, options),
   leaderboardStatus: randomPlaybackResultLeaderboardStatusElement,
   // グローバルランキングへの送信（2026-08-16追加）。js/timeAttackScreen.jsのonNewRecordと
   // 全く同じ設計・同じ送信関数を再利用する（本人指示：同じランキング実装を再利用する）。
@@ -8576,6 +8596,9 @@ initLyricsQuizResultScreen({
   breakdownList: lyricsQuizResultBreakdownListElement,
   achievementChipContainer: lyricsQuizResultAchievementListElement,
   achievementListLink: lyricsQuizResultAchievementListLinkElement,
+  // 【v473 titles・§6】［この称号に挑戦する］から来て届かなかったときだけ、称号の欄の下に理由を1行（js/titleGuide.js）
+  showTitleChallengeNote: (achievementInput, options) =>
+    showTitleChallengeResultNote(document.getElementById("lyrics-quiz-result-challenge-note"), achievementInput, options),
 });
 
 lyricsQuizResultRetryButtonElement.addEventListener("click", () => {

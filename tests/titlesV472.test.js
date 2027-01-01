@@ -180,8 +180,9 @@ export function runTitlesV472Tests() {
   assertEqual(instant({ noReplayUsed: false }).includes("instant_ace"), true, "一瞬エースは「もう一度聞く」を使っても取れる（やり直しとは別）");
   assertEqual(
     instant({ answerPoolSizeValue: "all", noReplayUsed: true }),
-    ["instant_beginner", "instant_challenger", "instant_ace", "instant_master", "instant_flash_answer"],
-    "0.5秒・全曲検索・10問・全曲・聞き直し0回 → 即聞即答も含め5つ（全曲検索は10択以上として数える）"
+    // 【v473 titles・§3】一瞬エースは今は「固定の10択」だけ（全曲検索は外した）。ほかの4つは v472 のまま全曲検索も上位に数える
+    ["instant_beginner", "instant_challenger", "instant_master", "instant_flash_answer"],
+    "0.5秒・全曲検索・10問・全曲・聞き直し0回 → 即聞即答・マスター・チャレンジャー・ビギナー（v473：エースは10択だけ）"
   );
   assertEqual(
     instant({ answerPoolSizeValue: "all", noReplayUsed: false }).includes("instant_flash_answer"),
@@ -332,7 +333,8 @@ export function runTitlesV472Tests() {
   assertEqual(buildTitleChallengePreset("equal_love_master", "intro"), null, "§7 ＝LOVEマスター（積み重ね）にはプリセットが無い（一覧の進み具合へ）");
   assertEqual(buildTitleChallengePreset("lyric_beginner", "intro"), null, "§7 別のゲームの称号のプリセットは作らない");
   assertEqual(resolveDefaultTitleGroup("melody_ace"), "randomPlayback", "§7 全称号一覧から挑戦するときのゲーム（絶対音感 → ランダム再生）");
-  assertEqual(summarizeTitleChallenge("instant_ace", "instantChallenge").conditions, "0.5秒・10択以上・10問以上・出題範囲は全曲", "§8 次の目標の短い条件");
+  // 【v473 titles・§3】一瞬エースは10択だけになったので「以上」を付けない
+  assertEqual(summarizeTitleChallenge("instant_ace", "instantChallenge").conditions, "0.5秒・10択・10問以上・出題範囲は全曲", "§8 次の目標の短い条件");
 
   // ===== 9. 次の目標（すべて取得済みなら出さない） =====
   assertEqual(findNextTitleGoal("instantChallenge", new Set(["instant_beginner", "instant_challenger"])), "instant_ace", "§8 本人の状態（ビギナー・チャレンジャー取得）→ 次の目標は一瞬エース");

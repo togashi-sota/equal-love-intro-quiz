@@ -16,6 +16,8 @@ import {
   getInstantChallengeTitleCondition,
   listInstantChallengeShortfalls,
   INSTANT_SHORTFALL_TEXT,
+  listQuizTitleShortfalls,
+  QUIZ_SHORTFALL_TEXT,
 } from "./achievementEvaluation.js";
 
 const INTRO_TITLE_IDS = ["intro_beginner", "intro_challenger", "intro_ace", "no_miss_master", "lightning_fast"];
@@ -173,9 +175,9 @@ export function buildTitleChallengePreset(achievementId, groupKey) {
       const notes = {
         instant_beginner: "全問正解（「もう一度聞く」は何回でも可）",
         instant_challenger: "全問正解（「もう一度聞く」は何回でも可）",
-        instant_ace: "全問正解・途中の［やり直す］なし（「もう一度聞く」は可）",
+        instant_ace: "全問正解・途中の［やり直す］なし（「もう一度聞く」は可。全曲検索は今は対象外）",
         instant_master: "全問正解（「もう一度聞く」は何回でも可）",
-        instant_flash_answer: "全問正解・「もう一度聞く」を一度も使わない",
+        instant_flash_answer: "全問正解・「もう一度聞く」を一度も使わない（出題範囲の全曲の音源が必要）",
       };
       return { screenKey: "instantChallengeSetup", fields: presets[achievementId], needs: { instant: condition }, note: notes[achievementId] };
     }
@@ -192,7 +194,7 @@ export function resolveDefaultTitleGroup(achievementId) {
   return null;
 }
 
-// 条件の短い一覧（挑戦中の帯・次の目標に出す）。例：「0.5秒・10択以上・10問以上・全曲」
+// 条件の短い一覧（挑戦中の帯・次の目標に出す）。例：「0.5秒・10択・10問以上・出題範囲は全曲」
 export function summarizeTitleChallenge(achievementId, groupKey) {
   const preset = buildTitleChallengePreset(achievementId, groupKey);
   if (!preset) return null;
@@ -202,7 +204,14 @@ export function summarizeTitleChallenge(achievementId, groupKey) {
     const c = needs.instant;
     // 0.5秒は一番短い選択肢なので「以下」を付けない
     parts.push(c.maxPlayDurationSec <= 0.5 ? "0.5秒" : `${c.maxPlayDurationSec}秒以下`);
-    parts.push(c.minAnswerPoolRank === Number.POSITIVE_INFINITY ? "全曲検索" : `${c.minAnswerPoolRank}択以上`);
+    // 【v473 titles・§3】回答方式が決まっている称号（一瞬エース＝10択だけ）は「以上」を付けない
+    parts.push(
+      c.answerPoolValues
+        ? c.answerPoolValues.map((value) => (value === "all" ? "全曲検索" : `${value}択`)).join("・")
+        : c.minAnswerPoolRank === Number.POSITIVE_INFINITY
+          ? "全曲検索"
+          : `${c.minAnswerPoolRank}択以上`
+    );
     parts.push(`${c.minQuestionCount}問以上`);
     if (c.requiresFullCatalog) parts.push("出題範囲は全曲");
   } else {
@@ -278,4 +287,28 @@ export function describeInstantChallengeOutcome(run, challenge = activeChallenge
   if (reasons.length === 0) return null;
   const name = ACHIEVEMENTS.find((achievement) => achievement.id === challenge.achievementId)?.name ?? challenge.achievementId;
   return `挑戦中の「${name}」は、今回は条件に届きませんでした：${reasons.map((key) => INSTANT_SHORTFALL_TEXT[key]).join("・")}`;
+}
+
+// 【v473 titles・本人の依頼 2026-12-31 §6】一瞬チャレンジ以外のゲームの結果画面：［この称号に挑戦する］から来た回で、
+// 挑戦中の称号に届かなかったときだけ、短い理由の文を返す（ふだんのプレイ・届いたとき・別のゲームの称号に挑戦中のときは null）。
+//   result：js/achievementEvaluation.js の normalizeQuizClearResult() の形（そのモードが称号の判定に使ったもの）
+//   audioErrorBlocked：音源を再生できずにとばした問題があり、記録・称号に入れない回
+// 挑戦中のまとまり（groupKey）と、遊んだモード（result.modeId）が合うときだけ出す（タイムアタックの画面から挑戦したら、タイムアタックの結果だけ）。
+const GROUP_KEYS_BY_RESULT_MODE_ID = Object.freeze({
+  intro: ["intro"],
+  timeAttack: ["timeAttackIntro"],
+  outroQuiz: ["outroQuiz"],
+  timeAttackOutro: ["timeAttackOutro"],
+  randomPlayback: ["randomPlayback"],
+  timeAttackRandomPlayback: ["timeAttackRandomPlayback"],
+  lyricsQuiz: ["lyricsQuiz"],
+});
+
+export function describeQuizTitleChallengeOutcome(result, { audioErrorBlocked = false } = {}, challenge = activeChallenge) {
+  if (!challenge || !result) return null;
+  if (!GROUP_KEYS_BY_RESULT_MODE_ID[result.modeId]?.includes(challenge.groupKey)) return null;
+  const reasons = listQuizTitleShortfalls(challenge.achievementId, result, { audioErrorBlocked });
+  if (!reasons || reasons.length === 0) return null;
+  const name = ACHIEVEMENTS.find((achievement) => achievement.id === challenge.achievementId)?.name ?? challenge.achievementId;
+  return `挑戦中の「${name}」は、今回は条件に届きませんでした：${reasons.map((key) => QUIZ_SHORTFALL_TEXT[key]).join("・")}`;
 }

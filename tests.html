@@ -135,6 +135,8 @@
     import { runAchievementDisplayTests } from "./tests/achievementDisplay.test.js";
     import { runTitlesV472Tests } from "./tests/titlesV472.test.js"; // 【v472 titles】称号の条件「以上」・同時取得・挑戦の導線
     import { runTitlesV472DomTests } from "./tests/titlesV472Dom.test.js"; // 【v472 titles】そのゲームの称号の一覧・挑戦ボタン・同時獲得
+    import { runTitlesV473Tests } from "./tests/titlesV473.test.js"; // 【v473 titles】全曲の数を固定しない・エースは10択・音源不足の抜け道・取れなかった理由
+    import { runTitlesV473DomTests } from "./tests/titlesV473Dom.test.js"; // 【v473 titles】結果画面の理由の1行
     import { runRevealAudioPreferenceTests } from "./tests/revealAudioPreference.test.js";
     import { runQuizModeLabelTests } from "./tests/quizModeLabel.test.js";
     import { runLobbyRenderDiagnosticLogTests } from "./tests/lobbyRenderDiagnosticLog.test.js";
@@ -721,6 +723,8 @@
     runAchievementDisplayTests();
     runTitlesV472Tests();
     runTitlesV472DomTests();
+    runTitlesV473Tests();
+    await runTitlesV473DomTests();
     runRevealAudioPreferenceTests();
     runQuizModeLabelTests();
     runLobbyRenderDiagnosticLogTests();

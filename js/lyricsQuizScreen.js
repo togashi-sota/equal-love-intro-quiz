@@ -100,6 +100,9 @@ let currentRunSource = "normal";
 // 「今何問目か」「各解答の記録」はjs/lyricsQuizRunState.jsの純粋関数で管理する
 // （画面のDOMを介さずに進行ロジックだけを自動テストできるようにするため）。
 let runState = null;
+// 【v473 titles・§4】この回を始めたときの「全曲の歌詞がそろっているか」（マスター系の「全曲」の確かめ。称号の判定だけに使う）
+//   catalogSongCount：アプリの歌詞クイズの全曲（歌詞のある曲。固定の数は使わない）／playableSongCount：そのうち端末に歌詞がある曲
+let currentLyricsCoverage = { catalogSongCount: null, playableSongCount: null };
 // 「今どのヒント段階を画面に表示しているか」。採点に使う「到達した最大ヒント段階」
 // （runState.currentHintCount）とは別に持つ。ヒント一覧のボタンで過去のヒントへ
 // 戻って見返しても、runState.currentHintCountは変わらない＝使用ヒント数は減らない
@@ -326,6 +329,11 @@ async function buildAndStartRun(settings) {
 
   const seed = Math.floor(Math.random() * 0x100000000) >>> 0;
   currentSettings = settings;
+  const lyricsCatalogSongIds = resolveLyricsQuizSongPool({ type: QUESTION_SOURCE_TYPE.CATEGORY, categoryFilterValue: "all" });
+  currentLyricsCoverage = {
+    catalogSongCount: lyricsCatalogSongIds.length,
+    playableSongCount: deviceLyricsSongIds ? lyricsCatalogSongIds.filter((songId) => deviceLyricsSongIds.includes(songId)).length : null,
+  };
   const questions = buildLyricsQuizQuestions({
     songsWithLyrics,
     songPool,
@@ -1138,6 +1146,7 @@ export function renderLyricsQuizResult() {
   ).length;
 
   if (isPractice) {
+    resultElements.showTitleChallengeNote?.(null); // 【v473 titles・§6】練習では理由の1行を出さない
     // 苦手曲モードBの練習中は称号判定を行わない（既存の苦手曲モードAと同じ方針）。
     clearAchievementUnlockEvents({
       chipContainer: resultElements.achievementChipContainer,
@@ -1148,7 +1157,7 @@ export function renderLyricsQuizResult() {
     // 時間もヒント合計も関係しないため、averageResponseMsは渡さない（null＝判定に使われない）。
     // maxHintLevelByQuestionは、各問題のhintsUsedCount（＝到達した最大ヒント段階、
     // js/lyricsQuizRunState.js参照）をそのまま使う。
-    const achievementResult = evaluateAndSaveAchievements({
+    const achievementInput = {
       modeId: "lyricsQuiz",
       questionCountValue: currentSettings.questionCountValue,
       categoryFilterValue: currentSettings.categoryFilterValue,
@@ -1159,11 +1168,17 @@ export function renderLyricsQuizResult() {
       averageResponseMs: null,
       maxHintLevelByQuestion: runState.answers.map((answer) => answer.hintsUsedCount),
       answerPoolSizeValue: currentSettings.answerPoolSizeValue,
-    });
+      // 【v473 titles・§4】全曲の歌詞がそろっていて全曲を遊んだときだけ、マスター系の「全曲」に数える
+      catalogSongCount: currentLyricsCoverage.catalogSongCount,
+      playableSongCount: currentLyricsCoverage.playableSongCount,
+    };
+    const achievementResult = evaluateAndSaveAchievements(achievementInput);
     renderAchievementUnlockEvents(achievementResult.newlyUnlockedIds, {
       chipContainer: resultElements.achievementChipContainer,
       achievementListLinkElement: resultElements.achievementListLink,
     });
+    // 【v473 titles・§6】［この称号に挑戦する］から来て届かなかったときだけ、理由を1行（ふだんは何も出ない）
+    resultElements.showTitleChallengeNote?.(achievementInput);
   }
 
   // 【2026-08-08新設】統一プレイ履歴（js/playHistory.js）への保存。自己ベスト・称号とは

@@ -29,6 +29,13 @@ export function filterSongsByCategory(songs, categoryFilterValue) {
   return readySongs;
 }
 
+// 【v473 titles・本人の依頼 2026-12-31 §1・§4】称号の「全曲」の確かめに使う、アプリとして出題できる全曲の数（音源を使うモード）。
+// 固定の数（84）は書かない：js/data/songs.js の曲の一覧から、音源の準備がある曲（isQuizReadySong）を数える。
+// 新曲が songs.js に加わり音源の準備ができれば、自動でこの数が増える（端末に音源があるかどうかは、ここでは見ない）。
+export function countQuizCatalogSongs(songs = SONGS) {
+  return filterSongsByCategory(songs, "all").length;
+}
+
 // 曲プールに対して、出題数の選択値（"5" | "10" | "all"）を実際の問題数に変換する。
 // プールの曲数より多い数は選べないので、プールの曲数で上限を切る。
 export function resolveQuestionCount(questionCountValue, poolSize) {
