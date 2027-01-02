@@ -148,8 +148,8 @@ function runVisualPartTests() {
   });
   assertEqual(
     kinds,
-    [["no-photo", "写真なし", 0], ["photo-unavailable", "写真を読めません", 0], ["video-unavailable", "画像を読み込めません", 0]],
-    "印は3つ：写真なし／写真を読めません／画像を読み込めません（v475。関連動画のサムネイルが読めない）。どれも画像は使わない"
+    [["no-photo", "写真なし", 0], ["photo-unavailable", "写真を読み込めません", 0], ["video-unavailable", "画像を読み込めません", 0]],
+    "印は3つ：写真なし／写真を読み込めません（v475b）／画像を読み込めません（v475。関連動画のサムネイルが読めない）。どれも画像は使わない"
   );
   assertEqual([RELATED_VIDEO_BADGE, RELATED_VIDEO_TITLE.includes("この場所の写真ではありません")], ["関連動画", true], "関連動画の札と説明の言葉");
 
@@ -224,7 +224,7 @@ async function runVisualScreenTests() {
       assertEqual([photoVisual?.dataset.visual, photoBadge.length > 0, photoBadge.includes("動画")], ["spot-photo", true, false], "一覧のカード：施設の写真は写真の札（「動画」の言葉は入らない）");
       photoVisual.querySelector("img").dispatchEvent(new Event("error"));
       const photoFailed = t.main.querySelector(`.seichi-card[data-spot-id="${PHOTO_SPOT}"] .seichi-card-visual`)?.firstElementChild;
-      assertEqual([photoFailed?.dataset.visual, text(photoFailed)], ["photo-unavailable", "写真を読めません"], "一覧のカード：施設の写真が読めない →「写真を読めません」");
+      assertEqual([photoFailed?.dataset.visual, text(photoFailed)], ["photo-unavailable", "写真を読み込めません"], "一覧のカード：施設の写真が読めない →「写真を読み込めません」（v475b。前は「写真を読めません」）");
       // ③ 写真も動画も無い
       t.search("スイーツパラダイス SoLaDo");
       await wait(350);

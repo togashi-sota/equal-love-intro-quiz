@@ -1255,8 +1255,15 @@ export function planCopyName(name) {
   const max = ROUTE_NAME_MAX_LENGTH - PLAN_COPY_SUFFIX.length;
   return `${[...base].slice(0, max).join("")}${PLAN_COPY_SUFFIX}`;
 }
+// 【v475b seichi 本人の依頼 §5】元のプランの名前は、端末に保存してある名前を使う（前は画面の入力欄の名前で、
+//   名前を直して保存しないまま複製すると「元のプラン『直した名前』はそのまま」と、実際に残る元の名前と違う文になっていた）。
+//   保存していない変更（名前・順番・滞在など）は複製の方に入り、元のプランは前に保存したときのまま。そのことも文で伝える。
+//   写さないもの：巡礼の進み具合（equalLoveSeichi.plannerRun.v1。ルートの id で覚えるので、新しい id の複製は「まだ始めていない」）・
+//   行った記録（訪問の記録は場所ごとの記録で、ルートには入っていない＝複製しても増えない）。tests/seichiV475b.test.js で確かめる
 function duplicatePlan(plan) {
-  const originalName = plan.name || "巡礼プラン";
+  const stored = plan.routeId ? deps.store.getRoute(plan.routeId) : null;
+  const originalName = stored?.name || plan.name || "巡礼プラン";
+  const hadUnsaved = Boolean(plan.dirty && stored);
   const saved = deps.store.saveRoute({ routeId: null, name: planCopyName(plan.name), spotIds: plan.order, plan: planRecordOf(plan) });
   if (!saved) {
     plan.saveMessage = "複製できませんでした（ルートの数・容量の上限）。";
@@ -1266,7 +1273,9 @@ function duplicatePlan(plan) {
   plan.routeId = saved.routeId;
   plan.name = saved.name;
   plan.dirty = false;
-  plan.saveMessage = `別のプラン「${saved.name}」として保存しました。元のプラン「${originalName}」はそのままです。`;
+  plan.saveMessage = hadUnsaved
+    ? `別のプラン「${saved.name}」として保存しました（まだ保存していなかった変更も、こちらに入っています）。元のプラン「${originalName}」は、前に保存したときのままです。`
+    : `別のプラン「${saved.name}」として保存しました。元のプラン「${originalName}」はそのままです。`;
   render();
   return saved;
 }

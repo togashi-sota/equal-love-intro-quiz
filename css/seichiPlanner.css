@@ -310,6 +310,10 @@
 .planner-visual .seichi-nophoto-label {
   font-size: 0.56rem;
 }
+/* 【v475b seichi】写真が読めないとき（「写真を／読み込め／ません」の3行）は、52px の四角に収まるよう種類の印を小さくする */
+.planner-visual > .seichi-art.is-nophoto:has(.seichi-nophoto-label.is-phrases) .seichi-art-icon {
+  width: 14px;
+}
 .planner-badges {
   display: flex;
   flex-wrap: wrap;

@@ -323,6 +323,7 @@
     import { runSeichiPlannerV473Tests } from "./tests/seichiPlannerV473.test.js"; // 【v473 planner】保存したプラン（まだ始めていないプラン）と続きから（巡礼の途中）の区別・同じプランを二重に出さない・古い形のデータ・写真の無い聖地の「写真なし」（別の画像を代わりに出さない）
     import { runSeichiV474Tests } from "./tests/seichiV474.test.js"; // 【v474 seichi】聖地の写真・関連動画のサムネイル・写真なし・読めない画像の区別／条件を外しても地図は最後に見ていた位置のまま
     import { runSeichiV475Tests } from "./tests/seichiV475.test.js"; // 【v475 seichi】地図の［日本全体］・海外→すべても位置を保つ・関連動画が読めないときの文字・保存したプランの複製
+    import { runSeichiV475bTests } from "./tests/seichiV475b.test.js"; // 【v475b seichi】画像・写真を読み込めなかったときの文字の統一・保存したプランの複製の安全確認（進み具合・行った記録を写さない）
     import { runSeichiFeaturesV442Tests } from "./tests/seichiFeaturesV442.test.js"; // 【v442 seichi-features】おまかせ（質問AI と共通の選び方）・詳細の作品・メンバー・写真の3行・推しメンを先頭に・ふり返りの年・月ごと・思い出アルバムへの入口
     import { runSeichiSnsV441Tests } from "./tests/seichiSnsV441.test.js"; // 【v441】聖地の掲載基準（私的な外出の近況投稿を外す・利用者の記録を消さない・情報源の種類・ファン調査の推定）
     import { runFiltersV444Tests } from "./tests/filtersV444.test.js"; // 【v444 filters】聖地の種類の複数選択・SNS は投稿へのリンクで絞る・MV・写真集の撮影地・動画の無い作品の帯
@@ -1185,6 +1186,7 @@
     await runSeichiPlannerV473Tests();
     await runSeichiV474Tests();
     await runSeichiV475Tests();
+    await runSeichiV475bTests();
     await runQaV460Tests();
     await runQaV461Tests();
     await runQaV463Tests();

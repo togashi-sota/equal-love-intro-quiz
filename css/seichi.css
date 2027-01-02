@@ -3561,6 +3561,11 @@
 .seichi-nophoto-phrase {
   display: inline-block;
 }
+/* 【v475b seichi】句の中の細かい切れ目（「読み込め／ません」）。句が1行に入るとき（カード・プレビュー）は1つの句のまま。
+   入らないとき（プランナーの 52px の四角）だけ、ここで折り返す（字の途中「読み込めま／せん」では折り返さない） */
+.seichi-nophoto-piece {
+  display: inline-block;
+}
 .seichi-art.is-nophoto:has(.seichi-nophoto-label.is-phrases) .seichi-art-icon {
   max-width: 16px;
 }

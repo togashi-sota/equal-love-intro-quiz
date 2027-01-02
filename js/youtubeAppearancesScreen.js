@@ -100,7 +100,7 @@ function buildThumbnail(video) {
   link.setAttribute("aria-hidden", "true");
   if (video.kind === "short") link.classList.add("is-short");
   const fallback = el("span", "yta-thumb-fallback");
-  fallback.append(el("span", "yta-thumb-fallback-mark", "▶"), el("span", "yta-thumb-fallback-text", "画像を表示できません"));
+  fallback.append(el("span", "yta-thumb-fallback-mark", "▶"), el("span", "yta-thumb-fallback-text", "画像を読み込めません")); // 【v475b seichi 本人の依頼 §5】前は「画像を表示できません」（字数は同じ）
   const image = el("img", "yta-thumb-image");
   image.alt = "";
   image.loading = "lazy";
