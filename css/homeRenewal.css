@@ -2688,6 +2688,15 @@ html {
 .backup-hold-compare thead th {
   color: #5b3a4c;
   font-weight: 700;
+  /* 「バックアップ」が SE 320 で2行に割れないよう、見出しだけ少し小さく・折り返さない */
+  font-size: 0.75rem;
+  padding-left: 2px;
+  padding-right: 2px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.backup-hold-compare thead th:first-child {
+  width: 34%;
 }
 .backup-hold-compare th[scope="row"] {
   text-align: left;
@@ -2698,6 +2707,10 @@ html {
   font-size: 0.75rem;
   color: #5b3a4c;
   overflow-wrap: anywhere;
+}
+.backup-hold-time-value {
+  display: inline-block;
+  white-space: nowrap;
 }
 .backup-hold-list-head {
   margin: 10px 0 0;

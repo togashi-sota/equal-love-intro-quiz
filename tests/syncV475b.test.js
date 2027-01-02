@@ -260,7 +260,7 @@ function runComparisonAndTextTests() {
   assertEqual(/第\d+版|syncMeta|writeId|gen|backupId|UID/.test(all), false, "v475b 文: 開発者の言葉（第○版・syncMeta・writeId・gen・backupId・UID）を出さない");
   assertEqual(d.choices[0].note.includes("バックアップの方で消した記録（1件）は戻しません"), true, "v475b 文: 合わせるの説明に、消した記録を戻さないことを書く（実際の処理と同じ）");
   assertEqual(d.choices[1].note.includes("プレイ履歴 2件") && d.choices[1].note.includes("称号は消えません"), true, "v475b 文: 上書きの説明に、失われる記録の数を書く");
-  assertEqual(d.comparisonTimes, ["バックアップが最後に保存された：1月2日 21:00"], "v475b 文: 分からない時刻（この端末の最後のバックアップ）は出さない");
+  assertEqual(d.comparisonTimes, ["バックアップの最後の保存：1月2日 21:00"], "v475b 文: 分からない時刻（この端末の最後のバックアップ）は出さない");
   const none = describeHeldBackup({});
   assertEqual([none.comparison, none.comparisonTimes], [null, []], "v475b 文: 数が無ければ比べる表を出さない");
 }

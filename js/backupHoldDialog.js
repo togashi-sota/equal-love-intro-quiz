@@ -65,7 +65,17 @@ export function renderBackupHoldDialog(dialog, info, { onChoose } = {}) {
     });
     table.append(thead, tbody);
     compare.push(table);
-    text.comparisonTimes.forEach((line) => compare.push(el("p", "backup-hold-time", line)));
+    // 時刻（「12月29日 8:20」）の途中で折り返さないよう、「：」のあとを1つのまとまりにする（SE 320 で確かめた）
+    text.comparisonTimes.forEach((line) => {
+      const p = el("p", "backup-hold-time");
+      const cut = line.indexOf("：");
+      if (cut < 0) {
+        p.textContent = line;
+      } else {
+        p.append(document.createTextNode(line.slice(0, cut + 1)), el("span", "backup-hold-time-value", line.slice(cut + 1)));
+      }
+      compare.push(p);
+    });
   }
   const listHead = el("p", "backup-hold-list-head", "この端末に無い記録（バックアップにだけある）");
   const list = el("ul", "backup-hold-list");

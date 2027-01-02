@@ -635,8 +635,8 @@ export function describeHeldBackup({ cloudAt = null, cloudOnly = null, titlesAdd
     comparison: comparison && comparison.rows?.length ? comparison : null,
     comparisonTimes: comparison
       ? [
-          ...(Number.isFinite(comparison.deviceSavedAt) ? [`この端末が最後にバックアップ：${formatTime(comparison.deviceSavedAt)}`] : []),
-          ...(Number.isFinite(comparison.cloudSavedAt) ? [`バックアップが最後に保存された：${formatTime(comparison.cloudSavedAt)}`] : []),
+          ...(Number.isFinite(comparison.deviceSavedAt) ? [`この端末の最後の保存：${formatTime(comparison.deviceSavedAt)}`] : []),
+          ...(Number.isFinite(comparison.cloudSavedAt) ? [`バックアップの最後の保存：${formatTime(comparison.cloudSavedAt)}`] : []),
         ]
       : [],
     cloudOnlyLines: lostLines,
