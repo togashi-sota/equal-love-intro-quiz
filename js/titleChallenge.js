@@ -334,26 +334,60 @@ export function describeInstantChallengeOutcome(run, challenge = activeChallenge
   return `挑戦中の「${name}」は、今回は条件に届きませんでした：${reasons.map((key) => INSTANT_SHORTFALL_TEXT[key]).join("・")}`;
 }
 
-// 【v475 titles・本人の依頼 2027-01-02 §3】聞き直したあとの小さな状態表示（一瞬チャレンジの問題画面の上の行）。
-// 出すのは「一瞬マスターに［この称号に挑戦する］から挑戦している回で、この回に「もう一度聞く」を1回以上押した」ときだけ。
-//   ・ふだんのプレイ（挑戦していない回）・ほかの称号に挑戦中の回・苦手曲やオリジナル問題の一瞬（練習で判定しない）・
-//     一瞬マスターを取得済み（帯の遊び方の条件も出さない）のときは null（何も出さない）
-//   ・確認のダイアログは出さない（押した瞬間に音を出すのは今までどおり。表示は音を止めない・ボタンを動かさない）
-// 判定は変えない（取れるかどうかは今までどおり js/achievementEvaluation.js の requiresNoReplay が決める）。
-//   run：{ replayCount（この回の「もう一度聞く」の合計）, practiceModeId（練習の入口なら文字列）, isUnlocked（一瞬マスターを取得済みか） }
-const REPLAY_STATUS_TITLE_IDS = new Set(["instant_master"]);
+// 【v475 titles・本人の依頼 2027-01-02 §3／v475b titles・本人の依頼 2027-01-02 §4】ゲーム中の操作で条件を外れたときの小さな状態表示
+// （一瞬チャレンジの問題画面の上の行）。文は「この回は○○対象外」の1行だけ。
+// 出すのは「一瞬チャレンジの称号に［この称号に挑戦する］から挑戦している回で、遊んでいる途中の操作で、その称号の条件を外れた」ときだけ。
+//   ・「途中の操作」は2つ：「もう一度聞く」（条件 requiresNoReplay）と、問題画面の［戻る］→［やり直す］（条件 maxRestartCount）
+//   ・どの称号が対象かは、条件の表（js/achievementEvaluation.js の INSTANT_CHALLENGE_TITLE_CONDITIONS）から決める。
+//     いまの条件では 一瞬エース（やり直し0回）・一瞬マスター（やり直し0回＋聞き直し0回）・即聞即答（聞き直し0回）。
+//     一瞬ビギナー・一瞬チャレンジャーはどちらの操作でも外れないので、何も出さない
+//   ・外れたかどうかは、判定と同じ関数（listInstantChallengeShortfalls）に同じ形の材料を渡し、"restart"・"replay" の理由が出たかで決める
+//     （表示の決まりを別に書かないので、判定と必ず一致する。判定そのものは変えない）
+//   ・ふだんのプレイ（挑戦していない回）・ほかのゲームの称号に挑戦中・苦手曲やオリジナル問題の一瞬（練習で判定しない）・
+//     その称号を取得済みのときは null（何も出さない）
+//   ・確認のダイアログは出さない（押した瞬間に音を出す・やり直すのは今までどおり。表示はボタンを動かさない）
+//   run：{ replayCount（この回の「もう一度聞く」の合計）, restartCount（この挑戦の［やり直す］の回数）,
+//          practiceModeId（練習の入口なら文字列）, isUnlocked（その称号を取得済みか） }
+// 材料が欠けているとき（数が分からない）は「外れた」と言わない（分からないことを対象外と出さない）。
+const IN_PLAY_SHORTFALL_KEYS = Object.freeze(["restart", "replay"]);
 
-// いまの挑戦が「聞き直しで外れる状態表示」の対象か（対象でないときは、取得済みかを読みに行かずに済ませるため）
+// いまの挑戦の称号の条件のうち、ゲーム中の操作で外れるもの（やり直しの上限か、聞き直し0回）を持つ条件。無ければ null
+function getInPlayTitleCondition(challenge) {
+  if (!challenge || challenge.groupKey !== "instantChallenge") return null;
+  const condition = getInstantChallengeTitleCondition(challenge.achievementId);
+  if (!condition) return null;
+  return condition.maxRestartCount !== null || condition.requiresNoReplay ? condition : null;
+}
+
+// いまの挑戦が「途中の操作で外れる状態表示」の対象か（対象でないときは、取得済みかを読みに行かずに済ませるため）
 export function isReplayStatusChallenge(challenge = activeChallenge) {
-  return Boolean(challenge && challenge.groupKey === "instantChallenge" && REPLAY_STATUS_TITLE_IDS.has(challenge.achievementId));
+  return Boolean(getInPlayTitleCondition(challenge));
+}
+
+// この回の途中の操作で外れた理由の鍵（"restart"・"replay"）。外れていなければ空の配列
+export function listInPlayChallengeShortfalls(run, challenge = activeChallenge) {
+  const condition = getInPlayTitleCondition(challenge);
+  if (!condition || !run) return [];
+  const replayCount = Number(run.replayCount);
+  const restartCount = Number(run.restartCount);
+  // 結果画面で判定に渡すのと同じ意味の材料：noReplayUsed は「この回のどの問題でも聞き直していない」、restartCount は［やり直す］の回数。
+  // 全問正解・最後まで遊んだことは、まだ分からないので「満たした」ことにして、途中の操作の理由だけを取り出す
+  const reasons = listInstantChallengeShortfalls(condition, {
+    isCleared: true,
+    completed: true,
+    noReplayUsed: !(replayCount > 0),
+    restartCount: Number.isFinite(restartCount) ? restartCount : 0,
+  });
+  return reasons.filter((key) => IN_PLAY_SHORTFALL_KEYS.includes(key));
 }
 
 export function describeReplayChallengeStatus(run, challenge = activeChallenge) {
   if (!isReplayStatusChallenge(challenge)) return null;
   if (!run || run.practiceModeId || run.isUnlocked) return null;
-  if (!(Number(run.replayCount) > 0)) return null;
+  if (listInPlayChallengeShortfalls(run, challenge).length === 0) return null;
   const name = ACHIEVEMENTS.find((achievement) => achievement.id === challenge.achievementId)?.name ?? challenge.achievementId;
-  // SE（幅320）でも［設定に戻る］の右の1行に収まる長さにする（「の」を入れると末尾が切れた：撮影で確認）
+  // SE（幅320）でも［設定に戻る］の右の1行に収まる長さにする（「の」を入れると末尾が切れた：v475 の撮影で確認）。
+  // 聞き直し・やり直しのどちらで外れても同じ文（理由は結果画面の1行に出る：describeInstantChallengeOutcome）
   return `この回は${name}対象外`;
 }
 
