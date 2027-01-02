@@ -3,6 +3,9 @@
 // この画面は使うときだけ読み込む（ホームの注意の帯を押したとき。js/homeScreen.js）。
 // 画面に出すのは数と分類の名前だけ（履歴の中身・曲名などは出さない）。iPhone SE（幅320）で崩れないよう、
 // ボタンは縦に並べ、文は短くする（tests/syncV475.test.js で長さを確かめる）。
+// 【v475b・本人の依頼 §2】開発者の言葉（版の番号など）を出さない。選択肢は本人の案の言葉。
+//   この端末とバックアップの数（称号・プレイ履歴など。取得できた数だけ）と、最後に保存した時刻を表で並べる。
+//   画面を開いただけ・閉じただけ（×・［あとで決める］）では何も書かない。上書きは2回押したときだけ。
 import { getHeldBackupInfo, resolveHeldBackup } from "./backupSync.js";
 import { describeHeldBackup } from "./backupSyncGuard.js";
 
@@ -44,6 +47,27 @@ export function renderBackupHoldDialog(dialog, info, { onChoose } = {}) {
   head.append(title, closeButton);
 
   const lead = el("p", "backup-hold-lead", text.lead);
+  // 並べて比べる表（取得できた数だけ。無い種類の行は出さない）
+  const compare = [];
+  if (text.comparison) {
+    const table = el("table", "backup-hold-compare");
+    const head = el("tr");
+    ["", "この端末", "バックアップ"].forEach((label) => head.append(el("th", "", label)));
+    const thead = el("thead");
+    thead.append(head);
+    const tbody = el("tbody");
+    text.comparison.rows.forEach((row) => {
+      const tr = el("tr");
+      const th = el("th", "", row.label);
+      th.scope = "row";
+      tr.append(th, el("td", "", row.device), el("td", "", row.cloud));
+      tbody.append(tr);
+    });
+    table.append(thead, tbody);
+    compare.push(table);
+    text.comparisonTimes.forEach((line) => compare.push(el("p", "backup-hold-time", line)));
+  }
+  const listHead = el("p", "backup-hold-list-head", "この端末に無い記録（バックアップにだけある）");
   const list = el("ul", "backup-hold-list");
   text.cloudOnlyLines.forEach((line) => list.append(el("li", "", line)));
   const titlesNote = el("p", "backup-hold-note", text.titlesNote);
@@ -60,14 +84,14 @@ export function renderBackupHoldDialog(dialog, info, { onChoose } = {}) {
       // 上書きは消える記録があるので、2回押したときだけ進める（確認の画面を重ねない）
       if (choice.id === "keep-device" && button.dataset.armed !== "1") {
         button.dataset.armed = "1";
-        button.querySelector("b").textContent = "もう一度押すと上書きします";
+        button.querySelector("b").textContent = choice.confirmLabel ?? "もう一度押すと上書きします";
         return;
       }
       onChoose?.(choice.id, { status, buttons });
     });
     buttons.append(button);
   });
-  dialog.append(head, lead, ...(text.cloudOnlyLines.length ? [list] : []), titlesNote, buttons, status);
+  dialog.append(head, lead, ...compare, ...(text.cloudOnlyLines.length ? [listHead, list] : []), titlesNote, buttons, status);
   return dialog;
 }
 
@@ -85,6 +109,14 @@ export function openBackupHoldDialog() {
       parts.buttons.querySelectorAll("button").forEach((b) => (b.disabled = true));
       parts.status.textContent = "保存しています…";
       const result = await resolveHeldBackup(choice);
+      if (!result.ok && result.failure === "changed") {
+        // 止めたあとにバックアップが変わった：新しい中身で確かめ直した画面に描き直す（何も合わせていない）
+        parts.status.textContent = result.reason;
+        const fresh = getHeldBackupInfo();
+        if (!fresh) setTimeout(() => close(dialog), 2400);
+        else parts.buttons.querySelectorAll("button").forEach((b) => (b.disabled = false));
+        return;
+      }
       if (result.ok) {
         parts.status.textContent = choice === "merge" ? "合わせました。称号・履歴を確かめてください。" : "この端末の記録で保存しました。";
         setTimeout(() => close(dialog), 1600);

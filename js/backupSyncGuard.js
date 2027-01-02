@@ -7,7 +7,7 @@
 //   B1：クラウドが「この端末が最後に書いたもの」でなければ、自動では上書きしない（止めて本人に選んでもらう）。
 //       新旧は端末の時計では決めない。書くたびに payload の中へ「書いた印」（syncMeta）を入れ、端末も同じ印を覚える。
 //       ・writeId … 書くたびに作る乱数（時計を使わない）。クラウドの印と端末が覚えている印が同じなら「自分が最後に書いた」
-//       ・gen … クラウドの版番号（読んだクラウドの gen ＋1 で書く。画面に「第○版」と出すためだけ。判定には使わない）
+//       ・gen … クラウドの版番号（読んだクラウドの gen ＋1 で書く。判定には使わない。【v475b】画面には出さない）
 //       ・at … serverTimestamp（サーバーの時刻。表示の参考だけ）
 //       ・古い版のアプリ（v474 まで）は payload を丸ごと置き換えるので、書くと syncMeta が消える。その場合の印は
 //         「legacy:」＋クラウドの updatedAt（サーバーの時刻。端末の時計ではない）として扱う。
@@ -19,7 +19,13 @@
 //   syncMeta は文字列ではなくオブジェクトなので、復元（writeRestoredEntries・prepareRestoreEntries。v474 も同じ）は
 //   「文字列でない値は飛ばす」決まりで端末へ書かない（古い版のアプリがこのバックアップを戻しても、余計なキーは増えない）。
 //
-// このファイルは Firebase・DOM に触れない。localStorage は引数で差し替えられる（tests/syncV475.test.js から直接確かめる）。
+// 【v475b（2027-01-02）で足したこと】
+//   ・同時書き込み：書く直前に syncMeta だけを「比べて交換」で予約する（state: "writing"）。予約が通った端末だけが payload を書く
+//     （reserveCloudWrite は js/backupSync.js。ここは予約の値・判定の純粋な部品）
+//   ・取得日：未来の日付を「今」に丸めない（js/titleDateTrust.js）
+//   ・「記録を確認して合わせる」の中身（planHeldMerge）：バックアップの方で消した記録を戻さない。上書きの前の控え（planOverwriteHold）。
+//     画面に並べる数（buildHeldComparison）・画面の文（describeHeldBackup）
+// このファイルは Firebase・DOM に触れない。localStorage は引数で差し替えられる（tests/syncV475.test.js・tests/syncV475b.test.js から直接確かめる）。
 
 import { planBackupMerge, classifyBackupKey, CATEGORY_LABELS, HOLD_LOGICAL_KEY, HISTORY_LIMITS, historyEntryKey } from "./identityDataComparison.js";
 import { isTrustedTitleDate, chooseTitleDate, TITLE_DATE_FLOOR_ISO, TITLE_DATE_FUTURE_TOLERANCE_MS } from "./titleDateTrust.js";
@@ -559,15 +565,12 @@ export function planOverwriteHold(deviceEntries, cloudEntries, { now = Date.now(
       const plan = planBackupMerge({ [key]: cloud[key] }, device[key] === undefined ? {} : { [key]: device[key] });
       if (!plan.keys[0]?.willChange) return;
     }
-    if (typeof device[key] !== "string") {
-      // この端末に無い項目：上書きしても、この端末の記録はそのまま。バックアップの値は控えに残す（戻すと入る）
-      items.push({ key, category, label: CATEGORY_LABELS[category] ?? "そのほか", reason: "overwritten-backup", previous: cloud[key], current: "" });
-      return;
-    }
+    // この端末に値が無い項目は、今の控えの画面（入れ替え）では戻せない形になるので控えに入れない
+    //（上書きの説明の「消える記録」には、findCloudOnlyRecords の数として出る）
+    if (typeof device[key] !== "string") return;
     items.push({ key, category, label: CATEGORY_LABELS[category] ?? "そのほか", reason: "overwritten-backup", previous: cloud[key], current: device[key] });
   });
-  // この端末に値が無い項目は、今の控えの画面（入れ替え）では戻せない形になるので、控えには入れない（数えるだけ）
-  const swappable = items.filter((item) => item.current !== "");
+  const swappable = items;
   if (swappable.length === 0) return { holdRaw: null, keptKeys: [] };
   let holdValue = null;
   try {

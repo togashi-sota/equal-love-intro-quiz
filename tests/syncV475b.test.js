@@ -274,3 +274,39 @@ export function runSyncV475bTests() {
   runOverwriteHoldTests();
   runComparisonAndTextTests();
 }
+
+// ---------------------------------------------------------------------------
+// 画面（ブラウザだけ）：開いただけ・閉じただけ・1回押しただけでは何も選ばない／先の日付を日付として出さない
+// ---------------------------------------------------------------------------
+export async function runSyncV475bBrowserTests() {
+  if (typeof document === "undefined") return;
+  const { renderBackupHoldDialog } = await import("../js/backupHoldDialog.js");
+  const { formatUnlockedDate } = await import("../js/achievementList.js");
+  const info = {
+    cloudAt: NOW,
+    cloudOnly: { history: 2, bests: 1, otherLabels: ["推しメン"] },
+    titlesAdded: 1,
+    comparison: { rows: [{ label: "称号", device: "3個", cloud: "3個" }, { label: "プレイ履歴", device: "10件", cloud: "12件" }], cloudSavedAt: NOW, deviceSavedAt: NOW - 86400000 },
+    mergePreview: { fromCloudHistory: 2, deletedInBackup: 0, unknownBase: [] },
+    overwriteHeldCount: 1,
+  };
+  const chosen = [];
+  const dialog = document.createElement("dialog");
+  document.body.append(dialog);
+  renderBackupHoldDialog(dialog, info, { onChoose: (id) => chosen.push(id) });
+  assertEqual(chosen, [], "v475b 画面: 開いただけでは何も選ばない（何も書かない）");
+  const rows = [...dialog.querySelectorAll(".backup-hold-compare tbody tr")].map((tr) => [...tr.children].map((c) => c.textContent));
+  assertEqual(rows, [["称号", "3個", "3個"], ["プレイ履歴", "10件", "12件"]], "v475b 画面: この端末とバックアップの数を並べる");
+  assertEqual(dialog.querySelectorAll(".backup-hold-time").length, 2, "v475b 画面: 最後に保存した時刻を2つ出す（分かるときだけ）");
+  assertEqual(/第\d+版|syncMeta|writeId/.test(dialog.textContent), false, "v475b 画面: 開発者の言葉が出ない");
+  const keep = dialog.querySelector('[data-choice="keep-device"]');
+  keep.click();
+  assertEqual([chosen, keep.dataset.armed, keep.querySelector("b").textContent], [[], "1", "もう一度押すと上書きします"], "v475b 画面: 上書きは1回押しただけでは進まない");
+  dialog.querySelector(".backup-hold-close").click();
+  assertEqual(chosen, ["later"], "v475b 画面: ×は「あとで決める」と同じ（上書きしない）");
+  keep.click();
+  assertEqual(chosen, ["later", "keep-device"], "v475b 画面: 2回押したときだけ上書きを選ぶ");
+  dialog.remove();
+  assertEqual(formatUnlockedDate("2026-12-01T00:00:00.000Z", NOW), "2026/12/1 獲得", "v475b 画面: ふつうの取得日は今までどおり出す");
+  assertEqual(formatUnlockedDate("2027-03-01T00:00:00.000Z", NOW), null, "v475b 画面: 先の（未来の）取得日は日付として出さない（「取得済み」と出る）。保存の値は変えない");
+}

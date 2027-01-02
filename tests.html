@@ -561,6 +561,7 @@
     import { runQuizSetupMemoryTests } from "./tests/quizSetupMemory.test.js";
     import { runPlayerProfileTests } from "./tests/playerProfile.test.js";
     import { runBackupSyncTests } from "./tests/backupSync.test.js";
+    import { runSyncV475bTests, runSyncV475bBrowserTests } from "./tests/syncV475b.test.js"; // 【v475b sync】同時書き込みの予約・合わせる処理の表・取得日・上書きの控え・画面の文
     import { runSyncV475Tests } from "./tests/syncV475.test.js"; // 【v475 sync】B1（クラウドの方が新しければ自動で上書きしない）＋B2（称号は消えない）の判定
     import { runSyncV474Tests } from "./tests/syncV474.test.js"; // 【v474 sync】起動時の称号の後付けで、バックアップの中身は称号だけが変わる・復元は称号を足し合わせる
     import { runDataPackImportTests } from "./tests/dataPackImport.test.js";
@@ -955,6 +956,8 @@
     runBackupSyncTests();
     runSyncV474Tests();
     runSyncV475Tests();
+    runSyncV475bTests();
+    await runSyncV475bBrowserTests();
     await runDataPackImportTests();
     await runZipPackImportTests();
     runScrollLockTests();
