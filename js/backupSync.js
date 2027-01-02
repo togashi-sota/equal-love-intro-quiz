@@ -768,8 +768,8 @@ async function performSyncCore() {
     const device = getDeviceMark();
     // 【v475b・同時書き込み（S8）】確かめたあとに誰かが書いていないかを、書く直前にサーバーで比べて予約する（比べて交換）。
     //   予約が断られたら、もう一度確かめる（新しい中身で止める・称号を足す・書く、のどれかになる）。3回まで
+    let reserved = false;
     if (guard.kind === "write") {
-      let reserved = false;
       let fallBackToPlainWrite = false;
       for (let attempt = 0; attempt < 3 && !reserved && !fallBackToPlainWrite; attempt += 1) {
         addPendingWriteId(backupId, writeId); // 予約が通って、返事だけ届かなかったときも「自分の印」と分かるように
@@ -828,8 +828,10 @@ async function performSyncCore() {
       firebaseSafeEntries[encodeKeyForFirebase(logicalKey)] = value;
     }
     // 書いた印（クラウドの版番号・この書き込みの乱数・この端末の印・サーバーの時刻）。payload の中に置く（v2.2 の Rules のまま書ける）。
-    // 【v475b】予約と同じ writeId・gen で書く（予約の「書いている途中」の印は、この書き込みで消える）
-    const syncMeta = buildSyncMeta({ cloudGen: guard.cloudGen ?? 0, writeId, device, serverTimestampValue: serverTimestamp() });
+    // 【v475b】予約と同じ writeId で書く（予約の「書いている途中」の印は、この書き込みで消える）。
+    //   版番号（gen）は予約でも1つ、書き終えるときにもう1つ進める（Rules の候補 compat・strict の「書くたびに gen が1つ進む」にも合う。
+    //   v2.2 は gen を見ない。アプリの中でも gen は印の目安で、同じかどうかは writeId で決めている）
+    const syncMeta = buildSyncMeta({ cloudGen: (guard.cloudGen ?? 0) + (reserved ? 1 : 0), writeId, device, serverTimestampValue: serverTimestamp() });
     firebaseSafeEntries[SYNC_META_FIELD] = syncMeta;
     addPendingWriteId(backupId, writeId);
 
