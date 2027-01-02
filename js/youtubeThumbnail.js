@@ -61,7 +61,7 @@ export function buildMvThumbnailElement(youtubeUrl, options = {}) {
   thumbImg.loading = "lazy";
   watchImageFailure(thumbImg, () => {
     // 【v452 ux・本人の指示 §19】すぐ下に同じ行き先の［MVを見る］がある画面（楽曲一覧・＝LOVEについて）は、
-    // 代わりの箱（SE で高さ 約87px）を出さずに隠す（failMode: "hide"）。箱は「画像を表示できません」と言うだけで、
+    // 代わりの箱（SE で高さ 約87px）を出さずに隠す（failMode: "hide"）。箱は「画像を読み込めません」（v475a までは「画像を表示できません」）と言うだけで、
     // 押した先は下のボタンと同じだった。隠せば行が短くなり、曲名・ボタンが近づく（v452\ux の比較）
     if (!options.title || options.failMode === "hide") {
       thumbLink.hidden = true;
@@ -71,7 +71,8 @@ export function buildMvThumbnailElement(youtubeUrl, options = {}) {
     // 曲名はすぐ上の行に大きく出ているので、箱の中は種類（MV など）と理由だけ（SE の狭い箱でも折れずに読める）。
     // 曲名は読み上げ（aria-label）に残る
     thumbLink.replaceChildren(
-      buildImageFallback({ title: options.kindLabel ?? "MV", kind: "画像を表示できません", doc: thumbLink.ownerDocument })
+      // 【v475b seichi 本人の依頼 §5】「画像を表示できません」→「画像を読み込めません」（アプリの中の読み込みの失敗の言い方に揃えた。字数は同じ）
+      buildImageFallback({ title: options.kindLabel ?? "MV", kind: "画像を読み込めません", doc: thumbLink.ownerDocument })
     );
   });
   thumbLink.appendChild(thumbImg);

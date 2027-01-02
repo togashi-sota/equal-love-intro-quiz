@@ -211,7 +211,7 @@ async function runAutoAdvanceTests() {
   const items = [countingItem("a", "photo", blobs[0], { seconds: 0.2 }), countingItem("bad", "photo", new Error("消えた写真"), { seconds: 0.2 }), countingItem("b", "photo", blobs[1], { seconds: 0.2 })];
   const player = openMemoryPlayer({ items, mode: "slideshow", storage, labEnabled: false });
   await waitFor(() => document.getElementById("mp-message"));
-  assertEqual(document.getElementById("mp-message")?.textContent.includes("表示できませんでした"), true, "読めない写真：理由を出す");
+  assertEqual(document.getElementById("mp-message")?.textContent.includes("この写真を読み込めませんでした"), true, "読めない写真：理由を出す（v475b：「この写真を読み込めませんでした」。動画と同じ言い方）");
   await waitFor(() => document.getElementById("mp-end"), 8000);
   assertEqual([Boolean(document.getElementById("mp-end")), player.getState().playing, player.getState().urls], [true, false, 0], "自動で次へ進み（読めないものは飛ばす）、最後まで見たら止まる（Object URL を残さない）");
   document.getElementById("mp-replay").click();

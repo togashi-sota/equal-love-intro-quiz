@@ -149,12 +149,18 @@ export function categoryArt(category, size = "card") {
 //   淡い地に小さな種類の印＋「写真なし」の文字にする（v442 の詳細の「写真はまだありません」の帯と同じ考え。種類の印は場所の種類の目印で、写真の代わりではない）。
 //   reason：none（写真が登録されていない）／unavailable（写真はあるが読み込めない＝電波が無いなど）
 // 【v474 seichi 本人の依頼 §6】video-unavailable：写真は無く、関連動画のサムネイルを出そうとしたが読み込めない（電波が無い・動画が非公開になったなど）。
-//   「写真なし」（写真が登録されていない）と「写真を読めません」（写真はあるが読めない）のどちらとも違うので、別の文字にする（点線の枠は読めないときの共通の印）
+//   「写真なし」（写真が登録されていない）と「写真を読み込めません」（写真はあるが読めない。v475a までは「写真を読めません」）のどちらとも違うので、別の文字にする（点線の枠は読めないときの共通の印）
 // 【v475 seichi 本人の依頼 §3】関連動画の画像が読めないとき：v474 の「画像を読めません」は言い方が不自然なので「画像を読み込めません」。
 //   SE のカード（幅 88px）では1行に入らないので、句の切れ目（「画像を／読み込めません」）で2行にする（字の途中で折り返さない）。
 //   ほかの候補（「画像を読み込めませんでした」「画像を表示できません」など）と測った表は C:\EqualLove-ai-lab\v475\seichi\NOTES.md
 //   配列は句（この単位で折り返す）。文字だけを比べると「画像を読み込めません」
-const NO_PHOTO_LABELS = { none: "写真なし", unavailable: "写真を読めません", "video-unavailable": ["画像を", "読み込めません"] };
+// 【v475b seichi 本人の依頼 §5】写真が読めないときも「写真を読めません」→「写真を読み込めません」に揃える（アプリの中の言い方の決まり）。
+//   ・小さな印（一覧のカード・地図のプレビュー・プランナーの小さな絵）：「○○を読み込めません」（句の切れ目で折り返す）
+//   ・文（詳細の帯・案内）：「○○を読み込めませんでした」
+//   ・写真が登録されていないときは「写真なし」「写真はまだありません」のまま（読み込みの失敗と分ける）
+//   句の中の配列は、さらに細かい切れ目（プランナーの 52px の四角のように1句が1行に入らないときだけ、ここで折り返す。
+//   「読み込めま／せん」のような字の途中の折り返しを避ける）。測った数字は C:\EqualLove-ai-lab\v475b\seichi\NOTES.md
+const NO_PHOTO_LABELS = { none: "写真なし", unavailable: ["写真を", ["読み込め", "ません"]], "video-unavailable": ["画像を", ["読み込め", "ません"]] };
 const NO_PHOTO_VISUALS = { none: "no-photo", unavailable: "photo-unavailable", "video-unavailable": "video-unavailable" };
 export function noPhotoElement({ tone, icon }, size = "card", { reason = "none" } = {}) {
   const box = artElement({ tone, icon }, size);
@@ -168,7 +174,15 @@ export function noPhotoElement({ tone, icon }, size = "card", { reason = "none" 
     words.forEach((word) => {
       const phrase = document.createElement("span");
       phrase.className = "seichi-nophoto-phrase";
-      phrase.textContent = word;
+      if (Array.isArray(word)) {
+        // 句の中の細かい切れ目（入りきらないときだけ使う）
+        word.forEach((part) => {
+          const piece = document.createElement("span");
+          piece.className = "seichi-nophoto-piece";
+          piece.textContent = part;
+          phrase.append(piece);
+        });
+      } else phrase.textContent = word;
       label.append(phrase);
     });
   } else label.textContent = words;

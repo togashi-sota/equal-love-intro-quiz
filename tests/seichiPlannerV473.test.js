@@ -4,7 +4,7 @@
 // ・巡礼を始めて終わっていないプランは「巡礼の途中のプラン」（続きから）だけに出し、保存したプランの一覧には出さない（二重に出さない）
 // ・全部回って［巡礼を終える］をまだ押していないプランは「全部回りました」の札で一覧に出す。終えたあとは保存したプランに戻る
 // ・保存の形（equalLoveSeichi.v1 の routes・plannerRun）は変えない。v470・v471 の形のままのデータを読める
-// ・写真の無い聖地：一覧のカード・地図のプレビュー・プランナーは「写真なし」、写真が読めないときは「写真を読めません」。
+// ・写真の無い聖地：一覧のカード・地図のプレビュー・プランナーは「写真なし」、写真が読めないときは「写真を読み込めません」（v475a までは「写真を読めません」）。
 //   種類の色の絵・別の動画の画像を写真の代わりに出さない。詳細は YouTube に同意していないとき動画の説明を出さない
 // 本物の localStorage（保存場所）・位置情報・地図は使わない（にせもの）。YouTube の同意の印だけは本物の localStorage を一時的に変えて元に戻す
 import { initSeichiScreen, openSeichi, openPlanner, openSpot, setMapForTest, selectMapSpotForTest, getSeichiUiStateForTest } from "../js/seichiScreen.js";
@@ -293,7 +293,7 @@ function runNoPhotoElementTests() {
   const mark = noPhotoElement(artOfCategory("cafe"), "card");
   assertEqual([mark.dataset.visual, mark.classList.contains("is-nophoto"), mark.classList.contains("seichi-art--cafe"), text(mark), mark.querySelectorAll("img").length, mark.getAttribute("aria-hidden")], ["no-photo", true, true, "写真なし", 0, "true"], "写真なし：種類の小さな印＋「写真なし」（画像は使わない）");
   const off = noPhotoElement(artOfCategory("live-venue"), "preview", { reason: "unavailable" });
-  assertEqual([off.dataset.visual, text(off)], ["photo-unavailable", "写真を読めません"], "写真が読めないとき：「写真を読めません」");
+  assertEqual([off.dataset.visual, text(off)], ["photo-unavailable", "写真を読み込めません"], "写真が読めないとき：「写真を読み込めません」（v475b。前は「写真を読めません」）");
   const noConsent = videoThumbElement("abcdefghijk", { fallback: artOfCategory("cafe"), canLoadMedia: () => false, fallbackElement: () => noPhotoElement(artOfCategory("cafe"), "card") });
   assertEqual([noConsent.dataset.visual, noConsent.querySelectorAll("img").length], ["no-photo", 0], "YouTube に同意していない：動画の画像を読まずに「写真なし」");
   const plain = videoThumbElement("abcdefghijk", { fallback: artOfCategory("cafe"), canLoadMedia: () => false });

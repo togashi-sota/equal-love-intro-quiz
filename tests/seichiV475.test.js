@@ -311,7 +311,7 @@ function runWordingTests() {
   const phrases = [...box.querySelectorAll(".seichi-nophoto-phrase")].map((element) => element.textContent);
   assertEqual([text(box), phrases, box.dataset.visual, box.querySelectorAll("img").length], ["画像を読み込めません", ["画像を", "読み込めません"], "video-unavailable", 0], "関連動画の画像が読めない：「画像を読み込めません」（句の切れ目で折り返す。画像は使わない）");
   const others = ["none", "unavailable"].map((reason) => text(noPhotoElement(fallback, "card", { reason })));
-  assertEqual(others, ["写真なし", "写真を読めません"], "ほかの2つ（写真なし・写真を読めません）は変えていない");
+  assertEqual(others, ["写真なし", "写真を読み込めません"], "ほかの2つ：写真なし（変えていない）・写真を読み込めません（v475b で揃えた）");
 }
 
 // ---- §4 E. 保存したプランの複製 ----

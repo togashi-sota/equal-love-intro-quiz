@@ -182,7 +182,7 @@ async function runImageFallbackTests() {
   link.querySelector("img").dispatchEvent(new Event("error"));
   assertEqual(link.classList.contains("is-fallback"), true, "サムネイルが届かないと代わりの表示になる");
   assertEqual(link.querySelector("img"), null, "壊れた画像は残さない");
-  assertEqual(/振り付け動画/.test(link.textContent) && /画像を表示できません/.test(link.textContent), true, "代わりの表示に種類と理由（曲名はすぐ上の行にある）");
+  assertEqual(/振り付け動画/.test(link.textContent) && /画像を読み込めません/.test(link.textContent), true, "代わりの表示に種類と理由（曲名はすぐ上の行にある）");
   assertEqual(link.textContent.includes("テストの曲"), false, "箱の中で曲名をくり返さない");
   assertEqual(link.href, "https://www.youtube.com/watch?v=abc123", "代わりの表示でもリンクは押せる");
   const plain = buildMvThumbnailElement("https://www.youtube.com/watch?v=abc124", { canLoadMedia: () => true });

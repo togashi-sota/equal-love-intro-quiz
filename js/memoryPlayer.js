@@ -681,7 +681,7 @@ export function openMemoryPlayer({ items, mode = "mixed", startIndex = 0, title 
     } catch {
       if (token !== state.token || state.closed) return;
       releaseView(previous);
-      failCurrent(item.kind === "video" ? "この動画を読み込めませんでした。" : "この写真を表示できませんでした。");
+      failCurrent(item.kind === "video" ? "この動画を読み込めませんでした。" : "この写真を読み込めませんでした。"); // 【v475b seichi 本人の依頼 §5】動画と同じ「読み込めませんでした」に揃えた（前は「この写真を表示できませんでした。」）
       return;
     }
     state.view = view;

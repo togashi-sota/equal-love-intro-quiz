@@ -297,7 +297,7 @@ async function runScreenTests() {
     assertEqual([image.alt, image.loading, image.getAttribute("referrerpolicy")], ["", "lazy", "no-referrer"], "画像：飾り（alt 空）・遅れて読む・参照元を送らない");
     image.dispatchEvent(new Event("error"));
     assertEqual(card.querySelector(".yta-thumb").classList.contains("is-broken"), true, "画像：読めないときは代わりの表示にする");
-    assertEqual(card.querySelector(".yta-thumb-fallback").textContent.includes("画像を表示できません"), true, "画像：代わりの表示の文字");
+    assertEqual(card.querySelector(".yta-thumb-fallback").textContent.includes("画像を読み込めません"), true, "画像：代わりの表示の文字");
     assertEqual(card.querySelector(".yta-thumb").getAttribute("aria-hidden"), "true", "画像：読み上げでは飛ばす（同じ行き先の［YouTube で見る］がある）");
 
     // 2人を選ぶ → いずれか／全員
