@@ -118,7 +118,8 @@ function runMergeTitlesTests() {
   assertEqual([future.changed, JSON.parse(future.raw).unlockedAtById.b], [false, "2026-12-20T00:00:00.000Z"], "v475sync: クラウドの未来の日付で端末の取得日を変えない");
   const futureOnlyCloud = mergeTitlesTrusted(ach([], {}), ach(["q"], { q: "2027-03-01T00:00:00.000Z" }), opt);
   assertEqual(JSON.parse(futureOnlyCloud.raw).unlockedAchievementIds, ["q"], "v475sync: 日付が信頼できなくても称号そのものは足す（称号を落とさない）");
-  assertEqual(JSON.parse(futureOnlyCloud.raw).unlockedAtById.q, new Date(NOW).toISOString(), "v475sync: 端末に無い称号のクラウドの未来の日付は、サーバーの今の時刻に丸める（未来の日付を残さない）");
+  // 【v475b】本人の依頼 §1【取得日】：根拠なく「今」に丸めるのをやめた。元の値をそのまま残す（画面は「取得済み」と出す）
+  assertEqual(JSON.parse(futureOnlyCloud.raw).unlockedAtById.q, "2027-03-01T00:00:00.000Z", "v475b: 端末に無い称号のクラウドの未来の日付は「今」に丸めず、元の値のまま残す（日付を作らない）");
   const oldOnlyCloud = mergeTitlesTrusted(ach([], {}), ach(["o"], { o: "2020-01-01T00:00:00.000Z" }), opt);
   assertEqual(JSON.parse(oldOnlyCloud.raw).unlockedAtById.o, "2020-01-01T00:00:00.000Z", "v475sync: 古すぎる日付（時計の遅れ）は正しい日が分からないので、そのまま残す（日付を作らない）");
   assertEqual(mergeTitlesTrusted(device, "{壊れた", opt).raw, device, "v475sync: クラウドの称号が読めなければ端末の値のまま");
@@ -165,9 +166,10 @@ function runRestoreCompatTests() {
 }
 
 function runDescribeTests() {
+  // 【v475b】本人の依頼 §2：開発者の言葉（第○版など）を出さない・選択肢は本人の案の言葉。詳しくは tests/syncV475b.test.js
   const d = describeHeldBackup({ cloudGen: 12, cloudAt: Date.parse("2026-12-31T03:04:00.000Z"), cloudOnly: { history: 3, bests: 1, otherLabels: ["設定・お気に入り"] }, titlesAdded: 2 }, { formatTime: () => "12月31日 12:04" });
-  assertEqual(d.cloudOnlyLines, ["プレイ履歴 3件", "自己ベスト 1種類", "設定・お気に入り"], "v475sync: 止めた理由は数と分類の名前だけ（記録の中身は出さない）");
-  assertEqual(d.lead.includes("第12版") && d.lead.includes("12月31日 12:04"), true, "v475sync: クラウドの版と保存した時刻（サーバーの時刻）を出す");
+  assertEqual(d.cloudOnlyLines, ["プレイ履歴 3件", "自己ベスト 1区分（バックアップの方が良い記録）", "設定・お気に入り"], "v475sync: 止めた理由は数と分類の名前だけ（記録の中身は出さない）");
+  assertEqual(!d.lead.includes("第12版") && d.lead.includes("12月31日 12:04"), true, "v475b: 保存した時刻（サーバーの時刻）は出し、版の番号は出さない");
   assertEqual(d.titlesNote.includes("称号 2個"), true, "v475sync: 足した称号の数を出す");
   assertEqual(d.choices.map((c) => c.id), ["merge", "keep-device", "later"], "v475sync: 選べるのは 合わせる／この端末で上書き／あとで");
   const longest = Math.max(...[d.title, ...d.choices.map((c) => c.label)].map((t) => t.length));

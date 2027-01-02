@@ -149,6 +149,7 @@ const APP_SHELL_FILES = [
   "./js/contentHash.js",
   "./js/backupSync.js",
   "./js/backupSyncGuard.js",
+  "./js/titleDateTrust.js", // 【v475b sync】称号の取得日を「信頼できる記録」で選ぶ
   "./js/backupHoldDialog.js",
   "./js/backupAdmin.js",
   "./js/adminBackupScreen.js",
