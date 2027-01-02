@@ -50,7 +50,13 @@ import { savePlayHistoryEntry } from "./playHistory.js";
 import { evaluateInstantChallengeAchievements } from "./achievementEvaluation.js";
 // 【v472 titles】称号に挑戦中の回だけ、取れなかった理由を結果に短く出す（js/titleChallenge.js）
 // 【v475 titles・§3】聞き直したあとの小さな状態表示（一瞬マスターに挑戦中の回だけ）
-import { describeInstantChallengeOutcome, isReplayStatusChallenge, describeReplayChallengeStatus } from "./titleChallenge.js";
+import {
+  describeInstantChallengeOutcome,
+  isReplayStatusChallenge,
+  describeReplayChallengeStatus,
+  listInPlayChallengeShortfalls,
+  getActiveTitleChallenge,
+} from "./titleChallenge.js";
 import { saveEarnedAchievements, getAchievementListSnapshot } from "./achievementProgress.js";
 import { renderAchievementUnlockEvents } from "./achievementDisplay.js";
 import { renderPlayerSummary } from "./playerScreen.js";
@@ -327,7 +333,8 @@ async function buildAndStartRun(settings, explicitSongIds = null) {
   answers = [];
   replayCounts = new Array(questions.length).fill(0);
   isFirstQuestionOfRun = true;
-  renderReplayChallengeStatus(); // 新しい回（［開始する］・［やり直す］・もう一度挑戦）は表示を消してから始める
+  // 新しい回：［開始する］・［もう一度挑戦する］は表示を消してから始める。［やり直す］は、やり直しで外れた称号なら表示を出し直す
+  renderReplayChallengeStatus();
 
   elements.onStart();
   return true;
@@ -435,23 +442,33 @@ function quitRun() {
   questionElements.onQuit();
 }
 
-// 【v475 titles・本人の依頼 2027-01-02 §3】一瞬マスターに［この称号に挑戦する］から挑戦している回で、
-// 「もう一度聞く」を1回以上押したら、問題画面の上の行（［設定に戻る］の右）に小さく「この回は一瞬マスター対象外」と出す。
-// ・ふだんのプレイ・ほかの称号への挑戦・苦手曲／オリジナル問題の一瞬・取得済みのときは何も出さない（文は js/titleChallenge.js）
+// 【v475 titles・本人の依頼 2027-01-02 §3／v475b titles・§4】称号に［この称号に挑戦する］から挑戦している回で、
+// 途中の操作（「もう一度聞く」・［やり直す］）でその称号の条件を外れたら、問題画面の上の行（［設定に戻る］の右）に
+// 小さく「この回は○○対象外」と出す（一瞬エース＝やり直し／一瞬マスター＝やり直し・聞き直し／即聞即答＝聞き直し）。
+// ・ふだんのプレイ・外れない称号への挑戦・苦手曲／オリジナル問題の一瞬・取得済みのときは何も出さない（文と決まりは js/titleChallenge.js）
 // ・確認のダイアログは出さない。要素は上の行の中で場所を取らない（CSS で高さを固定・1行）ので、問題・選択肢・ボタンは動かない
-// ・取れるかどうかは今までどおり結果の判定（requiresNoReplay）が決める。ここは知らせるだけ
+// ・［やり直す］は数え方が「この挑戦の続き」（restartCountInAttempt は［開始する］・［もう一度挑戦する］で 0 に戻る）なので、
+//   やり直したあとの新しい問題でも、一瞬エース・一瞬マスターでは表示が残る。即聞即答はやり直しを問わないので、新しい問題では消える
+// ・取れるかどうかは今までどおり結果の判定（evaluateInstantChallengeAchievements）が決める。ここは同じ決まりで知らせるだけ
 function renderReplayChallengeStatus() {
   const statusElement = document.getElementById("instant-challenge-title-status");
   if (!statusElement) return;
   let text = null;
-  if (isReplayStatusChallenge()) {
-    const replayCount = replayCounts.reduce((sum, count) => sum + count, 0);
-    // 取得済みかは、対象の挑戦で聞き直したときだけ読む（ふだんのプレイでは読まない）
-    const isUnlocked =
-      replayCount > 0 && getAchievementListSnapshot().some((entry) => entry.id === "instant_master" && entry.isUnlocked);
-    text = describeReplayChallengeStatus({ replayCount, practiceModeId, isUnlocked });
+  const challenge = getActiveTitleChallenge();
+  // questions が空＝途中でやめた・まだ始まっていない（表示を消す）
+  if (questions.length > 0 && isReplayStatusChallenge(challenge)) {
+    const run = {
+      replayCount: replayCounts.reduce((sum, count) => sum + count, 0),
+      restartCount: restartCountInAttempt,
+      practiceModeId,
+    };
+    // 取得済みかは、対象の挑戦で条件を外れたときだけ読む（ふだんのプレイでは読まない）
+    if (listInPlayChallengeShortfalls(run, challenge).length > 0) {
+      const isUnlocked = getAchievementListSnapshot().some((entry) => entry.id === challenge.achievementId && entry.isUnlocked);
+      text = describeReplayChallengeStatus({ ...run, isUnlocked }, challenge);
+    }
   }
-  if ((statusElement.textContent || null) === text && statusElement.hidden === !text) return; // 2回目以降の聞き直しは何もしない
+  if ((statusElement.textContent || null) === text && statusElement.hidden === !text) return; // 同じ表示のままなら何もしない
   statusElement.textContent = text ?? "";
   statusElement.hidden = !text;
 }

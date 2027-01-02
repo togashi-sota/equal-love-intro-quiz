@@ -101,8 +101,10 @@ export function runTitlesV475Tests() {
     assertEqual(describeReplayChallengeStatus({ ...base, replayCount: 0 }, MASTER_CHALLENGE), null, "§3 聞き直していない間は何も出さない");
     assertEqual(describeReplayChallengeStatus(base, null), null, "§3 ふだんのプレイ（挑戦していない回）は何も出さない");
     assertEqual(isReplayStatusChallenge(null), false, "§3 ふだんのプレイは対象外（取得済みかも読みに行かない）");
-    ["instant_beginner", "instant_challenger", "instant_ace", "instant_flash_answer"].forEach((id) =>
-      assertEqual(describeReplayChallengeStatus(base, { achievementId: id, groupKey: "instantChallenge" }), null, `§3 ${id} に挑戦中は出さない（一瞬マスターだけ）`)
+    // 【v475b titles・本人の依頼 2027-01-02 §4】即聞即答（聞き直し0回が条件）に挑戦中も、聞き直したら出すことにした（tests/titlesV475b.test.js）。
+    // 聞き直しで外れない3つ（ビギナー・チャレンジャー・エース）は、聞き直しでは今までどおり出さない
+    ["instant_beginner", "instant_challenger", "instant_ace"].forEach((id) =>
+      assertEqual(describeReplayChallengeStatus(base, { achievementId: id, groupKey: "instantChallenge" }), null, `§3 ${id} に挑戦中は、聞き直しでは出さない（聞き直しで外れない称号）`)
     );
     assertEqual(describeReplayChallengeStatus(base, { achievementId: "instant_master", groupKey: "intro" }), null, "§3 ほかのゲームのまとまりでは出さない");
     assertEqual(describeReplayChallengeStatus({ ...base, practiceModeId: "weakSongsInstant" }, MASTER_CHALLENGE), null, "§3 苦手曲の一瞬（練習・判定しない）では出さない");
