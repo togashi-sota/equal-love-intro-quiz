@@ -1,4 +1,4 @@
-// 自動生成ファイル（手で編集しない）。生成元：tools/feature-research/2026-10-29/history-pages/build_tv.py
+// 自動生成ファイル（手で編集しない）。生成元：dev/tv-build/build_tv.py（入力は dev/tv-build/tv-appearances/。2027-01-02 v475b までは tools/feature-research/2026-10-29/history-pages/ にあった）
 // 【2026-10-29新設・本人の要望】「音楽番組出演・披露曲アーカイブ」のデータ。1件＝1回の放送（事実と出典URLだけ）。
 // 【2026-10-30 再調査】確度を「出演」（confidence）と「曲」（songs の各曲の confidence）に分けた。
 //   confidence：確認済み（番組公式・＝LOVE公式・放送局・複数の報道）／準確認（報道1件）／要確認（ファンの記録だけ）。

@@ -1,0 +1,1740 @@
+[
+  {
+    "date": "2025-03-01",
+    "program": "Venue101",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9636",
+        "type": "official",
+        "title": "【出演情報】NHK「Venue101」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-03-05",
+    "program": "週刊ナイナイミュージック",
+    "station": "フジテレビ",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9638",
+        "type": "official",
+        "title": "【出演情報】フジテレビ「週刊ナイナイミュージック」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-03-14",
+    "program": "バズリズム02",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "25:09〜の深夜放送（表記は番組上の放送日）。地域により放送日時が異なる。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9644",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「バズリズム02」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-03-29",
+    "program": "MUSIC FAIR",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [
+      {
+        "with": "郷ひろみ",
+        "title": "How many いい顔",
+        "note": "郷ひろみ×＝LOVE のコラボ（郷ひろみの楽曲）"
+      }
+    ],
+    "notes": "公式告知に曲名なし。曲目は報道1件＋ファンブログによる。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9714",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「MUSIC FAIR」※＝LOVE"
+      },
+      {
+        "url": "https://news.goo.ne.jp/article/ggtnews/entertainment/ggtnews-zoo61.html",
+        "type": "press",
+        "title": "3.29「MUSIC FAIR」今夜放送！出演者＆披露曲一覧（ググットニュース）"
+      },
+      {
+        "url": "https://ameblo.jp/tanmen2021/entry-12891841158.html",
+        "type": "fan",
+        "title": "3/29 フジTV MUSIC FAIR ＝LOVE / 『とくべチュ、して』歌割"
+      }
+    ],
+    "confidence": "準確認"
+  },
+  {
+    "date": "2025-04-27",
+    "program": "SBS人気歌謡 UNICON in 東京ドーム（INGALIVE \"UNI-CON\" in TOKYO DOME powered by SBS INKIGAYO）",
+    "station": "SBS（韓国）",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "海外放送。東京ドーム公演（2025-04-13）の模様。公演では「絶対アイドル辞めないで」も歌ったが、放送は「とくべチュ、して」のみと公式告知。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9914",
+        "type": "official",
+        "title": "【出演情報】SBS「SBS人気歌謡UNICON in 東京ドーム」※＝LOVE"
+      },
+      {
+        "url": "https://e.usen.com/news/news-event/loveingalive-uni-con-in-tokyo-dome-powered-by-sbs-inkigayo.html",
+        "type": "press",
+        "title": "USEN：＝LOVE、「INGALIVE \"UNI-CON\" in TOKYO DOME powered by SBS INKIGAYO」に出演！"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-05-12",
+    "program": "CDTVライブ！ライブ！",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "フルサイズ（フルサイズでのTV初披露）"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9934",
+        "type": "official",
+        "title": "【出演情報】TBS「CDTV ライブ！ライブ！」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-05-23",
+    "program": "ミュージックステーション 2時間スペシャル",
+    "station": "テレビ朝日系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9954",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「ミュージックステーション 2時間スペシャル」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-07-02",
+    "program": "週刊ナイナイミュージックプレゼンツ FNS後夜祭",
+    "station": "フジテレビ",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "生放送。番組公式Xが歌唱曲を事前発表。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10018",
+        "type": "official",
+        "title": "【出演情報】フジテレビ「週刊ナイナイミュージックプレゼンツ FNS後夜祭」※＝LOVE"
+      },
+      {
+        "url": "https://x.com/99music_fujitv/status/1940002447810076771",
+        "type": "broadcaster",
+        "title": "週刊ナイナイミュージック公式X：歌唱曲解禁"
+      },
+      {
+        "url": "https://equallove-2017.blog.jp/archives/38879064.html",
+        "type": "fan",
+        "title": "イコラブ＠プレス：FNS後夜祭『とくべチュ、して』披露！実況まとめ"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-07-07",
+    "program": "CDTVライブ！ライブ！",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "フルサイズ（おかわりライブ）"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10049",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTV ライブ！ライブ！」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-07-25",
+    "program": "バズリズム02",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "25:09〜の深夜放送。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10097",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「バズリズム02」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-08-01",
+    "program": "コネクト スペシャル「いのちのうたフェス2025 平和がいいに決まっている！」",
+    "station": "NHK総合（中国地方向け）",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "2025-07-18 広島国際会議場フェニックスホールで公開収録。8/3に中国・九州沖縄地方向け、8/6深夜（8/7 1:25〜）に全国放送あり。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/9968",
+        "type": "official",
+        "title": "【出演情報】「いのちのうたフェス２０２５ 平和がいいに決まっている！」に＝LOVEの出演が決定！"
+      },
+      {
+        "url": "https://www.web.nhk/tv/pl/series-tep-L1Z6VNNQ6P/ep/83853NNNJP",
+        "type": "broadcaster",
+        "title": "NHK番組ページ：いのちのうたフェス2025 平和がいいに決まっている！"
+      },
+      {
+        "url": "https://www.musicvoice.jp/news/297086/",
+        "type": "press",
+        "title": "MusicVoice：NHK「いのちのうたフェス2025」未公開・歌唱パフォーマンスを放送"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-08-22",
+    "program": "いのちのうたフェス2025【延長戦】",
+    "station": "NHK総合（中国地方向け）",
+    "songs": [
+      {
+        "title": "絶対アイドル辞めないで",
+        "songId": "zettai-idol-yamenaide",
+        "note": "本編に入らなかった歌唱を全編放送"
+      }
+    ],
+    "collabs": [],
+    "notes": "8/23 朝に再放送（中国地方向け）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10210",
+        "type": "official",
+        "title": "【出演情報】NHK総合（中国地方向け）「いのちのうたフェス２０２５ 【延長戦】 平和がいいに決まっている！」※＝LOVE"
+      },
+      {
+        "url": "https://www.musicvoice.jp/news/297086/",
+        "type": "press",
+        "title": "MusicVoice：NHK「いのちのうたフェス2025」未公開・歌唱パフォーマンスを放送"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-08-22",
+    "program": "ミュージックステーション",
+    "station": "テレビ朝日系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "内緒バナシ",
+        "songId": "naisho-banashi",
+        "note": "スペシャルメドレー（新曲）"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10233",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「ミュージックステーション」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-08-26",
+    "program": "うたコン",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10239",
+        "type": "official",
+        "title": "【出演情報】NHK「うたコン」 ※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-09-06",
+    "program": "with MUSIC",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "テレビ初披露"
+      }
+    ],
+    "collabs": [],
+    "notes": "番組初出演。公式告知に曲名なし、放送後の公式Xで曲名を確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10279",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「with MUSIC」※＝LOVE"
+      },
+      {
+        "url": "https://x.com/Equal_LOVE_12/status/1964326689883750615",
+        "type": "official",
+        "title": "＝LOVE公式X：『ラブソングに襲われる』をテレビ初披露"
+      },
+      {
+        "url": "https://equallove-2017.blog.jp/archives/39247998.html",
+        "type": "fan",
+        "title": "イコラブ＠プレス：『with MUSIC』新曲“ラブソングに襲われる”TV初披露！実況まとめ"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-09-27",
+    "program": "MUSIC FAIR",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "スペシャルメドレー（新曲）"
+      },
+      {
+        "title": "内緒バナシ",
+        "songId": "naisho-banashi",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [
+      {
+        "with": "山内惠介",
+        "title": "秋のニッポンお祭りメドレー：お祭りマンボ（美空ひばり）／長く短い祭（椎名林檎）／まつり（藤井風）／まつり（北島三郎）",
+        "note": "公式告知の表記は「山内恵介」"
+      }
+    ],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10379",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「MUSIC FAIR」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-09-29",
+    "program": "CDTVライブ！ライブ！ 3時間スペシャル",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "超特急逃走中",
+        "songId": "chotokkyu-tousouchu",
+        "note": "メドレー"
+      },
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "メドレー（新曲）"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10377",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTV ライブ！ライブ！」3時間スペシャル※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-10-10",
+    "program": "バズリズム02",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "25:39〜の深夜放送（表記は番組上の放送日）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10601",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「バズリズム02」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-10-10",
+    "program": "音道楽√「イナズマロック フェス 2025」SP前編",
+    "station": "読売テレビ（関西ローカル）",
+    "songs": [],
+    "collabs": [],
+    "notes": "25:15〜。2025-09-20 イナズマロック フェス 2025 DAY1（雷神STAGE）の映像。＝LOVE の出演は番組公式X・番組表で確認できたが、放送された曲は未確認（ファンのメモでは「ラブソングに襲われる」）。中京テレビで10/21深夜にも放送。",
+    "sources": [
+      {
+        "url": "https://inazumarock.com/2025/cms/news/472/",
+        "type": "broadcaster",
+        "title": "イナズマロック フェス公式：読売テレビ「音道楽√」にて「イナズマロック フェス 2025」スペシャル 二週連続オンエア！"
+      },
+      {
+        "url": "https://x.com/otodoraku/status/1976618716738490768",
+        "type": "broadcaster",
+        "title": "音道楽√公式X：今夜の音道楽は『イナズマロック フェス2025』SP前編（#イコラブ）"
+      },
+      {
+        "url": "https://thetv.jp/program/0001049308/65/",
+        "type": "press",
+        "title": "WEBザテレビジョン番組表：音道楽√「イナズマロック フェスSP前編」"
+      },
+      {
+        "url": "https://ameblo.jp/nix52/entry-12963166642.html",
+        "type": "fan",
+        "title": "イコラブと音楽番組（更新）"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2025-10-24",
+    "program": "ミュージックステーション",
+    "station": "テレビ朝日系",
+    "songs": [
+      {
+        "title": "超特急逃走中",
+        "songId": "chotokkyu-tousouchu",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10821",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「ミュージックステーション」※＝LOVE"
+      },
+      {
+        "url": "https://e.usen.com/news/news-event/lovemusic-station.html",
+        "type": "press",
+        "title": "USEN：＝LOVE「MUSIC STATION」で『超特急逃走中』『ラブソングに襲われる』をスペシャルメドレーにて披露"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-10-27",
+    "program": "CDTVライブ！ライブ！",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "フルサイズ"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10823",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-10-28",
+    "program": "うたコン",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10835",
+        "type": "official",
+        "title": "【出演情報】NHK「うたコン」 ※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-11-13",
+    "program": "ベストヒット歌謡祭2025",
+    "station": "読売テレビ・日本テレビ系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [
+      {
+        "with": "井上和（乃木坂46）×吉川ひより（超ときめき♡宣伝部）×櫻井優衣（FRUITS ZIPPER）×TSUZUMI（ME:I）",
+        "title": "初恋サイダー（Buono!）",
+        "note": "＝LOVEからは佐々木舞香のみ（ベストヒットSPユニット）"
+      },
+      {
+        "with": "Kis-My-Ft2、JO1（選抜）、FRUITS ZIPPER ほか",
+        "title": "気まぐれロマンティック（いきものがかり）",
+        "note": "ヒットダンスメドレー内で＝LOVEが担当"
+      }
+    ],
+    "notes": "番組初出演。大阪城ホールから生放送。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10860",
+        "type": "official",
+        "title": "【出演情報】読売テレビ・日本テレビ系全国ネット「ベストヒット歌謡祭2025」※＝LOVE"
+      },
+      {
+        "url": "https://natalie.mu/music/news/647811",
+        "type": "press",
+        "title": "音楽ナタリー：「ベストヒット歌謡祭2025」タイムテーブル発表"
+      },
+      {
+        "url": "https://e.usen.com/news/news-event/love2025spbuono.html",
+        "type": "press",
+        "title": "USEN：＝LOVE「ベストヒット歌謡祭2025」に初出演、佐々木舞香は『初恋サイダー／Buono!』も披露"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-11-22",
+    "program": "イナズマロック フェス 2025（DAY1）",
+    "station": "フジテレビTWO（CS）",
+    "songs": [],
+    "collabs": [],
+    "notes": "21:00〜24:00の3時間番組。フェス当日（2025-09-20）の＝LOVEのセットリストは 絶対アイドル辞めないで／超特急逃走中／内緒バナシ／いらない ツインテール／Oh！Darling／この空がトリガー／ラブソングに襲われる／とくべチュ、して（報道）だが、放送で何曲流れたかは未確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10369",
+        "type": "official",
+        "title": "【出演情報】フジテレビTWO「イナズマロック フェス 2025」オンエア決定！※＝LOVE"
+      },
+      {
+        "url": "https://e.usen.com/news/news-event/love-2025.html",
+        "type": "press",
+        "title": "USEN：＝LOVEが７年振りに「イナズマロック フェス2025」に出演（セットリスト）"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2025-11-29",
+    "program": "ベストアーティスト 2025（第1部）",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "第1部（16:00台）での歌唱と公式が事前告知。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10946",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「ベストアーティスト 2025」※＝LOVE"
+      },
+      {
+        "url": "https://x.com/Equal_LOVE_12/status/1994674733686952298",
+        "type": "official",
+        "title": "＝LOVE公式X：「#ベストアーティスト2025」にて「とくべチュ、して」を披露"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-12-03",
+    "program": "2025 FNS歌謡祭 第1夜",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "絶対アイドル辞めないで",
+        "songId": "zettai-idol-yamenaide",
+        "note": "中島健人とのスペシャルコラボ（中島健人がセンター）"
+      }
+    ],
+    "collabs": [
+      {
+        "with": "中島健人",
+        "title": "絶対アイドル辞めないで",
+        "note": "＝LOVEの持ち歌を一夜限りのコラボで"
+      },
+      {
+        "with": "水谷千重子",
+        "title": "ラヴ・イズ・オーヴァー（欧陽菲菲）",
+        "note": "野口衣織のみ。「昭和100年名曲カバー」企画"
+      }
+    ],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10934",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系列「2025 FNS歌謡祭 第1夜」※＝LOVE"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000004704.000013546.html",
+        "type": "press",
+        "title": "PR TIMES：＝LOVE「2025 FNS歌謡祭 第1夜」にて中島健人と『絶対アイドル辞めないで』を披露"
+      },
+      {
+        "url": "https://realsound.jp/2025/12/post-2239493.html",
+        "type": "press",
+        "title": "Real Sound：『FNS歌謡祭』イコラブケンティーに大反響"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-12-22",
+    "program": "CDTVライブ！ライブ！クリスマス年間ランキングFes.",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [],
+    "notes": "大谷映美里はスケジュールの都合で休演（9名で出演）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11016",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！クリスマス年間ランキングFes.」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-12-26",
+    "program": "MUSIC STATION SUPER LIVE 2025",
+    "station": "テレビ朝日系",
+    "songs": [
+      {
+        "title": "絶対アイドル辞めないで",
+        "songId": "zettai-idol-yamenaide",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [
+      {
+        "with": "高橋みなみ・小嶋陽菜・指原莉乃×AKB48×乃木坂46×超ときめき♡宣伝部×KAWAII LAB.（FRUITS ZIPPER、CANDY TUNE、SWEET STEADY、CUTIE STREET）",
+        "title": "なんてったってアイドル（小泉今日子）",
+        "note": "「最強アイドル8組80名！夢コラボ」"
+      }
+    ],
+    "notes": "Wikipedia「ラブソングに襲われる」はメドレー相手を「とくべチュ、して」と記すが、公式告知・音楽ナタリーは「絶対アイドル辞めないで」。公式に従った。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/10964",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「MUSIC STATION SUPER LIVE 2025」※＝LOVE"
+      },
+      {
+        "url": "https://natalie.mu/music/news/652922",
+        "type": "press",
+        "title": "音楽ナタリー：Mステ「スーパーライブ」全65組の歌唱曲発表"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-12-30",
+    "program": "第67回 輝く！日本レコード大賞",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "指原莉乃が「とくべチュ、して」で作詩賞を受賞。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11003",
+        "type": "official",
+        "title": "【出演情報】TBS系「第67回 輝く！日本レコード大賞」に＝LOVEの出演が決定！"
+      },
+      {
+        "url": "https://mdpr.jp/music/detail/4705168",
+        "type": "press",
+        "title": "モデルプレス：指原莉乃、作詩賞受賞の＝LOVE「とくべチュ、して」ステージ見守り涙"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2025-12-31",
+    "program": "CDTVライブ！ライブ！年越しカウントダウン Fes.2025→2026",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "超特急逃走中",
+        "songId": "chotokkyu-tousouchu",
+        "note": "2曲スペシャルメドレー（24時台）"
+      },
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "2曲スペシャルメドレー（24時台）"
+      },
+      {
+        "title": "トリプルデート",
+        "songId": null,
+        "note": "イコノイジョイ（＝LOVE・≠ME・≒JOY）合同曲。26時台の新春かわいいメドレー内"
+      }
+    ],
+    "collabs": [
+      {
+        "with": "≠ME、≒JOY",
+        "title": "トリプルデート",
+        "note": "イコノイジョイ名義の3グループ合同曲"
+      }
+    ],
+    "notes": "23:45〜翌5:00の生放送。メドレーは日付上 2026-01-01 0時台、「トリプルデート」は 2026-01-01 2時台。一部記事の「とくベチュ」表記は誤記。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11034",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！年越しカウントダウン Fes.2025→2026」※＝LOVE"
+      },
+      {
+        "url": "https://www.oricon.co.jp/news/2428357/full/",
+        "type": "press",
+        "title": "ORICON NEWS：年越し『CDTVライブ！ライブ！』タイムテーブル発表"
+      },
+      {
+        "url": "https://natalie.mu/music/news/654593",
+        "type": "press",
+        "title": "音楽ナタリー：「CDTV」年越しスペシャルのタイムテーブル公開"
+      },
+      {
+        "url": "https://x.com/otoshima_risa/status/2006436625614815576",
+        "type": "official",
+        "title": "音嶋莉沙（メンバー）X：「超特急逃走中」「とくべチュ、して」メドレー、イコノイジョイで『トリプルデート』"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-01-01",
+    "program": "大正製薬presents プレミアMelodiX!スペシャル2026",
+    "station": "テレビ東京系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "24:40〜の深夜放送（日付上は 2026-01-02）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11027",
+        "type": "official",
+        "title": "【出演情報】テレビ東京系「大正製薬presents プレミアMelodiX!スペシャル2026」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-02-13",
+    "program": "イナズマロック フェス 2025",
+    "station": "フジテレビ系",
+    "songs": [],
+    "collabs": [],
+    "notes": "26:50〜27:50の深夜放送。2025-09-20 出演分の映像と思われるが、放送された曲は未確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11214",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「イナズマロック フェス 2025」※＝LOVE"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2026-02-16",
+    "program": "CDTVライブ！ライブ！",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": "テレビ初披露（新衣装）"
+      }
+    ],
+    "collabs": [],
+    "notes": "公式告知は「最新曲をテレビ初披露」。曲名は放送当日の公式リリースで確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11201",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000004771.000013546.html",
+        "type": "press",
+        "title": "PR TIMES：＝LOVE「CD TVライブ！ライブ！」に生出演し、新曲『劇薬中毒』を新衣装で初披露"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-03-30",
+    "program": "CDTVライブ！ライブ！（春フェス4時間スペシャル）",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": ""
+      },
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "フルサイズ（報道による）"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11277",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-04-07",
+    "program": "うたコン",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": ""
+      }
+    ],
+    "collabs": [
+      {
+        "with": "市川由紀乃",
+        "title": "少女A（中森明菜）",
+        "note": "市川由紀乃×＝LOVE のカバー"
+      }
+    ],
+    "notes": "2026-08-22（土）24:10〜に再放送。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11328",
+        "type": "official",
+        "title": "【出演情報】NHK「うたコン」 ※＝LOVE"
+      },
+      {
+        "url": "https://equal-love.jp/news/detail/11861",
+        "type": "official",
+        "title": "【出演情報】NHK総合「うたコン」再放送※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-04-10",
+    "program": "バズリズム02",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": ""
+      },
+      {
+        "title": "絶対アイドル辞めないで",
+        "songId": "zettai-idol-yamenaide",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "25:19〜の深夜放送（20分押し）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11275",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「バズリズム02」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-04-18",
+    "program": "MUSIC FAIR",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11366",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「MUSIC FAIR」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-04-29",
+    "program": "CDTVライブ！ライブ！春の大感謝祭2026 DAY1",
+    "station": "TBSチャンネル1（CS）",
+    "songs": [],
+    "collabs": [],
+    "notes": "2026-03-07 Kアリーナ横浜公演のテレビ初放送（21:00〜）。＝LOVE の歌唱曲は未確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/schedule/detail/11335",
+        "type": "official",
+        "title": "公式スケジュール：CS放送TBSチャンネル1「CDTVライブ！ライブ！春の大感謝祭 2026」※＝LOVE"
+      },
+      {
+        "url": "https://www.thefirsttimes.jp/news/0000778717/",
+        "type": "press",
+        "title": "THE FIRST TIMES：『CDTVライブ！ライブ！春の大感謝祭2026』CS放送TBSチャンネル1でテレビ初独占放送決定"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2026-04-30",
+    "program": "STAR",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "お姫様の作り方",
+        "songId": "ohimesama-no-tsukurikata",
+        "note": "スペシャルメドレー（地上波初披露）"
+      },
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11400",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「STAR」 ※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-05-08",
+    "program": "ミュージックステーション",
+    "station": "テレビ朝日系",
+    "songs": [
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "お姫様の作り方",
+        "songId": "ohimesama-no-tsukurikata",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [],
+    "notes": "8周年ツアー衣装で歌唱。公式ニュースには曲名なし、当日の公式Xと報道で確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11397",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「ミュージックステーション」※＝LOVE"
+      },
+      {
+        "url": "https://x.com/Equal_LOVE_12/status/2052542748084031978",
+        "type": "official",
+        "title": "＝LOVE公式X：新曲『劇薬中毒』と『お姫様の作り方』をスペシャルメドレーにて披露"
+      },
+      {
+        "url": "https://www.oricon.co.jp/news/2453522/",
+        "type": "press",
+        "title": "ORICON NEWS：＝LOVE、8周年ツアー衣装での新曲2曲をメドレーに反響"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-06-11",
+    "program": "STAR",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "お姫様の作り方",
+        "songId": "ohimesama-no-tsukurikata",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "モラトリアム",
+        "songId": "moratorium",
+        "note": "スペシャルメドレー（地上波初披露）"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11547",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「STAR」 ※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-06-26",
+    "program": "ミュージックステーション",
+    "station": "テレビ朝日系",
+    "songs": [
+      {
+        "title": "お姫様の作り方",
+        "songId": "ohimesama-no-tsukurikata",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "あの子コンプレックス",
+        "songId": "ano-ko-complex",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11570",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「ミュージックステーション」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-06-26",
+    "program": "音道楽√（100回記念 1時間SP「音道楽LIVE2026～初夏の宴～」）",
+    "station": "読売テレビ（関西ローカル）",
+    "songs": [],
+    "collabs": [],
+    "notes": "24:50〜。5月のGLION ARENA KOBE公演の映像（INI、GANと共演）。放送曲は未確認（ファンのメモに「恋のつぼみ」などの記載があるが裏付けなし）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11604",
+        "type": "official",
+        "title": "【出演情報】読売テレビ「音道楽√」※＝LOVE"
+      },
+      {
+        "url": "https://www.tvguide.or.jp/news/news-4944747/",
+        "type": "press",
+        "title": "TVガイド：INI、＝LOVE、岩田剛典による「音道楽√」熱いライブ＆爆笑トークを大公開！"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2026-06-29",
+    "program": "CDTVライブ！ライブ！",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "お姫様の作り方",
+        "songId": "ohimesama-no-tsukurikata",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "ファンのメモでは「TV初フルサイズ」。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11559",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-07-03",
+    "program": "イナズマロック フェス 2025 ハイライト！",
+    "station": "読売テレビ（関西ローカル）",
+    "songs": [],
+    "collabs": [],
+    "notes": "25:20〜26:22（日付上は 2026-07-04）。＝LOVE の出演映像が放送されると番組側が告知したとファンブログが紹介。放送曲は未確認。",
+    "sources": [
+      {
+        "url": "https://equallove-2017.blog.jp/archives/40563826.html",
+        "type": "fan",
+        "title": "イコラブ＠プレス：読売テレビ「イナズマロック フェス 2025 ハイライト！」本日7/3放送"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2026-07-04",
+    "program": "THE MUSIC DAY 2026",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "スペシャルメドレー"
+      },
+      {
+        "title": "ラブソングに襲われる",
+        "songId": "love-song-ni-osowareru",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [
+      {
+        "with": "ポケモン（ポケパーク カントー）",
+        "title": "とくべチュ、して／ラブソングに襲われる",
+        "note": "ポケパーク カントーからポケモンたちと披露"
+      }
+    ],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11637",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「THE MUSIC DAY 2026」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-07-04",
+    "program": "Venue101 EXTRA（Day1）",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "劇薬中毒",
+        "songId": "gekiyaku-chudoku",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "2026-06-27 NHKホール公開収録分。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11517",
+        "type": "official",
+        "title": "【出演情報】NHK「Venue101 EXTRA」公開収録※＝LOVE"
+      },
+      {
+        "url": "https://www.thefirsttimes.jp/news/0000837549/",
+        "type": "press",
+        "title": "THE FIRST TIMES：NHK『Venue101 EXTRA (Day1)』の詳細発表"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-07-18",
+    "program": "音楽の日2026",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": "スペシャルメドレー（「億超えソングメドレー」企画内）"
+      },
+      {
+        "title": "超特急逃走中",
+        "songId": "chotokkyu-tousouchu",
+        "note": "スペシャルメドレー"
+      }
+    ],
+    "collabs": [],
+    "notes": "15時台。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11553",
+        "type": "official",
+        "title": "【出演情報】TBS系「音楽の日2026」※＝LOVE"
+      },
+      {
+        "url": "https://natalie.mu/music/news/681292",
+        "type": "press",
+        "title": "音楽ナタリー：「音楽の日2026」タイムテーブル発表"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000004933.000013546.html",
+        "type": "press",
+        "title": "PR TIMES：＝LOVE「音楽の日2026」で『とくべチュ、して』と『超特急逃走中』をスペシャルメドレーで生歌唱"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-07-18",
+    "program": "Venue101 EXTRA（Day2）",
+    "station": "NHK総合",
+    "songs": [],
+    "collabs": [
+      {
+        "with": "超ときめき♡宣伝部、FRUITS ZIPPER",
+        "title": "どりーむじゃんぼ！（超ときめき♡宣伝部）",
+        "note": "超とき宣のライブに＝LOVEとFRUITS ZIPPERが参加したコラボ"
+      }
+    ],
+    "notes": "＝LOVE単独の歌唱はなし（コラボ企画のみ）。6/27公開収録分。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11761",
+        "type": "official",
+        "title": "【出演情報】NHK総合「Venue101 EXTRA」※＝LOVE"
+      },
+      {
+        "url": "https://www.oricon.co.jp/news/2468186/full/",
+        "type": "press",
+        "title": "ORICON NEWS：NHK『Venue101 EXTRA』DAY2放送 超とき宣×＝LOVE×FRUITS ZIPPERコラボ"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-08-03",
+    "program": "CDTVライブ！ライブ！",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "ナツマトペ",
+        "songId": "natsumatope",
+        "note": "番組冒頭の夏メガヒットメドレー内"
+      },
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": "フルサイズでのテレビ初披露（曲名もこの放送で解禁）"
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11791",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      },
+      {
+        "url": "https://www.cdjournal.com/news/equal-love/128564",
+        "type": "press",
+        "title": "CDJournal：＝LOVE『CD TVライブ！ライブ！』にて新曲「恋、はじめました。」をフル尺初披露"
+      },
+      {
+        "url": "https://mdpr.jp/music/detail/4823985",
+        "type": "press",
+        "title": "モデルプレス：＝LOVE、新曲「恋、はじめました。」生放送で初披露"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-08-06",
+    "program": "STAR",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "公式告知は「最新曲を披露」。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11802",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「STAR」※＝LOVE"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000004955.000013546.html",
+        "type": "press",
+        "title": "PR TIMES：＝LOVE フジテレビ系「STAR」に生出演し、新曲『恋、はじめました。』を生歌唱"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-08-09",
+    "program": "EIGHT-JAM（「EIGHT-JAM FES 2026」特別オンエア）",
+    "station": "テレビ朝日系",
+    "songs": [],
+    "collabs": [],
+    "notes": "23:45頃〜。2026-07-11 ノエビアスタジアム神戸出演分の一部。各アーティスト少しずつの放送で、＝LOVEの放送曲は未確認。フェスではSUPER EIGHTの村上信五・大倉忠義と「あの子コンプレックス」をコラボ。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11806",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「EIGHT-JAM」※＝LOVE"
+      },
+      {
+        "url": "https://ototoy.jp/news/131274",
+        "type": "press",
+        "title": "OTOTOY：〈EIGHT-JAM〉8/9は「EIGHT-JAM FES 2026」"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2026-08-15",
+    "program": "NHK 夏の音楽祭 うたであえたら 2026",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "絶対アイドル辞めないで",
+        "songId": "zettai-idol-yamenaide",
+        "note": ""
+      }
+    ],
+    "collabs": [
+      {
+        "with": "FRUITS ZIPPER（松本かれん、真中まな）",
+        "title": "ムーンライト伝説",
+        "note": "＝LOVEからは齋藤樹愛羅・髙松瞳・野口衣織"
+      },
+      {
+        "with": "郷ひろみ",
+        "title": "男の子女の子（郷ひろみ）",
+        "note": "郷ひろみの歌唱に＝LOVE全員がダンスとコーラスで参加"
+      }
+    ],
+    "notes": "2026-08-29 に再放送。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11668",
+        "type": "official",
+        "title": "【出演情報】NHK「NHK 夏の音楽祭 うたであえたら 2026」※＝LOVE"
+      },
+      {
+        "url": "https://www.oricon.co.jp/news/2473834/full/",
+        "type": "press",
+        "title": "ORICON NEWS：『うたであえたら 2026』豪華コラボ続々決定 郷ひろみ×＝LOVE"
+      },
+      {
+        "url": "https://www.thefirsttimes.jp/report/0000863458/",
+        "type": "press",
+        "title": "THE FIRST TIMES：『うたであえたら 2026』公開収録レポート(2)"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-08-18",
+    "program": "夜の音 -TOKYO MIDNIGHT MUSIC-",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "とくべチュ、して",
+        "songId": "tokubechu-shite",
+        "note": ""
+      },
+      {
+        "title": "青春\"サブリミナル\"",
+        "songId": "seishun-subliminal",
+        "note": ""
+      },
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "24:24〜の深夜放送。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11832",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「夜の音 -TOKYO MIDNIGHT MUSIC-」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-08-23",
+    "program": "인기가요（人気歌謡）",
+    "station": "SBS（韓国）",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": "Korean ver.（韓国語での初歌唱）"
+      }
+    ],
+    "collabs": [],
+    "notes": "番組初出演（レギュラー回）。日本語字幕版が J:COM STREAM で 2026-09-07 から配信（配信のため別項目にしない）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11870",
+        "type": "official",
+        "title": "【出演情報】SBS「인기가요(人気歌謡)」※＝LOVE"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000004976.000013546.html",
+        "type": "press",
+        "title": "PR TIMES：＝LOVE SBS「인기가요(人気歌謡)」に初出演！"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-08-28",
+    "program": "ミュージックステーション",
+    "station": "テレビ朝日系",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11825",
+        "type": "official",
+        "title": "【出演情報】テレビ朝日系「ミュージックステーション」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-08-29",
+    "program": "Venue101",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11877",
+        "type": "official",
+        "title": "【出演情報】NHK総合「Venue101」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-09-03",
+    "program": "STAR",
+    "station": "フジテレビ系",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": "野口衣織・大谷映美里（いおみり）による今回限りの特別バージョンあり"
+      }
+    ],
+    "collabs": [],
+    "notes": "公式ニュースに曲名なし、当日の公式Xで確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11842",
+        "type": "official",
+        "title": "【出演情報】フジテレビ系「STAR」※＝LOVE"
+      },
+      {
+        "url": "https://x.com/Equal_LOVE_12/status/2095338491282702788",
+        "type": "official",
+        "title": "＝LOVE公式X：新曲『恋、はじめました。』を披露いたします"
+      },
+      {
+        "url": "https://news.yahoo.co.jp/articles/89d49eae58ac575737efe6215eb945d06699bd57",
+        "type": "press",
+        "title": "日刊スポーツ（Yahoo!ニュース）：＝LOVE、新曲「恋、はじめました。」をフジ「STAR」で披露"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-09-04",
+    "program": "バズリズム02",
+    "station": "日本テレビ系",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "25:04〜の深夜放送（5分押し）。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11901",
+        "type": "official",
+        "title": "【出演情報】日本テレビ系「バズリズム02」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-09-08",
+    "program": "うたコン",
+    "station": "NHK総合",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": ""
+      }
+    ],
+    "collabs": [
+      {
+        "with": "未唯mie",
+        "title": "UFO（ピンク・レディー）",
+        "note": "野口衣織のみ"
+      }
+    ],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11905",
+        "type": "official",
+        "title": "【出演情報】NHK「うたコン」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-09-20",
+    "program": "＜独占放送＞EIGHT-JAM FES 2026 特別版",
+    "station": "CSテレ朝チャンネル1（CS）",
+    "songs": [],
+    "collabs": [],
+    "notes": "12:00〜19:30。フェス当日（2026-07-11）の＝LOVEのセットリストは 絶対アイドル辞めないで／呪って呪って（ワンハーフ）／あの子コンプレックス（村上信五・大倉忠義とコラボ）／仲直りシュークリーム／だからとて／この空がトリガー／青春\"サブリミナル\"／とくべチュ、して（ファン・まとめサイト）だが、放送で何曲流れたかは未確認。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/11752",
+        "type": "official",
+        "title": "【出演情報】CSテレ朝チャンネル１「EIGHT-JAM FES 2026」※＝LOVE"
+      },
+      {
+        "url": "https://x.com/Equal_LOVE_12/status/2075931544385196352",
+        "type": "official",
+        "title": "＝LOVE公式X：SUPER EIGHTの村上信五さん、大倉忠義さんと「あの子コンプレックス」を披露"
+      },
+      {
+        "url": "https://report-newage.com/50510",
+        "type": "fan",
+        "title": "新時代レポ：EIGHT-JAM FES 2026 全出演者セットリストまとめ"
+      }
+    ],
+    "confidence": "要確認"
+  },
+  {
+    "date": "2026-10-05",
+    "program": "2026 SBS 인기가요 Live In Tokyo",
+    "station": "SBS（韓国）",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": "Korean Ver.（ライブ映像）"
+      }
+    ],
+    "collabs": [],
+    "notes": "2026-09-22 ベルーナドーム「INKIGAYO LIVE in TOKYO」出演分。",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12243",
+        "type": "official",
+        "title": "【出演情報】SBS「2026 SBS 인기가요 Live In Tokyo」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  },
+  {
+    "date": "2026-10-19",
+    "program": "CDTVライブ！ライブ！",
+    "station": "TBS系",
+    "songs": [
+      {
+        "title": "恋、はじめました。",
+        "songId": "koi-hajimemashita",
+        "note": ""
+      }
+    ],
+    "collabs": [],
+    "notes": "",
+    "sources": [
+      {
+        "url": "https://equal-love.jp/news/detail/12261",
+        "type": "official",
+        "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      }
+    ],
+    "confidence": "確認済み"
+  }
+]

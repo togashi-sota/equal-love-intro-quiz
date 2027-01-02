@@ -1,0 +1,1414 @@
+[
+ {
+  "file": "2017-2021",
+  "index": 23,
+  "date": "2020-03-01",
+  "program": "Uta-Tube「=LOVE／Info-Tube でんぱ組.inc」",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2704",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 2704"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2705",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 2705"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "rebroadcast",
+  "coverOrCollab": [],
+  "checked": [
+   "Web検索（Uta-Tube =LOVE でんぱ組.inc 2020年3月1日）",
+   "ja.wikipedia Uta-Tube（出演者一覧に＝LOVEあり・放送日/曲なし）"
+  ],
+  "note": "公式に3/1(日)23:40〜BSプレミアム全国放送とあるが、曲名は公式・報道とも見つからない。2019-12-07中部ローカル回の全国放送版（尺が違う可能性あり）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 24,
+  "date": "2020-03-28",
+  "program": "RAGAZZE!〜少女たちよ!〜",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2706",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 2706"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2707",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 2707"
+    },
+    {
+     "url": "https://realsound.jp/2020/03/post-529627.html",
+     "type": "press",
+     "title": "Real Sound『RAGAZZE！』3/28放送の詳細・セットリスト（＝LOVE 2曲）"
+    },
+    {
+     "url": "https://www.billboard-japan.com/d_news/detail/86411/2",
+     "type": "press",
+     "title": "Billboard JAPAN『RAGAZZE！』セットリスト（＝LOVE 2曲）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://realsound.jp/2020/03/post-529627.html",
+      "type": "press",
+      "title": "Real Sound『RAGAZZE！』3/28放送の詳細・セットリスト（＝LOVE 2曲）"
+     },
+     {
+      "url": "https://www.billboard-japan.com/d_news/detail/86411/2",
+      "type": "press",
+      "title": "Billboard JAPAN『RAGAZZE！』セットリスト（＝LOVE 2曲）"
+     },
+     {
+      "url": "https://www.tvlife.jp/entame/270015",
+      "type": "press",
+      "title": "TVLIFE『RAGAZZE!!』セットリスト（＝LOVE 2曲）"
+     }
+    ]
+   },
+   {
+    "title": "手遅れcaution",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://realsound.jp/2020/03/post-529627.html",
+      "type": "press",
+      "title": "Real Sound『RAGAZZE！』3/28放送の詳細・セットリスト（＝LOVE 2曲）"
+     },
+     {
+      "url": "https://www.billboard-japan.com/d_news/detail/86411/2",
+      "type": "press",
+      "title": "Billboard JAPAN『RAGAZZE！』セットリスト（＝LOVE 2曲）"
+     },
+     {
+      "url": "https://www.tvlife.jp/entame/270015",
+      "type": "press",
+      "title": "TVLIFE『RAGAZZE!!』セットリスト（＝LOVE 2曲）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": true,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "NHK番組ページ www4.nhk.or.jp/P6314/（検索に出ず未確認）"
+  ],
+  "note": "Real Sound・Billboard JAPAN・TVLIFE の3媒体が＝LOVEの2曲を掲載（Real Soundは3/28総合放送の詳細として掲載）。2/28 NHKホールで無観客収録。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 25,
+  "date": "2020-04-11",
+  "program": "RAGAZZE!〜少女たちよ!〜（2時間拡大版）",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/schedule/detail/2708",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 2708"
+    },
+    {
+     "url": "https://popnroll.tv/articles/7690",
+     "type": "press",
+     "title": "Pop'n'Roll 2時間拡大版の内容（＝LOVE 3曲、総合版未公開映像を追加）"
+    },
+    {
+     "url": "https://realsound.jp/2020/03/post-529627.html",
+     "type": "press",
+     "title": "Real Sound『RAGAZZE！』3/28放送の詳細・セットリスト（＝LOVE 2曲）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/7690",
+      "type": "press",
+      "title": "Pop'n'Roll 2時間拡大版の内容（＝LOVE 3曲、総合版未公開映像を追加）"
+     },
+     {
+      "url": "https://www.billboard-japan.com/d_news/detail/86411/2",
+      "type": "press",
+      "title": "Billboard JAPAN『RAGAZZE！』セットリスト（＝LOVE 2曲）"
+     }
+    ]
+   },
+   {
+    "title": "手遅れcaution",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/7690",
+      "type": "press",
+      "title": "Pop'n'Roll 2時間拡大版の内容（＝LOVE 3曲、総合版未公開映像を追加）"
+     },
+     {
+      "url": "https://www.billboard-japan.com/d_news/detail/86411/2",
+      "type": "press",
+      "title": "Billboard JAPAN『RAGAZZE！』セットリスト（＝LOVE 2曲）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "準確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/7690",
+      "type": "press",
+      "title": "Pop'n'Roll 2時間拡大版の内容（＝LOVE 3曲、総合版未公開映像を追加）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": true,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "Real Sound / TVLIFE はBS版の曲目を区別せず"
+  ],
+  "note": "Pop'n'Rollが拡大版の＝LOVEの曲を3曲（「＝LOVE」が追加）と掲載。3/28総合版に未公開映像を加えた2時間版なので broadcastType は digest（再編集の拡大版）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 26,
+  "date": "2020-04-17",
+  "program": "アイドルのチカラ（第3回）",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://www.tbs.co.jp/tbs-ch/item/o2409/",
+     "type": "broadcaster",
+     "title": "TBSチャンネル番組ページ「アイドルのチカラ」（第3回 4/17 21:30〜22:40、CAMEOなど全8曲）"
+    },
+    {
+     "url": "https://equal-love.jp/news/detail/2807",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 2807"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2823",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 2823"
+    },
+    {
+     "url": "https://hominis.media/category/idol/post5580/",
+     "type": "press",
+     "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+    },
+    {
+     "url": "https://thetv.jp/news/detail/230344/",
+     "type": "press",
+     "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "＝LOVE",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   },
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   },
+   {
+    "title": "CAMEO",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2409/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「アイドルのチカラ」（第3回 4/17 21:30〜22:40、CAMEOなど全8曲）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     }
+    ]
+   },
+   {
+    "title": "「君と私の歌」",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "Web検索（全8曲の残り4曲）：ファン動画まとめ以外なし"
+  ],
+  "note": "TBSチャンネル公式ページで4/17(金)21:30〜22:40・CAMEOなど全8曲を確認。判明は4曲で、残り4曲は不明のまま。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 27,
+  "date": "2020-04-26",
+  "program": "@JAM TV powered by LIVE DAM Ai #19",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2814",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 2814"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2815",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 2815"
+    },
+    {
+     "url": "https://ja.wikipedia.org/wiki/@JAM_TV_powered_by_LIVE_DAM_Ai",
+     "type": "other",
+     "title": "Wikipedia（#19 2020年4月26日の出演者一覧）"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.at-jam.jp/news/1462（404）",
+   "Web検索（@JAM TV #19 =LOVE）：曲名なし"
+  ],
+  "note": "出演は公式で確認。番組はフル尺歌唱が特徴だが、＝LOVEの曲名はどこにも見つからなかった。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 28,
+  "date": "2020-06-13",
+  "program": "Uta-Tube「=LOVE蔵出しSP」",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2946",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 2946"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2947",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 2947"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "Web検索（Uta-Tube =LOVE 蔵出しSP）：他アーティストの蔵出しSP（未公開曲・楽屋トーク）の例のみ"
+  ],
+  "note": "公式は6/13(土)10:55〜・中部7県のみと告知。内容・曲名の記載なし。蔵出しSPは他組の例から未公開曲・未公開トーク中心の特番（digest）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 29,
+  "date": "2020-07-18",
+  "program": "RAGAZZE!〜少女たちよ!〜（再放送）",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/3054",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 3054"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/3055",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 3055"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/7690",
+      "type": "press",
+      "title": "Pop'n'Roll 2時間拡大版の内容（＝LOVE 3曲、総合版未公開映像を追加）"
+     },
+     {
+      "url": "https://simokitazawa.hatenablog.com/entry/2020/07/20/001341",
+      "type": "fan",
+      "title": "個人ブログ（7月の地上波はBS 2時間版の再放送との記述）"
+     }
+    ]
+   },
+   {
+    "title": "手遅れcaution",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/7690",
+      "type": "press",
+      "title": "Pop'n'Roll 2時間拡大版の内容（＝LOVE 3曲、総合版未公開映像を追加）"
+     },
+     {
+      "url": "https://simokitazawa.hatenablog.com/entry/2020/07/20/001341",
+      "type": "fan",
+      "title": "個人ブログ（7月の地上波はBS 2時間版の再放送との記述）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/7690",
+      "type": "press",
+      "title": "Pop'n'Roll 2時間拡大版の内容（＝LOVE 3曲、総合版未公開映像を追加）"
+     },
+     {
+      "url": "https://simokitazawa.hatenablog.com/entry/2020/07/20/001341",
+      "type": "fan",
+      "title": "個人ブログ（7月の地上波はBS 2時間版の再放送との記述）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "rebroadcast",
+  "coverOrCollab": [],
+  "checked": [
+   "NHK公式の再放送ページは未確認"
+  ],
+  "note": "公式告知の枠が2時間（24:05〜26:05）で4/11 BS 2時間版と一致し、個人ブログもBS版の地上波再放送と記述。同じ内容なら曲は4/11と同じ3曲だが、同一と示す公式資料はないので要確認として追加。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 30,
+  "date": "2020-07-28",
+  "program": "PLAYLIST",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/3083",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 3083"
+    },
+    {
+     "url": "https://www.tbs.co.jp/playlist-tbs/artist/index.html",
+     "type": "program",
+     "title": "TBS「PLAYLIST」公式バックナンバー一覧"
+    },
+    {
+     "url": "https://www.tbs.co.jp/playlist-tbs/artist/a20200728_01.html",
+     "type": "program",
+     "title": "PLAYLIST公式「2020年7月のPLAYLIST」＝LOVEページ"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "PLAYLIST公式 2020年7月回の全アーティストページ（2020年の回は曲名欄なし）",
+   "Web検索（イコラブ PLAYLIST 2020）"
+  ],
+  "note": "番組公式バックナンバーに＝LOVEが掲載（出演確定）。番組形式はMVを交えた紹介→白いスタジオでのトーク→基本フルサイズのライブ（Wikipedia）だが、この回の曲名は公式に記載なし。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 31,
+  "date": "2020-10-03",
+  "program": "アイドルのチカラ ＝LOVEスペシャルライブエディション",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+     "type": "broadcaster",
+     "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/3327",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 3327"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/3328",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 3328"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "CAMEO",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   },
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   },
+   {
+    "title": "「君と私の歌」",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "TBSチャンネル番組ページの放送日一覧（現在は「放送未定」で過去の放送日は出ない）",
+   "スカパー!番組表（取得不可）"
+  ],
+  "note": "TBSチャンネル公式で「2020年4月放送回からライブパートのみの特別編集版、CAMEOなど全8曲」と確認。本編（26）の全8曲を収録するので、本編で確認済みの曲はこの版でも放送されたと扱った。 31（10/3）・10/10・32（10/21）は同じ特別編集版（同一内容）の別放送。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 32,
+  "date": "2020-10-21",
+  "program": "アイドルのチカラ ＝LOVEスペシャルライブエディション",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+     "type": "broadcaster",
+     "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/3329",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 3329"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "CAMEO",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   },
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   },
+   {
+    "title": "「君と私の歌」",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/tbs-ch/item/o2456/",
+      "type": "broadcaster",
+      "title": "TBSチャンネル番組ページ「=LOVE『アイドルのチカラ』スペシャルライブエディション」（ライブパートのみの特別編集、CAMEOなど全8曲）"
+     },
+     {
+      "url": "https://hominis.media/category/idol/post5580/",
+      "type": "press",
+      "title": "HOMINIS「＝LOVE・齊藤なぎさは自他共に認める小悪魔」（全8曲、＝LOVE/ズルいよ/CAMEOを名指し、野口の「君と私の歌」初披露コメント）"
+     },
+     {
+      "url": "https://thetv.jp/news/detail/230344/",
+      "type": "press",
+      "title": "ザテレビジョン「＝LOVEが最新シングルのカップリング曲を初披露！」（＝LOVE/ズルいよ/君と私の歌）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "TBSチャンネル番組ページの放送日一覧（現在は「放送未定」で過去の放送日は出ない）",
+   "スカパー!番組表（取得不可）"
+  ],
+  "note": "TBSチャンネル公式で「2020年4月放送回からライブパートのみの特別編集版、CAMEOなど全8曲」と確認。本編（26）の全8曲を収録するので、本編で確認済みの曲はこの版でも放送されたと扱った。 31と同一内容。公式本文「10月21日（土）」と見出し「10.21 WED」が矛盾（2020-10-21は水曜）。10/3・10/10が土23:30枠なので10/24(土)の誤記の可能性もあるが、放送局側の放送日資料が取れず未解決。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 33,
+  "date": "2020-11-24",
+  "program": "PLAYLIST",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/3428",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 3428"
+    },
+    {
+     "url": "https://www.tbs.co.jp/playlist-tbs/artist/index.html",
+     "type": "program",
+     "title": "TBS「PLAYLIST」公式バックナンバー一覧"
+    },
+    {
+     "url": "https://www.tbs.co.jp/playlist-tbs/artist/a20201124_02.html",
+     "type": "program",
+     "title": "PLAYLIST公式「2020年11月のPLAYLIST」＝LOVEページ（7月出演回へのリンクあり）"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "PLAYLIST公式 2020年11月回の全アーティストページ（曲名欄なし）"
+  ],
+  "note": "番組公式バックナンバーで出演確定（7月に続く2回目）。曲名は公式に記載がなく、他の資料も見つからない。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 34,
+  "date": "2020-12-08",
+  "program": "月〜金お昼のソングショー ひるソン!",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/3521",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 3521"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/3520",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 3520"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "テレビ東京 番組情報ページ（403で取得不可）",
+   "Web検索（ひるソン ＝LOVE 2020年12月8日 青春サブリミナル）"
+  ],
+  "note": "公式は12/8(火)11:35〜11:40の出演のみで曲名なし。8th「青春\"サブリミナル\"」の可能性はあるが資料なし。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 35,
+  "date": "2020-12-23",
+  "program": "スカパー!みんなのファン祭り アイドルクリスマスフェス",
+  "correctedDate": null,
+  "correctedProgram": "【生放送】スカパー！みんなのファン祭り アイドルクリスマスフェス",
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/3430",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 3430"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/3431",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 3431"
+    },
+    {
+     "url": "https://bangumi.skyperfectv.co.jp/S/?uid=c20101063",
+     "type": "broadcaster",
+     "title": "スカパー!番組表「[生]【生放送】スカパー！みんなのファン祭り アイドルクリスマスフェス」（検索結果で確認）"
+    },
+    {
+     "url": "https://www.tvlife.jp/music/332437",
+     "type": "press",
+     "title": "TVLIFE 生放送の告知"
+    },
+    {
+     "url": "https://hominis.media/category/idol/post6898/",
+     "type": "press",
+     "title": "HOMINIS「2020年の集大成を魅せる！」（＝LOVEが3曲を披露、再放送2021/2/7）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "僕らの制服クリスマス",
+    "level": "準確認",
+    "sources": [
+     {
+      "url": "https://hominis.media/category/idol/post6898/",
+      "type": "press",
+      "title": "HOMINIS「2020年の集大成を魅せる！」（＝LOVEが3曲を披露、再放送2021/2/7）"
+     }
+    ]
+   },
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "準確認",
+    "sources": [
+     {
+      "url": "https://hominis.media/category/idol/post6898/",
+      "type": "press",
+      "title": "HOMINIS「2020年の集大成を魅せる！」（＝LOVEが3曲を披露、再放送2021/2/7）"
+     }
+    ]
+   },
+   {
+    "title": "青春\"サブリミナル\"",
+    "level": "準確認",
+    "sources": [
+     {
+      "url": "https://hominis.media/category/idol/post6898/",
+      "type": "press",
+      "title": "HOMINIS「2020年の集大成を魅せる！」（＝LOVEが3曲を披露、再放送2021/2/7）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://natalie.mu/music/news/405692（403）",
+   "bs-sptv.com 番組ページ（取得不可）",
+   "https://thetv.jp/program/0000994784/（出演者のみ）"
+  ],
+  "note": "生放送で、出演は放送局番組表・公式・報道で確定。曲はHOMINISの1媒体のみ（3曲）。HOMINISには再放送 2021-02-07(日)22:00〜BSスカパー！の記載もある（別エントリー候補）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 36,
+  "date": "2021-07-12",
+  "program": "プレミアMelodiX!",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "要確認",
+   "sources": [
+    {
+     "url": "https://ameblo.jp/nix52/entry-12889087208.html",
+     "type": "fan",
+     "title": "イコラブ アーカイブ（nix52）「イコラブと音楽番組」"
+    },
+    {
+     "url": "https://ameblo.jp/tanmen2021/entry-12952099968.html",
+     "type": "fan",
+     "title": "ファンブログ（tanmen2021）MelodiX出演回一覧"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "桜の咲く音がした",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/nix52/entry-12889087208.html",
+      "type": "fan",
+      "title": "イコラブ アーカイブ（nix52）「イコラブと音楽番組」"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.tv-tokyo.co.jp/melodix_premium/backnumber/（直近4回のみ掲載）",
+   "equal-love.jp 検索（2021年のMelodiXは12/20のみヒット）"
+  ],
+  "note": "ファンブログ2件のみ。番組公式バックナンバーは直近分しか残っておらず、＝LOVE公式にも2021年7月の告知は見つからない。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 37,
+  "date": "2021-08-06",
+  "program": "スカパー!アイドルフェス!〜2021夏〜",
+  "correctedDate": null,
+  "correctedProgram": "【生放送】スカパー! アイドルフェス！～2021夏～",
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/4289",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 4289"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/4290",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 4290"
+    },
+    {
+     "url": "https://bangumi.skyperfectv.co.jp/S/?uid=c21323879",
+     "type": "broadcaster",
+     "title": "スカパー!番組表「[生]【生放送】スカパー! アイドルフェス！～2021夏～」（検索結果で確認）"
+    },
+    {
+     "url": "https://popnroll.tv/articles/19850",
+     "type": "press",
+     "title": "Pop'n'Roll 完全版放送決定（5組が各4曲を生披露）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ウィークエンドシトロン",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/27103485.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス 8/6 実況＆セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "しゅきぴ",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/27103485.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス 8/6 実況＆セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "Oh!Darling",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/27103485.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス 8/6 実況＆セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "青春\"サブリミナル\"",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/27103485.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス 8/6 実況＆セットリスト"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": true,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://thetv.jp/program/0001005360/plot/（出演者のみ）",
+   "Pop'n'Roll 19850（曲名なし）"
+  ],
+  "note": "生放送で出演確定。Pop'n'Rollの「各4曲」はファンまとめの4曲と数が合うが、曲名はファンまとめのみ。完全版はテレ朝ch1 9/4のほか BSスカパー! 2021-10-20 にも放送（thetv番組ページ）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 38,
+  "date": "2021-08-31",
+  "program": "PLAYLIST",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/4433",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 4433"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/4436",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 4436"
+    },
+    {
+     "url": "https://www.tbs.co.jp/playlist-tbs/artist/a20210831_01.html",
+     "type": "program",
+     "title": "PLAYLIST公式「2021年8月のPLAYLIST」＝LOVEページ（曲名欄：ウィークエンドシトロン）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ウィークエンドシトロン",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.tbs.co.jp/playlist-tbs/artist/a20210831_01.html",
+      "type": "program",
+      "title": "PLAYLIST公式「2021年8月のPLAYLIST」＝LOVEページ（曲名欄：ウィークエンドシトロン）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [],
+  "note": "番組公式バックナンバーの＝LOVE欄に曲名「ウィークエンドシトロン」。番組はトーク＋基本フルサイズのスタジオライブだが、同じ回にエド・シーランも曲名付きで載っており、この欄が生歌唱かMV紹介かはページ上で区別されない。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 39,
+  "date": "2021-09-04",
+  "program": "スカパー!アイドルフェス!〜2021夏〜【完全版】",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/schedule/detail/4291",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 4291"
+    },
+    {
+     "url": "https://equal-love.jp/news/detail/4289",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 4289"
+    },
+    {
+     "url": "https://popnroll.tv/articles/19850",
+     "type": "press",
+     "title": "Pop'n'Roll『スカパー！アイドルフェス！〜2021夏』完全版放送決定（9/4(土)15:00〜CSテレ朝チャンネル1）"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "https://thetv.jp/program/0001008656/（BSスカパー! 10/20放送の完全版、出演者のみ）"
+  ],
+  "note": "生放送にリハーサル・舞台裏の映像を加えた完全版（Pop'n'Roll）。公式スケジュールの曜日「金」は誤記で、9/4は土曜。曲は8/6と同じと考えられるが資料なし。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 41,
+  "date": "2021-09-17",
+  "program": "バズリズム02",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/4479",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 4479"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/4480",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 4480"
+    },
+    {
+     "url": "https://www.ntv.co.jp/buzzrhythm/oa/20210917.html",
+     "type": "program",
+     "title": "バズリズム02 公式 放送内容 2021/9/17（スタジオライブ =LOVE「ウィークエンドシトロン」）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ウィークエンドシトロン",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.ntv.co.jp/buzzrhythm/oa/20210917.html",
+      "type": "program",
+      "title": "バズリズム02 公式 放送内容 2021/9/17（スタジオライブ =LOVE「ウィークエンドシトロン」）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": true,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [],
+  "note": "番組公式の放送内容（バックナンバー）に「スタジオライブ =LOVE『ウィークエンドシトロン』」と明記。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 42,
+  "date": "2021-09-22",
+  "program": "月〜金お昼のソングショー ひるソン!",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/4476",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 4476"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/4477",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 4477"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.tv-tokyo.co.jp/broad_tvtokyo/program/detail/202109/24488_202109221135.html（403で再確認できず）",
+   "Web検索（ひるソン ＝LOVE 2021年9月22日 ウィークエンドシトロン）"
+  ],
+  "note": "公式は9/22(水)11:35〜11:40の出演のみ。9th「ウィークエンドシトロン」の可能性は高いが曲名の資料なし。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 43,
+  "date": "2021-11-21",
+  "program": "TOKYO IDOL FESTIVAL 2021 VTR 4時間SP",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/4531",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 4531"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/4532",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 4532"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "手遅れcaution",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/1053110/p3/",
+      "type": "press",
+      "title": "WEBザテレビジョン TIF2021 ＝LOVE 10/3 HOT STAGE セットリスト（会場のステージ）"
+     },
+     {
+      "url": "https://equal-love.fandom.com/wiki/Tokyo_Idol_Festival_2021",
+      "type": "fan",
+      "title": "＝LOVE fandom wiki TIF2021 セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "いらない ツインテール",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/1053110/p3/",
+      "type": "press",
+      "title": "WEBザテレビジョン TIF2021 ＝LOVE 10/3 HOT STAGE セットリスト（会場のステージ）"
+     },
+     {
+      "url": "https://equal-love.fandom.com/wiki/Tokyo_Idol_Festival_2021",
+      "type": "fan",
+      "title": "＝LOVE fandom wiki TIF2021 セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "Oh!Darling",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/1053110/p3/",
+      "type": "press",
+      "title": "WEBザテレビジョン TIF2021 ＝LOVE 10/3 HOT STAGE セットリスト（会場のステージ）"
+     },
+     {
+      "url": "https://equal-love.fandom.com/wiki/Tokyo_Idol_Festival_2021",
+      "type": "fan",
+      "title": "＝LOVE fandom wiki TIF2021 セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "「君と私の歌」",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/1053110/p3/",
+      "type": "press",
+      "title": "WEBザテレビジョン TIF2021 ＝LOVE 10/3 HOT STAGE セットリスト（会場のステージ）"
+     },
+     {
+      "url": "https://equal-love.fandom.com/wiki/Tokyo_Idol_Festival_2021",
+      "type": "fan",
+      "title": "＝LOVE fandom wiki TIF2021 セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "青春\"サブリミナル\"",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/1053110/p3/",
+      "type": "press",
+      "title": "WEBザテレビジョン TIF2021 ＝LOVE 10/3 HOT STAGE セットリスト（会場のステージ）"
+     },
+     {
+      "url": "https://equal-love.fandom.com/wiki/Tokyo_Idol_Festival_2021",
+      "type": "fan",
+      "title": "＝LOVE fandom wiki TIF2021 セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "夏祭り恋慕う",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/1053110/p3/",
+      "type": "press",
+      "title": "WEBザテレビジョン TIF2021 ＝LOVE 10/3 HOT STAGE セットリスト（会場のステージ）"
+     },
+     {
+      "url": "https://equal-love.fandom.com/wiki/Tokyo_Idol_Festival_2021",
+      "type": "fan",
+      "title": "＝LOVE fandom wiki TIF2021 セットリスト"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://thetv.jp/news/detail/1053110/p3/",
+      "type": "press",
+      "title": "WEBザテレビジョン TIF2021 ＝LOVE 10/3 HOT STAGE セットリスト（会場のステージ）"
+     },
+     {
+      "url": "https://equal-love.fandom.com/wiki/Tokyo_Idol_Festival_2021",
+      "type": "fan",
+      "title": "＝LOVE fandom wiki TIF2021 セットリスト"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "https://official.idolfes.com/s/tif2021/page/broadcast（4時間SPの記載なし）",
+   "https://otn.fujitv.co.jp/tif21/（関連番組一覧に4時間SPなし）",
+   "fujitv-view.jp（取得不可）"
+  ],
+  "note": "会場のセットリストはザテレビジョンで確認できたが、4時間SPで何曲流れたかは不明。別番組として 12/30(木)23:40〜24:10 フジテレビTWO『TIF2021 DAY3 =LOVE ステージ』があり、局ページに「ステージをフルバージョン、ノーカット」と明記（入力データ未収録の可能性）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 45,
+  "date": "2021-12-30",
+  "program": "めざましライブ（THE ODAIBA 2021 バーチャル冒険アイランド）",
+  "correctedDate": null,
+  "correctedProgram": "めざましライブ 2021完全版",
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/4658",
+     "type": "official",
+     "title": "＝LOVE公式 NEWS 4658"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/4659",
+     "type": "official",
+     "title": "＝LOVE公式 SCHEDULE 4659"
+    },
+    {
+     "url": "https://otn.fujitv.co.jp/mezamashi21/",
+     "type": "broadcaster",
+     "title": "フジテレビONE TWO NEXT「めざましライブ 2021完全版」番組ページ"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ウィークエンドシトロン",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://www.fujitv-view.jp/article/post-362155/",
+      "type": "broadcaster",
+      "title": "フジテレビュー!!「＝LOVEには河童がいた！？」（8/24配信のセットリスト、検索結果の抜粋で確認）"
+     }
+    ]
+   },
+   {
+    "title": "しゅきぴ",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://www.fujitv-view.jp/article/post-362155/",
+      "type": "broadcaster",
+      "title": "フジテレビュー!!「＝LOVEには河童がいた！？」（8/24配信のセットリスト、検索結果の抜粋で確認）"
+     }
+    ]
+   },
+   {
+    "title": "夏祭り恋慕う",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://www.fujitv-view.jp/article/post-362155/",
+      "type": "broadcaster",
+      "title": "フジテレビュー!!「＝LOVEには河童がいた！？」（8/24配信のセットリスト、検索結果の抜粋で確認）"
+     }
+    ]
+   },
+   {
+    "title": "「部活中に目が合うなって思ってたんだ」",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://www.fujitv-view.jp/article/post-362155/",
+      "type": "broadcaster",
+      "title": "フジテレビュー!!「＝LOVEには河童がいた！？」（8/24配信のセットリスト、検索結果の抜粋で確認）"
+     }
+    ]
+   },
+   {
+    "title": "「君と私の歌」",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://www.fujitv-view.jp/article/post-362155/",
+      "type": "broadcaster",
+      "title": "フジテレビュー!!「＝LOVEには河童がいた！？」（8/24配信のセットリスト、検索結果の抜粋で確認）"
+     }
+    ]
+   },
+   {
+    "title": "探せ ダイヤモンドリリー",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://www.fujitv-view.jp/article/post-362155/",
+      "type": "broadcaster",
+      "title": "フジテレビュー!!「＝LOVEには河童がいた！？」（8/24配信のセットリスト、検索結果の抜粋で確認）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://www.fujitv-view.jp/article/post-362155/",
+      "type": "broadcaster",
+      "title": "フジテレビュー!!「＝LOVEには河童がいた！？」（8/24配信のセットリスト、検索結果の抜粋で確認）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.fujitv-view.jp/article/post-362155/（取得不可、内容は検索結果の抜粋で確認）"
+  ],
+  "note": "局の番組ページの番組名は『めざましライブ 2021完全版』で、8月のバーチャル配信ライブをCSで初放送し未公開オフショットを追加（出演者に＝LOVE）。7曲は配信時のセットリストで、放送版に全曲入ったかを示す資料がないため要確認。同日23:40〜は別番組『TIF2021 DAY3 =LOVE ステージ』。"
+ }
+]
