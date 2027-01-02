@@ -26,6 +26,8 @@
 //   ・自作のもの（プレイリスト・オリジナル問題のセット） … id ごとの和集合（同じ id は現在を優先）
 //   ・壊れていて読めない値 … 触らない（現在を残す）
 
+import { isTrustedTitleDate } from "./titleDateTrust.js";
+
 export const HISTORY_LIMITS = Object.freeze({ playHistory: 100, unifiedPlayHistory: 2000, timeAttackHistory: 100 });
 
 const LOWER_IS_BETTER_PREFIXES = ["normalQuizTimeBest.", "outroQuizTimeBest.", "timeAttackBest.", "randomPlaybackBest."];
@@ -95,6 +97,17 @@ function isoMin(a, b) {
   return ta <= tb ? a : b;
 }
 
+// 【v475b sync・本人の依頼 §1【取得日】】同じ称号の2つの取得日から残す日を選ぶ。
+//   片方だけが「信頼できる取得日」（js/titleDateTrust.js：2026-08-01 以降で、未来ではない）なら、そちらを残す。
+//   両方信頼できる・どちらも信頼できないときは、今までどおり早い方（isoMin）。
+//   今までとの違いは「称号の仕組みより前の古すぎる日付と、正しい日付」が並んだときだけ（前は古すぎる方が残っていた）。
+function chooseMergedTitleDate(prevIso, curIso) {
+  const prevOk = isTrustedTitleDate(prevIso);
+  const curOk = isTrustedTitleDate(curIso);
+  if (prevOk !== curOk) return prevOk ? prevIso : curIso;
+  return isoMin(prevIso, curIso);
+}
+
 // 履歴1件の同一判定キー（id があれば id、無ければ日時＋内容）。
 export function historyEntryKey(entry) {
   if (entry && typeof entry.id === "string" && entry.id) return `id:${entry.id}`;
@@ -120,7 +133,7 @@ function mergeAchievements(prevRaw, curRaw) {
   const conflicts = [];
   const mergedAt = { ...curAt };
   [...new Set([...prevIds, ...curIds])].forEach((id) => {
-    const chosen = isoMin(prevAt[id] ?? null, curAt[id] ?? null);
+    const chosen = chooseMergedTitleDate(prevAt[id] ?? null, curAt[id] ?? null);
     if (prevAt[id] && curAt[id] && prevAt[id] !== curAt[id]) conflicts.push({ item: id, previous: prevAt[id], current: curAt[id], chosen });
     if (chosen) mergedAt[id] = chosen;
   });

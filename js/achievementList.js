@@ -145,10 +145,13 @@ function handleOverlayClick(event) {
 
 // ISO日時文字列を、称号一覧に表示する短い日付表記へ変換する。壊れた値はnullを返す
 // （呼び出し側で「取得済み」とだけ表示するフォールバックに使う）。
-function formatUnlockedDate(isoString) {
+// 【v475b sync】時計が進んでいた端末で取った称号の、先の（未来の）日付は日付として出さない（「取得済み」と出す）。
+//   保存されている取得日そのものは変えない（本人の依頼 v475b §1【取得日】：根拠の無い日付を作らない・元の記録を壊さない）
+export function formatUnlockedDate(isoString, now = Date.now()) {
   if (typeof isoString !== "string") return null;
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return null;
+  if (date.getTime() > now + 24 * 60 * 60 * 1000) return null;
   return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()} 獲得`;
 }
 
