@@ -1,0 +1,1009 @@
+[
+ {
+  "file": "2017-2021",
+  "index": 0,
+  "date": "2017-08-29",
+  "program": "ライブB♪",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/53",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「8/29(火)深夜1:58～ TBS『ライブB』に出演」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/54",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE（08.30 WED 掲載）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/5197410.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス「♪=LOVE テレビ初披露＠TBS『ライブB♪』」"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "TBS公式サイト（該当ページ見つからず）",
+   "WebSearch「ライブB TBS =LOVE 2017」"
+  ],
+  "note": "出演は公式で確認。公式本文に曲名はなく、曲名はファンまとめのみ。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 1,
+  "date": "2017-09-03",
+  "program": "シブヤノオト",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/55",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「9/3(日)17:00～ NHK『シブヤノオト』に初生出演」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/56",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE「NHK『シブヤノオト』」"
+    },
+    {
+     "url": "https://twisoku.ldblog.jp/archives/52001450.html",
+     "type": "fan",
+     "title": "ついトレ速報（番組公式X @nhk_oto の当日投稿「パフォーマンス終了後の『大好き！』」等を転載。曲名なし）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ja.wikipedia.org/wiki/シブヤノオト",
+      "type": "fan",
+      "title": "Wikipedia「シブヤノオト」#15 9月3日 =LOVE「=LOVE」"
+     },
+     {
+      "url": "https://equallove-2017.blog.jp/archives/5208759.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス「2017.09.03 NHK総合『シブヤノオト』」"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "NHK番組公式ページ（見つからず）",
+   "WebSearch「シブヤノオト =LOVE 披露」（報道記事なし）"
+  ],
+  "note": "出演は公式告知で確認済みに引き上げ。曲名はWikipediaとファンまとめのみで報道・公式の裏付けがなく要確認のまま（番組公式Xの転載投稿でも曲名なし）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 2,
+  "date": "2017-09-16",
+  "program": "AKB48SHOW!特別版「さしはらSHOW!」",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/101",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「9月16日（土）NHK BSプレミアム23時45分～ 『さしはらSHOW!』にて＝LOVEのスタジオ生ライブ」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/102",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/5236742.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス「2017.09.16 ♪=LOVE＠さしはらSHOW!」"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「さしはらSHOW! 2017年9月16日 =LOVE」（報道・NHKページなし）"
+  ],
+  "note": "出演（スタジオ生ライブ）は公式で確認。曲名はファンまとめのみ。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 3,
+  "date": "2017-09-19",
+  "program": "FULL CHORUS〜音楽は、フルコーラス〜",
+  "correctedDate": null,
+  "correctedProgram": "FULL CHORUS〜音楽は、フルコーラス〜 #96",
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/106",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「9/19(火)BSスカパー!『フルコーラス』出演」"
+    },
+    {
+     "url": "https://www.bs-sptv.com/fullchorus/archive/",
+     "type": "program",
+     "title": "BSスカパー!「FULL CHORUS」公式アーカイブ（検索結果の抜粋で確認。現在ドメインはDNS解決不可）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "＝LOVE",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.bs-sptv.com/fullchorus/archive/",
+      "type": "program",
+      "title": "BSスカパー!「FULL CHORUS」公式アーカイブ（検索結果の抜粋で確認。現在ドメインはDNS解決不可）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": true,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.bs-sptv.com/fullchorus/archive/ を直接取得（DNSエラー）",
+   "web.archive.org（取得不可）"
+  ],
+  "note": "番組公式アーカイブ（#96・2017年9月19日）に＝LOVEのセットリスト「1：=LOVE」が載っていることを検索結果の抜粋で確認。1曲のみの記載。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 4,
+  "date": "2017-09-25",
+  "program": "月〜金お昼のソングショー ひるソン!",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/103",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「9月25日(月)11時35分～ テレビ東京『ひるソン！』にゲスト出演」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/104",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.tv-tokyo.co.jp/hirusong/（403）",
+   "WebSearch「ひるソン バックナンバー 第120回 ＝LOVE」",
+   "WebSearch「イコラブ＠プレス ひるソン 2017.09.25」"
+  ],
+  "note": "出演は公式で確認（公式本文に曲名なし）。テレ東のバックナンバーは取得できず、曲名は見つからなかった。デビュー曲「＝LOVE」の可能性が高いが証拠なし。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 5,
+  "date": "2017-09-29",
+  "program": "バズリズム",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "要確認",
+   "sources": [
+    {
+     "url": "https://equallove-2017.blog.jp/archives/5334378.html",
+     "type": "fan",
+     "title": "イコラブ＠プレス「2017.09.29 =LOVE『♪=LOVE』＠バズリズム」（本文空、タグ #フルコーラス）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/5334378.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス（同上）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「バズリズム 2017年9月29日 =LOVE」（日テレ・報道に記載なし）"
+  ],
+  "note": "ファンまとめの見出しのみで、本文は空。タグが「#フルコーラス」で、9/19のFULL CHORUSとの取り違えやランキングコーナーでのMV紹介の可能性もある。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 6,
+  "date": "2017-12-12",
+  "program": "FULL CHORUS〜音楽は、フルコーラス〜 #107",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/298",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「BSスカパー！『FULL CHORUS』#107」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/299",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE（2017年12月12日(火)21:00～22:00、フルメンバー）"
+    },
+    {
+     "url": "https://www.bs-sptv.com/fullchorus/archive/",
+     "type": "program",
+     "title": "BSスカパー!「FULL CHORUS」公式アーカイブ（検索結果の抜粋で確認。現在ドメインはDNS解決不可）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "僕らの制服クリスマス",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.bs-sptv.com/fullchorus/archive/",
+      "type": "program",
+      "title": "BSスカパー!「FULL CHORUS」公式アーカイブ（検索結果の抜粋で確認。現在ドメインはDNS解決不可）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": true,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "bs-sptv.com 直接取得（DNSエラー）"
+  ],
+  "note": "番組公式アーカイブ（#107、共演：THEイナズマ戦隊、黒猫チェルシー、加川明）に＝LOVEのセットリスト「1：僕らの制服クリスマス」を確認。なお#108（2018-01-23）は総集編「アイドルパレード2017」で、＝LOVEの映像が含まれたかは未確認。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 7,
+  "date": "2017-12-19",
+  "program": "ライブB♪",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "要確認",
+   "sources": [
+    {
+     "url": "https://equallove-2017.blog.jp/archives/5836016.html",
+     "type": "fan",
+     "title": "イコラブ＠プレス「12/19 TBS『ライブB♪』で『僕らの制服クリスマス』を地上波初披露の実況まとめ」"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "僕らの制服クリスマス",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/5836016.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス（同上）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「TBS ライブB ＝LOVE 2017 12月19日」（公式・TBS・報道なし）"
+  ],
+  "note": "ファンまとめの実況記事のみ（タイトルで「地上波初披露」と記載）。公式・TBSの記録は見つからない。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 10,
+  "date": "2018-03-31",
+  "program": "MTV LIVE MATCH（放送）",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/schedule/detail/489",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE「MTV LIVE MATCH」3/31(土)22:30～23:30"
+    },
+    {
+     "url": "https://prtimes.jp/main/html/rd/p/000000084.000023241.html",
+     "type": "broadcaster",
+     "title": "MTV公式プレスリリース（PR TIMES）「MTV LIVE MATCH第三弾…3月31日（土）22:30より放送」"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "僕らの制服クリスマス",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://prtimes.jp/main/html/rd/p/000000084.000023241.html",
+      "type": "broadcaster",
+      "title": "MTV公式プレスリリース（会場ライブレポートのセトリ。放送内容ではない）"
+     }
+    ]
+   },
+   {
+    "title": "記憶のどこかで",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://prtimes.jp/main/html/rd/p/000000084.000023241.html",
+      "type": "broadcaster",
+      "title": "MTV公式プレスリリース（会場ライブレポートのセトリ。放送内容ではない）"
+     }
+    ]
+   },
+   {
+    "title": "スタート！",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://prtimes.jp/main/html/rd/p/000000084.000023241.html",
+      "type": "broadcaster",
+      "title": "MTV公式プレスリリース（会場ライブレポートのセトリ。放送内容ではない）"
+     }
+    ]
+   },
+   {
+    "title": "届いてLOVE YOU♡",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://prtimes.jp/main/html/rd/p/000000084.000023241.html",
+      "type": "broadcaster",
+      "title": "MTV公式プレスリリース（会場ライブレポートのセトリ。放送内容ではない）"
+     }
+    ]
+   },
+   {
+    "title": "ようこそ！イコラブ沼",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://prtimes.jp/main/html/rd/p/000000084.000023241.html",
+      "type": "broadcaster",
+      "title": "MTV公式プレスリリース（会場ライブレポートのセトリ。放送内容ではない）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://prtimes.jp/main/html/rd/p/000000084.000023241.html",
+      "type": "broadcaster",
+      "title": "MTV公式プレスリリース（会場ライブレポートのセトリ。放送内容ではない）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "MTV番組ページ（未取得）"
+  ],
+  "note": "MTV公式リリースで、2018-02-24パシフィコ横浜公演（＝LOVEはオープニングアクト）の模様を3/31放送と確認。会場セトリ6曲を追加したが、1時間枠で3組のため放送された曲は不明。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 11,
+  "date": "2018-05-15",
+  "program": "FULL CHORUS〜音楽は、フルコーラス〜",
+  "correctedDate": null,
+  "correctedProgram": "FULL CHORUS〜音楽は、フルコーラス〜 #113",
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/619",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「FULL CHORUS～音楽は、フルコーラス～」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/620",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    },
+    {
+     "url": "https://www.bs-sptv.com/fullchorus/archive/",
+     "type": "program",
+     "title": "BSスカパー!「FULL CHORUS」公式アーカイブ（検索結果の抜粋で確認。現在ドメインはDNS解決不可）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "手遅れcaution",
+    "level": "確認済み",
+    "sources": [
+     {
+      "url": "https://www.bs-sptv.com/fullchorus/archive/",
+      "type": "program",
+      "title": "BSスカパー!「FULL CHORUS」公式アーカイブ（検索結果の抜粋で確認。現在ドメインはDNS解決不可）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": true,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "bs-sptv.com 直接取得（DNSエラー）"
+  ],
+  "note": "番組公式アーカイブ（#113、共演：前野健太、平川のおじさん、CYNHN）に＝LOVEのセットリスト「1：手遅れcaution」を確認。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 13,
+  "date": "2018-07-14",
+  "program": "@JAM 2018 Day1（スカパー!放送）",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "要確認",
+   "sources": [
+    {
+     "url": "https://equallove-2017.blog.jp/archives/10629495.html",
+     "type": "fan",
+     "title": "イコラブ＠プレス「20180714 スカパー『@JAM 2018 Day1 前編(2018/5/26)』」"
+    },
+    {
+     "url": "https://taskhavefun.net/contents/187589",
+     "type": "other",
+     "title": "Task have Fun公式「2018/8/11 スカパー!ch.663 アイドル専門チャンネルPigoo『@JAM 2018 Day1～後編』」（＝LOVEの記載なし。前後編の存在のみ）"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「Pigoo @JAM 2018 Day1 前編 ＝LOVE」",
+   "lisani.jp Day1出演者発表（＝LOVE出演・協力Pigooを確認、放送の記載なし）"
+  ],
+  "note": "ファンまとめのみ。放送局はスカパー!「アイドル専門チャンネルPigoo」（ch.663）の「@JAM 2018 Day1～前編」と推定されるが、＝LOVEが前編に入ったかは公式で未確認。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 15,
+  "date": "2019-03-31",
+  "program": "JOKER DX ファン感謝祭",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/1474",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「3月31日（日）12:00～12:55 ※生放送 OAB大分朝日放送『JOKER DX ファン感謝祭』」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/1475",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "Want you！Want you！",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/16709435.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス まとめ（コメント欄「駅前ライブ…want you!、部活中、手遅れ、探リリ、=LOVEの5曲」）"
+     }
+    ]
+   },
+   {
+    "title": "「部活中に目が合うなって思ってたんだ」",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/16709435.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス まとめ（コメント欄「駅前ライブ…want you!、部活中、手遅れ、探リリ、=LOVEの5曲」）"
+     }
+    ]
+   },
+   {
+    "title": "手遅れcaution",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/16709435.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス まとめ（コメント欄「駅前ライブ…want you!、部活中、手遅れ、探リリ、=LOVEの5曲」）"
+     }
+    ]
+   },
+   {
+    "title": "探せ ダイヤモンドリリー",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/16709435.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス まとめ（コメント欄「駅前ライブ…want you!、部活中、手遅れ、探リリ、=LOVEの5曲」）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://equallove-2017.blog.jp/archives/16709435.html",
+      "type": "fan",
+      "title": "イコラブ＠プレス まとめ（コメント欄「駅前ライブ…want you!、部活中、手遅れ、探リリ、=LOVEの5曲」）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.oab.co.jp/joker/fes/（検索結果で存在のみ確認）",
+   "WebSearch「JOKER DX ファン感謝祭 OAB 2019 ＝LOVE」"
+  ],
+  "note": "出演（生放送）は公式で確認。曲目は会場（大分駅前）ライブのファン証言のみで、放送された範囲は不明。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 17,
+  "date": "2019-10-12",
+  "program": "六本木アイドルフェスティバル2019",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2073",
+     "type": "official",
+     "title": "＝LOVE公式NEWS【出演情報】CSテレビ朝日「六本木アイドルフェスティバル2019」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2074",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE「10月12日(土)午前11:00～よる7:00 CSテレビ朝日」"
+    },
+    {
+     "url": "https://natalie.mu/music/news/350830",
+     "type": "press",
+     "title": "音楽ナタリー「『六本木アイドルフェスティバル』8時間一挙オンエア」（検索結果で＝LOVEの名前を確認、本文は403）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "Want you！Want you！",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/3762",
+      "type": "press",
+      "title": "Pop'n'Roll ライブレポート（2019-07-26 会場。放送の言及なし）"
+     }
+    ]
+   },
+   {
+    "title": "届いてLOVE YOU♡",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/3762",
+      "type": "press",
+      "title": "Pop'n'Roll ライブレポート（2019-07-26 会場。放送の言及なし）"
+     }
+    ]
+   },
+   {
+    "title": "手遅れcaution",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/3762",
+      "type": "press",
+      "title": "Pop'n'Roll ライブレポート（2019-07-26 会場。放送の言及なし）"
+     }
+    ]
+   },
+   {
+    "title": "いらない ツインテール",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/3762",
+      "type": "press",
+      "title": "Pop'n'Roll ライブレポート（2019-07-26 会場。放送の言及なし）"
+     }
+    ]
+   },
+   {
+    "title": "探せ ダイヤモンドリリー",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/3762",
+      "type": "press",
+      "title": "Pop'n'Roll ライブレポート（2019-07-26 会場。放送の言及なし）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://popnroll.tv/articles/3762",
+      "type": "press",
+      "title": "Pop'n'Roll ライブレポート（2019-07-26 会場。放送の言及なし）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "natalie.mu/music/news/350830 直接取得（403）"
+  ],
+  "note": "放送は公式とナタリーで確認（チャンネル名はテレ朝チャンネル1）。曲目は会場ライブレポートで、2曲目は曲名不明のまま。放送でどこまで流れたかは不明。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 18,
+  "date": "2019-10-19",
+  "program": "真夏のアイドル大博覧会 @JAM EXPO 2019 ストロベリーステージ 完全版スペシャル!!",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2248",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「8/25横浜アリーナのストロベリーステージでのライブの模様がCS日テレプラスにて放送」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2249",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE（DAY2 10/19 20:00～29:00）"
+    },
+    {
+     "url": "https://dempagumi.tokyo/2019/10/17/2019-10-19_atjamexpo_live_media/",
+     "type": "other",
+     "title": "でんぱ組.inc公式（同番組の放送告知）"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "探せ ダイヤモンドリリー",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/ryanryan1975/entry-12520900756.html",
+      "type": "fan",
+      "title": "ファンブログ（会場セトリ）"
+     }
+    ]
+   },
+   {
+    "title": "「部活中に目が合うなって思ってたんだ」",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/ryanryan1975/entry-12520900756.html",
+      "type": "fan",
+      "title": "ファンブログ（会場セトリ）"
+     }
+    ]
+   },
+   {
+    "title": "届いてLOVE YOU♡",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/ryanryan1975/entry-12520900756.html",
+      "type": "fan",
+      "title": "ファンブログ（会場セトリ）"
+     }
+    ]
+   },
+   {
+    "title": "いらない ツインテール",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/ryanryan1975/entry-12520900756.html",
+      "type": "fan",
+      "title": "ファンブログ（会場セトリ）"
+     }
+    ]
+   },
+   {
+    "title": "手遅れcaution",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/ryanryan1975/entry-12520900756.html",
+      "type": "fan",
+      "title": "ファンブログ（会場セトリ）"
+     }
+    ]
+   },
+   {
+    "title": "Want you！Want you！",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/ryanryan1975/entry-12520900756.html",
+      "type": "fan",
+      "title": "ファンブログ（会場セトリ）"
+     }
+    ]
+   },
+   {
+    "title": "＝LOVE",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/ryanryan1975/entry-12520900756.html",
+      "type": "fan",
+      "title": "ファンブログ（会場セトリ）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "digest",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「@JAM EXPO 2019 ストロベリーステージ 完全版スペシャル 日テレプラス ＝LOVE」"
+  ],
+  "note": "放送は公式で確認。曲目は会場セトリ（ファン）のみ。題名が「完全版」なので digest としたが、先行するテレビ放送は見つかっておらず、実質はイベント映像の初放送。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 19,
+  "date": "2019-10-19",
+  "program": "＝LOVE in テレビ朝日・六本木ヒルズ夏祭り SUMMER STATION 音楽LIVE 2019",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2071",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「SUMMER STATION 音楽LIVE 2019での＝LOVEライブが放送」10月19日(土)18:00～19:00 CSテレビ朝日"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2072",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/1825",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE（2019-08-10公演）"
+    }
+   ]
+  },
+  "songs": [],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「SUMMER STATION 音楽LIVE 2019 ＝LOVE セットリスト」（見つかるのは2022・2023年のみ）",
+   "livefans（2019/08/10の項目は検索結果に存在、曲名は未表示）"
+  ],
+  "note": "放送は公式で確認。2019年8月10日公演のセトリは公式・報道とも見つからず（同日付のBARKS記事は2022年公演）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 20,
+  "date": "2019-11-08",
+  "program": "バズリズム02",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2280",
+     "type": "official",
+     "title": "＝LOVE公式NEWS【出演情報】日本テレビ系「バズリズム02」11月8日24:59～"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2281",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/kazchan345/entry-12543616434.html",
+      "type": "fan",
+      "title": "ファンブログ「昨日のバズリズム02を見た人」（動画説明「2019.11.08♪ ズルいよ ズルいね / =LOVE」）"
+     },
+     {
+      "url": "https://www.bilibili.com/video/BV1NE411v7FV/",
+      "type": "fan",
+      "title": "bilibili ファン動画"
+     },
+     {
+      "url": "https://x.com/Equal_LOVE_12/status/1187584957360693249",
+      "type": "official",
+      "title": "＝LOVE公式X：同曲が11月オープニングテーマ（歌唱の証拠ではない）"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「バズリズム02 11/8 出演者 2019」（番組公式・報道に出演者一覧なし）"
+  ],
+  "note": "出演は公式で確認。歌唱曲はファン動画・ファンブログのみ（同曲が11月OPテーマである点は公式X）。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 21,
+  "date": "2019-11-21",
+  "program": "月〜金お昼のソングショー ひるソン!",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2295",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「2019年11月21日（木）11:35～11:40 テレビ東京」"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2296",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/nukuida/entry-12547623189.html",
+      "type": "fan",
+      "title": "ファンブログ「本物の力」"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "https://www.tv-tokyo.co.jp/hirusong/（403）",
+   "WebSearch「ひるソン ＝LOVE 2019年11月21日 ズルいよ ズルいね」"
+  ],
+  "note": "出演は公式で確認（公式本文に曲名なし）。曲名はファンブログのみ。"
+ },
+ {
+  "file": "2017-2021",
+  "index": 22,
+  "date": "2019-12-07",
+  "program": "Uta-Tube",
+  "correctedDate": null,
+  "correctedProgram": null,
+  "appearance": {
+   "level": "確認済み",
+   "sources": [
+    {
+     "url": "https://equal-love.jp/news/detail/2421",
+     "type": "official",
+     "title": "＝LOVE公式NEWS「2019年12月7日（土）10:55～11:15 NHK総合 ※スタジオライブ＆トーク出演」"
+    },
+    {
+     "url": "https://equal-love.jp/news/detail/2246",
+     "type": "official",
+     "title": "＝LOVE公式NEWS NHK名古屋「Uta-Tube」公開収録"
+    },
+    {
+     "url": "https://equal-love.jp/schedule/detail/2422",
+     "type": "official",
+     "title": "＝LOVE公式SCHEDULE"
+    }
+   ]
+  },
+  "songs": [
+   {
+    "title": "ズルいよ ズルいね",
+    "level": "要確認",
+    "sources": [
+     {
+      "url": "https://ameblo.jp/nix52/entry-12889087208.html",
+      "type": "fan",
+      "title": "イコラブ アーカイブ（nix52）「イコラブと音楽番組」"
+     }
+    ]
+   }
+  ],
+  "songsKnownComplete": false,
+  "broadcastType": "original",
+  "coverOrCollab": [],
+  "checked": [
+   "WebSearch「Uta-Tube NHK名古屋 ＝LOVE」「nhk.or.jp nagoya uta-tube イコールラブ」（NHKのバックナンバー見つからず）"
+  ],
+  "note": "放送は公式で確認。曲名はファン一覧のみ。収録時の他曲（探せ ダイヤモンドリリー等）が放送されたかも不明。"
+ }
+]

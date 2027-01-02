@@ -5,6 +5,8 @@
 // ・節目（Mステ初出演など）は特別な印。曲名を押すと収録曲一覧のその曲へ（アプリの84曲にある曲だけ。カバー・コラボは文字だけ）
 // ・【2026-10-30】出演が「要確認」の回と、ファンの記録だけの曲は普段は出さない。
 //   「要確認の記録も表示」（最初はオフ）を入れたときだけ、印を付けて出す。
+// ・【2027-01-02 v475b】放送前の「披露予定」だけの曲（放送後の根拠が無い）は、実際に歌った曲と分けて「放送前の披露予定」と出す。
+//   番組公式の動画の外部リンク（officialLinks）は「くわしく」の中に出す（アプリの中では再生しない。YouTube などを別タブで開く）。
 import { TV_APPEARANCES, TV_APPEARANCE_RECORDS } from "./data/tvAppearances.js";
 import { formatHistoryDate } from "./anniversaryHistoryModel.js";
 import {
@@ -14,6 +16,8 @@ import {
   describeAppearanceKind,
   filterTvAppearances,
   groupTvAppearancesByYear,
+  isPlannedOnlySong,
+  plannedSongsOf,
 } from "./tvAppearanceModel.js";
 import { moreLabel } from "./moreLabel.js"; // 【v440 R-16】［もっと見る］の文をそろえる
 
@@ -60,7 +64,8 @@ function buildItem(entry) {
   item.appendChild(head);
   item.appendChild(el("p", "tv-item-program", entry.program));
   const songs = el("div", "tv-item-songs");
-  if (kind.songUnknown) songs.appendChild(el("span", "tv-song is-plain", "披露曲：未確認"));
+  // 【v475b】放送前の予定だけがある回は、そのことも書き添える（曲名は「要確認の記録も表示」のときだけ）
+  if (kind.songUnknown) songs.appendChild(el("span", "tv-song is-plain", plannedSongsOf(entry).length ? "披露曲：未確認（放送前の披露予定はあり）" : "披露曲：未確認"));
   (entry.songs ?? []).forEach((song) => {
     // 曲名の出典が1件だけの曲は、そのことを書き添える
     const label = `${song.title}${song.note ? `（${song.note}）` : ""}${song.confidence === "準確認" ? "［曲名は出典1件］" : ""}`;
@@ -78,20 +83,39 @@ function buildItem(entry) {
   });
   // 「要確認の記録も表示」のときだけ：ファンの記録・会場のセットリストだけの曲（リンクは付けない）
   if (state.showUnverified) {
-    (entry.unverifiedSongs ?? []).forEach((song) => songs.appendChild(el("span", "tv-song is-plain is-unverified", `♪ ${song.title}（要確認）`)));
+    (entry.unverifiedSongs ?? []).forEach((song) =>
+      songs.appendChild(
+        isPlannedOnlySong(song)
+          ? el("span", "tv-song is-plain is-unverified is-planned", `♪ ${song.title}（放送前の披露予定・実際に歌ったかは未確認）`)
+          : el("span", "tv-song is-plain is-unverified", `♪ ${song.title}（要確認）`)
+      )
+    );
     (entry.unverifiedCollabs ?? []).forEach((collab) =>
       songs.appendChild(el("span", "tv-song is-plain is-unverified", `🤝 ${collab.title ?? ""}${collab.with ? `（${collab.with}）` : ""}（要確認）`))
     );
   }
   item.appendChild(songs);
   // メモ・出典は「くわしく」で開く（スマホで1件が長くなりすぎないように）
-  if (entry.notes || entry.verificationNote || entry.sources?.length) {
+  if (entry.notes || entry.verificationNote || entry.sources?.length || entry.officialLinks?.length) {
     const details = el("details", "tv-item-details");
     details.appendChild(el("summary", null, "くわしく（メモ・出典）"));
     if (entry.notes) details.appendChild(el("p", "tv-item-notes", entry.notes));
     if (entry.sameContentAs) details.appendChild(el("p", "tv-item-notes", `${formatHistoryDate(entry.sameContentAs)}の放送と同じ内容です。`));
     if (entry.milestoneCandidate) details.appendChild(el("p", "tv-item-notes", `番組初出演について：${entry.milestoneCandidate}`));
-    if (entry.verificationNote) details.appendChild(el("p", "tv-item-notes", `再調査（2026年10月30日）：${entry.verificationNote}`));
+    // 【v475b】確かめ方のメモは 2026-10-30 の再調査より後に足した回にもあるので、日付の無い見出しにした
+    if (entry.verificationNote) details.appendChild(el("p", "tv-item-notes", `確かめ方：${entry.verificationNote}`));
+    // 【v475b】番組公式の動画など（出典とは別。外部リンク・別タブ＋opener遮断で開く）
+    (entry.officialLinks ?? []).forEach((official) => {
+      const line = el("p", "tv-item-sources tv-item-official-link");
+      line.appendChild(document.createTextNode("公式の動画（外部リンク）："));
+      const link = el("a", null, official.label);
+      link.href = official.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      line.appendChild(link);
+      if (official.note) line.appendChild(document.createTextNode(`（${official.note}）`));
+      details.appendChild(line);
+    });
     if (entry.sources?.length) {
       const sources = el("p", "tv-item-sources");
       sources.appendChild(document.createTextNode("出典："));

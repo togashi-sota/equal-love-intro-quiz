@@ -1,0 +1,401 @@
+{
+  "items": [
+    {
+      "file": "2022-2024", "index": 0, "date": "2022-01-28", "program": "smash. presents MUSIC BLOOD",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/4972", "type": "official", "title": "【出演情報】日本テレビ系「smash. presents MUSIC BLOOD」（2022/1/28 23:00〜23:30）"},
+        {"url": "https://www.oricon.co.jp/news/2222789/full/", "type": "press", "title": "ORICON：イコラブ、「恋チュン」を本家AKB48衣装でカバー"},
+        {"url": "https://www.rbbtoday.com/article/2022/01/29/195681.html", "type": "press", "title": "RBB TODAY：イコラブ『恋するフォーチュンクッキー』をカバー"}
+      ]},
+      "songs": [
+        {"title": "The 5th", "level": "準確認", "sources": [
+          {"url": "https://www.oricon.co.jp/news/2222789/full/", "type": "press", "title": "ORICON：新曲「The 5th」も披露（記事・写真説明）"},
+          {"url": "https://equallove-2017.blog.jp/archives/28527584.html", "type": "fan", "title": "イコラブ＠プレス：MUSIC BLOOD 実況（髙松瞳の投稿引用あり）"}
+        ]},
+        {"title": "恋するフォーチュンクッキー", "level": "確認済み", "sources": [
+          {"url": "https://www.oricon.co.jp/news/2222789/full/", "type": "press", "title": "ORICON：AKB48衣装で「恋チュン」をカバー"},
+          {"url": "https://www.rbbtoday.com/article/2022/01/29/195681.html", "type": "press", "title": "RBB TODAY：『恋するフォーチュンクッキー』をカバー"},
+          {"url": "https://news.mynavi.jp/article/20220128-2259273/", "type": "press", "title": "マイナビニュース：BLOOD SONGはAKB48「恋するフォーチュンクッキー」"}
+        ]}
+      ],
+      "songsKnownComplete": true, "broadcastType": "original",
+      "coverOrCollab": [{"title": "恋するフォーチュンクッキー", "kind": "cover", "with": "AKB48（原曲）"}],
+      "checked": ["日本テレビ MUSIC BLOOD 公式サイト（未取得）"],
+      "note": "恋チュンのカバーは報道3件で確定。「The 5th」はORICONのみ明記（マイナビ記事は放送日を「21日」と誤記）。"
+    },
+    {
+      "file": "2022-2024", "index": 1, "date": "2022-06-20", "program": "月～金お昼のソングショー ひるソン！",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/5487", "type": "official", "title": "【出演情報】テレビ東京「月～金お昼のソングショー ひるソン！」（6/20 11:35〜11:40）"}
+      ]},
+      "songs": [
+        {"title": "あの子コンプレックス", "level": "準確認", "sources": [
+          {"url": "http://equallove-2017.blog.jp/archives/29519632.html", "type": "fan", "title": "イコラブ＠プレス：齊藤なぎさ(@saito_nagisa)の当日X投稿「あの子コンプレックスを披露させていただきます」を埋め込み"}
+        ]}
+      ],
+      "songsKnownComplete": true, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["tv-tokyo.co.jp/hiruson/（403で取得不可）", "番組の放送後記録・報道は見つからず"],
+      "note": "出演は公式で確定。曲名はメンバー本人の当日投稿（ファンまとめに埋め込まれた本文で確認、放送前の予告）による準確認。"
+    },
+    {
+      "file": "2022-2024", "index": 2, "date": "2022-07-10", "program": "Love music",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/5514", "type": "official", "title": "【出演情報】フジテレビ系「Love music」＝LOVE（LIVEゲスト出演）7/10 24:30〜"},
+        {"url": "https://x.com/Equal_LOVE_12/status/1538484237350760448", "type": "official", "title": "＝LOVE公式X：「Love music」LIVEゲスト出演告知"}
+      ]},
+      "songs": [
+        {"title": "あの子コンプレックス", "level": "要確認", "sources": [
+          {"url": "https://ameblo.jp/nix52/entry-12889087208.html", "type": "fan", "title": "イコラブと音楽番組memo：22/7/10［あのコン］"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["fujitv.co.jp/lovemusic/（取得不可）", "報道検索で放送曲の記載なし"],
+      "note": "出演は公式で確定、曲はファン記録のみ。番組表上の日付は7/10（24:30＝7/11 0:30）。"
+    },
+    {
+      "file": "2022-2024", "index": 3, "date": "2022-09-26", "program": "プレミアMelodiX!",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/5807", "type": "official", "title": "【出演情報】テレビ東京「プレミアMelodiX!」2022/9/26 26:50〜27:20"}
+      ]},
+      "songs": [
+        {"title": "Be Selfish", "level": "準確認", "sources": [
+          {"url": "https://equallove-2017.blog.jp/archives/30376881.html", "type": "fan", "title": "イコラブ＠プレス：大場花菜・野口衣織の投稿「テレビでBe Selfish初披露」を引用"},
+          {"url": "https://ameblo.jp/tanmen2021/entry-12766490717.html", "type": "fan", "title": "=LOVE / Be Selfish（9月26日 プレミアMelodiX! ショートver.）"}
+        ]}
+      ],
+      "songsKnownComplete": true, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["tv-tokyo.co.jp 番組ページ（403で取得不可）", "@tx_melodix 関連の検索で該当なし", "報道検索で該当なし"],
+      "note": "出演は公式で確定。曲はメンバー本人の投稿（ファンまとめ経由で本文確認）とファン記録で準確認のまま。"
+    },
+    {
+      "file": "2022-2024", "index": 4, "date": "2022-10-14", "program": "歌のサンセット（第1回）",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/5930", "type": "official", "title": "【出演情報】テレビ東京「歌のサンセット」10/14 17:30〜17:55（大谷映美里は体調不良で欠席）"}
+      ]},
+      "songs": [
+        {"title": "Be Selfish", "level": "要確認", "sources": [
+          {"url": "https://ameblo.jp/nix52/entry-12889087208.html", "type": "fan", "title": "イコラブと音楽番組memo：22/10/14［Be Selfish］"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["tv-tokyo.co.jp 番組詳細ページ（403で取得不可）", "番組公式Xの投稿は検索で見つからず", "報道検索で該当なし"],
+      "note": "出演は公式で確定、曲はファン記録のみ。「第1回」は今回の調査で裏付けを取れていない。"
+    },
+    {
+      "file": "2022-2024", "index": 5, "date": "2022-10-29", "program": "MUSIC FAIR",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/5952", "type": "official", "title": "【出演情報】フジテレビ系「MUSIC FAIR」2022/10/29 18:00〜18:30"},
+        {"url": "https://x.com/MUSICFAIR_Fuji/status/1583752520488259585", "type": "broadcaster", "title": "MUSIC FAIR公式X：10/29放送ゲスト4組と曲目（Be Selfish）"}
+      ]},
+      "songs": [
+        {"title": "Be Selfish", "level": "確認済み", "sources": [
+          {"url": "https://x.com/MUSICFAIR_Fuji/status/1583752520488259585", "type": "broadcaster", "title": "MUSIC FAIR公式X：曲目に「Be Selfish」"},
+          {"url": "https://aramajapan.com/news/tvmovie/musicaward-show/sixtones-love-and-more-perform-on-music-fair-for-october-29/119931/", "type": "press", "title": "ARAMA! JAPAN：10/29 MUSIC FAIR 出演者と曲目"}
+        ]}
+      ],
+      "songsKnownComplete": true, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["ototoy.jp/news/109203（入力データの出典URL：404で開けず）", "fujitv.co.jp バックナンバー（取得不可）"],
+      "note": "番組公式Xで曲名まで確定。入力のOTOTOY出典URLは404なので差し替え推奨。"
+    },
+    {
+      "file": "2022-2024", "index": 10, "date": "2023-02-24", "program": "歌のサンセット",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/6301", "type": "official", "title": "【出演情報】テレビ東京「歌のサンセット」2/24 17:30〜17:55"}
+      ]},
+      "songs": [
+        {"title": "この空がトリガー", "level": "要確認", "sources": [
+          {"url": "https://ameblo.jp/tanmen2021/entry-12790912301.html", "type": "fan", "title": "=LOVE / この空がトリガー 2/24 歌のサンセット ショートバージョン（歌割）"},
+          {"url": "http://equallove-2017.blog.jp/archives/31546645.html", "type": "fan", "title": "イコラブ＠プレス：2/24 歌のサンセット出演"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["番組公式サイト・公式X（検索で該当なし）", "報道検索で該当なし"],
+      "note": "出演は公式で確定、曲はファン記録のみ。"
+    },
+    {
+      "file": "2022-2024", "index": 15, "date": "2023-10-13", "program": "歌のサンセット",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/7286", "type": "official", "title": "【出演情報】テレビ東京「歌のサンセット」10/13 17:30〜17:55（9人で出演）"}
+      ]},
+      "songs": [
+        {"title": "ナツマトペ", "level": "要確認", "sources": [
+          {"url": "https://ameblo.jp/tanmen2021/entry-12824471550.html", "type": "fan", "title": "=LOVE / ナツマトペ 23/10/13 歌のサンセット ショートver."},
+          {"url": "https://equallove-2017.blog.jp/archives/33397759.html", "type": "fan", "title": "イコラブ＠プレス：10/13 歌のサンセット（実況に「10月なのにナツマトペ」）"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["番組公式サイト・公式X（検索で該当なし）", "報道検索で該当なし"],
+      "note": "出演と9人出演は公式で確定、曲はファン記録のみ。"
+    },
+    {
+      "file": "2022-2024", "index": 17, "date": "2023-10-28", "program": "CDTVライブ！ライブ！フェスティバル！2023（放送）",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/7381", "type": "official", "title": "【出演情報】CS放送TBSチャンネル1「CDTVライブ！ライブ！フェスティバル！2023」10/28 14:00〜17:00"}
+      ]},
+      "songs": [],
+      "songsKnownComplete": false, "broadcastType": "original",
+      "coverOrCollab": [
+        {"title": "ズルいよ ズルいね（アコースティック）", "kind": "collab", "with": "AKB48・≠ME（選抜メンバー）※会場での実施。放送されたかは要確認"},
+        {"title": "恋するフォーチュンクッキー", "kind": "collab", "with": "AKB48・≠ME（全員）※AKB48の楽曲。会場での実施。放送されたかは要確認"}
+      ],
+      "checked": ["TBSチャンネル番組ページ（未取得）", "放送曲を明記した報道は見つからず"],
+      "note": "出演（放送）は公式で確定。会場でのコラボ（AKB48・≠ME）は会場の記録で、放送されたかは要確認のまま。"
+    },
+    {
+      "file": "2022-2024", "index": 20, "date": "2023-11-27", "program": "プレミアMelodiX!",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/7604", "type": "official", "title": "【出演情報】テレビ東京「プレミアMelodiX!」2023/11/27 26:50〜27:20"},
+        {"url": "https://equal-love.jp/schedule/detail/7605", "type": "official", "title": "公式スケジュール：プレミアMelodiX!"}
+      ]},
+      "songs": [
+        {"title": "ラストノートしか知らない", "level": "要確認", "sources": [
+          {"url": "https://ameblo.jp/nix52/entry-12889087208.html", "type": "fan", "title": "イコラブと音楽番組memo：23/11/27［ラストノート］"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["tv-tokyo.co.jp/melodix_premium/（取得不可）", "@tx_melodix の検索で該当なし", "報道検索で該当なし"],
+      "note": "出演は公式で確定、曲はファン記録のみ（発売2日前の放送で可能性は高い）。"
+    },
+    {
+      "file": "2022-2024", "index": 25, "date": "2024-05-06", "program": "プレミアMelodiX!",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/8420", "type": "official", "title": "【出演情報】テレビ東京「プレミアMelodiX!」※＝LOVE"},
+        {"url": "https://x.com/Equal_LOVE_12/status/1782756309160341635", "type": "official", "title": "＝LOVE公式X：5/6(月) 26:50〜 出演告知（曲名なし）"}
+      ]},
+      "songs": [
+        {"title": "呪って呪って", "level": "要確認", "sources": [
+          {"url": "https://ameblo.jp/nix52/entry-12889087208.html", "type": "fan", "title": "イコラブと音楽番組memo：24/5/6［呪って］"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["tv-tokyo.co.jp/melodix_premium/（取得不可）", "@tx_melodix の検索で該当なし", "報道検索で該当なし"],
+      "note": "出演は公式で確定、曲はファン記録のみ。"
+    },
+    {
+      "file": "2022-2024", "index": 27, "date": "2024-08-21", "program": "週刊ナイナイミュージック お台場冒険SP LIVE",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/8777", "type": "official", "title": "【出演情報】フジテレビ「週刊ナイナイミュージックお台場冒険SP LIVE」8/21 23:00〜23:40"},
+        {"url": "https://equal-love.jp/schedule/detail/8778", "type": "official", "title": "公式スケジュール：同番組"}
+      ]},
+      "songs": [
+        {"title": "絶対アイドル辞めないで", "level": "要確認", "sources": [
+          {"url": "https://ameblo.jp/nix52/entry-12889087208.html", "type": "fan", "title": "イコラブと音楽番組memo：24/8/21［絶アイ］（8/7収録）"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["番組公式X @99music_fujitv（該当回の曲名投稿は検索で見つからず）", "fujitv.co.jp（取得不可）", "報道検索で該当なし"],
+      "note": "出演は公式で確定。公開収録の映像を使った回で、放送曲はファン記録のみ。"
+    },
+    {
+      "file": "2025-2026", "index": 3, "date": "2025-03-29", "program": "MUSIC FAIR",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/9714", "type": "official", "title": "【出演情報】フジテレビ系「MUSIC FAIR」※＝LOVE"},
+        {"url": "https://www.tiktok.com/@equal_love_12/video/7487169621963918647", "type": "official", "title": "＝LOVE公式TikTok：MUSIC FAIR出演報告（とくべチュ、して／郷ひろみと How many いい顔）"}
+      ]},
+      "songs": [
+        {"title": "とくべチュ、して", "level": "確認済み", "sources": [
+          {"url": "https://www.tiktok.com/@equal_love_12/video/7487169621963918647", "type": "official", "title": "＝LOVE公式TikTok：新曲『とくべチュ、して』をパフォーマンス（放送後の報告）"},
+          {"url": "https://jpfiles.se/japanese/japanese-tv-music/music-fair-2025-03-29", "type": "other", "title": "JPFILES：2025-03-29 MUSIC FAIR 曲目（M2 とくべチュ、して）"}
+        ]}
+      ],
+      "songsKnownComplete": true, "broadcastType": "original",
+      "coverOrCollab": [{"title": "How many いい顔", "kind": "collab", "with": "郷ひろみ（郷ひろみの楽曲）"}],
+      "checked": ["fujitv.co.jp MUSIC FAIR バックナンバー（取得不可）", "MUSIC FAIR公式Xの該当投稿は検索で見つからず"],
+      "note": "＝LOVE公式の放送後投稿で2曲とも確定（準確認→確認済み）。郷ひろみとのコラボ曲は郷ひろみの楽曲。"
+    },
+    {
+      "file": "2025-2026", "index": 18, "date": "2025-10-10", "program": "音道楽√「イナズマロック フェス 2025」SP前編",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://x.com/otodoraku/status/1976618716738490768", "type": "broadcaster", "title": "音道楽ROOT公式X：今夜の音道楽は『イナズマロック フェス2025』SP前編（#イコラブ）"},
+        {"url": "https://inazumarock.com/2025/cms/news/472/", "type": "broadcaster", "title": "イナズマロック フェス公式：音道楽√で2週連続オンエア（10/10 25:15〜25:45）"},
+        {"url": "https://thetv.jp/program/0001049308/65/", "type": "press", "title": "WEBザテレビジョン番組表：ゲストに＝LOVE"}
+      ]},
+      "songs": [],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["ytv.co.jp/otodoraku_root/（取得不可）", "放送曲を書いた報道は見つからず"],
+      "note": "出演は番組公式Xで確定。放送曲は未確認（会場のセットリストは放送の証明にならない。ファンのメモの「ラブソングに襲われる」も裏付けなし）。"
+    },
+    {
+      "file": "2025-2026", "index": 23, "date": "2025-11-22", "program": "イナズマロック フェス 2025（DAY1）",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/10369", "type": "official", "title": "【出演情報】フジテレビTWO「イナズマロック フェス 2025」（DAY1は11/22 21:00〜24:00）"},
+        {"url": "https://x.com/irf_official/status/1969212414391423097", "type": "broadcaster", "title": "イナズマロック フェス公式X：フジテレビTWOでオンエア決定（DAY1 11/22）"}
+      ]},
+      "songs": [],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["フジテレビTWO番組ページ（fujitv.co.jp 取得不可）", "放送曲の報道なし"],
+      "note": "出演は公式で確定。3時間のフェス中継番組で、＝LOVEの何曲が放送されたかは未確認。"
+    },
+    {
+      "file": "2025-2026", "index": 31, "date": "2026-02-13", "program": "イナズマロック フェス 2025",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/11214", "type": "official", "title": "【出演情報】フジテレビ系「イナズマロック フェス 2025」2/13 26:50〜27:50"},
+        {"url": "https://x.com/Equal_LOVE_12/status/2022098392697258052", "type": "official", "title": "＝LOVE公式X：本日放送「＝LOVEが出演いたしました映像が放送されます」"},
+        {"url": "https://x.com/_7mp_official_/status/2018678772682150123", "type": "other", "title": "IMP. 公式X：フジテレビ（関東ローカル）にてダイジェスト放送"}
+      ]},
+      "songs": [],
+      "songsKnownComplete": false, "broadcastType": "digest", "coverOrCollab": [],
+      "checked": ["fujitv.co.jp/b_hp/inazuma/（取得不可）", "放送曲の報道なし"],
+      "note": "フジテレビ関東ローカルの1時間ダイジェスト（局は「フジテレビ（関東ローカル）」が正確）。放送曲は未確認。"
+    },
+    {
+      "file": "2025-2026", "index": 37, "date": "2026-04-29", "program": "CDTVライブ！ライブ！春の大感謝祭2026 DAY1",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/schedule/detail/11335", "type": "official", "title": "公式スケジュール：TBSチャンネル1「CDTVライブ！ライブ！春の大感謝祭 2026」4/29 21:00〜"},
+        {"url": "https://www.thefirsttimes.jp/news/0000778717/", "type": "press", "title": "THE FIRST TIMES：DAY1(3月7日)公演に＝LOVE、TBSチャンネル1で独占放送"}
+      ]},
+      "songs": [],
+      "songsKnownComplete": false, "broadcastType": "original", "coverOrCollab": [],
+      "checked": ["TBSチャンネル番組ページ（未取得）", "放送曲の報道なし"],
+      "note": "出演（DAY1・3/7公演）は公式と報道で確定。放送曲は未確認。"
+    },
+    {
+      "file": "2025-2026", "index": 42, "date": "2026-06-26", "program": "音道楽√（100回記念 1時間SP「音道楽LIVE2026～初夏の宴～」）",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/11604", "type": "official", "title": "【出演情報】読売テレビ「音道楽√」6/26 24:50〜25:50（TVer見逃し配信あり）"},
+        {"url": "https://www.tvguide.or.jp/news/news-4944747/", "type": "press", "title": "TVガイド：INI、＝LOVE、岩田剛典による「音道楽√」ライブ＆トークを大公開"}
+      ]},
+      "songs": [
+        {"title": "恋のつぼみ", "level": "準確認", "sources": [
+          {"url": "https://www.tvguide.or.jp/news/news-4944747/", "type": "press", "title": "TVガイド：特別パフォーマンスとして倖田來未「恋のつぼみ」を披露（番組紹介記事）"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "original",
+      "coverOrCollab": [{"title": "恋のつぼみ", "kind": "cover", "with": "倖田來未（原曲）"}],
+      "checked": ["ytv.co.jp/otodoraku_root/（取得不可）"],
+      "note": "TVガイドの番組紹介記事（放送内容の紹介）に「恋のつぼみ」カバーの記載あり。他の曲は「SNSで話題の人気曲を次々と披露」とあるだけで曲名なし。"
+    },
+    {
+      "file": "2025-2026", "index": 44, "date": "2026-07-03", "program": "イナズマロック フェス 2025 ハイライト！",
+      "correctedDate": null, "correctedProgram": "イナズマロックフェス2025ハイライト！FEST.INAZUMA9月開催！（番組表上の正式名。通称「イナズマロック フェス 2025 ハイライト！」）",
+      "appearance": {"level": "準確認", "sources": [
+        {"url": "https://thetv.jp/program/0001076821/", "type": "press", "title": "WEBザテレビジョン番組表：出演者に＝LOVE"},
+        {"url": "https://fest-inazuma.com/2026/cms/news/64/", "type": "broadcaster", "title": "FEST.INAZUMA公式：読売テレビでダイジェスト番組 7/3 25:20〜26:22（出演者一覧なし）"},
+        {"url": "https://equallove-2017.blog.jp/archives/40563826.html", "type": "fan", "title": "イコラブ＠プレス：＝LOVE公式の告知文（7/3 10:47）を転載"}
+      ]},
+      "songs": [],
+      "songsKnownComplete": false, "broadcastType": "digest", "coverOrCollab": [],
+      "checked": ["＝LOVE公式X・公式ニュースの原文（検索で見つからず）", "dimora番組表（404）", "ytv.co.jp（取得不可）"],
+      "note": "番組表（ザテレビジョン）に＝LOVEの名前あり、公式告知はファンまとめの転載でしか見られず準確認。関西ローカルのダイジェスト番組で、放送曲は未確認。"
+    },
+    {
+      "file": "2025-2026", "index": 51, "date": "2026-08-09", "program": "EIGHT-JAM（「EIGHT-JAM FES 2026」特別オンエア）",
+      "correctedDate": null, "correctedProgram": null,
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/11806", "type": "official", "title": "【出演情報】テレビ朝日系「EIGHT-JAM」8/9 23:45〜24:40（予定）"},
+        {"url": "https://ototoy.jp/news/131274", "type": "press", "title": "OTOTOY：8/9のEIGHT-JAMは「EIGHT-JAM FES 2026」（DAY1に＝LOVE）"}
+      ]},
+      "songs": [
+        {"title": "絶対アイドル辞めないで", "level": "要確認", "sources": [
+          {"url": "https://www.kkbox.com/tw/en/playlist/HZtpnTizzAH67Fug8F", "type": "other", "title": "KKBOX「EIGHT-JAM」プレイリスト：FES 2026特集＜Day-1＞の＝LOVE曲（検索結果の抜粋のみ）"}
+        ]},
+        {"title": "とくべチュ、して", "level": "要確認", "sources": [
+          {"url": "https://www.kkbox.com/tw/en/playlist/HZtpnTizzAH67Fug8F", "type": "other", "title": "KKBOX「EIGHT-JAM」プレイリスト（検索結果の抜粋のみ）"}
+        ]},
+        {"title": "あの子コンプレックス", "level": "要確認", "sources": [
+          {"url": "https://www.kkbox.com/tw/en/playlist/HZtpnTizzAH67Fug8F", "type": "other", "title": "KKBOX「EIGHT-JAM」プレイリスト（検索結果の抜粋のみ）"}
+        ]}
+      ],
+      "songsKnownComplete": false, "broadcastType": "digest",
+      "coverOrCollab": [{"title": "あの子コンプレックス", "kind": "collab", "with": "SUPER EIGHT 村上信五・大倉忠義（フェス会場で実施。放送されたかは要確認）"}],
+      "checked": ["tv-asahi.co.jp（取得不可）", "EIGHT-JAM バックナンバーは検索で見つからず", "KKBOXページ本体は空で取得できず"],
+      "note": "出演は公式で確定。放送開始は公式23:45、OTOTOY記事は23:15と食い違う（公式の「予定」を優先）。曲はKKBOXの抜粋のみで3曲とも要確認。"
+    },
+    {
+      "file": "2025-2026", "index": 60, "date": "2026-09-20", "program": "＜独占放送＞EIGHT-JAM FES 2026 特別版",
+      "correctedDate": null, "correctedProgram": "EIGHT-JAM FES 2026（＝LOVE公式の表記。「特別版」の語は今回確認できず）",
+      "appearance": {"level": "確認済み", "sources": [
+        {"url": "https://equal-love.jp/news/detail/11752", "type": "official", "title": "【出演情報】CSテレ朝チャンネル１「EIGHT-JAM FES 2026」9/20 12:00〜19:30"}
+      ]},
+      "songs": [],
+      "songsKnownComplete": false, "broadcastType": "original",
+      "coverOrCollab": [{"title": "あの子コンプレックス", "kind": "collab", "with": "SUPER EIGHT 村上信五・大倉忠義（会場では＝LOVE公式Xで確認済み。放送されたかは要確認）"}],
+      "checked": ["tv-asahi.co.jp/ch/contents/variety/0740/（取得不可）", "放送曲の報道なし"],
+      "note": "出演は公式で確定。7時間半のフェス独占放送だが、＝LOVEの放送曲は未確認。"
+    }
+  ],
+  "firstClaims": [
+    {
+      "date": "2021-09-17", "program": "MUSIC STATION", "verdict": "確認済み", "suggestedLabel": "Mステ初出演",
+      "sources": [
+        {"url": "https://x.com/Equal_LOVE_12/status/1438860219925159942", "type": "official", "title": "＝LOVE公式X：「ミュージックステーション 初出演ありがとうございました」"},
+        {"url": "https://www.oricon.co.jp/news/2207459/full/", "type": "press", "title": "ORICON：＝LOVE、4年目で『Mステ』初出演"},
+        {"url": "https://www.musicman.co.jp/artist/426947", "type": "press", "title": "Musicman：初登場のMステで「ウィークエンドシトロン」を披露"}
+      ],
+      "note": "公式Xと報道2件で確定。曲は「ウィークエンドシトロン」。"
+    },
+    {
+      "date": "2021-12-31", "program": "CDTV ライブ!ライブ! 年越しスペシャル!2021→2022", "verdict": "準確認",
+      "suggestedLabel": "CDTV初出演（年越しスペシャル）",
+      "sources": [
+        {"url": "https://equal-love.jp/news/detail/4898", "type": "official", "title": "【出演情報】TBS「CDTV ライブ!ライブ! 年越しスペシャル!2021→2022」"},
+        {"url": "https://realsound.jp/2020/12/post-682079.html", "type": "press", "title": "Real Sound：年越しスペシャル2020→2021 出演61組（＝LOVEなし）"},
+        {"url": "https://land-island.com/?page_id=7654", "type": "fan", "title": "CDTV年越し歴代セットリスト：＝LOVEは2021→2022が最初"},
+        {"url": "https://x.com/equal_maika_121/status/2074491099176108287", "type": "fan", "title": "ファン：「イコラブちゃんのCDTV初出演はこれかな？」"}
+      ],
+      "note": "前年2020→2021の出演者に＝LOVEはなく、歴代リストでも最初。ただし公式・報道に「初出演」の明記はない。月曜の通常回の初出演は2023-09-04。披露は日付上2022-01-01の4時台（28時台）。"
+    },
+    {
+      "date": "2022-10-29", "program": "MUSIC FAIR", "verdict": "要確認", "suggestedLabel": "番組初出演とみられる",
+      "sources": [
+        {"url": "https://equal-love.jp/news/detail/5952", "type": "official", "title": "【出演情報】MUSIC FAIR（「初出演」の記載なし）"},
+        {"url": "https://ameblo.jp/nacc67/entry-12770775475.html", "type": "fan", "title": "ファンブログ：ミュージックフェア初出演"}
+      ],
+      "note": "公式告知・番組公式Xに「初出演」の文言はなく、ファンブログのみ。これより前の出演記録も見つからないので事実の可能性は高い。"
+    },
+    {
+      "date": "2023-02-18", "program": "Venue101", "verdict": "確認済み", "suggestedLabel": "Venue101初出演",
+      "sources": [
+        {"url": "https://natalie.mu/music/news/513489", "type": "press", "title": "音楽ナタリー：＝LOVE初登場の「Venue101」今夜放送"},
+        {"url": "https://lp.p.pia.jp/article/news/263490/index.html", "type": "press", "title": "ぴあ：＝LOVE初登場の「Venue101」今夜放送"},
+        {"url": "https://x.com/Equal_LOVE_12/status/1622158086994817026", "type": "official", "title": "＝LOVE公式X：「この空がトリガー」を披露"}
+      ],
+      "note": "報道で「初登場」と明記（ナタリーとぴあは同じ見出し）。生放送で「この空がトリガー」。"
+    },
+    {
+      "date": "2025-09-06", "program": "with MUSIC", "verdict": "確認済み", "suggestedLabel": "with MUSIC初出演",
+      "sources": [
+        {"url": "https://x.com/ntv_withmusic/status/1963919918120010151", "type": "broadcaster", "title": "with MUSIC公式X：＝LOVE 初出演＆最新曲を披露"}
+      ],
+      "note": "番組公式Xが「初出演」と明記。＝LOVE公式ニュースには文言なし。"
+    },
+    {
+      "date": "2025-11-13", "program": "ベストヒット歌謡祭2025", "verdict": "確認済み", "suggestedLabel": "ベストヒット歌謡祭初出演",
+      "sources": [
+        {"url": "https://x.com/besthitskayosai/status/1985467061246837009", "type": "broadcaster", "title": "ベストヒット歌謡祭公式X：初出演 ＝LOVE から意気込み動画"},
+        {"url": "https://realsound.jp/2025/10/post-2204963.html", "type": "press", "title": "Real Sound：出演25組発表（＝LOVE 初出演）"},
+        {"url": "https://www.thefirsttimes.jp/news/0000711891/", "type": "press", "title": "THE FIRST TIMES：25組発表、初出演は9組"}
+      ],
+      "note": "番組公式Xと報道で確定。"
+    },
+    {
+      "date": "2026-08-23", "program": "인기가요（人気歌謡）", "verdict": "確認済み",
+      "suggestedLabel": "SBS「人気歌謡」通常回に初出演（※2025-04-27にUNI-CON東京ドーム特番が放送済み）",
+      "sources": [
+        {"url": "https://prtimes.jp/main/html/rd/p/000004972.000013546.html", "type": "official", "title": "ソニー・ミュージック PR TIMES：SBS「인기가요(人気歌謡)」に初出演が決定"},
+        {"url": "https://mdpr.jp/music/4833875", "type": "press", "title": "モデルプレス：韓国人気音楽番組SBS「人気歌謡」初出演"},
+        {"url": "https://kstyle.com/article.ksn?articleNo=2283006", "type": "press", "title": "Kstyle：「人気歌謡」に初登場"},
+        {"url": "https://equal-love.jp/news/detail/9914", "type": "official", "title": "【出演情報】SBS「SBS人気歌謡UNICON in 東京ドーム」（2025/4/27放送）"}
+      ],
+      "note": "公式・報道とも「人気歌謡 初出演」と表記しており、スタジオの通常回としては正しい。ただし2025-04-27に「SBS人気歌謡」の名を冠した東京ドーム公演の特番が放送済みなので、「韓国の音楽番組 初出演」という書き方は不正確。「通常回」と添えるのがよい。"
+    }
+  ]
+}

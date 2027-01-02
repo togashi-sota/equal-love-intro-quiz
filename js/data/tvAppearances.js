@@ -1,4 +1,4 @@
-// 自動生成ファイル（手で編集しない）。生成元：tools/feature-research/2026-10-29/history-pages/build_tv.py
+// 自動生成ファイル（手で編集しない）。生成元：dev/tv-build/build_tv.py（入力は dev/tv-build/tv-appearances/。2027-01-02 v475b までは tools/feature-research/2026-10-29/history-pages/ にあった）
 // 【2026-10-29新設・本人の要望】「音楽番組出演・披露曲アーカイブ」のデータ。1件＝1回の放送（事実と出典URLだけ）。
 // 【2026-10-30 再調査】確度を「出演」（confidence）と「曲」（songs の各曲の confidence）に分けた。
 //   confidence：確認済み（番組公式・＝LOVE公式・放送局・複数の報道）／準確認（報道1件）／要確認（ファンの記録だけ）。
@@ -15,6 +15,9 @@
 //   放送前に発表された予定だけの曲は unverifiedSongs（要確認）に入れた。12/29 の Venue101 の再放送は、12/12 の記録の notes に書いた（別の記録にしない）。
 // 【2027-01-02 v475 data】放送後のレーベルの発表（ソニー・ミュージックレーベルズの PR TIMES）で、11/28・12/12・12/14・12/21・12/25 の曲を「実際に歌った」と確かめ、出典に足した
 //   （それまでは放送前の「披露します」の告知だけだった回がある）。CDTV 年越し（12/31）の曲は、放送後の根拠が見つからないので要確認のまま。
+// 【2027-01-02 v475b data】12/12 より前の4回を探し直した：11/11 ベストヒット歌謡祭・11/27 Mステ はレーベルの発表（PR TIMES）、12/02 FNS 第1夜 は放送後の報道2件で
+//   実際に歌った曲を確かめ、出典に足した。10/19 CDTV は放送後の根拠が見つからないので、曲を「予定（放送前の告知）」として unverifiedSongs に移した（確定にしない）。
+//   紅白（12/31）に officialLinks（NHK 公式の YouTube の動画への外部リンク。埋め込めない動画なのでアプリの中では再生しない）を足した。
 // 全部の記録（要確認を含む）
 export const TV_APPEARANCE_RECORDS = [
   {
@@ -6851,20 +6854,20 @@ export const TV_APPEARANCE_RECORDS = [
     "broadcastType": "original",
     "confidence": "確認済み",
     "publish": true,
-    "songsConfidence": "確認済み",
-    "songs": [
+    "songsConfidence": "未確認",
+    "songs": [],
+    "unverifiedSongs": [
       {
         "title": "恋、はじめました。",
         "songId": "koi-hajimemashita",
-        "note": null,
-        "confidence": "確認済み"
+        "note": "予定（＝LOVE 公式の出演告知・放送前）",
+        "confidence": "要確認"
       }
     ],
-    "unverifiedSongs": [],
     "collabs": [],
     "unverifiedCollabs": [],
     "notes": null,
-    "verificationNote": null,
+    "verificationNote": "出演は ＝LOVE 公式の出演告知（放送前）と、放送後の番組公式「過去の放送」（出演アーティスト。曲名は書いていない）で確認。曲は放送前の告知・報道の「披露します」だけ。2027-01-02 に探し直しても、放送後の公式・レーベルの発表・報道は見つからない（予定のまま・要確認）。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -6877,6 +6880,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/news/detail/12261",
         "type": "official",
         "title": "【出演情報】TBS系「CDTVライブ！ライブ！」※＝LOVE"
+      },
+      {
+        "url": "https://www.tbs.co.jp/cdtv_livelive/archives/20261019.html",
+        "type": "program",
+        "title": "TBS『CDTV ライブ! ライブ!』公式「2026年10月19日出演アーティスト」（過去の放送・曲名なし）"
       }
     ]
   },
@@ -6915,7 +6923,7 @@ export const TV_APPEARANCE_RECORDS = [
     ],
     "unverifiedCollabs": [],
     "notes": null,
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。出演後のソニー・ミュージックレーベルズの発表（PR TIMES 000005062。本文はエキサイトニュースの転載 2026-11-12 で読んだ）でも、実際に歌った曲・『LOVE涙色』・『最初はキュン！』のダンスを確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -6933,6 +6941,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/schedule/detail/12368",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：ベストヒット歌謡祭2026"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005062.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・出演後）：＝LOVE「ベストヒット歌謡祭2026」に生出演、『恋、はじめました。』を生歌唱・佐々木舞香が“ベストヒットSPユニット”で『LOVE涙色』を披露"
       }
     ]
   },
@@ -6998,7 +7011,7 @@ export const TV_APPEARANCE_RECORDS = [
     ],
     "unverifiedCollabs": [],
     "notes": "SGCホール有明の「GIFT 〜Girls Idol Festival Tokyo〜」から生中継で出演。",
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。放送後のソニー・ミュージックレーベルズの発表（PR TIMES、2026-11-27 22:04）でも、実際に歌った曲と4組のSPコラボを確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7016,6 +7029,11 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/schedule/detail/12477",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：テレビ朝日系「ミュージックステーション」"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005087.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・放送後）：＝LOVE「GIFT」から生中継で「ミュージックステーション」に出演、『絶対アイドル辞めないで』と『ヘビーローテーション』（4組のSPコラボ）を披露"
       }
     ]
   },
@@ -7107,7 +7125,7 @@ export const TV_APPEARANCE_RECORDS = [
     ],
     "unverifiedCollabs": [],
     "notes": null,
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。放送後の記事2件（CDJournal 2026-12-03・USEN encore 2026-12-04）でも、実際に歌ったメドレーの2曲と相川七瀬とのコラボを確認（レーベルの PR TIMES の発表は見つからない）。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -7125,6 +7143,16 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://equal-love.jp/schedule/detail/12386",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：フジテレビ系列「2026 FNS歌謡祭 第1夜」"
+      },
+      {
+        "url": "https://www.cdjournal.com/news/equal-love/131657",
+        "type": "press",
+        "title": "CDJournal：＝LOVE、『2026FNS歌謡祭 第1夜』にてスペシャルメドレーを生歌唱 相川七瀬とのコラボ披露も（2026-12-03・放送後の記事）"
+      },
+      {
+        "url": "https://e.usen.com/news/news-event/love2026fns-1love.html",
+        "type": "press",
+        "title": "USEN encore：＝LOVE、「2026FNS歌謡祭 第1夜」にて『お姫様の作り方』と『恋、はじめました。』のスペシャルメドレーを生歌唱（2026-12-04・放送後の記事）"
       }
     ]
   },
@@ -7604,6 +7632,15 @@ export const TV_APPEARANCE_RECORDS = [
         "url": "https://mantan-web.jp/article/20261231dog00m200026000a.html",
         "type": "press",
         "title": "MANTANWEB：＝LOVE 念願の紅白初出場（2026-12-31・放送後の記事。オープニングのメドレー・ドリームエンタメショー）"
+      }
+    ],
+    "officialLinks": [
+      {
+        "url": "https://www.youtube.com/watch?v=oYOQVJEfbUU",
+        "kind": "program-video",
+        "label": "NHK MUSIC（NHK 公式の YouTube チャンネル）：紅白歌合戦 ＝LOVE「とくべチュ、して」",
+        "note": "NHK 公式の動画（約1分）。埋め込みが許可されていない動画なので、アプリの中では再生せず YouTube で開きます。公開が終わっていることがあります。",
+        "checkedDate": "2027-01-02"
       }
     ]
   }
