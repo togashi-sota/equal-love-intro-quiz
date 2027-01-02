@@ -42,6 +42,16 @@ export function visibleSongs(entry, { includeUnverified = false } = {}) {
   return [...(entry?.songs ?? []), ...(includeUnverified ? entry?.unverifiedSongs ?? [] : [])];
 }
 
+// 【2027-01-02 v475b】放送前に発表された「披露予定」だけの曲（放送後の根拠が見つからない曲）。
+// データの決まり：unverifiedSongs に置き、note を「予定」で始める（dev/tv-build/build_tv.py が守る）。画面はファンの記録だけの曲と分けて出す
+export function isPlannedOnlySong(song) {
+  return song?.confidence === "要確認" && /^予定/.test(String(song?.note ?? ""));
+}
+
+export function plannedSongsOf(entry) {
+  return (entry?.unverifiedSongs ?? []).filter(isPlannedOnlySong);
+}
+
 export function visibleCollabs(entry, { includeUnverified = false } = {}) {
   return [...(entry?.collabs ?? []), ...(includeUnverified ? entry?.unverifiedCollabs ?? [] : [])];
 }

@@ -8,6 +8,8 @@
 // 【2026-12-05 v438】生成の後に手で直した：東京ドーム公演の公演名「全ては＝LOVE」・紅白の初出場決定（anv-2026-kouhaku-first-decided）・MTV VMAJ 2026 の MV2冠（anv-2026-vmaj-mv-two-awards）を足した。
 //   生成の道具（本体の tools/feature-research/2026-10-29/history-pages/）で作り直すときは、これらを道具の入力にも足すこと。
 // 【2027-01-02 v475 data】紅白の初出場決定の根拠の文の「（まだ予定）」を、放送が終わったので直した（画面には出ない根拠の文。出来事は変えていない）。
+// 【2027-01-02 v475b data】第68回日本レコード大賞の優秀作品賞（anv-2026-record-award-excellent-work）を足した。主催の日本作曲家協会の各賞発表（2026-11-20）と TBS の番組公式で確認。
+//   2025 年の作詩賞（anv-2025-record-award-lyrics）と同じ形（放送日の出来事・賞の発表日は説明に書く）。「初の優秀作品賞」とは書いていない（「初」の根拠の決まり firstEvidence を満たす公式の文を確かめていないため）。
 export const ANNIVERSARY_PERIODS = [
   {
     "period": 0,
@@ -2270,6 +2272,42 @@ export const ANNIVERSARY_EVENTS = [
         "evidence": "公式NEWSの見出し「NHK『第77回NHK紅白歌合戦』に＝LOVEが初出場決定！！」（2026-11-13）。ソニー・ミュージックレーベルズの発表（2026-11-15）も「初出場も決定している」と書く。出演そのもの（12月31日の放送）は、この出来事に含めない（放送の記録は年表の 2026-12-31 と音楽番組の記録が持つ）。"
       }
     ]
+  },
+  {
+    "id": "anv-2026-record-award-excellent-work",
+    "date": "2026-12-30",
+    "endDate": null,
+    "period": 10,
+    "periodByConcert": 10,
+    "periodByDebut": 10,
+    "concertOfPeriod": null,
+    "title": "第68回日本レコード大賞で「恋、はじめました。」が優秀作品賞",
+    "description": "「恋、はじめました。」が優秀作品賞を受賞（2026年11月20日に主催の日本作曲家協会が発表）。12/30の放送に＝LOVEが出演し同曲を披露。",
+    "category": "award",
+    "highlight": true,
+    "status": "held",
+    "related": {
+      "songId": "koi-hajimemashita"
+    },
+    "confidence": "確認済み",
+    "sources": [
+      {
+        "url": "https://www.jacompa.or.jp/record/68.php",
+        "type": "official",
+        "label": "主催・日本作曲家協会「第68回日本レコード大賞」各賞発表（2026-11-20）"
+      },
+      {
+        "url": "https://www.tbs.co.jp/recordaward/",
+        "type": "official",
+        "label": "TBS 番組公式「輝く！日本レコード大賞」各賞発表"
+      },
+      {
+        "url": "https://equal-love.jp/news/detail/12539",
+        "type": "official",
+        "label": "公式NEWS（レコード大賞出演）"
+      }
+    ],
+    "firstEvidence": []
   },
   {
     "id": "anv-2027-tokyo-dome",

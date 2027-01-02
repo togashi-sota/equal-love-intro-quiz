@@ -17,6 +17,11 @@
 #   これで「作り直すと v438・v463 の回が消える」ことが無くなる。新しい回はこの入力の末尾に足して、このファイルを流す。
 #   曲の確度 songsConfidence と rebroadcastNote は、ほかの回と同じ決まりでここで計算する（入力に書いた値は使わない）。
 # 【2027-01-02 v475 data】入力の直しは v475 data 係の道具 apply_v475_tv_sources.mjs で行った（放送後のレーベルの発表を出典に足す。道具は作業の記録の側にある）。
+# 【2027-01-02 v475b data】
+#   ・放送前の「披露します」の告知だけで、放送後の根拠（レーベルの発表・放送後の報道・番組公式の曲目）が見つからない曲は、
+#     確認済みにしない。下の PLANNED_ONLY で unverifiedSongs に移し、note を「予定（…）」で始める（画面は「放送前の披露予定」と出す）。
+#   ・officialLinks（任意）：番組公式の動画などの外部リンク。アプリの中では再生しない・YouTube のデータ（題・再生回数）は保存しない。
+#     出典（sources）とは分ける（出典は「確かめた根拠」、officialLinks は「見に行ける公式の場所」）。入力に書いた回だけ出力に付く。
 import json, pathlib, re
 # 【2027-01-02 v475b data】置き場所をリポジトリの dev/tv-build/ に移した（公開サイトには載らない：deploy-pages.yml が公開の前に dev を消す）。
 #   ROOT＝リポジトリの根（このファイルの2つ上）。入力は同じフォルダの tv-appearances/。出力は js/data/tvAppearances.js（改行は CRLF のまま。下の write_text）。
@@ -57,6 +62,16 @@ BROADCAST_TYPE_FIX = {
 }
 # 同じ内容の別放送（重複ではなく、放送日が違う別の記録）
 SAME_CONTENT = {("2017-2021", 32): "2020-10-03"}
+# 【v475b】放送前の告知だけで、放送後の根拠が見つからない曲（曲名 → 予定の note）。出典と確かめ方のメモもここで足す
+PLANNED_ONLY = {
+    ("2025-2026", 62): {  # 2026-10-19 CDTVライブ！ライブ！
+        "songs": {"恋、はじめました。": "予定（＝LOVE 公式の出演告知・放送前）"},
+        "note": "出演は ＝LOVE 公式の出演告知（放送前）と、放送後の番組公式「過去の放送」（出演アーティスト。曲名は書いていない）で確認。"
+                "曲は放送前の告知・報道の「披露します」だけ。2027-01-02 に探し直しても、放送後の公式・レーベルの発表・報道は見つからない（予定のまま・要確認）。",
+        "sources": [{"url": "https://www.tbs.co.jp/cdtv_livelive/archives/20261019.html", "type": "program",
+                     "title": "TBS『CDTV ライブ! ライブ!』公式「2026年10月19日出演アーティスト」（過去の放送・曲名なし）"}],
+    },
+}
 # 開けなくなった出典（404）は外す
 DEAD_URLS = {"https://ototoy.jp/news/109203"}
 
@@ -135,6 +150,13 @@ for name in ["2017-2021", "2022-2024", "2025-2026"]:
                     continue
                 item = {"title": vs["title"], "songId": TITLE_TO_ID.get(t), "note": None, "confidence": vs["level"]}
                 (songs if vs["level"] in SHOWN else unverified).append(item)
+        # ---- 【v475b】放送前の告知だけの曲は予定（要確認）へ ----
+        plan = PLANNED_ONLY.get(key)
+        if plan:
+            moved = [s for s in songs if s["title"] in plan["songs"]]
+            assert len(moved) == len(plan["songs"]), f"予定に移す曲が見つからない: {key}"
+            songs = [s for s in songs if s["title"] not in plan["songs"]]
+            unverified += [{**s, "note": plan["songs"][s["title"]], "confidence": "要確認"} for s in moved]
         # ---- カバー／コラボ ----
         collabs, unverified_collabs = [], []
         for c in e.get("collabs", []):
@@ -174,7 +196,7 @@ for name in ["2017-2021", "2022-2024", "2025-2026"]:
             btype = "rebroadcast" if "再放送" in e["program"] else "original"
         btype = BROADCAST_TYPE_FIX.get(key, btype)
         sources = merge_sources(e.get("sources", []), (v or {}).get("appearance", {}).get("sources", []),
-                                *[vs.get("sources", []) for vs in (v or {}).get("songs", [])])
+                                *[vs.get("sources", []) for vs in (v or {}).get("songs", [])], (plan or {}).get("sources", []))
         shown_levels = [s["confidence"] for s in songs] + [c["confidence"] for c in shown_collabs]
         songs_conf = "未確認" if not shown_levels else ("準確認" if "準確認" in shown_levels else "確認済み")
         entries.append({
@@ -184,7 +206,7 @@ for name in ["2017-2021", "2022-2024", "2025-2026"]:
             "songs": songs, "unverifiedSongs": unverified,
             "collabs": shown_collabs, "unverifiedCollabs": unverified_collabs,
             "notes": e.get("notes") or None,
-            "verificationNote": (v.get("note") if v else None),
+            "verificationNote": plan["note"] if plan else (v.get("note") if v else None),
             "confidence": confidence, "songsConfidence": songs_conf,
             "publish": confidence in SHOWN,
             "sameContentAs": SAME_CONTENT.get(key),
@@ -204,6 +226,10 @@ for index, a in enumerate(json.loads(ADDITIONS.read_text(encoding="utf-8"))):
     for c in a.get("collabs", []) + a.get("unverifiedCollabs", []):
         assert c.get("kind") in ("cover", "collab", "medley", "joint"), f"コラボの種類が決まった値でない: {a['date']}"
     assert a["confidence"] in LEVELS and a["broadcastType"] in ("original", "rebroadcast", "digest"), f"確度・放送の種類: {a['date']}"
+    for link in a.get("officialLinks", []):
+        assert link.get("url", "").startswith("https://") and link.get("label") and link.get("checkedDate"), f"officialLinks の形: {a['date']}"
+    # 予定だけの曲（note が「予定」で始まる）は unverifiedSongs にだけ置く
+    assert not any(str(s.get("note") or "").startswith("予定") for s in a["songs"]), f"予定の曲が songs にある: {a['date']}"
     shown = [s["confidence"] for s in a["songs"]] + [c["confidence"] for c in a["collabs"]]
     assert all(level in SHOWN for level in shown), f"songs・collabs には確認済み・準確認だけ: {a['date']}"
     a["songsConfidence"] = "未確認" if not shown else ("準確認" if "準確認" in shown else "確認済み")
@@ -256,7 +282,7 @@ for e in entries:
 ORDER = ["date", "program", "station", "broadcastType", "confidence", "publish", "songsConfidence", "songs", "unverifiedSongs",
          "collabs", "unverifiedCollabs", "notes", "verificationNote", "milestone", "milestoneConfidence", "milestoneSources",
          "milestoneCandidate", "tvPremiere", "rebroadcastNote", "sameContentAs", "sources"]
-entries = [{k: e[k] for k in ORDER} for e in entries]
+entries = [{**{k: e[k] for k in ORDER}, **({"officialLinks": e["officialLinks"]} if e.get("officialLinks") else {})} for e in entries]
 OUT.write_text("\n".join([
     "// 自動生成ファイル（手で編集しない）。生成元：dev/tv-build/build_tv.py（入力は dev/tv-build/tv-appearances/。2027-01-02 v475b までは tools/feature-research/2026-10-29/history-pages/ にあった）",
     "// 【2026-10-29新設・本人の要望】「音楽番組出演・披露曲アーカイブ」のデータ。1件＝1回の放送（事実と出典URLだけ）。",
@@ -275,6 +301,9 @@ OUT.write_text("\n".join([
     "//   放送前に発表された予定だけの曲は unverifiedSongs（要確認）に入れた。12/29 の Venue101 の再放送は、12/12 の記録の notes に書いた（別の記録にしない）。",
     "// 【2027-01-02 v475 data】放送後のレーベルの発表（ソニー・ミュージックレーベルズの PR TIMES）で、11/28・12/12・12/14・12/21・12/25 の曲を「実際に歌った」と確かめ、出典に足した",
     "//   （それまでは放送前の「披露します」の告知だけだった回がある）。CDTV 年越し（12/31）の曲は、放送後の根拠が見つからないので要確認のまま。",
+    "// 【2027-01-02 v475b data】12/12 より前の4回を探し直した：11/11 ベストヒット歌謡祭・11/27 Mステ はレーベルの発表（PR TIMES）、12/02 FNS 第1夜 は放送後の報道2件で",
+    "//   実際に歌った曲を確かめ、出典に足した。10/19 CDTV は放送後の根拠が見つからないので、曲を「予定（放送前の告知）」として unverifiedSongs に移した（確定にしない）。",
+    "//   紅白（12/31）に officialLinks（NHK 公式の YouTube の動画への外部リンク。埋め込めない動画なのでアプリの中では再生しない）を足した。",
     "// 全部の記録（要確認を含む）",
     "export const TV_APPEARANCE_RECORDS = " + json.dumps(entries, ensure_ascii=False, indent=2) + ";",
     "",

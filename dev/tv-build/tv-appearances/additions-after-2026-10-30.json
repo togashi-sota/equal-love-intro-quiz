@@ -34,7 +34,7 @@
     ],
     "unverifiedCollabs": [],
     "notes": null,
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。出演後のソニー・ミュージックレーベルズの発表（PR TIMES 000005062。本文はエキサイトニュースの転載 2026-11-12 で読んだ）でも、実際に歌った曲・『LOVE涙色』・『最初はキュン！』のダンスを確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -52,6 +52,11 @@
         "url": "https://equal-love.jp/schedule/detail/12368",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：ベストヒット歌謡祭2026"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005062.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・出演後）：＝LOVE「ベストヒット歌謡祭2026」に生出演、『恋、はじめました。』を生歌唱・佐々木舞香が“ベストヒットSPユニット”で『LOVE涙色』を披露"
       }
     ],
     "addedIn": "v438"
@@ -119,7 +124,7 @@
     ],
     "unverifiedCollabs": [],
     "notes": "SGCホール有明の「GIFT 〜Girls Idol Festival Tokyo〜」から生中継で出演。",
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。放送後のソニー・ミュージックレーベルズの発表（PR TIMES、2026-11-27 22:04）でも、実際に歌った曲と4組のSPコラボを確認。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -137,6 +142,11 @@
         "url": "https://equal-love.jp/schedule/detail/12477",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：テレビ朝日系「ミュージックステーション」"
+      },
+      {
+        "url": "https://prtimes.jp/main/html/rd/p/000005087.000013546.html",
+        "type": "press",
+        "title": "PR TIMES（ソニー・ミュージックレーベルズ発表・放送後）：＝LOVE「GIFT」から生中継で「ミュージックステーション」に出演、『絶対アイドル辞めないで』と『ヘビーローテーション』（4組のSPコラボ）を披露"
       }
     ],
     "addedIn": "v438"
@@ -230,7 +240,7 @@
     ],
     "unverifiedCollabs": [],
     "notes": null,
-    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。",
+    "verificationNote": "曲は ＝LOVE 公式の出演告知（放送前の「披露します」）で確認。放送後の記事2件（CDJournal 2026-12-03・USEN encore 2026-12-04）でも、実際に歌ったメドレーの2曲と相川七瀬とのコラボを確認（レーベルの PR TIMES の発表は見つからない）。",
     "milestone": null,
     "milestoneConfidence": null,
     "milestoneSources": [],
@@ -248,6 +258,16 @@
         "url": "https://equal-love.jp/schedule/detail/12386",
         "type": "official",
         "title": "＝LOVE公式 SCHEDULE：フジテレビ系列「2026 FNS歌謡祭 第1夜」"
+      },
+      {
+        "url": "https://www.cdjournal.com/news/equal-love/131657",
+        "type": "press",
+        "title": "CDJournal：＝LOVE、『2026FNS歌謡祭 第1夜』にてスペシャルメドレーを生歌唱 相川七瀬とのコラボ披露も（2026-12-03・放送後の記事）"
+      },
+      {
+        "url": "https://e.usen.com/news/news-event/love2026fns-1love.html",
+        "type": "press",
+        "title": "USEN encore：＝LOVE、「2026FNS歌謡祭 第1夜」にて『お姫様の作り方』と『恋、はじめました。』のスペシャルメドレーを生歌唱（2026-12-04・放送後の記事）"
       }
     ],
     "addedIn": "v438"
@@ -685,7 +705,16 @@
     "date": "2026-12-31",
     "program": "第77回NHK紅白歌合戦",
     "station": "NHK総合ほか",
-    "addedIn": "v474"
+    "addedIn": "v474",
+    "officialLinks": [
+      {
+        "url": "https://www.youtube.com/watch?v=oYOQVJEfbUU",
+        "kind": "program-video",
+        "label": "NHK MUSIC（NHK 公式の YouTube チャンネル）：紅白歌合戦 ＝LOVE「とくべチュ、して」",
+        "note": "NHK 公式の動画（約1分）。埋め込みが許可されていない動画なので、アプリの中では再生せず YouTube で開きます。公開が終わっていることがあります。",
+        "checkedDate": "2027-01-02"
+      }
+    ]
   },
   {
     "broadcastType": "original",

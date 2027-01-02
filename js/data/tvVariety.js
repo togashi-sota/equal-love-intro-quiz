@@ -9,11 +9,29 @@
 // 【2026-12-05 v438】2026-10-31 より後（〜2026-12-05）に放送された単発の出演17件を、＝LOVE 公式 SCHEDULE の出演告知の詳細で確かめて足した
 // （作業の道具：C:\EqualLove-ai-lab\v438\info\tools\build_tv_variety_additions.py。決まりは build_tv_variety.py と同じ）。
 // 生成の道具で作り直すときは、この17件も入力に足すこと。確認日もそれに合わせた（質問AI は、この日より後だけカレンダーで数える）。
-export const TV_VARIETY_CHECKED_DATE = "2026-12-05";
+// 【2027-01-02 v475b data】2026-12-05〜2027-01-02 の単発の出演12件を、＝LOVE 公式 SCHEDULE の出演告知の詳細ページ（2027-01-02 に読んだ）で確かめて足した。
+//   決まりは v438 と同じ：音楽番組（tvAppearances.js の回）・レギュラー番組・冠番組は入れない。告知の言葉だけを写す（roles は告知に「VTR出演」「インタビュー出演」とある回だけ）。
+//   入れていないもの：「マヂラブ・野口衣織のマヂでラブになるTV」（AT-X・YouTube の続きもの。前の回も単発には入れていない）・
+//   「元日午後２時２０分からは上沼×サンドの最幸運GP」（12/28〜12/31 の番組宣伝の枠。同じ内容の繰り返しか分からない）・1/16 の「嗚呼!!みんなの動物園」（確認日より後）。
+//   1/2 の「さんまのまんま」は、確かめた時点（1/2 の午後）では放送の前だが、ほかの記録と同じく「公式の出演告知で確かめた出演」として入れた
+//   （どの記録も放送の中身までは確かめていない）。全体の確認日・記録ごとの checkedDate は 2027-01-02（1/3 からは質問AI が公式スケジュールで数える）。
+export const TV_VARIETY_CHECKED_DATE = "2027-01-02";
 export const TV_VARIETY_STATION_FILTERS = [{"id":"nhk","label":"NHK"},{"id":"ntv","label":"日本テレビ系"},{"id":"ex","label":"テレビ朝日系"},{"id":"tbs","label":"TBS系"},{"id":"tx","label":"テレビ東京系"},{"id":"cx","label":"フジテレビ系"},{"id":"bscs","label":"BS・CS"},{"id":"streaming","label":"配信"},{"id":"local","label":"地方局・独立局ほか"}];
 // 【2026-12-15 v451 seichi2】tv-2019-08-06-1966（#オルガン坂生徒会）の roles から「生出演」を外した（公式の告知は「ロケ映像にて出演」「※生出演はございません」。生成の道具で作り直すときも同じに）。
 // 単発・少数回の出演（新しい順）
 export const TV_VARIETY_RECORDS = [
+  {"id":"tv-2027-01-02-12564","date":"2027-01-02","time":"15:40〜18:25","program":"さんまのまんま 43年目突入！大新年会SP","station":"カンテレ・フジテレビ系","stationFilter":"cx","form":"group","memberIds":[],"officialUrls":["https://equal-love.jp/schedule/detail/12564"],"programUrls":["https://www.ktv.jp/mamma/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2027-01-01-12587","date":"2027-01-01","time":"14:20〜16:00 ※一部地域を除く","program":"上沼×サンドの最幸運グランプリ2027","station":"読売テレビ・日本テレビ系","stationFilter":"ntv","form":"solo","memberIds":["noguchi-iori"],"officialUrls":["https://equal-love.jp/schedule/detail/12587"],"programUrls":["https://www.ytv.co.jp/saikoungp/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2027-01-01-12534","date":"2027-01-01","time":"17:00〜21:00","program":"芸能人格付けチェック！2027お正月スペシャル","station":"ABCテレビ・テレビ朝日系","stationFilter":"ex","form":"multiple","memberIds":["otani-emiri","saito-kiara","sasaki-maika","takamatsu-hitomi","noguchi-iori","yamamoto-anna"],"officialUrls":["https://equal-love.jp/schedule/detail/12534"],"programUrls":["https://www.asahi.co.jp/kakuzuke/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-31-12631","date":"2026-12-31","time":"第一部 17:00〜18:00・第二部 18:05〜18:50 ※生放送","program":"まもなく紅白！今年もすごいぞスペシャル2026","station":"NHK総合","stationFilter":"nhk","form":"group","memberIds":[],"officialUrls":["https://equal-love.jp/schedule/detail/12631"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-27-12415","date":"2026-12-27","time":"18:00～21:00","program":"坂上&指原のつぶれない店","station":"TBS系","stationFilter":"tbs","form":"solo","memberIds":["otani-emiri"],"roles":["VTR出演"],"officialUrls":["https://equal-love.jp/schedule/detail/12415"],"programUrls":["https://www.tbs.co.jp/tsuburenai-mise/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-25-12571","date":"2026-12-25","time":"05:00〜07:45 ※07:00台 インタビュー出演","program":"おはよう日本","station":"NHK総合","stationFilter":"nhk","form":"group","memberIds":[],"roles":["インタビュー出演"],"officialUrls":["https://equal-love.jp/schedule/detail/12571"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-24-12562","date":"2026-12-24","time":"18:30～22:54","program":"ぐるぐるナインティナイン年末SP","station":"日本テレビ系","stationFilter":"ntv","form":"group","memberIds":[],"officialUrls":["https://equal-love.jp/schedule/detail/12562"],"programUrls":["https://www.ntv.co.jp/gurunai/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-23-12531","date":"2026-12-23","time":"19:00〜21:54","program":"くりぃむクイズ ミラクル9","station":"テレビ朝日系","stationFilter":"ex","form":"multiple","memberIds":["otoshima-risa","takiwaki-shoko"],"officialUrls":["https://equal-love.jp/schedule/detail/12531"],"programUrls":["https://www.tv-asahi.co.jp/miracle9/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-19-12536","date":"2026-12-19","time":"13:30〜15:00","program":"PITARI","station":"フジテレビ","stationFilter":"cx","form":"solo","memberIds":["noguchi-iori"],"officialUrls":["https://equal-love.jp/schedule/detail/12536"],"programUrls":["https://www.fujitv.co.jp/b_hp/pitari/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-12-12521","date":"2026-12-12","time":"19:56～20:54","program":"1億人の大質問!?笑ってコラえて！","station":"日本テレビ系","stationFilter":"ntv","form":"solo","memberIds":["saito-kiara"],"officialUrls":["https://equal-love.jp/schedule/detail/12521"],"programUrls":["https://www.ntv.co.jp/warakora/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-12-12505","date":"2026-12-12","time":"21:00〜21:54","program":"出没！アド街ック天国","station":"テレビ東京","stationFilter":"tx","form":"solo","memberIds":["takiwaki-shoko"],"officialUrls":["https://equal-love.jp/schedule/detail/12505"],"programUrls":["https://www.tv-tokyo.co.jp/adomachi/"],"checkedDate":"2027-01-02"},
+  {"id":"tv-2026-12-05-12496","date":"2026-12-05","time":"05:45～07:30","program":"夜明けのラヴィット！","station":"TBS系","stationFilter":"tbs","form":"solo","memberIds":["saito-kiara"],"officialUrls":["https://equal-love.jp/schedule/detail/12496"],"programUrls":["https://www.tbs.co.jp/loveit/"],"checkedDate":"2027-01-02"},
   {"id":"tv-2026-12-04-12472","date":"2026-12-04","time":"25:15～25:30","program":"ラブ!!Jリーグ","station":"テレビ朝日","stationFilter":"ex","form":"multiple","memberIds":["oba-hana","yamamoto-anna"],"roles":["VTR出演"],"officialUrls":["https://equal-love.jp/schedule/detail/12472"],"programUrls":["https://www.tv-asahi.co.jp/chant-j/"],"checkedDate":"2026-12-05"},
   {"id":"tv-2026-12-01-12495","date":"2026-12-01","time":"08:00～09:55","program":"ラヴィット！","station":"TBS系","stationFilter":"tbs","form":"solo","memberIds":["saito-kiara"],"officialUrls":["https://equal-love.jp/schedule/detail/12495"],"programUrls":["https://www.tbs.co.jp/loveit/"],"checkedDate":"2026-12-05"},
   {"id":"tv-2026-11-27-12471","date":"2026-11-27","time":"25:15～25:30","program":"ラブ!!Jリーグ","station":"テレビ朝日","stationFilter":"ex","form":"multiple","memberIds":["oba-hana","yamamoto-anna"],"roles":["VTR出演"],"officialUrls":["https://equal-love.jp/schedule/detail/12471"],"programUrls":["https://www.tv-asahi.co.jp/chant-j/"],"checkedDate":"2026-12-05"},
@@ -414,10 +432,11 @@ export const TV_VARIETY_RECORDS = [
 ];
 // レギュラー番組・冠番組（別枠。一覧の本体には入れない）。firstDate〜lastDate は公式サイトに告知があった期間（番組の正式な放送期間ではない）
 // 【2026-12-05 v438】確認日を 2026-12-05 にしたのに合わせ、公式 SCHEDULE で 12/5 までの告知を数え直した：キミはもっと（11/10・11/24 の2回）、げーみんぐ（10/10〜11/28 の6回）。プロ野球ニュースは 10/22 が最後のまま
+// 【2027-01-02 v475b data】確認日を 2027-01-02 にしたのに合わせ、公式 SCHEDULE で数え直した：キミはもっと（12/08・12/22 の2回）、げーみんぐ（12/12・12/19・12/26 の3回。TELASA の配信とテレビ朝日の放送の両方を数える、v438 と同じ数え方）
 export const TV_VARIETY_REGULARS = [
-  {"program":"キミはもっと＝LOVEを愛せるか!!!","kind":"冠番組","memberIds":[],"firstDate":"2026-07-06","lastDate":"2026-11-24","officialScheduleCount":10},
+  {"program":"キミはもっと＝LOVEを愛せるか!!!","kind":"冠番組","memberIds":[],"firstDate":"2026-07-06","lastDate":"2026-12-22","officialScheduleCount":12},
   {"program":"プロ野球ニュース","kind":"MC","memberIds":["takiwaki-shoko","yamamoto-anna"],"firstDate":"2026-04-02","lastDate":"2026-10-22","officialScheduleCount":26},
-  {"program":"アイ＝ラブ！げーみんぐ","kind":"レギュラー","memberIds":["otani-emiri","oba-hana","saito-kiara","sasaki-maika","morohashi-sana"],"firstDate":"2022-10-08","lastDate":"2026-11-28","officialScheduleCount":182},
+  {"program":"アイ＝ラブ！げーみんぐ","kind":"レギュラー","memberIds":["otani-emiri","oba-hana","saito-kiara","sasaki-maika","morohashi-sana"],"firstDate":"2022-10-08","lastDate":"2026-12-26","officialScheduleCount":185},
   {"program":"Trailblazers～次なる日本の革新者たち～","kind":"ナビゲーター","memberIds":["sasaki-maika"],"firstDate":"2025-04-25","lastDate":"2026-06-07","officialScheduleCount":15},
   {"program":"魅せます！とちブラ ～とちぎブランド・ぶらり～","kind":"レギュラー","memberIds":["saito-kiara"],"firstDate":"2024-02-10","lastDate":"2026-04-18","officialScheduleCount":12},
   {"program":"丸ごと！好奇心♥知っとる!?","kind":"繰り返しの出演","memberIds":["yamamoto-anna"],"firstDate":"2025-07-04","lastDate":"2026-03-27","officialScheduleCount":3},

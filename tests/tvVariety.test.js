@@ -33,7 +33,8 @@ const count = (filter) => filterTvVariety(TV_VARIETY_RECORDS, filter).length;
 function runDataTests() {
   const records = TV_VARIETY_RECORDS;
   // 【2026-12-05 v438】2026-11-01〜12-05 に放送された単発の出演17件を、公式 SCHEDULE の出演告知で確かめて足した（380→397）
-  assertEqual(records.length, 397, "データ：単発・少数回の出演は397件（調査の381件から、同じ日・同じ番組の告知2件を1件にまとめた380件＋v438の17件）");
+  // 【2027-01-02 v475b】2026-12-05〜2027-01-02 の単発の出演12件を、公式 SCHEDULE の出演告知の詳細で確かめて足した（397→409）
+  assertEqual(records.length, 409, "データ：単発・少数回の出演は409件（調査の381件から、同じ日・同じ番組の告知2件を1件にまとめた380件＋v438の17件＋v475bの12件）");
   assertEqual(new Set(records.map((r) => r.id)).size, records.length, "データ：id が重ならない");
   const urls = records.flatMap((r) => r.officialUrls);
   assertEqual(new Set(urls).size, urls.length, "データ：同じ公式の告知が2件に入っていない");
@@ -52,8 +53,8 @@ function runDataTests() {
   );
   assertEqual(
     [records.filter((r) => r.form === "group").length, records.filter((r) => r.form === "solo").length, records.filter((r) => r.form === "multiple").length],
-    [46, 261, 90],
-    "データ：＝LOVE 名義46・個人261・複数人90（v438 で 1・7・9 件増えた）"
+    [50, 267, 92],
+    "データ：＝LOVE 名義50・個人267・複数人92（v438 で 1・7・9 件、v475b で 4・6・2 件増えた）"
   );
   const filterIds = TV_VARIETY_STATION_FILTERS.map((s) => s.id);
   assertEqual(records.every((r) => filterIds.includes(r.stationFilter)), true, "データ：放送局の区分は決まった中のどれか");
@@ -94,11 +95,12 @@ function runModelTests() {
   const all = TV_VARIETY_RECORDS.length;
   assertEqual(count({}), all, "絞り込み：初めは全部");
   assertEqual(TV_VARIETY_FORMS.map((f) => f.label), ["全部", "＝LOVE 名義", "個人", "複数人"], "絞り込み：出演の形の4つ");
-  assertEqual([count({ form: "group" }), count({ form: "solo" }), count({ form: "multiple" })], [46, 261, 90], "絞り込み：出演の形");
-  assertEqual(count({ memberId: "otani-emiri" }), 108, "絞り込み：メンバー（大谷映美里108件。v438 でサクサクヒムヒム・千鳥かまいたち・グッとフレーズの3件）");
+  assertEqual([count({ form: "group" }), count({ form: "solo" }), count({ form: "multiple" })], [50, 267, 92], "絞り込み：出演の形");
+  assertEqual(count({ memberId: "otani-emiri" }), 110, "絞り込み：メンバー（大谷映美里110件。v438 でサクサクヒムヒム・千鳥かまいたち・グッとフレーズの3件、v475b でつぶれない店・格付けチェックの2件）");
   assertEqual(count({ memberId: "otani-emiri", form: "group" }), 0, "絞り込み：メンバーで絞ると＝LOVE 名義は出ない");
   assertEqual(countTvVarietyByMember(TV_VARIETY_RECORDS, "yamamoto-anna"), count({ memberId: "yamamoto-anna" }), "絞り込み：メンバーの件数とメンバーのページの数が同じ");
-  assertEqual(count({ year: "2026" }), 89, "絞り込み：年（2026年89件。v438 で17件）");
+  assertEqual(count({ year: "2026" }), 98, "絞り込み：年（2026年98件。v438 で17件・v475b で9件）");
+  assertEqual(count({ year: "2027" }), 3, "絞り込み：年（2027年3件。v475b の格付けチェック・最幸運グランプリ・さんまのまんま）");
   assertEqual(count({ station: "nhk" }) + count({ station: "ntv" }) + count({ station: "ex" }) + count({ station: "tbs" }) + count({ station: "tx" }) + count({ station: "cx" }) + count({ station: "bscs" }) + count({ station: "streaming" }) + count({ station: "local" }), all, "絞り込み：放送局の区分を足すと全部（どこにも入らない回が無い）");
   assertEqual(count({ memberId: "otani-emiri", year: "2025", station: "tbs" }), 13, "絞り込み：メンバー・年・放送局を重ねられる");
   assertEqual([count({ includeComment: false }), count({ includeStreaming: false }), count({ includeComment: false, includeStreaming: false })], [all - 44, all - 14, all - 44 - 14 + TV_VARIETY_RECORDS.filter((r) => r.commentOnly && r.streaming).length], "切り替え：コメント出演・配信番組を除ける");
@@ -113,7 +115,7 @@ function runModelTests() {
   // 並べ方・年
   const groups = groupTvVarietyByYear(TV_VARIETY_RECORDS);
   assertEqual(groups.map((g) => g.year), availableTvVarietyYears(TV_VARIETY_RECORDS), "年：新しい年から順");
-  assertEqual(groups[0].year, "2026", "年：いちばん上は2026年");
+  assertEqual(groups[0].year, "2027", "年：いちばん上は2027年（v475b で 2027-01-01・01-02 の回を足した）");
   assertEqual(groups.every((g) => g.records.every((r, i) => i === 0 || g.records[i - 1].date >= r.date)), true, "年：年の中も新しい順");
   assertEqual(availableTvVarietyStations(TV_VARIETY_RECORDS, TV_VARIETY_STATION_FILTERS).reduce((sum, s) => sum + s.count, 0), TV_VARIETY_RECORDS.length, "放送局の選択肢：件数の合計が全部");
   // 表示の文字
@@ -140,10 +142,15 @@ function runScreenTests() {
     openTvVarietyScreen();
     assertEqual(container.querySelector(".tvv-count").textContent, `全${TV_VARIETY_RECORDS.length}件`, "画面：初めは全部の件数");
     const years = [...container.querySelectorAll(".tvv-year")];
-    assertEqual([years.length, years[0].dataset.year, years[0].open, years.slice(1).some((d) => d.open)], [10, "2026", true, false], "画面：年の見出しで区切り、いちばん新しい年だけ開く");
-    assertEqual(years[0].querySelectorAll(".tvv-item").length, TV_VARIETY_YEAR_PAGE_SIZE, "画面：1つの年は初め20件");
-    const more = years[0].querySelector(".tvv-more");
-    assertEqual(more?.textContent, `もっと見る（2026年・あと ${89 - TV_VARIETY_YEAR_PAGE_SIZE}件）`, "画面：年の続きのボタン");
+    // 【2027-01-02 v475b】2027年の回（3件）を足したので、いちばん新しい年は2027年。20件より少ない年には続きのボタンが無い
+    assertEqual([years.length, years[0].dataset.year, years[0].open, years.slice(1).some((d) => d.open)], [11, "2027", true, false], "画面：年の見出しで区切り、いちばん新しい年だけ開く");
+    assertEqual([years[0].querySelectorAll(".tvv-item").length, Boolean(years[0].querySelector(".tvv-more"))], [3, false], "画面：2027年は3件だけ（続きのボタンなし）");
+    const opened2026 = container.querySelector('.tvv-year[data-year="2026"]');
+    opened2026.open = true;
+    opened2026.dispatchEvent(new Event("toggle"));
+    assertEqual(opened2026.querySelectorAll(".tvv-item").length, TV_VARIETY_YEAR_PAGE_SIZE, "画面：1つの年は初め20件");
+    const more = opened2026.querySelector(".tvv-more");
+    assertEqual(more?.textContent, `もっと見る（2026年・あと ${98 - TV_VARIETY_YEAR_PAGE_SIZE}件）`, "画面：年の続きのボタン");
     more.click();
     const year2026 = container.querySelector('.tvv-year[data-year="2026"]');
     assertEqual([year2026.open, year2026.querySelectorAll(".tvv-item").length], [true, 40], "画面：続きを押すと20件足す（開いたまま）");
@@ -158,7 +165,9 @@ function runScreenTests() {
     assertEqual([link.textContent, link.getAttribute("href"), link.target, link.rel], ["公式の告知", record.officialUrls[0], "_blank", "noopener noreferrer"], "画面：1件ごとに［公式の告知］（新しいタブ）");
     assertEqual(first.querySelector(".tvv-item-program").textContent, record.program, "画面：番組名");
     assertEqual([...first.querySelectorAll(".tvv-member")].map((m) => m.textContent), record.memberIds.map((id) => MEMBERS.find((m) => m.id === id).name), "画面：メンバーは members.js の表記");
-    assertEqual(Boolean(first.querySelector(".tvv-member-dot")?.style.background), true, "画面：メンバーカラーの点");
+    // 【v475b】いちばん新しい回（さんまのまんま）は＝LOVE 名義でメンバーの名前が無いので、名前のある回で点を確かめる
+    const withMember = [...container.querySelectorAll(".tvv-item")].find((item) => item.querySelector(".tvv-member"));
+    assertEqual(Boolean(withMember?.querySelector(".tvv-member-dot")?.style.background), true, "画面：メンバーカラーの点");
     assertEqual(/が出演。|がコメントで出演。/.test(container.textContent), false, "画面：告知から作った短文（要約に見えるもの）を出さない");
     assertEqual(container.querySelector(".tvv-hint").textContent.includes("全員とは限りません"), true, "画面：＝LOVE 名義は全員とは限らない、と短く書く");
     assertEqual([...container.querySelectorAll(".tvv-chips--members .tvv-chip")].map((chip) => chip.textContent), ["指定なし", ...MEMBERS.map((m) => m.name)], "画面：メンバーは12人（members.js の順と表記）");
@@ -168,7 +177,7 @@ function runScreenTests() {
     assertEqual([container.querySelector(".tvv-music-link").textContent.includes("歌の披露は［音楽番組］へ"), opened], [true, ["music"]], "画面：上に「歌の披露は［音楽番組］へ」");
     // 形の札・切り替え・戻す
     container.querySelector('.tvv-chips--forms .tvv-chip[data-value="group"]').click();
-    assertEqual([container.querySelector(".tvv-count").textContent, container.querySelectorAll(".tvv-badge.is-group").length > 0, container.querySelector(".tvv-reset").hidden], [`46件（全${TV_VARIETY_RECORDS.length}件中）`, true, false], "画面：＝LOVE 名義で絞る・［条件を戻す］が出る");
+    assertEqual([container.querySelector(".tvv-count").textContent, container.querySelectorAll(".tvv-badge.is-group").length > 0, container.querySelector(".tvv-reset").hidden], [`50件（全${TV_VARIETY_RECORDS.length}件中）`, true, false], "画面：＝LOVE 名義で絞る・［条件を戻す］が出る");
     container.querySelector(".tvv-reset").click();
     assertEqual([container.querySelector(".tvv-count").textContent, container.querySelector(".tvv-reset").hidden], [`全${TV_VARIETY_RECORDS.length}件`, true], "画面：［条件を戻す］で初めに戻る");
     const comment = container.querySelector(".tvv-toggle input");
